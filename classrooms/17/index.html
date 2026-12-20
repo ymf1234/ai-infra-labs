@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>怎样让模型回答第一个问题？ · AI Infra 第十七课</title>
+<style>
+:root{--paper:#f8f6ef;--ink:#122b39;--teal:#006b60;--mint:#dff2e9;--orange:#df5836;--brick:#af381a;--gray:#536771;--line:#d9ded8;--white:#fffefa;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer}
+button{border:0;background:transparent;padding:0}
+button,input,select{border-radius:8px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #eb8a54;outline-offset:3px}
+input,select{display:block;background:white;border:1px solid #bacbc7;padding:9px 10px;width:100%;line-height:1.4}
+input{font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+.wrap{width:min(1110px,92%);margin:0 auto}
+.mono,code{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.teal{color:var(--teal)}
+.orange{color:var(--brick)}
+.small{font-size:14px;color:var(--gray)}
+.top{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding:17px 0}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:750;font-size:17px;letter-spacing:1.2px}
+.brand svg{width:30px;height:30px}
+.book{font-size:14px;color:var(--gray);padding-left:17px;border-left:1px solid #bfcac6}
+.progress{display:flex;gap:10px;margin-left:auto;align-items:center;white-space:nowrap;font-size:13px;color:var(--teal);font-weight:650}
+.track{display:flex;gap:3px}
+.track i{width:16px;height:6px;background:#d7dfd9;border-radius:2px}
+.track i.done{background:var(--teal)}
+.reset{display:flex;align-items:center;gap:4px;padding:3px 6px;font-size:13px;color:var(--gray)}
+.reset:hover{color:var(--ink);background:#e5ebe4}
+.banner{position:relative;padding:29px 0 26px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:2.5px;color:var(--teal);display:flex;gap:9px;align-items:center}
+.eyebrow:before{content:"";width:20px;height:2px;background:var(--orange)}
+h1{font-size:clamp(30px,3.8vw,47px);font-weight:760;line-height:1.32;letter-spacing:-1.6px;margin:8px 0}
+h1 span{white-space:nowrap}
+.banner p{font-size:15px;color:var(--gray)}
+.hero{flex:none;width:25%;max-width:257px;height:auto}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid #c9d3cf;margin-bottom:22px;gap:6px}
+nav button{position:relative;display:flex;justify-content:center;align-items:center;gap:11px;color:var(--gray);padding:12px 4px 15px;font-weight:600;border-radius:7px 7px 0 0;font-size:16px}
+nav button[aria-current]{color:var(--teal);background:#e5efe9}
+nav button:hover{background:#e5efe9}
+nav button[aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;background:var(--teal);height:3px}
+.num{font:600 13px/26px var(--mono);width:26px;height:26px;background:#e7ebe5;border-radius:50%;color:var(--gray)}
+[aria-current] .num,.passed .num{background:var(--teal);color:white}
+.step{display:grid;grid-template-columns:minmax(0,1.87fr) minmax(310px,1fr);gap:20px;align-items:start;scroll-margin-top:18px}
+.lab,aside{border:1px solid var(--line);border-radius:17px;background:var(--white);padding:clamp(21px,2.5vw,32px);min-width:0}
+h2{font-size:clamp(23px,2vw,28px);letter-spacing:-.6px;line-height:1.38;margin-bottom:9px}
+h3{font-size:21px;line-height:1.48;margin:11px 0 16px}
+.lead{color:#415764;line-height:1.75;font-size:15px}
+.lab strong{color:var(--teal)}
+.note{font-size:14px;line-height:1.7;color:var(--gray);margin-top:16px}
+.box{background:#edf6f0;border-radius:10px;padding:14px 17px;font-size:15px;line-height:1.8;color:#204843;margin-top:18px}
+.kicker{display:flex;align-items:center;gap:9px;color:var(--brick);font-size:13px;letter-spacing:1px;font-weight:670}
+.kicker:before{content:"";background:var(--orange);height:8px;width:8px;border-radius:50%}
+aside{background:#fffdf8;box-shadow:0 3px 8px #183c3705}
+.choices{display:grid;gap:9px}
+.choices button{display:flex;align-items:center;gap:14px;border:1px solid #ccd8d5;background:#fff;padding:11px 15px;text-align:left;font:600 16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.choices button span{font:500 13px var(--mono);color:var(--gray);border-right:1px solid var(--line);padding-right:13px}
+.choices button:hover{border-color:var(--teal)}
+.choices button.correct{background:var(--mint);border-color:var(--teal);color:var(--teal)}
+.choices button.wrong{background:#fff2e8;border-color:var(--orange);color:var(--brick)}
+.feedback{font-size:14px;line-height:1.75;color:var(--gray);margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}
+.feedback.ok{color:var(--teal)}
+.feedback.bad{color:var(--brick)}
+.primary{width:100%;padding:11px 16px;font-weight:650;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;gap:15px;margin-top:15px}
+.primary:hover{background:#00574f}
+.advance{justify-content:space-between;background:var(--ink)}
+.advance:after{content:"→";font-size:21px;line-height:1.2}
+.footer{display:flex;justify-content:space-between;margin:21px 0 33px;color:var(--gray);font-size:13px;gap:12px}
+footer button{padding:5px 0;color:var(--teal);font-weight:620}
+footer button:hover{text-decoration:underline}
+.screen{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(245px,1fr);gap:0;background:#0b2a32;color:#faf7ef;border-radius:18px;overflow:hidden;margin:0 0 15px}
+.screen video{display:block;width:100%;height:100%;aspect-ratio:16/9;object-fit:contain;background:#0b2a32}
+.chapters{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:18px 17px 20px;background:#12363e}
+.chapters h2{font-size:17px;letter-spacing:1px;color:#bcf2d6;margin:0 10px 9px}
+.chapters a{font-size:15px;display:flex;align-items:center;padding:9px 10px;text-align:left;line-height:1.5;gap:15px}
+.chapters a span{font:13px var(--mono);color:#a3cec6}
+.chapters a:hover,.chapters a[aria-current]{background:#24525a;color:white}
+.chapters a[aria-current] span{color:#ffba93}
+.controlrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:8px 0 24px}
+.controlrow label{display:flex;gap:7px;align-items:center;cursor:pointer;color:#194d48;font-weight:600}
+.controlrow input{accent-color:#006b60;width:17px;height:17px;margin:0}
+.controlrow a,.guide a{color:var(--teal);text-underline-offset:3px}
+.watchlink{font-size:14px;color:var(--teal);margin-top:12px;text-decoration:underline;text-underline-offset:4px}
+.controlrow button{font-size:14px;color:#fff;background:var(--teal);padding:7px 14px;font-weight:650}
+.controlrow a{font-size:14px}
+#missing{padding:12px 15px;background:#ffe7d9;margin:8px 0}
+.guide{margin-bottom:34px;padding:13px 0 0}
+.guide summary{font-size:17px}
+.guide li{margin:.75rem 0;font-size:15px}
+.guide p{font-size:14px;color:var(--gray)}
+nav{scroll-margin-top:13px}
+aside .resume{background:#006b60}
+@media(max-width:850px){
+.screen{grid-template-columns:1fr}
+.chapters{display:grid;grid-template-columns:1fr 1fr;padding:13px;gap:5px}
+.chapters h2{grid-column:1/-1;margin:0 6px 5px;font-size:15px}
+.chapters a{gap:6px;padding:6px;font-size:14px}
+.chapters a span{font-size:12px}
+.controlrow{margin-bottom:12px}
+}
+@media(max-width:540px){
+.screen{border-radius:13px}
+.chapters{padding:10px;grid-template-columns:1fr 1fr}
+.chapters a{font-size:13px;letter-spacing:-.4px;gap:6px;padding:5px 4px;flex-wrap:wrap}
+.chapters a span{font-size:11px}
+.controlrow label{width:100%}
+}
+a{color:var(--teal);text-underline-offset:3px;text-decoration-thickness:1px}
+a:focus-visible,summary:focus-visible{outline:3px solid #eb8a54;outline-offset:4px}
+kbd{font:600 14px var(--mono);color:var(--teal)}
+summary{cursor:pointer}
+h2:focus,#summary:focus{outline:none}
+button:disabled{opacity:.55;cursor:default}
+input:invalid{border-color:#af381a}
+[aria-current] .num,.passed .num{background:var(--teal);color:#fff}
+.chapters a{padding:10px;line-height:1.55}
+.chapters h2{font-variant-numeric:tabular-nums}
+.controlrow{margin:12px 0 18px;gap:9px}
+.controlrow label{font-size:14px}
+.controlrow button:hover,.button:hover{background:#07574f}
+.setup{background:#e7f3ea;border:1px solid #c2dfd2;border-radius:14px;margin-bottom:19px;padding:17px 21px;scroll-margin:20px}
+.setupTop,.actions,.minibar,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.setupTop h2{font-size:19px;font-weight:720;color:#104639;letter-spacing:0;margin-bottom:3px}
+.setupTop p{font-size:14px;color:#33574f}
+.setupTop>div:first-child{flex:1 0 400px}
+.actions{gap:10px}
+.setup details{padding-top:10px}
+.setup summary{font-size:14px;font-weight:650;color:var(--teal)}
+.setup ol{margin:12px 0 8px;padding-left:1.45em}
+.setup li{padding-bottom:7px;font-size:15px;line-height:1.65}
+.setup li::marker{font-weight:700;color:var(--teal)}
+code{overflow-wrap:anywhere}
+.button{display:inline-flex;justify-content:center;gap:9px;align-items:center;text-decoration:none;font-weight:650;border-radius:8px;font-size:14px;line-height:1.5;color:#fff;background:var(--teal);border:1px solid var(--teal);padding:10px 16px;text-align:center}
+.secondary{color:#114e44;border:1px solid #77a89b;background:var(--white)}
+.secondary:hover{background:#f3fffc;color:var(--teal)}
+.button svg{width:17px;height:17px}
+.titleLine{border-top:1px solid var(--line);margin-top:19px;padding-top:15px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--gray);font-size:14px}
+.titleLine strong{color:var(--ink)}
+.picks{margin:16px 0 12px;display:flex;align-items:stretch;gap:6px;border-radius:10px;padding:4px;background:#eff1ec}
+.picks button{padding:9px 8px;flex:1;font-size:15px;font-weight:620;color:var(--gray)}
+.picks button:hover{background:#dee8e3}
+.picks button[aria-pressed="true"]{background:var(--teal);color:#fff;box-shadow:0 1px 3px #15392c18}
+.choices button span{flex:none}
+.choices button{padding:11px 12px}
+.inline{color:var(--teal);font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#summary{background:#e3f3ea;border:1px solid #a3cfbb;border-radius:14px;padding:23px;line-height:1.75;margin-top:20px}
+#summary p{font-size:15px}
+#summary .button{margin-top:14px}
+#summary h2{font-size:21px}
+.guide{border-top:1px solid var(--line);color:#214d48}
+.guide summary{font-weight:650}
+.guide p{margin-top:12px}
+@media(max-width:850px){
+.wrap{max-width:710px}
+.banner{padding:22px 0}
+.hero{width:22%}
+.chapters a{padding:7px}
+nav button{font-size:15px;gap:5px;padding:9px 1px 11px}
+.step{grid-template-columns:1fr;gap:14px}
+.lab,aside{padding:23px}
+.setupTop>div:first-child{flex:1 0 100%}
+.setupTop .actions{gap:8px}
+}
+@media(max-width:580px){
+.wrap{width:91%}
+.top{padding:12px 0;gap:8px}
+.track,.book{display:none}
+.brand{gap:6px;font-size:14px}
+.brand svg{width:25px;height:25px}
+.banner{display:block;padding:20px 0 15px}
+h1{font-size:clamp(24px,7.35vw,33px);line-height:1.36;letter-spacing:-.5px}
+h1 span{display:block}
+h2{font-size:21px}
+h3{font-size:19px}
+.hero{position:absolute;top:21px;right:0;width:31%}
+.banner p{font-size:14px}
+.chapters{gap:4px}
+.chapters a{padding:6px 4px}
+.controlrow{gap:10px;margin-bottom:14px}
+.setup{padding:15px}
+.setup .button,.minibar .button{font-size:14px;padding:9px 11px;gap:6px}
+.setup .actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+.setup h2{font-size:18px}
+.setup li{font-size:14px}
+.setup .actions a{font-size:14px;padding:8px 5px}
+.setup ol{padding-left:1.2em}
+nav{gap:3px;margin-bottom:14px}
+nav button{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.num{font:600 12px/23px var(--mono);width:23px;height:23px}
+.lab,aside{padding:17px;border-radius:14px}
+.picks button{font-size:14px;padding:8px 4px}
+.box{padding:12px;font-size:14px}
+.footer{font-size:12px}
+}
+@media(max-width:350px){
+.setup .button svg{display:none}
+.chapters a{font-size:12px}
+nav button{font-size:13px}
+.choices button{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+h2,h3{text-wrap:balance}
+:root{--blue:#235c81;--sea:#007365;--sky:#dfedf7;--peach:#fff0df}
+.line,.query,.shell,.controls,.strip{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;font-size:14px;color:var(--gray);margin-top:16px;font-variant-numeric:tabular-nums}
+.line strong{color:var(--ink);font-size:15px}
+.line+.picks{margin-top:7px}
+.terminal,.stats,.model{background:#12343b;color:#fffefa;margin-top:17px;border-radius:12px;font-variant-numeric:tabular-nums}
+.shell{padding:10px 18px;background:#205058;border-radius:12px 12px 0 0;margin:0;color:#ccefe5}
+.shell span:first-child{display:flex;align-items:center;gap:9px}
+.shell span:first-child:before{content:"";width:10px;height:10px;background:#ff986d;border-radius:50%}
+.query{font-size:16px;color:#fff;padding:0 18px}
+.query b{background:#c4f0de;color:#10443b;padding:4px 11px;font:bold 15px/1.5 var(--mono);border-radius:7px}
+.pair,.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;line-height:1.45;padding:14px 4px;font-size:14px;text-align:center}
+.pair{grid-template-columns:1fr 1fr;margin:14px 14px 0;border-top:1px solid #597279;padding:18px 0}
+.pair div+div,.stats div+div{border-left:1px solid #597279}
+.stats b,.pair b{display:block;font-size:22px;font-weight:670;color:#bdf4d5;font-variant-numeric:tabular-nums;margin-top:3px}
+.pair b{font:650 23px/1.5 var(--mono)}
+.model{font-size:14px;padding:17px 20px;color:#d5ece6}
+.model strong{color:#bdf4d5;font:650 18px/1.55 var(--mono);display:block;overflow-wrap:anywhere}
+.flow{margin-top:9px;display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);gap:11px;align-items:center}
+.flow>div{font-size:19px;text-align:center;display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;background:#eff2ec;border-radius:10px;padding:15px 9px;min-height:78px;color:#1f4948;font-weight:620;overflow-wrap:anywhere}
+.flow>div:last-child{background:var(--sky);color:var(--blue)}
+.flow>b{font-size:23px;text-align:center;color:var(--teal)}
+.box.over{background:var(--peach);color:#923516}
+.prompt,.read{border:1px solid var(--line);border-radius:12px;background:white;margin-top:14px;padding:14px 16px}
+.prompt>div{display:flex;gap:8px 12px;align-items:start;font-size:15px}
+.prompt>div+div{margin-top:10px}
+.prompt b{min-width:90px;text-align:center;font:600 13px/1.55 var(--mono);padding:3px 6px;border-radius:6px;background:#ebeee7;color:#355159}
+.prompt>div:nth-child(2) b{background:var(--sky);color:var(--blue)}
+.prompt>div:nth-child(3) b{background:var(--mint);color:var(--teal)}
+.prompt>div:last-child{color:var(--gray)}
+.inspect{margin-top:8px;font-size:14px;color:var(--teal)}
+.inspect summary{font-weight:600}
+pre{font:14px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;margin:9px 0 0}
+.inspect pre,.inspect .mono{font-size:13px;background:#edf2ef;color:var(--ink);padding:11px;border-radius:7px}
+.inspect .mono{margin-top:5px;overflow-wrap:anywhere;line-height:1.8}
+.strip{margin-top:7px;gap:4px;flex-wrap:nowrap}
+.strip span{border-radius:6px;font-size:15px;font-weight:640;flex:1;text-align:center;background:var(--teal);color:white;padding:11px 4px}
+.strip span:first-child{flex:2;background:var(--blue)}
+.strip span.inactive{color:#667373;background:#edf0ea;text-decoration:line-through}
+.strip+.picks{margin:9px 0 10px}
+#sliceCode{display:block;font-size:15px;font-weight:600;color:var(--blue);background:#e4edf2;padding:8px 14px;border-radius:8px}
+.read .line{margin:0}
+.read pre{color:var(--teal);font-size:16px}
+#output{font-size:23px;line-height:1.5;font-weight:670}
+.bubble{color:var(--blue);font-size:16px;font-weight:640;background:var(--sky);padding:12px 16px;border-radius:10px}
+.bubble mark{color:#772910;background:#ffe0c7;border-radius:4px;padding:2px 3px}
+#pieceIds{display:flex;flex-wrap:wrap;gap:6px;margin:7px 0 9px}
+#pieceIds span{padding:5px 10px;border:1px solid #bcdacb;border-radius:6px;font:600 15px/1.6 var(--mono);color:var(--teal);background:var(--mint)}
+#pieceIds .end{background:var(--peach);color:var(--brick);border-color:#f2d3b9}
+#pieceIds .pending{background:#f2f2ef;color:#68756f;border-color:#e6e9e5}
+.controls{flex-wrap:nowrap;margin-top:8px}
+.controls button{background:var(--teal);color:white;padding:8px 18px;min-width:78px;flex:none;font-size:14px;font-weight:620}
+input[type=range]{min-width:40px;flex:1;accent-color:var(--teal);padding:0;margin:0;height:30px;cursor:pointer}
+#summary .picks{background:#d3e8dc}
+#trouble{padding:12px 14px;background:white;border-radius:9px;font-size:15px}
+#summary .box:not(.over){background:white}
+@media(max-width:580px){
+.model{padding:13px 14px}.model strong{font-size:15px}.model div{font-size:13px}
+.flow{gap:5px;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr)}
+.flow>div{font-size:16px;min-height:68px;padding:9px 4px}.flow>b{font-size:18px}
+.query{font-size:14px;padding:0 12px}.pair{font-size:13px}.pair b{font-size:clamp(15px,4.6vw,20px)}
+.prompt>div{display:grid;gap:4px}.prompt b{width:fit-content;min-width:0}.prompt,.read{padding:11px 12px}
+.strip span{font-size:14px}.strip span:first-child{flex:1.4}
+.stats{padding:11px 0;font-size:13px}.stats b{font-size:20px}.read pre{font-size:14px}
+#summary{padding:16px}#scene{display:grid;grid-template-columns:1fr;gap:2px}
+}
+@media(max-width:380px){.model strong{font-size:13px}.query{font-size:13px}#sliceCode{font-size:14px}.hero{width:28%}}
+
+#challenge{font-size:15px;border-top:1px solid var(--line);margin-top:16px;padding-top:17px}
+#challenge p{margin-top:5px}
+#trial{display:block;border:1px solid #b7d3c9;background:#edf6f0;border-radius:9px;resize:vertical;width:100%;font:inherit;line-height:1.6;color:var(--ink);padding:10px 12px;margin:11px 0}
+#trial:focus-visible{outline:3px solid #eb8a54;outline-offset:4px}
+#reveal summary{color:var(--teal);font-weight:650}
+@media(max-width:480px){#trial{font-size:16px;height:104px}}
+
+a.site-brand{color:var(--ink);text-decoration:none}
+a.site-brand:hover{color:var(--teal)}
+.lesson-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:14px;font-weight:650}
+.lesson-strip a{display:inline-flex;align-items:center;gap:5px;min-height:32px;color:var(--teal);text-underline-offset:5px;text-decoration:none}
+.lesson-strip a:hover{text-decoration:underline}
+.lesson-strip>div{display:flex;align-items:center;gap:18px}
+.lesson-strip.last-row{border-top:1px solid var(--line);margin-top:25px;padding:14px 0 32px}
+.wrap>.guide{margin-bottom:12px}
+header .banner{padding-top:14px}
+.screen .poster{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;line-height:1;color:#fffef8;text-decoration:none}
+.screen .poster img{display:block;width:100%;height:auto}
+.screen .poster span{position:absolute;bottom:4%;right:3%;border-radius:8px;padding:.75em 1em;background:#ffb88d;color:#112e37;font-size:clamp(13px,1.3vw,17px);font-weight:750;line-height:1.2;box-shadow:0 3px 10px #19303b30}
+.screen .poster:hover span{background:#ffe7bf}
+.screen a:focus-visible{outline:3px solid #ffaf67;outline-offset:-4px}
+.chapters a{color:inherit;text-decoration:none;border-radius:7px;min-height:36px}
+.chapters a:hover span,.chapters a:focus-visible span{color:#ffd390}
+.controlrow{margin:10px 0 20px;gap:10px 16px}
+.controlrow>a{color:var(--teal);font-weight:650}
+.controlrow>span{color:var(--gray);font-size:14px}
+.controlrow #doNow{margin-left:auto;min-height:41px}
+.watchlink{display:inline-block}
+.setup code{overflow-wrap:anywhere}
+.setup .actions .secondary:hover{background:#fff;color:var(--teal)}
+.setup a[href^="https://colab."]{white-space:nowrap}
+.setup a:not(.button),.note .report-example{color:var(--teal);text-underline-offset:3px}
+@media(max-width:850px){
+ .controlrow>span{display:none}
+ .lesson-strip{margin-top:12px;font-size:13px}
+ .lesson-strip>div{gap:14px}
+}
+@media(max-width:580px){
+ .controlrow{gap:6px;margin-bottom:15px}
+ .controlrow a,.controlrow #doNow{font-size:13px}
+ .controlrow #doNow{padding:7px 10px}
+ .screen .poster span{padding:7px 9px;font-size:12px}
+ .chapters a{line-height:1.45;align-content:center}
+ .chapters h2{font-size:14px}
+ .lesson-strip{margin-top:9px}
+ .lesson-strip>div{gap:12px}
+ header .banner{padding-top:11px}
+}
+@media(max-width:365px){.controlrow #doNow{padding:6px 8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十七课 · 视频与练习</span>
+  <div class="progress"><span class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="progress" aria-live="polite">已答对 0 / 4</span></div>
+  <button class="reset" id="reset" type="button" aria-label="清空全部答案并回到第一步"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../16/index.html">← 第 16 课</a><a href="../18/index.html">第 18 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">动手实验 &nbsp; / &nbsp; 17</div>
+    <h1><span>怎样让模型</span><span class="teal">回答第一个问题？</span></h1>
+    <p><strong class="teal">运行开源小模型</strong>　跟着小猫和小狗，在 Colab 跑通第一次中文问答。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <rect x="68" y="16" width="62" height="11" rx="4" fill="#fff9dc"/><path d="M75 21.5h9m6 0h18m6 0h9" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M7 8h40q5 0 5 5v18q0 5-5 5h-5l2 9-12-9H7q-5 0-5-5V13q0-5 5-5Z" fill="#e1f5ea" stroke="#123744" stroke-width="2.2"/><g fill="#006b60"><circle cx="16" cy="22" r="2.5"/><circle cx="27" cy="22" r="2.5"/><circle cx="38" cy="22" r="2.5"/></g><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+
+<div class="screen" id="screen">
+  <a class="poster" href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=17" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 17 课，怎样让模型回答第一个问题？">
+    <img src="./poster.jpg" alt="" width="1920" height="1080">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 17:00</h2>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=17&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>准备环境</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=17&amp;t=166" target="_blank" rel="noopener noreferrer"><span>02:46</span>加载模型</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=17&amp;t=332" target="_blank" rel="noopener noreferrer"><span>05:32</span>把问题变成输入</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=17&amp;t=500" target="_blank" rel="noopener noreferrer"><span>08:20</span>取出新回答</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=17&amp;t=669" target="_blank" rel="noopener noreferrer"><span>11:09</span>动手改问题</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=17&amp;t=840" target="_blank" rel="noopener noreferrer"><span>14:00</span>排查与复盘</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=17" target="_blank" rel="noopener noreferrer">第 17 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-17.srt" download="AI-Infra-17.srt">下载字幕</a>
+  <span>视频在 B 站打开。下方 4 道题可单独练习。</span>
+  <button type="button" id="doNow">开始练习 ↓</button>
+</div>
+<section class="setup" id="setup" aria-labelledby="setupTitle">
+  <div class="setupTop">
+    <div>
+      <h2 id="setupTitle">用 Google Colab 做云端实验</h2>
+      <p>可在 Colab 直接打开本课。首次运行需联网下载约 1 GB 权重，可使用免费的 GPU 或 CPU。</p>
+    </div>
+    <div class="actions">
+      <a class="button run-now" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-17-Colab.ipynb" target="_blank" rel="noopener noreferrer">在 Colab 运行 ↗</a>
+      <a class="button secondary local-book" href="../../labs/AI-Infra-17-Colab.ipynb" download="AI-Infra-17-Colab.ipynb">下载笔记本</a>
+    </div>
+  </div>
+  <details id="guide">
+    <summary>第一次用 Colab？展开看完整步骤</summary>
+    <ol>
+      <li>点「在 Colab 运行」，登录自己的 Google 账号，在浏览器中打开本课笔记本。</li>
+      <li>如果无法直接打开，先下载 <code>AI-Infra-17-Colab.ipynb</code>，再到 <a href="https://colab.research.google.com/" target="_blank" rel="noopener noreferrer">Colab 首页</a>，通过「文件 → 上传笔记本」选中它。</li>
+      <li>想用 GPU 时，可在「运行时 → 更改运行时类型」（Runtime → Change runtime type）选择可用的免费 GPU，保存并连接。没有额度时选 CPU 就能继续。</li>
+      <li>从上往下点每格代码左侧的 ▶，等它完成再点下一格。第 1 格看设备，第 2 格加载分词器和模型。文件下载到 Colab 的运行环境，首次可能要等几分钟。若 Hugging Face 持续连接失败，可把第 2 格首行的 <code>USE_BACKUP</code> 改为 <code>True</code> 再运行，改从魔搭下载并校验同一份文件。</li>
+      <li>第 3 格看小猫问题怎样变成输入。第 4 格看回答，检查名字有没有答对。第 5 格换问小狗，对比新增上限 1 和 32。想提自己的问题，改第 5 格的 <code>new_question</code>，再单独运行这格。</li>
+      <li>重新分配运行环境后，从第 1 格起重跑。练习结束可以断开连接，避免占用免费资源。提问请用虚构例子，不要填写密码或个人资料。</li>
+    </ol>
+    <p class="small">本页练习离线回放样例，只有笔记本会下载模型并真正计算。免费 GPU 的可用情况会变化。详见 <a href="https://research.google.com/colaboratory/faq.html?hl=zh-CN" target="_blank" rel="noopener noreferrer">Google Colab 常见问题</a>。</p>
+  </details>
+</section>
+<nav aria-label="选择练习步骤">
+  <button aria-current="step"><span class="num">01</span>看设备</button>
+  <button><span class="num">02</span>认工具</button>
+  <button><span class="num">03</span>取回答</button>
+  <button><span class="num">04</span>改问题</button>
+</nav>
+<main>
+<section class="step" aria-labelledby="s1">
+  <div class="lab">
+    <h2 id="s1" tabindex="-1">没有分到 GPU，还能继续吗？</h2>
+    <p class="lead">在 Colab 里运行第 1 格，让程序检查当前设备。这里先模拟两种检查结果，看看本课的笔记本会怎么选。</p>
+    <div class="picks" id="runtime" role="group" aria-label="选择示例运行环境"><button>有可用的 GPU</button><button>只有 CPU</button></div>
+    <div class="terminal">
+      <div class="shell"><span>第 1 格</span><span>设备检查示意</span></div>
+      <div class="query"><code>torch.cuda.is_available()</code><b id="flag"></b></div>
+      <div class="pair"><div>计算设备<b id="device"></b></div><div>权重加载精度<b id="dtype"></b></div></div>
+    </div>
+    <p class="box" role="status" id="deviceHint"></p>
+    <p class="note">程序使用 Colab 分配的远程计算资源。切换运行时会丢失当前变量，先保存自己的修改，再从第 1 格重新运行。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 01</div>
+    <h3>第 1 格显示 CPU，接下来怎么做？</h3>
+    <div class="choices">
+      <button><span>1</span>必须先购买 GPU</button>
+      <button><span>2</span>继续运行第 2 格</button>
+      <button><span>3</span>直接跳到第 4 格</button>
+    </div>
+    <p class="feedback" role="status">试试「只有 CPU」，看看程序能否找到计算设备。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s2" hidden>
+  <div class="lab">
+    <h2 id="s2" tabindex="-1">谁把字变成数字，谁来接着写？</h2>
+    <p class="lead">第 2 格从同一个模型仓库加载两件工具。点下面三个步骤，看看分词器和模型分别做了什么。</p>
+    <div class="model">
+      <strong>Qwen/Qwen2.5-0.5B-Instruct</strong>
+      <div>约 4.94 亿个参数 · 权重文件约 <span style="white-space:nowrap">988 MB</span></div>
+    </div>
+    <div class="picks" id="tools" role="group" aria-label="选择工具所做的工作"><button>① 编码</button><button>② 生成</button><button>③ 解码</button></div>
+    <div class="line"><strong id="who"></strong><span id="op"></span></div>
+    <div class="flow"><div id="before"></div><b aria-hidden="true">→</b><div id="after"></div></div>
+    <p id="toolHint" class="box" role="status"></p>
+    <p class="note">这里用一小段文字说明分工。权重文件是磁盘上的大小，运行时还要为中间计算和缓存留空间。同一次连接里，换问题可以复用分词器和模型。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 02</div>
+    <h3>哪一件工具负责在文字和 token 编号之间转换？</h3>
+    <div class="choices">
+      <button><span>1</span>分词器 tokenizer</button>
+      <button><span>2</span>语言模型 model</button>
+      <button><span>3</span>运行时的显卡</button>
+    </div>
+    <p class="feedback" role="status">依次点「编码」和「解码」，找找两次出现的工具。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s3" hidden>
+  <div class="lab">
+    <h2 id="s3" tabindex="-1">为什么回答前面还带着我的问题？</h2>
+    <p class="lead">第 3 格把角色和问题排成模型熟悉的格式。第 4 格调用 <code>generate()</code>，返回的 <code>generated</code> 里包含输入和新增两部分。试着选出回答。</p>
+    <div class="prompt" id="prompt"></div>
+    <details class="inspect"><summary>展开看对话模板和输入编号</summary><pre id="rawPrompt"></pre><div id="rawIds" class="mono"></div></details>
+    <div class="line"><strong>返回序列</strong><span id="total"></span></div>
+    <div class="strip"><span id="inputPart"></span><span id="newPart"></span></div>
+    <div class="picks" id="slice" role="group" aria-label="选择解码范围"><button>整段返回</button><button>只取输入</button><button>只取新增</button></div>
+    <code id="sliceCode"></code>
+    <div class="read"><div class="line"><strong>解码结果</strong><span>已跳过特殊标记</span></div><pre id="decoded"></pre></div>
+    <p id="sliceHint" class="box" role="status"></p>
+    <p class="note">这是第 4 格的本地 CPU 运行记录。输入长度由分词器给出，换题后要重新计算。上面的条形只区分两段，宽度未按数量缩放。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 03</div>
+    <h3>只想显示新增回答，应当从哪里切开？</h3>
+    <div class="choices">
+      <button><span>1</span>从第一个编号开始</button>
+      <button><span>2</span>跳过问题的汉字数</button>
+      <button><span>3</span>跳过全部输入 token</button>
+    </div>
+    <p class="feedback" role="status">先选「整段返回」，再选「只取新增」。看哪些内容消失了。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s4" hidden>
+  <div class="lab">
+    <h2 id="s4" tabindex="-1">换问小狗，答案会变吗？</h2>
+    <p class="lead">先猜名字，再看结果。这里回放本机 CPU 上的四组实测记录。换一个问题，或改变新增上限，观察输入长度、模型答案和停止原因。</p>
+    <div class="picks" id="subject" role="group" aria-label="选择问题"><button>问小猫</button><button>问小狗</button></div>
+    <div id="question" class="bubble"></div>
+    <div class="line"><strong>最多新增多少个 token？</strong><code>max_new_tokens</code></div>
+    <div class="picks" id="cap" role="group" aria-label="选择新增上限"><button>1 个</button><button>32 个</button></div>
+    <div class="stats"><div>输入<b id="nInput"></b></div><div>实际新增<b id="nNew"></b></div><div>合计<b id="nAll"></b></div></div>
+    <div class="line"><strong>查看新增编号</strong><span id="stop"></span></div>
+    <div id="pieceIds"></div>
+    <div class="read"><div class="line"><strong>回答回放</strong><span id="replayCount"></span></div><pre id="output"></pre>
+      <div class="controls"><button id="play">重播</button><input id="seek" type="range" min="0" max="1" value="1" step="1" aria-label="逐个查看新增 token"></div>
+    </div>
+    <p id="limitHint" class="box" role="status"></p>
+    <p class="note">回放节奏是示意。网页不会运行模型。想问自己的问题，请在 Colab 第 5 格修改 <code>new_question</code> 后重跑该格。设备和版本不同，实际回答也可能不同。<button class="inline" data-setup>查看实验指引 ↑</button></p>
+    <div id="challenge">
+      <strong>选做 · 停下来了，就答对了吗？</strong>
+      <p>先记下你认为正确的名字。点下面的题目选中全文，复制到第 5 格 <code>new_question</code> 的引号里，再运行一次，查看上限 32 的结果。</p>
+      <textarea readonly rows="2" id="trial" aria-label="点按选中选做题全文">小猫叫年糕，小狗叫团子。小狗叫什么名字？请只回答名字。</textarea>
+      <details id="reveal">
+        <summary>展开核对本地实测结果</summary>
+        <p>题目里小狗叫<b>团子</b>。本地 CPU 用 FP32 贪心生成，实际答了<b class="orange">团团</b>。新增编号为 99305、99305、151645。最后一个是结束标记，表示这一轮生成结束。名字对不对，还要回题目里核对。</p>
+      </details>
+    </div>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 04</div>
+    <h3>设成 32，为什么模型只生成了几个 token？</h3>
+    <div class="choices">
+      <button><span>1</span>32 指输入和输出总数</button>
+      <button><span>2</span>32 是上限，可以提前停</button>
+      <button><span>3</span>一枚 token 占 32 字</button>
+    </div>
+    <p class="feedback" role="status">对比上限 1 和 32，注意最后一个编号和屏幕上可见的字。</p>
+  </aside>
+</section>
+<div id="summary" hidden tabindex="-1">
+  <h2>四题全对！再帮同学排一次错</h2>
+  <p>选择一个现象，再选你会先做的操作。</p>
+  <div class="picks" id="scene" role="group" aria-label="选择现象"><button>找不到模型变量</button><button>回答带着问题</button><button>名字只出一半</button></div>
+  <div id="trouble"></div>
+  <div class="picks" id="fix" role="group" aria-label="选择操作"><button>检查切片</button><button>顺序重跑</button><button>调高上限</button></div>
+  <p id="tip" class="box" role="status"></p>
+  <button class="button" data-setup>打开实验指引 ↑</button>
+</div>
+</main>
+<footer class="footer">
+  <button id="prev" hidden>← 上一步</button><span style="margin:auto 0">作答进度仅在本页保留</span><button id="next">先看下一步 →</button>
+</footer>
+<details class="guide">
+  <summary>为什么我看到的回答不一样？下载中断怎么办？</summary>
+  <p>先核对仓库名称、版本、对话模板和问题。笔记本用贪心方式，每步选当前最可能的 token。不同计算精度或软件版本仍可能改变结果。对照原句确认名字是否答对，再试着对调两个名字，小模型也可能犯错。</p>
+  <p>仅看到下载进度时请等待完成。若出现超时或连接错误，检查 Colab 的连接后重试第 2 格。若 Hugging Face 仍连不上，可把第 2 格的 <code>USE_BACKUP</code> 改成 <code>True</code>，重跑此格，从魔搭下载并校验文件。遇到请求过多时稍后再试。模型是公开的，无需提供私人密钥。若已经更换运行环境，请从第 1 格重新运行。</p>
+  <p>延伸阅读　<a href="https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct" target="_blank" rel="noopener noreferrer">Qwen 模型卡</a>　<a href="https://huggingface.co/docs/transformers/en/chat_templating" target="_blank" rel="noopener noreferrer">对话模板</a>　<a href="https://huggingface.co/docs/transformers/en/main_classes/text_generation" target="_blank" rel="noopener noreferrer">生成参数</a></p>
+</details>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../16/index.html">← 第 16 课</a><a href="../18/index.html">第 18 课 →</a></div>
+</div>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+const tabs=all('nav button'), sections=all('.step');
+const feedback=all('.feedback'), initialHints=feedback.map(p=>p.textContent);
+const done=[false,false,false,false];
+let active=0;
+const correct=[1,0,2,1];
+const answers=[
+ ['CPU 也可以完成本课的五格实验，可能需要多等一会儿。','对！本课会在 CPU 上使用 FP32，下一步加载分词器和模型。','还缺第 2 格的模型和第 3 格的输入。请按顺序运行。'],
+ ['对！同一份分词器把文字编码成编号，再把新增编号解码回文字。','模型负责计算下一个 token 的分数，编号与文字的转换另有工具。','显卡能加速计算，具体哪个编号对应哪个片段由分词器决定。'],
+ ['从头解码会保留输入里的文字，包括问题和角色名。','角色、格式标记和换行也算输入，有些词还会合成一枚 token。','对！按实际输入长度跳过前缀，再解码新增编号。这里跳过 44 个，留下 3 个。'],
+ ['这个参数只限制新增 token 的数量。输入长度另算。','对！这次第三个新增编号就是结束标记，因此只生成了 3 个 token。','一个 token 可能对应一个字、几个字，甚至只对应一个字的一部分。']
+];
+const records={"cat32":{"question":"小猫叫橘子，小狗叫豆豆。小猫叫什么名字？请只回答名字。","limit":32,"prompt":"\u003c|im_start|>system\n你是一个用中文回答问题的助手。\u003c|im_end|>\n\u003c|im_start|>user\n小猫叫橘子，小狗叫豆豆。小猫叫什么名字？请只回答名字。\u003c|im_end|>\n\u003c|im_start|>assistant\n","input_ids":[151644,8948,198,56568,101909,11622,104811,102104,86119,9370,110498,1773,151645,198,151644,872,198,30709,100472,99882,114088,44729,3837,115441,99882,99955,99955,1773,30709,100472,99882,99245,101419,11319,14880,91680,102104,101419,1773,151645,198,151644,77091,198],"input_count":44,"new_ids":[114088,44729,151645],"new_count":3,"prefixes":["橘","橘子","橘子"],"answer":"橘子","full_text":"system\n你是一个用中文回答问题的助手。\nuser\n小猫叫橘子，小狗叫豆豆。小猫叫什么名字？请只回答名字。\nassistant\n橘子","eos_id":151645,"eos_ids":[151645,151643],"stop":"遇到结束标记"},"cat1":{"question":"小猫叫橘子，小狗叫豆豆。小猫叫什么名字？请只回答名字。","limit":1,"prompt":"\u003c|im_start|>system\n你是一个用中文回答问题的助手。\u003c|im_end|>\n\u003c|im_start|>user\n小猫叫橘子，小狗叫豆豆。小猫叫什么名字？请只回答名字。\u003c|im_end|>\n\u003c|im_start|>assistant\n","input_ids":[151644,8948,198,56568,101909,11622,104811,102104,86119,9370,110498,1773,151645,198,151644,872,198,30709,100472,99882,114088,44729,3837,115441,99882,99955,99955,1773,30709,100472,99882,99245,101419,11319,14880,91680,102104,101419,1773,151645,198,151644,77091,198],"input_count":44,"new_ids":[114088],"new_count":1,"prefixes":["橘"],"answer":"橘","full_text":"system\n你是一个用中文回答问题的助手。\nuser\n小猫叫橘子，小狗叫豆豆。小猫叫什么名字？请只回答名字。\nassistant\n橘","eos_id":null,"eos_ids":[151645,151643],"stop":"达到生成上限"},"dog32":{"question":"小猫叫橘子，小狗叫豆豆。小狗叫什么名字？请只回答名字。","limit":32,"prompt":"\u003c|im_start|>system\n你是一个用中文回答问题的助手。\u003c|im_end|>\n\u003c|im_start|>user\n小猫叫橘子，小狗叫豆豆。小狗叫什么名字？请只回答名字。\u003c|im_end|>\n\u003c|im_start|>assistant\n","input_ids":[151644,8948,198,56568,101909,11622,104811,102104,86119,9370,110498,1773,151645,198,151644,872,198,30709,100472,99882,114088,44729,3837,115441,99882,99955,99955,1773,115441,99882,99245,101419,11319,14880,91680,102104,101419,1773,151645,198,151644,77091,198],"input_count":43,"new_ids":[99955,99955,151645],"new_count":3,"prefixes":["豆","豆豆","豆豆"],"answer":"豆豆","full_text":"system\n你是一个用中文回答问题的助手。\nuser\n小猫叫橘子，小狗叫豆豆。小狗叫什么名字？请只回答名字。\nassistant\n豆豆","eos_id":151645,"eos_ids":[151645,151643],"stop":"遇到结束标记"},"dog1":{"question":"小猫叫橘子，小狗叫豆豆。小狗叫什么名字？请只回答名字。","limit":1,"prompt":"\u003c|im_start|>system\n你是一个用中文回答问题的助手。\u003c|im_end|>\n\u003c|im_start|>user\n小猫叫橘子，小狗叫豆豆。小狗叫什么名字？请只回答名字。\u003c|im_end|>\n\u003c|im_start|>assistant\n","input_ids":[151644,8948,198,56568,101909,11622,104811,102104,86119,9370,110498,1773,151645,198,151644,872,198,30709,100472,99882,114088,44729,3837,115441,99882,99955,99955,1773,115441,99882,99245,101419,11319,14880,91680,102104,101419,1773,151645,198,151644,77091,198],"input_count":43,"new_ids":[99955],"new_count":1,"prefixes":["豆"],"answer":"豆","full_text":"system\n你是一个用中文回答问题的助手。\nuser\n小猫叫橘子，小狗叫豆豆。小狗叫什么名字？请只回答名字。\nassistant\n豆","eos_id":null,"eos_ids":[151645,151643],"stop":"达到生成上限"}};
+const put=(id,value)=>$('#'+id).textContent=value;
+const selectExample=(id,index)=>all('#'+id+' button').forEach((button,j)=>button.setAttribute('aria-pressed',String(index===j)));
+const bind=(id,fn)=>all('#'+id+' button').forEach((button,j)=>button.onclick=()=>fn(j));
+function runtime(i){
+ selectExample('runtime',i);
+ put('flag',i?'False':'True');
+ put('device',i?'CPU':'GPU · CUDA');
+ put('dtype',i?'FP32':'FP16');
+ put('deviceHint',i?'没有可用的 CUDA 显卡，程序改用 CPU。继续运行第 2 格就好，等待时间可能会长些。':'程序检测到可用的 CUDA 显卡。下一格加载模型后，再检查参数实际放在哪个设备上。');
+}
+function tools(i){
+ const rows=[
+ ['分词器','tokenizer','橘子','114088 · 44729','「橘」和「子」在原题里各占一个位置。分词器把它们换成模型认识的编号。'],
+ ['语言模型与生成程序','model.generate','完整输入编号','新增编号','模型接收完整的输入，算出下一个 token 的分数。程序按贪心策略选出编号，接回去再算下一步。'],
+ ['分词器','tokenizer.decode','114088 · 44729','橘子','把两枚普通 token 的编号交给同一份分词器，就能恢复文字。模型和分词器要用配套版本。']
+ ];
+ selectExample('tools',i);
+ ['who','op','before','after','toolHint'].forEach((id,j)=>put(id,rows[i][j]));
+}
+const first=records.cat32;
+function drawPrompt(){
+ const system=first.prompt.split('system\n')[1].split('<|im_end|>')[0];
+ $('#prompt').replaceChildren();
+ for(const [role,content] of [['system',system],['user',first.question],['assistant','轮到助手回答，内容仍是空的']]){
+   const line=document.createElement('div'),name=document.createElement('b'),text=document.createElement('span');
+   name.textContent=role;text.textContent=content;line.append(name,text);$('#prompt').append(line);
+ }
+ put('rawPrompt',first.prompt);
+ put('rawIds',first.input_ids.join(' · '));
+ put('total',(first.input_count+first.new_count)+' 个 token');
+ put('inputPart','输入 '+first.input_count+' 个');
+ put('newPart','新增 '+first.new_count+' 个');
+}
+function slice(i){
+ selectExample('slice',i);
+ const n=first.input_count;
+ $('#inputPart').classList.toggle('inactive',i===2);
+ $('#newPart').classList.toggle('inactive',i===1);
+ put('sliceCode',['generated[0]','generated[0, :'+n+']','generated[0, '+n+':]'][i]);
+ put('decoded',[first.full_text,first.full_text.slice(0,-first.answer.length),first.answer][i]);
+ put('sliceHint',[
+ '即使跳过特殊标记，角色名和原问题仍在。试试只取新增部分。',
+ '前 '+n+' 个编号是输入。最后的 assistant 和换行提示下一段该由助手写，答案还没出现。',
+ '跳过前 '+n+' 个编号，得到 '+first.new_ids.join('、')+'。最后一个是结束标记，跳过它，屏幕上就只剩「'+first.answer+'」。'
+ ][i]);
+}
+let subject=1,cap=0,example=records.dog1,timer=null,now=0;
+function stopScan(){
+ clearInterval(timer);timer=null;
+ put('play',now>=example.new_count?'重播':'播放');
+}
+function show(n){
+ now=n;$('#seek').value=n;
+ put('output',n?example.prefixes[n-1]:'等待第一个 token');
+ put('replayCount',n+' / '+example.new_count);
+ all('#pieceIds span').forEach((el,i)=>el.classList.toggle('pending',i>=n));
+ if(n===example.new_count)stopScan();
+}
+function replay(){
+ stopScan();
+ selectExample('subject',subject);selectExample('cap',cap);
+ example=records[(subject?'dog':'cat')+(cap?'32':'1')];
+ const q=example.question,k=1+q.lastIndexOf(subject?'小狗':'小猫'),mark=document.createElement('mark');
+ mark.textContent=q.slice(k,k+1);
+ $('#question').replaceChildren(q.slice(0,k),mark,q.slice(k+1));
+ put('nInput',example.input_count);put('nNew',example.new_count);
+ put('nAll',example.input_count+example.new_count);
+ put('stop',example.stop);
+ $('#pieceIds').replaceChildren(...example.new_ids.map(v=>{
+   const span=document.createElement('span');
+   span.textContent=v+(v===example.eos_id?' 结束':'');
+   if(v===example.eos_id)span.className='end';
+   return span;
+ }));
+ $('#seek').max=example.new_count;
+ show(example.new_count);
+ $('#limitHint').classList.toggle('over',!example.eos_id);
+ put('limitHint',example.eos_id?
+   '新增 '+example.new_count+' 个 token，最后一枚结束标记没有显示成文字。'+(subject?'这次输入只有 43 个 token，因为「小狗」在这里合为一枚。':'这次输入有 44 个 token，因为「小」和「猫」在这里分成两枚。'):
+   '只允许新增一个 token，这次只能写出「'+example.answer+'」。试着把上限调到 32，看看能不能拿到完整的名字。');
+}
+$('#seek').oninput=e=>{stopScan();show(Number(e.target.value))};
+$('#play').onclick=()=>{
+ if(timer!==null){stopScan();return}
+ if(now===example.new_count)show(0);
+ put('play','暂停');
+ timer=setInterval(()=>show(now+1),750);
+};
+let scene=0;
+function challenge(i){
+ scene=i;
+ selectExample('scene',scene);selectExample('fix',-1);
+ put('trouble',[
+  '刚换了运行环境，直接点第 4 格，提示 model 没有定义。',
+  '已经跳过特殊标记，可是屏幕上仍然有 system、问题和答案。',
+  '只出现「豆」，没有结束标记，新增上限设成了 1。'
+ ][scene]);
+ put('tip','先找出可能的原因，再选一个办法验证。');
+ $('#tip').classList.remove('over');
+}
+function fix(i){
+ selectExample('fix',i);
+ const ok=[1,0,2][scene]===i;
+ $('#tip').classList.toggle('over',!ok);
+ put('tip',ok?[
+  '新环境里的变量需要重新创建。从第 1 格开始，依次等每格完成。',
+  '先按输入 token 数切掉原始输入，再解码剩下的编号。',
+  '把上限改成 32 后重跑。若仍然没答对，再检查实际提示和模型输出。'
+ ][scene]:[
+  '运行环境换了，之前的模型和分词器还在内存里吗？',
+  '跳过特殊标记还会保留普通输入文字，哪一步能把这段输入移走？',
+  '名字要两个 token，程序这一轮允许生成几个？'
+ ][scene]);
+}
+bind('runtime',runtime);bind('tools',tools);bind('slice',slice);
+bind('subject',i=>{subject=i;replay()});bind('cap',i=>{cap=i;replay()});
+bind('scene',challenge);bind('fix',fix);
+$('#trial').onclick=e=>e.currentTarget.select();
+$('#trial').onfocus=e=>e.currentTarget.select();
+function resetLab(){
+ runtime(0);tools(0);drawPrompt();slice(0);subject=1;cap=0;replay();challenge(0);
+}
+function mark(){
+  const count=done.filter(Boolean).length;
+  $('#progress').textContent='已答对 '+count+' / 4';
+  tabs.forEach((tab,i)=>{
+    tab.classList.toggle('passed',done[i]);
+    tab.querySelector('.num').textContent=done[i]?'✓':'0'+(i+1);
+    all('.track i')[i].classList.toggle('done',done[i]);
+    all('.advance')[i].hidden=!done[i];
+
+  });
+  all('.advance')[3].textContent=count===4?'查看学习小结':'返回未完成的题';
+  if(count<4)$('#summary').hidden=true;
+  $('#next').hidden=active===3||done[active];
+}
+function go(i,focus=true){
+  stopScan();
+  active=i;
+  sections.forEach((el,j)=>{
+    el.hidden=i!==j;
+    if(i===j)tabs[j].setAttribute('aria-current','step');else tabs[j].removeAttribute('aria-current');
+  });
+  $('#prev').hidden=i===0;$('#summary').hidden=true;
+  mark();
+  if(focus){sections[i].querySelector('h2').focus({preventScroll:true});$('nav').scrollIntoView({block:'start'})}
+}
+$('#doNow').onclick=()=>{go(active)};
+tabs.forEach((button,i)=>button.onclick=()=>{go(i)});
+$('#prev').onclick=()=>go(Math.max(0,active-1));
+$('#next').onclick=()=>go(Math.min(3,active+1));
+
+all('aside').forEach((panel,i)=>{
+  const advance=document.createElement('button');
+  advance.className='primary advance';
+  advance.textContent=['下一步 · 认工具','下一步 · 取回答','下一步 · 改问题','查看学习小结'][i];
+
+  advance.onclick=()=>{
+    if(i<3)return go(i+1);
+    const pending=done.indexOf(false);
+    if(pending!==-1)return go(pending);
+    $('#summary').hidden=false;$('#summary').focus({preventScroll:true});$('#summary').scrollIntoView({block:'nearest'});
+  };
+  panel.append(advance);
+  const choices=Array.from(panel.querySelectorAll('.choices button'));
+  choices.forEach((button,k)=>button.onclick=()=>{
+    const ok=k===correct[i];done[i]=ok;
+    choices.forEach((b,j)=>{b.className='';b.setAttribute('aria-pressed',String(j===k))});
+    button.className=ok?'correct':'wrong';
+    feedback[i].textContent=answers[i][k];feedback[i].className='feedback '+(ok?'ok':'bad');
+    mark();
+  });
+});
+all('[data-setup]').forEach(button=>button.onclick=()=>{
+  $('#guide').open=true;$('#setup').scrollIntoView({block:'start'});$('#guide summary').focus({preventScroll:true});
+});
+function reset(focus){
+
+  done.fill(false);
+  all('.choices button').forEach(b=>{b.className='';b.removeAttribute('aria-pressed')});
+  feedback.forEach((p,i)=>{p.className='feedback';p.textContent=initialHints[i]});
+  all('details').forEach(el=>el.open=false);
+  resetLab();go(0,focus);
+}
+$('#reset').onclick=()=>reset(true);
+
+const videoReviews=[0, 166, 500, 669];
+all('aside').forEach((panel,i)=>{
+  const at=videoReviews[i];
+  const label=String(Math.floor(at/60)).padStart(2,'0')+':'+String(at%60).padStart(2,'0');
+  const link=document.createElement('a');
+  link.className='watchlink';
+  link.href='https://www.bilibili.com/video/BV1fmUWzMEub/?p=17&t='+at;
+  link.textContent='回看讲解 · '+label+' ↗';
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  panel.append(link);
+});
+reset(false);
+</script>
+</body>
+</html>

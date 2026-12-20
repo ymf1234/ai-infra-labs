@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>模型瘦了，答案会变吗？ · AI Infra 第十二课</title>
+<style>
+:root{--paper:#f8f6ef;--ink:#122b39;--teal:#006b60;--mint:#dff2e9;--orange:#df5836;--brick:#af381a;--gray:#536771;--line:#d9ded8;--white:#fffefa;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer}
+button{border:0;background:transparent;padding:0}
+button,input,select{border-radius:8px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #eb8a54;outline-offset:3px}
+input,select{display:block;background:white;border:1px solid #bacbc7;padding:9px 10px;width:100%;line-height:1.4}
+input{font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+.wrap{width:min(1110px,92%);margin:0 auto}
+.mono,code{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.teal{color:var(--teal)}
+.orange{color:var(--brick)}
+.small{font-size:14px;color:var(--gray)}
+.top{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding:17px 0}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:750;font-size:17px;letter-spacing:1.2px}
+.brand svg{width:30px;height:30px}
+.book{font-size:14px;color:var(--gray);padding-left:17px;border-left:1px solid #bfcac6}
+.progress{display:flex;gap:10px;margin-left:auto;align-items:center;white-space:nowrap;font-size:13px;color:var(--teal);font-weight:650}
+.track{display:flex;gap:3px}
+.track i{width:16px;height:6px;background:#d7dfd9;border-radius:2px}
+.track i.done{background:var(--teal)}
+.reset{display:flex;align-items:center;gap:4px;padding:3px 6px;font-size:13px;color:var(--gray)}
+.reset:hover{color:var(--ink);background:#e5ebe4}
+.banner{position:relative;padding:29px 0 26px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:2.5px;color:var(--teal);display:flex;gap:9px;align-items:center}
+.eyebrow:before{content:"";width:20px;height:2px;background:var(--orange)}
+h1{font-size:clamp(30px,3.8vw,47px);font-weight:760;line-height:1.32;letter-spacing:-1.6px;margin:8px 0}
+h1 span{white-space:nowrap}
+.banner p{font-size:15px;color:var(--gray)}
+.hero{flex:none;width:25%;max-width:257px;height:auto}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid #c9d3cf;margin-bottom:22px;gap:6px}
+nav button{position:relative;display:flex;justify-content:center;align-items:center;gap:11px;color:var(--gray);padding:12px 4px 15px;font-weight:600;border-radius:7px 7px 0 0;font-size:16px}
+nav button[aria-current]{color:var(--teal);background:#e5efe9}
+nav button:hover{background:#e5efe9}
+nav button[aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;background:var(--teal);height:3px}
+.num{font:600 13px/26px var(--mono);width:26px;height:26px;background:#e7ebe5;border-radius:50%;color:var(--gray)}
+[aria-current] .num,.passed .num{background:var(--teal);color:white}
+.step{display:grid;grid-template-columns:minmax(0,1.87fr) minmax(310px,1fr);gap:20px;align-items:start;scroll-margin-top:18px}
+.lab,aside{border:1px solid var(--line);border-radius:17px;background:var(--white);padding:clamp(21px,2.5vw,32px);min-width:0}
+h2{font-size:clamp(23px,2vw,28px);letter-spacing:-.6px;line-height:1.38;margin-bottom:9px}
+h3{font-size:21px;line-height:1.48;margin:11px 0 16px}
+.lead{color:#415764;line-height:1.75;font-size:15px}
+.lab strong{color:var(--teal)}
+.note{font-size:14px;line-height:1.7;color:var(--gray);margin-top:16px}
+.box{background:#edf6f0;border-radius:10px;padding:14px 17px;font-size:15px;line-height:1.8;color:#204843;margin-top:18px}
+.kicker{display:flex;align-items:center;gap:9px;color:var(--brick);font-size:13px;letter-spacing:1px;font-weight:670}
+.kicker:before{content:"";background:var(--orange);height:8px;width:8px;border-radius:50%}
+aside{background:#fffdf8;box-shadow:0 3px 8px #183c3705}
+.choices{display:grid;gap:9px}
+.choices button{display:flex;align-items:center;gap:14px;border:1px solid #ccd8d5;background:#fff;padding:11px 15px;text-align:left;font:600 16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.choices button span{font:500 13px var(--mono);color:var(--gray);border-right:1px solid var(--line);padding-right:13px}
+.choices button:hover{border-color:var(--teal)}
+.choices button.correct{background:var(--mint);border-color:var(--teal);color:var(--teal)}
+.choices button.wrong{background:#fff2e8;border-color:var(--orange);color:var(--brick)}
+.feedback{font-size:14px;line-height:1.75;color:var(--gray);margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}
+.feedback.ok{color:var(--teal)}
+.feedback.bad{color:var(--brick)}
+.primary{width:100%;padding:11px 16px;font-weight:650;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;gap:15px;margin-top:15px}
+.primary:hover{background:#00574f}
+.advance{justify-content:space-between;background:var(--ink)}
+.advance:after{content:"→";font-size:21px;line-height:1.2}
+.footer{display:flex;justify-content:space-between;margin:21px 0 33px;color:var(--gray);font-size:13px;gap:12px}
+footer button{padding:5px 0;color:var(--teal);font-weight:620}
+footer button:hover{text-decoration:underline}
+.screen{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(245px,1fr);gap:0;background:#0b2a32;color:#faf7ef;border-radius:18px;overflow:hidden;margin:0 0 15px}
+.screen video{display:block;width:100%;height:100%;aspect-ratio:16/9;object-fit:contain;background:#0b2a32}
+.chapters{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:18px 17px 20px;background:#12363e}
+.chapters h2{font-size:17px;letter-spacing:1px;color:#bcf2d6;margin:0 10px 9px}
+.chapters a{font-size:15px;display:flex;align-items:center;padding:9px 10px;text-align:left;line-height:1.5;gap:15px}
+.chapters a span{font:13px var(--mono);color:#a3cec6}
+.chapters a:hover,.chapters a[aria-current]{background:#24525a;color:white}
+.chapters a[aria-current] span{color:#ffba93}
+.controlrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:8px 0 24px}
+.controlrow label{display:flex;gap:7px;align-items:center;cursor:pointer;color:#194d48;font-weight:600}
+.controlrow input{accent-color:#006b60;width:17px;height:17px;margin:0}
+.controlrow a,.guide a{color:var(--teal);text-underline-offset:3px}
+.watchlink{font-size:14px;color:var(--teal);margin-top:12px;text-decoration:underline;text-underline-offset:4px}
+.controlrow button{font-size:14px;color:#fff;background:var(--teal);padding:7px 14px;font-weight:650}
+.controlrow a{font-size:14px}
+#missing{padding:12px 15px;background:#ffe7d9;margin:8px 0}
+.guide{margin-bottom:34px;padding:13px 0 0}
+.guide summary{font-size:17px}
+.guide li{margin:.75rem 0;font-size:15px}
+.guide p{font-size:14px;color:var(--gray)}
+nav{scroll-margin-top:13px}
+aside .resume{background:#006b60}
+@media(max-width:850px){
+.screen{grid-template-columns:1fr}
+.chapters{display:grid;grid-template-columns:1fr 1fr;padding:13px;gap:5px}
+.chapters h2{grid-column:1/-1;margin:0 6px 5px;font-size:15px}
+.chapters a{gap:6px;padding:6px;font-size:14px}
+.chapters a span{font-size:12px}
+.controlrow{margin-bottom:12px}
+}
+@media(max-width:540px){
+.screen{border-radius:13px}
+.chapters{padding:10px;grid-template-columns:1fr 1fr}
+.chapters a{font-size:13px;letter-spacing:-.4px;gap:6px;padding:5px 4px;flex-wrap:wrap}
+.chapters a span{font-size:11px}
+.controlrow label{width:100%}
+}
+a{color:var(--teal);text-underline-offset:3px;text-decoration-thickness:1px}
+a:focus-visible,summary:focus-visible{outline:3px solid #eb8a54;outline-offset:4px}
+kbd{font:600 14px var(--mono);color:var(--teal)}
+summary{cursor:pointer}
+h2:focus,#summary:focus{outline:none}
+button:disabled{opacity:.55;cursor:default}
+input:invalid{border-color:#af381a}
+[aria-current] .num,.passed .num{background:var(--teal);color:#fff}
+.chapters a{padding:10px;line-height:1.55}
+.chapters h2{font-variant-numeric:tabular-nums}
+.controlrow{margin:12px 0 18px;gap:9px}
+.controlrow label{font-size:14px}
+.controlrow button:hover,.button:hover{background:#07574f}
+.setup{background:#e7f3ea;border:1px solid #c2dfd2;border-radius:14px;margin-bottom:19px;padding:17px 21px;scroll-margin:20px}
+.setupTop,.actions,.minibar,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.setupTop h2{font-size:19px;font-weight:720;color:#104639;letter-spacing:0;margin-bottom:3px}
+.setupTop p{font-size:14px;color:#33574f}
+.setupTop>div:first-child{flex:1 0 400px}
+.actions{gap:10px}
+.setup details{padding-top:10px}
+.setup summary{font-size:14px;font-weight:650;color:var(--teal)}
+.setup ol{margin:12px 0 8px;padding-left:1.45em}
+.setup li{padding-bottom:7px;font-size:15px;line-height:1.65}
+.setup li::marker{font-weight:700;color:var(--teal)}
+code{overflow-wrap:anywhere}
+.button{display:inline-flex;justify-content:center;gap:9px;align-items:center;text-decoration:none;font-weight:650;border-radius:8px;font-size:14px;line-height:1.5;color:#fff;background:var(--teal);border:1px solid var(--teal);padding:10px 16px;text-align:center}
+.secondary{color:#114e44;border:1px solid #77a89b;background:var(--white)}
+.secondary:hover{background:#f3fffc;color:var(--teal)}
+.button svg{width:17px;height:17px}
+.titleLine{border-top:1px solid var(--line);margin-top:19px;padding-top:15px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--gray);font-size:14px}
+.titleLine strong{color:var(--ink)}
+.picks{margin:16px 0 12px;display:flex;align-items:stretch;gap:6px;border-radius:10px;padding:4px;background:#eff1ec}
+.picks button{padding:9px 8px;flex:1;font-size:15px;font-weight:620;color:var(--gray)}
+.picks button:hover{background:#dee8e3}
+.picks button[aria-pressed="true"]{background:var(--teal);color:#fff;box-shadow:0 1px 3px #15392c18}
+.choices button span{flex:none}
+.choices button{padding:11px 12px}
+.inline{color:var(--teal);font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#summary{background:#e3f3ea;border:1px solid #a3cfbb;border-radius:14px;padding:23px;line-height:1.75;margin-top:20px}
+#summary p{font-size:15px}
+#summary .button{margin-top:14px}
+#summary h2{font-size:21px}
+.guide{border-top:1px solid var(--line);color:#214d48}
+.guide summary{font-weight:650}
+.guide p{margin-top:12px}
+@media(max-width:850px){
+.wrap{max-width:710px}
+.banner{padding:22px 0}
+.hero{width:22%}
+.chapters a{padding:7px}
+nav button{font-size:15px;gap:5px;padding:9px 1px 11px}
+.step{grid-template-columns:1fr;gap:14px}
+.lab,aside{padding:23px}
+.setupTop>div:first-child{flex:1 0 100%}
+.setupTop .actions{gap:8px}
+}
+@media(max-width:580px){
+.wrap{width:91%}
+.top{padding:12px 0;gap:8px}
+.track,.book{display:none}
+.brand{gap:6px;font-size:14px}
+.brand svg{width:25px;height:25px}
+.banner{display:block;padding:20px 0 15px}
+h1{font-size:clamp(24px,7.35vw,33px);line-height:1.36;letter-spacing:-.5px}
+h1 span{display:block}
+h2{font-size:21px}
+h3{font-size:19px}
+.hero{position:absolute;top:21px;right:0;width:31%}
+.banner p{font-size:14px}
+.chapters{gap:4px}
+.chapters a{padding:6px 4px}
+.controlrow{gap:10px;margin-bottom:14px}
+.setup{padding:15px}
+.setup .button,.minibar .button{font-size:14px;padding:9px 11px;gap:6px}
+.setup .actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+.setup h2{font-size:18px}
+.setup li{font-size:14px}
+.setup .actions a{font-size:14px;padding:8px 5px}
+.setup ol{padding-left:1.2em}
+nav{gap:3px;margin-bottom:14px}
+nav button{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.num{font:600 12px/23px var(--mono);width:23px;height:23px}
+.lab,aside{padding:17px;border-radius:14px}
+.picks button{font-size:14px;padding:8px 4px}
+.box{padding:12px;font-size:14px}
+.footer{font-size:12px}
+}
+@media(max-width:350px){
+.setup .button svg{display:none}
+.chapters a{font-size:12px}
+nav button{font-size:13px}
+.choices button{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+h2,h3{text-wrap:balance}
+:root{--blue:#2a6285;--sea:#007969;--sky:#deedf5;--warn:#c74621;--hatch:repeating-linear-gradient(-45deg,#f7f7f3,#f7f7f3 5px,#e1e8df 5px,#e1e8df 7px)}
+.under{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;font-size:14px;color:var(--gray);margin-top:17px;font-variant-numeric:tabular-nums}
+.under strong{color:var(--ink)}
+.under code{color:var(--teal);font-size:16px;font-weight:650}
+.under+.picks{margin-top:7px}
+.under label,.under b{font-size:16px;font-weight:650;color:var(--blue)}
+.key{display:flex;align-items:center;gap:6px 15px;flex-wrap:wrap;font-size:13px;color:var(--gray);margin-top:12px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key span:before{content:'';height:11px;width:11px;background:var(--sea);border-radius:3px}
+.key span:nth-child(2):before{background:var(--blue)}
+.key span:nth-child(3):before{background:var(--hatch);box-shadow:inset 0 0 0 1px #b7bbb8}
+.ruler{position:relative;height:99px;background:#f6f5ee;padding:0;margin:8px 0;border-radius:10px;border-inline:20px solid #f6f5ee}
+.lines{position:absolute;top:40px;left:0;right:0;height:1px;background:#8da5a4}
+.lines i{position:absolute;width:2px;height:14px;bottom:0;background:#759394;transform:translate(-50%)}
+.lines .major{height:21px}
+.lines .zero{height:24px;width:3px;background:var(--ink)}
+.lines.fine i{width:1px;background:#a7bbba}
+.lines.fine .zero{width:3px;background:var(--ink)}
+#raw{position:absolute;top:21px;width:calc(100% + 22px);margin:0 -11px;background:none;appearance:none;-webkit-appearance:none;border:0;height:40px;padding:0;cursor:ew-resize;touch-action:pan-y}
+#raw::-webkit-slider-thumb{appearance:none;width:22px;height:22px;border-radius:50%;background:var(--blue);border:2px solid #fff;box-shadow:0 1px 4px #0c394c48}
+#raw::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--blue);border:2px solid #fff;}
+#raw::-moz-range-track{background:none}
+.point{position:absolute;top:53px;transform:translate(-50%);width:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:12px solid var(--teal);pointer-events:none}
+.limits{position:absolute;left:-10px;right:-10px;top:70px;text-align:center;color:var(--gray);font:13px var(--mono);display:flex;justify-content:space-between}
+.ruler+.key span:first-child:before{background:none;border-radius:0;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:10px solid var(--teal)}
+.ruler+.key span:nth-child(2):before{border-radius:50%}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;line-height:1.4;background:#12343b;color:#fffefa;margin-top:16px;padding:14px 3px;border-radius:12px;font-size:14px;text-align:center}
+.stats div+div{border-left:1px solid #597279}
+.stats b{display:block;font-size:22px;font-weight:660;color:#fff;font-variant-numeric:tabular-nums;margin-top:3px}
+.stats div:first-child b{color:#aee9d2}
+.stats div:nth-child(2) b{color:#b4deff}
+.stats.overflow div:last-child b{color:#ffc2a8}
+table{table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0 3px;margin-top:13px;text-align:center;color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+td,th{padding:6px 3px}
+th{font-weight:600}
+tbody tr{background:#f6f5ef}
+tbody .inspect{color:var(--teal);background:#daf3e7;font-weight:680}
+tbody .inspect th{box-shadow:inset 4px 0 var(--teal)}
+.big th{color:var(--brick)}
+.newGroup>*{border-top:2px solid var(--blue)}
+th:first-child{border-radius:7px 0 0 7px}
+td:last-child{border-radius:0 7px 7px 0}
+.bytes{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:4px;margin:11px 0}
+.bytes b{height:37px;border-radius:5px;background:var(--sea)}
+.bytes .meta{background:var(--blue)}
+.bytes .free{background:var(--hatch);box-shadow:inset 0 0 0 1px #c5cec7}
+.pair{margin-top:9px;display:grid;grid-template-columns:1fr 1fr;gap:4px;text-align:center}
+.pair div{font-size:14px;line-height:1.4;font-weight:600;color:var(--blue);background:var(--sky);padding:12px 2px;border-radius:10px 0 0 10px}
+.pair div+div{color:var(--teal);background:var(--mint);border-radius:0 10px 10px 0}
+.pair b{display:block;font:700 25px/1.4 var(--mono);margin-top:4px;letter-spacing:.24em;text-indent:.24em}
+#gauge{display:flex;width:100%;height:39px;border-radius:7px;overflow:hidden;background:var(--hatch);margin-top:8px}
+#gauge div{flex-shrink:0;background:var(--sea)}
+#gauge #overhead{background:var(--blue)}
+#summary .box{background:#fffefa}
+#summary .picks{background:#d5e6dd}
+#scores tbody tr{background:#fffefa}
+#scores tbody tr.inspect{background:#fbecdd;color:var(--brick)}
+#scores tbody tr.inspect th{box-shadow:inset 4px 0 var(--brick)}
+@media(max-width:580px),(min-width:851px) and (max-width:940px){
+table{font-size:14px}
+td,th{padding:6px 1px}
+.stats{font-size:13px;padding:12px 2px;gap:2px}
+.stats b{font-size:18px}
+.bytes{gap:3px}
+.lines.fine i:not(.major):not(.zero){height:6px}
+}
+@media(max-width:407px){
+.picks button{font-size:13px}
+.key{gap:7px 10px}
+#summary{padding:15px}
+.under{font-size:13px}
+.under code{font-size:14px}
+.stats b{font-size:16px}
+.bytes{grid-template-columns:repeat(8,minmax(0,1fr))}
+.bytes b{height:25px}
+}
+@media(max-width:345px){
+.stats,.key{font-size:12px}
+.picks button{padding:8px 2px}
+.pair div{font-size:13px}
+.stats b{font-size:15px}
+}
+
+a.site-brand{color:var(--ink);text-decoration:none}
+a.site-brand:hover{color:var(--teal)}
+.lesson-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:14px;font-weight:650}
+.lesson-strip a{display:inline-flex;align-items:center;gap:5px;min-height:32px;color:var(--teal);text-underline-offset:5px;text-decoration:none}
+.lesson-strip a:hover{text-decoration:underline}
+.lesson-strip>div{display:flex;align-items:center;gap:18px}
+.lesson-strip.last-row{border-top:1px solid var(--line);margin-top:25px;padding:14px 0 32px}
+.wrap>.guide{margin-bottom:12px}
+header .banner{padding-top:14px}
+.screen .poster{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;line-height:1;color:#fffef8;text-decoration:none}
+.screen .poster img{display:block;width:100%;height:auto}
+.screen .poster span{position:absolute;bottom:4%;right:3%;border-radius:8px;padding:.75em 1em;background:#ffb88d;color:#112e37;font-size:clamp(13px,1.3vw,17px);font-weight:750;line-height:1.2;box-shadow:0 3px 10px #19303b30}
+.screen .poster:hover span{background:#ffe7bf}
+.screen a:focus-visible{outline:3px solid #ffaf67;outline-offset:-4px}
+.chapters a{color:inherit;text-decoration:none;border-radius:7px;min-height:36px}
+.chapters a:hover span,.chapters a:focus-visible span{color:#ffd390}
+.controlrow{margin:10px 0 20px;gap:10px 16px}
+.controlrow>a{color:var(--teal);font-weight:650}
+.controlrow>span{color:var(--gray);font-size:14px}
+.controlrow #doNow{margin-left:auto;min-height:41px}
+.watchlink{display:inline-block}
+.setup code{overflow-wrap:anywhere}
+.setup .actions .secondary:hover{background:#fff;color:var(--teal)}
+.setup a[href^="https://colab."]{white-space:nowrap}
+.setup a:not(.button),.note .report-example{color:var(--teal);text-underline-offset:3px}
+@media(max-width:850px){
+ .controlrow>span{display:none}
+ .lesson-strip{margin-top:12px;font-size:13px}
+ .lesson-strip>div{gap:14px}
+}
+@media(max-width:580px){
+ .controlrow{gap:6px;margin-bottom:15px}
+ .controlrow a,.controlrow #doNow{font-size:13px}
+ .controlrow #doNow{padding:7px 10px}
+ .screen .poster span{padding:7px 9px;font-size:12px}
+ .chapters a{line-height:1.45;align-content:center}
+ .chapters h2{font-size:14px}
+ .lesson-strip{margin-top:9px}
+ .lesson-strip>div{gap:12px}
+ header .banner{padding-top:11px}
+}
+@media(max-width:365px){.controlrow #doNow{padding:6px 8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十二课 · 视频与练习</span>
+  <div class="progress"><span class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="progress" aria-live="polite">已答对 0 / 4</span></div>
+  <button class="reset" id="reset" type="button" aria-label="清空全部答案并回到第一步"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../11/index.html">← 第 11 课</a><a href="../13/index.html">第 13 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">动手实验 &nbsp; / &nbsp; 12</div>
+    <h1><span>模型瘦了，</span><span class="teal">答案会变吗？</span></h1>
+    <p><strong class="teal">模型量化（Quantization）</strong>　把 0.26 放到刻度尺上，看看它会变成多少。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+
+<div class="screen" id="screen">
+  <a class="poster" href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=12" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 12 课，模型瘦了，答案会变吗？">
+    <img src="./poster.jpg" alt="" width="1920" height="1080">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 13:39</h2>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=12&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>权重占多少</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=12&amp;t=127" target="_blank" rel="noopener noreferrer"><span>02:07</span>一把刻度尺</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=12&amp;t=255" target="_blank" rel="noopener noreferrer"><span>04:15</span>大数的影响</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=12&amp;t=387" target="_blank" rel="noopener noreferrer"><span>06:27</span>省下多少空间</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=12&amp;t=526" target="_blank" rel="noopener noreferrer"><span>08:46</span>Colab 实验</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=12&amp;t=667" target="_blank" rel="noopener noreferrer"><span>11:07</span>回顾与挑战</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=12" target="_blank" rel="noopener noreferrer">第 12 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-12.srt" download="AI-Infra-12.srt">下载字幕</a>
+  <span>视频在 B 站打开。下方 4 道题可单独练习。</span>
+  <button type="button" id="doNow">开始练习 ↓</button>
+</div>
+<section class="setup" id="setup" aria-labelledby="setupTitle">
+  <div class="setupTop">
+    <div>
+      <h2 id="setupTitle">用 Google Colab 做云端实验</h2>
+      <p>可在 Colab 直接打开本课。免费 GPU 有额度限制，暂时没有就用 CPU 练习。</p>
+    </div>
+    <div class="actions">
+      <a class="button run-now" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-12-Colab.ipynb" target="_blank" rel="noopener noreferrer">在 Colab 运行 ↗</a>
+      <a class="button secondary local-book" href="../../labs/AI-Infra-12-Colab.ipynb" download="AI-Infra-12-Colab.ipynb">下载笔记本</a>
+    </div>
+  </div>
+  <details id="guide">
+    <summary>第一次用 Colab？展开看完整步骤</summary>
+    <ol>
+      <li>点「在 Colab 运行」，登录自己的 Google 账号，在浏览器中打开本课笔记本。</li>
+      <li>如果无法直接打开，先下载 <code>AI-Infra-12-Colab.ipynb</code>，再到 <a href="https://colab.research.google.com/" target="_blank" rel="noopener noreferrer">Colab 首页</a>，通过「文件 → 上传笔记本」选中它。</li>
+      <li>选择「运行时 → 更改运行时类型」（Runtime → Change runtime type）。在硬件加速器中选当前可免费使用的 GPU，保存并连接。<strong>如果提示没有可用 GPU 或要求付费，改用 CPU 或无加速器。</strong></li>
+      <li>从上往下点每段代码左侧的 ▶。等一段执行完再点下一段。第 1 格估算权重大小，第 2 格看量化和还原，第 3 格比较两种分组。第 4 格先运行 <code>group_size = 8</code>，再依次改成 <code>4</code> 和 <code>2</code>。每次只重跑第 4 格。</li>
+      <li>看一眼输出的设备名。<code>cuda:0</code> 表示程序可见的第一块 NVIDIA 显卡，<code>cpu</code> 表示用主机处理。第 4 格把两个 INT4 编码装进一个字节，再解包核对。第 5 格选做，用 PyTorch 对比量化前后的小模型输出。切换运行时后，之前的变量可能会丢失，请从第一段重新运行。做完实验后断开运行时，避免空占资源。</li>
+    </ol>
+    <p class="small">本页练习可以离线完成。笔记本第 5 格可以用 GPU 运行，CPU 也能做完全部实验。详见 <a href="https://research.google.com/colaboratory/faq.html?hl=zh-CN" target="_blank" rel="noopener noreferrer">Google Colab 常见问题</a>。</p>
+  </details>
+</section>
+<nav aria-label="选择练习步骤">
+  <button aria-current="step"><span class="num">01</span>读刻度</button>
+  <button><span class="num">02</span>分小组</button>
+  <button><span class="num">03</span>数字节</button>
+  <button><span class="num">04</span>算显存</button>
+</nav>
+<main>
+<section class="step" aria-labelledby="s1">
+  <div class="lab">
+    <h2 id="s1" tabindex="-1">0.26 在哪条刻度线上？</h2>
+    <p class="lead">这把尺子固定量到 ±0.70。先选 INT4，拖动蓝点移动原值。绿色三角会吸到最近的一格。再切换到 INT8，看看同一个数能不能还原得更接近。</p>
+    <div class="picks" id="precision" role="group" aria-label="选择权重精度"><button>INT4</button><button>INT8</button></div>
+    <div class="under"><label for="raw">原值 <b id="inputValue"></b></label><span id="scaleText"></span></div>
+    <div class="ruler">
+      <div class="lines" aria-hidden="true"></div>
+      <input aria-label="原始权重" type="range" min="-70" max="70" value="26" step="1" id="raw">
+      <div class="point" aria-hidden="true"></div>
+      <div class="limits"><span>−0.70</span><span>0</span><span>+0.70</span></div>
+    </div>
+    <div class="key"><span>绿色三角为还原值</span><span>蓝色圆点为原值</span></div>
+    <div class="picks" id="presets" role="group" aria-label="选一个例子"><button>0.26</button><button>−0.31</button><button>0.62</button><button>−0.70</button></div>
+    <div class="stats" id="rulerStats"></div>
+    <p class="box" id="rulerHint" role="status"></p>
+    <p class="note">INT4 有 16 种编码。本课采用对称量化，只用 −7 到 7 这 15 个整数，INT8 则用 −127 到 127。遇到两格正中间的值，选编号为偶数的一格。这里按理想步长计算，读数按显示位数取近似值。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 01</div>
+    <h3>每格代表 0.10，原值 0.26 存成整数 3。还原后是多少？</h3>
+    <div class="choices">
+      <button><span>1</span>0.26</button>
+      <button><span>2</span>0.30</button>
+      <button><span>3</span>3.00</button>
+    </div>
+    <p class="feedback" role="status">选 INT4 和 0.26，数一数从 0 到绿色三角隔了几格。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s2" hidden>
+  <div class="lab">
+    <h2 id="s2" tabindex="-1">7.00 让小数挤到了哪里？</h2>
+    <p class="lead">把 8 个权重放到同一把 INT4 尺子上。找一找最大的绝对值，把它分成 7 等份，每份就是一个步长。然后把前后四个分开，看第一行发生了什么。</p>
+    <div class="picks" id="split" role="group" aria-label="分组方式"><button>8 个共用一把尺</button><button>每 4 个一把尺</button></div>
+    <table id="rounding"><thead><tr><th scope="col">原值</th><th scope="col">步长</th><th scope="col">整数</th><th scope="col">还原</th></tr></thead><tbody></tbody></table>
+    <p class="box" id="splitHint" role="status"></p>
+    <p class="note">两种分法都用 4 位存一个整数。分开以后，每组的尺子可以单独定，代价是要多存一个步长。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 02</div>
+    <h3>8 个权重共用一把尺，最大绝对值为 7.00。0.26 还原为多少？</h3>
+    <div class="choices">
+      <button><span>1</span>0</button>
+      <button><span>2</span>0.30</button>
+      <button><span>3</span>1.00</button>
+    </div>
+    <p class="feedback" role="status">整组只用一把尺时，0.26 离 0 和 1 哪个更近？</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s3" hidden>
+  <div class="lab">
+    <h2 id="s3" tabindex="-1">把步长也装进去，还省多少？</h2>
+    <p class="lead">8 个权重用 FP16 存储需要 16 字节。换成 INT4，两个整数装进一个字节。每组还得存一把尺的步长，每把用 FP16 存，占 2 字节。</p>
+    <div class="under"><strong>每组几个权重？</strong><code id="expr"></code></div>
+    <div class="picks" id="groups" role="group" aria-label="设置 group_size"><button>8 个</button><button>4 个</button><button>2 个</button></div>
+    <div class="under"><strong>每个方格代表 1 字节</strong></div>
+    <div class="bytes" id="bytes"></div>
+    <div class="key"><span>INT4 权重</span><span>各组步长</span><span>省下的空间</span></div>
+    <div class="stats" id="memory"></div>
+    <p class="box" id="byteHint" role="status"></p>
+    <div class="under"><strong>第一个字节放了什么？</strong><span>本课用二进制补码</span></div>
+    <div class="pair" id="pair"></div>
+    <p class="note">第一个整数放低 4 位，写在右侧，第二个整数放高 4 位，写在左侧。可以在 Colab 第 4 格把 <code>group_size</code> 改成同样的数字，再单独运行这一格核对。</p>
+    <div class="titleLine"><strong>准备好了吗？</strong><button class="inline" data-setup>查看 Colab 步骤 ↑</button></div>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 03</div>
+    <h3>8 个权重用 INT4，每 4 个一组。权重和步长合计占几个字节？</h3>
+    <div class="choices">
+      <button><span>1</span>4 字节</button>
+      <button><span>2</span>8 字节</button>
+      <button><span>3</span>16 字节</button>
+    </div>
+    <p class="feedback" role="status">有几组，就要存几个步长。把蓝色格子和绿色格子加起来。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s4" hidden>
+  <div class="lab">
+    <h2 id="s4" tabindex="-1">4 GB 显存能跑 7B 模型吗？</h2>
+    <p class="lead">假设恰好有 70 亿个参数。先选一种存法，看纯权重需要多少空间。再给步长、KV 缓存、临时计算等合计留一些空间。试试哪种组合会超出 4 GB。</p>
+    <div class="picks" id="bits" role="group" aria-label="选择存储格式"><button>FP16</button><button>INT8</button><button>INT4</button></div>
+    <div class="under"><strong>额外占用</strong><span>教学假设</span></div>
+    <div class="picks" id="extra" role="group" aria-label="额外空间"><button>暂不计</button><button>0.25 GB</button><button>1 GB</button></div>
+    <div class="under"><strong>可用显存</strong><span>4 GB</span></div>
+    <div id="gauge" aria-hidden="true"><div id="payload"></div><div id="overhead"></div></div>
+    <div class="key"><span>纯权重</span><span>额外占用</span></div>
+    <div class="stats" id="memoryStats"></div>
+    <p class="box" id="memoryHint" role="status"></p>
+    <p class="note">这里 1 GB 按十亿字节计。图中最多画出 4 GB 的容量，超出的部分见下方读数。真实服务还要考虑未量化的层、批大小、上下文长度和显存峰值。是否提速也要另行测量。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 04</div>
+    <h3>7B 模型的 INT4 纯权重约 3.5 GB，能断定 4 GB 显存一定够用吗？</h3>
+    <div class="choices">
+      <button><span>1</span>能，只需放下权重</button>
+      <button><span>2</span>肯定不够，INT4 也得用 14 GB</button>
+      <button><span>3</span>还要看步长、KV 缓存等额外开销</button>
+    </div>
+    <p class="feedback" role="status">选 INT4，试试两种额外占用，结果一样吗？</p>
+  </aside>
+</section>
+<div id="summary" hidden tabindex="-1">
+  <h2>四题全对！再看一次模型会选谁</h2>
+  <p>这次用前四个权重给「猫」打分，后四个给「狗」打分，分高者胜。切换输入，看看量化后第一名有没有变。</p>
+  <div class="picks" id="challenge" role="group" aria-label="选择线性层输入"><button>输入 A</button><button>输入 B</button></div>
+  <p id="vec"></p>
+  <table id="scores"><thead><tr><th scope="col">权重</th><th scope="col">猫</th><th scope="col">狗</th><th scope="col">选谁</th></tr></thead><tbody></tbody></table>
+  <p class="box" id="challengeHint" role="status"></p>
+  <p class="note">本课示例把量化权重还原成浮点数再计算。分数保留两位小数。这里的两次选择只用来演示误差可能产生的影响。真实模型的质量要靠更多样本评估。</p>
+  <button class="button" data-setup>打开实验指引 ↑</button>
+</div>
+</main>
+<footer class="footer">
+  <button id="prev" hidden>← 上一步</button><span style="margin:auto 0">作答进度仅在本页保留</span><button id="next">先看下一步 →</button>
+</footer>
+<details class="guide">
+  <summary>文件变小，推理也会快四倍吗？</summary>
+  <p>量化可以减少读取权重时搬运的数据量。实际速度还要看硬件和计算程序是否高效支持这种格式。如果先把全部权重还原成浮点数，运行时的内存占用也会增加。</p>
+  <p>在相同设备、输入、请求数和输出长度下测量吞吐量、首词等待和生成间隔。再对照显存峰值和任务质量，就能判断值不值得换。</p>
+  <p>延伸阅读　<a href="https://caomaolufei.github.io/AIInfraGuide/inference/模块四-推理优化/第4章-量化/41-量化基础/" target="_blank" rel="noopener noreferrer">AIInfraGuide · 量化基础</a>　<a href="https://docs.nvidia.com/deeplearning/tensorrt/latest/inference-library/quantized-types-schemes.html" target="_blank" rel="noopener noreferrer">NVIDIA TensorRT 量化方案</a></p>
+</details>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../11/index.html">← 第 11 课</a><a href="../13/index.html">第 13 课 →</a></div>
+</div>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+const tabs=all('nav button'), sections=all('.step');
+const feedback=all('.feedback'), initialHints=feedback.map(p=>p.textContent);
+const done=[false,false,false,false];
+let active=0;
+const correct=[1,0,1,2];
+const answers=[
+ ['0.26 是原始值。存下来的是最近的刻度编号，细微的差别会丢失。','对！从零向右走三格，每格 0.10，停在 0.30。','3 表示刻度编号，读回时还得乘每格的大小。'],
+ ['对！步长是 1，0.26 更接近 0。','0.30 是每 4 个一组时的结果。一起量到 7.00 时，每格要放大到 1。','看距离。0.26 离 1 还有 0.74，离 0 只有 0.26。'],
+ ['4 字节只算了打包的权重，两组的步长还需要空间。','对！权重占 4 字节，两组步长各占 2 字节，一共 8 字节。','16 字节是 8 个 FP16 权重的大小。试着把 4 位编码两两打包，再加两组步长。'],
+ ['权重只占了其中一部分。试着让额外占用达到 1 GB，就会超过 4 GB。','14 GB 是把全部权重按 FP16 存时的估算。INT4 纯权重只要 3.5 GB。','对！只剩 0.5 GB 余量。上下文长度和请求数量等都会影响显存占用，要看真实负载下的峰值。']
+];
+const put=(id,text)=>$('#'+id).textContent=text;
+const buttons=(id,index)=>all('#'+id+' button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===index)));
+const onChoice=(id,handler)=>all('#'+id+' button').forEach((btn,j)=>btn.onclick=()=>handler(j));
+function stats(id,items){$('#'+id).innerHTML=items.map(([s,n])=>'<div>'+s+'<b>'+n+'</b></div>').join('')}
+const weights=[0.26,-0.31,0.62,-0.70,7,-3.2,1.8,0.4];
+function quantize(x,extent,bits){
+  const max=2**(bits-1)-1, scale=extent/max;
+  const v=Math.abs(x)/scale, base=Math.floor(v), frac=v-base;
+  const rounded=Math.abs(frac-.5)<1e-9?base+base%2:Math.round(v);
+  const q=Math.sign(x)*Math.min(max,rounded)||0;
+  return {scale,q,value:q*scale};
+}
+function grouped(n,bits=4){
+  return weights.map((x,j)=>{
+    const start=j-j%n;
+    return quantize(x,Math.max(...weights.slice(start,start+n).map(Math.abs)),bits);
+  });
+}
+let precision=4,bitPos=2,overheadPos=0;
+function redraw(){
+  const raw=$('#raw'),x=Number(raw.value)/100;
+  const {scale,q,value}=quantize(x,.7,precision), digits=precision===4?2:4;
+  const snap=value.toFixed(digits),step=scale.toFixed(precision===4?2:5);
+  buttons('presets',weights.slice(0,4).indexOf(x));
+  put('inputValue',x.toFixed(2));raw.setAttribute('aria-valuetext',x.toFixed(2));
+  put('scaleText','每格约 '+step);
+  $('.point').style.left=((value+.7)/1.4*100)+'%';
+  stats('rulerStats',[['存的整数',q],['还原值',snap],['绝对误差',Math.abs(value-x).toFixed(digits)]]);
+  let reason=Math.abs(x-value)<1e-9?'原值刚好落在刻度上。':'原值和还原值相差约 '+Math.abs(value-x).toFixed(digits)+'。';
+  put('rulerHint','把 '+x.toFixed(2)+' 存成整数 '+q+'。读回时用整数乘步长，还原约为 '+snap+'。'+reason);
+}
+function chooseSize(i){
+  buttons('precision',i);precision=i?8:4;
+  const len=2**precision-2;
+  $('.lines').innerHTML=Array.from({length:len+1},(_,j)=>'<i style="left:'+j/len*100+'%" class="'+(j===len/2?'zero':j%2===0?'major':'')+'"></i>').join('');
+  $('.lines').classList.toggle('fine',i===1);redraw();
+}
+function preset(i){$('#raw').value=Math.round(weights[i]*100);redraw()}
+function split(i){
+  buttons('split',i);
+  const n=[8,4][i],rows=grouped(n);
+  $('#rounding tbody').innerHTML=rows.map(({scale,q,value},j)=>'<tr'+(j===0?' class="inspect"':j===4?' class="big'+(i?' newGroup':'')+'"':'')+'><th scope="row">'+weights[j].toFixed(2)+'</th><td>'+scale.toFixed(2)+'</td><td>'+q+'</td><td>'+value.toFixed(2)+'</td></tr>').join('');
+  put('splitHint',i?'前四个的最大绝对值是 0.70，步长变成 0.10。原来的 0.26 还原到 0.30。后四个仍然每格 1。':'7.00 把步长拉大到 1。0.26 和 −0.31 落到同一条刻度上，读回都变成了 0。');
+}
+function memory(i){
+  buttons('groups',i);
+  const g=[8,4,2][i],ng=weights.length/g,scales=2*ng,total=4+scales;
+  const rows=grouped(g);
+  put('expr','group_size = '+g);
+  $('#bytes').innerHTML=Array.from({length:16},(_,j)=>'<b class="'+(j<4?'code':j<total?'meta':'free')+'"></b>').join('');
+  stats('memory',[['权重','4 字节'],['步长',scales+' 字节'],['合计',total+' 字节']]);
+  put('byteHint','分成 '+ng+' 组，存 '+ng+' 个步长。比 16 字节的 FP16 少用 '+(16-total)+' 字节。0.26 读回约为 '+rows[0].value.toFixed(3)+'。');
+  $('#pair').innerHTML=[1,0].map(j=>'<div>第 '+(j+1)+' 个整数为 '+rows[j].q+'<b>'+(rows[j].q&15).toString(2).padStart(4,'0')+'</b></div>').join('');
+}
+function gpu(){
+  buttons('bits',bitPos);buttons('extra',overheadPos);
+  const payload=7*[16,8,4][bitPos]/8,extra=[0,.25,1][overheadPos],total=payload+extra,margin=4-total;
+  $('#payload').style.width=Math.min(payload,4)*25+'%';$('#overhead').style.width=Math.max(0,Math.min(extra,4-payload))*25+'%';
+  stats('memoryStats',[['纯权重',payload+' GB'],['合计',total+' GB'],[margin>=0?'剩余':'超出',Math.abs(margin)+' GB']]);
+  $('#memoryStats').classList.toggle('overflow',margin<0);
+  put('memoryHint',margin<0?'估计需要 '+total+' GB，比 4 GB 多 '+(-margin)+' GB。'+(payload>4?'仅权重就放不下。':'权重放得下，加上额外占用就超出了。'):extra?'当前假设下还有 '+margin+' GB 余量。把额外占用换成 1 GB 再看。':'只放权重还剩 0.5 GB。如果额外占用比它大，运行时就可能放不下。');
+}
+function challenge(i){
+  buttons('challenge',i);
+  const v=i?[0,1,2,0]:[1,0,0,0];
+  put('vec','输入 '+(i?'B':'A')+'   ['+v.join(', ')+']  ·  每 4 个权重共用一个步长');
+  $('#scores tbody').innerHTML=[16,8,4].map(bits=>{
+    const w=bits===16?weights:grouped(4,bits).map(s=>s.value);
+    const dot=start=>v.reduce((sum,x,j)=>sum+x*w[start+j],0);
+    const a=dot(0),b=dot(4);
+    return '<tr'+(i&&bits===4?' class="inspect"':'')+'><th scope="row">'+(bits===16?'FP':'INT')+bits+'</th><td>'+a.toFixed(2)+'</td><td>'+b.toFixed(2)+'</td><td>'+(a>b?'猫':'狗')+'</td></tr>';
+  }).join('');
+  put('challengeHint',i?'在这个输入下，INT4 把「猫」的分数拉到约 0.90，把「狗」的分数推到约 1.00。第一名从猫变成了狗。':'「狗」大幅领先。少量误差没有改变排名。换到输入 B，看看谁会赢。');
+}
+onChoice('precision',chooseSize);onChoice('presets',preset);$('#raw').oninput=redraw;
+onChoice('split',split);onChoice('groups',memory);onChoice('challenge',challenge);
+onChoice('bits',i=>{bitPos=i;gpu()});onChoice('extra',i=>{overheadPos=i;gpu()});
+function resetLab(){bitPos=2;overheadPos=0;$('#raw').value=26;chooseSize(0);split(0);memory(0);gpu();challenge(0)}
+function mark(){
+  const count=done.filter(Boolean).length;
+  $('#progress').textContent='已答对 '+count+' / 4';
+  tabs.forEach((tab,i)=>{
+    tab.classList.toggle('passed',done[i]);
+    tab.querySelector('.num').textContent=done[i]?'✓':'0'+(i+1);
+    all('.track i')[i].classList.toggle('done',done[i]);
+    all('.advance')[i].hidden=!done[i];
+
+  });
+  all('.advance')[3].textContent=count===4?'查看学习小结':'返回未完成的题';
+  if(count<4)$('#summary').hidden=true;
+  $('#next').hidden=active===3||done[active];
+}
+function go(i,focus=true){
+  active=i;
+  sections.forEach((el,j)=>{
+    el.hidden=i!==j;
+    if(i===j)tabs[j].setAttribute('aria-current','step');else tabs[j].removeAttribute('aria-current');
+  });
+  $('#prev').hidden=i===0;$('#summary').hidden=true;
+  mark();
+  if(focus){sections[i].querySelector('h2').focus({preventScroll:true});$('nav').scrollIntoView({block:'start'})}
+}
+$('#doNow').onclick=()=>{go(active)};
+tabs.forEach((button,i)=>button.onclick=()=>{go(i)});
+$('#prev').onclick=()=>go(Math.max(0,active-1));
+$('#next').onclick=()=>go(Math.min(3,active+1));
+
+all('aside').forEach((panel,i)=>{
+  const advance=document.createElement('button');
+  advance.className='primary advance';
+  advance.textContent=['下一步 · 分小组','下一步 · 数字节','下一步 · 算显存','查看学习小结'][i];
+
+  advance.onclick=()=>{
+    if(i<3)return go(i+1);
+    const pending=done.indexOf(false);
+    if(pending!==-1)return go(pending);
+    $('#summary').hidden=false;$('#summary').focus({preventScroll:true});$('#summary').scrollIntoView({block:'nearest'});
+  };
+  panel.append(advance);
+  const choices=Array.from(panel.querySelectorAll('.choices button'));
+  choices.forEach((button,k)=>button.onclick=()=>{
+    const ok=k===correct[i];done[i]=ok;
+    choices.forEach((b,j)=>{b.className='';b.setAttribute('aria-pressed',String(j===k))});
+    button.className=ok?'correct':'wrong';
+    feedback[i].textContent=answers[i][k];feedback[i].className='feedback '+(ok?'ok':'bad');
+    mark();
+  });
+});
+all('[data-setup]').forEach(button=>button.onclick=()=>{
+  $('#guide').open=true;$('#setup').scrollIntoView({block:'start'});$('#guide summary').focus({preventScroll:true});
+});
+function reset(focus){
+
+  done.fill(false);
+  all('.choices button').forEach(b=>{b.className='';b.removeAttribute('aria-pressed')});
+  feedback.forEach((p,i)=>{p.className='feedback';p.textContent=initialHints[i]});
+  all('details').forEach(el=>el.open=false);
+  resetLab();go(0,focus);
+}
+$('#reset').onclick=()=>reset(true);
+
+const videoReviews=[127, 255, 387, 526];
+all('aside').forEach((panel,i)=>{
+  const at=videoReviews[i];
+  const label=String(Math.floor(at/60)).padStart(2,'0')+':'+String(at%60).padStart(2,'0');
+  const link=document.createElement('a');
+  link.className='watchlink';
+  link.href='https://www.bilibili.com/video/BV1fmUWzMEub/?p=12&t='+at;
+  link.textContent='回看讲解 · '+label+' ↗';
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  panel.append(link);
+});
+reset(false);
+</script>
+</body>
+</html>

@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>它在看谁？ · AI Infra 第四课</title>
+<style>
+:root{--paper:#f8f6ef;--ink:#122b39;--teal:#006b60;--mint:#dff2e9;--orange:#df5836;--brick:#af381a;--gray:#536771;--line:#d9ded8;--white:#fffefa;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer}
+button{border:0;background:transparent;padding:0}
+button,input,select{border-radius:8px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #eb8a54;outline-offset:3px}
+input,select{display:block;background:white;border:1px solid #bacbc7;padding:9px 10px;width:100%;line-height:1.4}
+input{font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+.wrap{width:min(1110px,92%);margin:0 auto}
+.mono,code{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.teal{color:var(--teal)}
+.orange{color:var(--brick)}
+.small{font-size:14px;color:var(--gray)}
+.top{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding:17px 0}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:750;font-size:17px;letter-spacing:1.2px}
+.brand svg{width:30px;height:30px}
+.book{font-size:14px;color:var(--gray);padding-left:17px;border-left:1px solid #bfcac6}
+.progress{display:flex;gap:10px;margin-left:auto;align-items:center;white-space:nowrap;font-size:13px;color:var(--teal);font-weight:650}
+.track{display:flex;gap:3px}
+.track i{width:16px;height:6px;background:#d7dfd9;border-radius:2px}
+.track i.done{background:var(--teal)}
+.reset{display:flex;align-items:center;gap:4px;padding:3px 6px;font-size:13px;color:var(--gray)}
+.reset:hover{color:var(--ink);background:#e5ebe4}
+.banner{position:relative;padding:29px 0 26px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:2.5px;color:var(--teal);display:flex;gap:9px;align-items:center}
+.eyebrow:before{content:"";width:20px;height:2px;background:var(--orange)}
+h1{font-size:clamp(30px,3.8vw,47px);font-weight:760;line-height:1.32;letter-spacing:-1.6px;margin:8px 0}
+h1 span{white-space:nowrap}
+.banner p{font-size:15px;color:var(--gray)}
+.hero{flex:none;width:25%;max-width:257px;height:auto}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid #c9d3cf;margin-bottom:22px;gap:6px}
+nav button{position:relative;display:flex;justify-content:center;align-items:center;gap:11px;color:var(--gray);padding:12px 4px 15px;font-weight:600;border-radius:7px 7px 0 0;font-size:16px}
+nav button[aria-current]{color:var(--teal);background:#e5efe9}
+nav button:hover{background:#e5efe9}
+nav button[aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;background:var(--teal);height:3px}
+.num{font:600 13px/26px var(--mono);width:26px;height:26px;background:#e7ebe5;border-radius:50%;color:var(--gray)}
+[aria-current] .num,.passed .num{background:var(--teal);color:white}
+.step{display:grid;grid-template-columns:minmax(0,1.87fr) minmax(310px,1fr);gap:20px;align-items:start;scroll-margin-top:18px}
+.lab,aside{border:1px solid var(--line);border-radius:17px;background:var(--white);padding:clamp(21px,2.5vw,32px);min-width:0}
+h2{font-size:clamp(23px,2vw,28px);letter-spacing:-.6px;line-height:1.38;margin-bottom:9px}
+h3{font-size:21px;line-height:1.48;margin:11px 0 16px}
+.lead{color:#415764;line-height:1.75;font-size:15px}
+.lab strong{color:var(--teal)}
+.note{font-size:14px;line-height:1.7;color:var(--gray);margin-top:16px}
+.box{background:#edf6f0;border-radius:10px;padding:14px 17px;font-size:15px;line-height:1.8;color:#204843;margin-top:18px}
+.kicker{display:flex;align-items:center;gap:9px;color:var(--brick);font-size:13px;letter-spacing:1px;font-weight:670}
+.kicker:before{content:"";background:var(--orange);height:8px;width:8px;border-radius:50%}
+aside{background:#fffdf8;box-shadow:0 3px 8px #183c3705}
+.choices{display:grid;gap:9px}
+.choices button{display:flex;align-items:center;gap:14px;border:1px solid #ccd8d5;background:#fff;padding:11px 15px;text-align:left;font:600 16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.choices button span{font:500 13px var(--mono);color:var(--gray);border-right:1px solid var(--line);padding-right:13px}
+.choices button:hover{border-color:var(--teal)}
+.choices button.correct{background:var(--mint);border-color:var(--teal);color:var(--teal)}
+.choices button.wrong{background:#fff2e8;border-color:var(--orange);color:var(--brick)}
+.feedback{font-size:14px;line-height:1.75;color:var(--gray);margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}
+.feedback.ok{color:var(--teal)}
+.feedback.bad{color:var(--brick)}
+.primary{width:100%;padding:11px 16px;font-weight:650;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;gap:15px;margin-top:15px}
+.primary:hover{background:#00574f}
+.advance{justify-content:space-between;background:var(--ink)}
+.advance:after{content:"→";font-size:21px;line-height:1.2}
+.footer{display:flex;justify-content:space-between;margin:21px 0 33px;color:var(--gray);font-size:13px;gap:12px}
+footer button{padding:5px 0;color:var(--teal);font-weight:620}
+footer button:hover{text-decoration:underline}
+.screen{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(245px,1fr);gap:0;background:#0b2a32;color:#faf7ef;border-radius:18px;overflow:hidden;margin:0 0 15px}
+.screen video{display:block;width:100%;height:100%;aspect-ratio:16/9;object-fit:contain;background:#0b2a32}
+.chapters{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:18px 17px 20px;background:#12363e}
+.chapters h2{font-size:17px;letter-spacing:1px;color:#bcf2d6;margin:0 10px 9px}
+.chapters a{font-size:15px;display:flex;align-items:center;padding:9px 10px;text-align:left;line-height:1.5;gap:15px}
+.chapters a span{font:13px var(--mono);color:#a3cec6}
+.chapters a:hover,.chapters a[aria-current]{background:#24525a;color:white}
+.chapters a[aria-current] span{color:#ffba93}
+.controlrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:8px 0 24px}
+.controlrow label{display:flex;gap:7px;align-items:center;cursor:pointer;color:#194d48;font-weight:600}
+.controlrow input{accent-color:#006b60;width:17px;height:17px;margin:0}
+.controlrow a,.guide a{color:var(--teal);text-underline-offset:3px}
+.watchlink{font-size:14px;color:var(--teal);margin-top:12px;text-decoration:underline;text-underline-offset:4px}
+.controlrow button{font-size:14px;color:#fff;background:var(--teal);padding:7px 14px;font-weight:650}
+.controlrow a{font-size:14px}
+#missing{padding:12px 15px;background:#ffe7d9;margin:8px 0}
+.guide{margin-bottom:34px;padding:13px 0 0}
+.guide summary{font-size:17px}
+.guide li{margin:.75rem 0;font-size:15px}
+.guide p{font-size:14px;color:var(--gray)}
+nav{scroll-margin-top:13px}
+aside .resume{background:#006b60}
+@media(max-width:850px){
+.screen{grid-template-columns:1fr}
+.chapters{display:grid;grid-template-columns:1fr 1fr;padding:13px;gap:5px}
+.chapters h2{grid-column:1/-1;margin:0 6px 5px;font-size:15px}
+.chapters a{gap:6px;padding:6px;font-size:14px}
+.chapters a span{font-size:12px}
+.controlrow{margin-bottom:12px}
+}
+@media(max-width:540px){
+.screen{border-radius:13px}
+.chapters{padding:10px;grid-template-columns:1fr 1fr}
+.chapters a{font-size:13px;letter-spacing:-.4px;gap:6px;padding:5px 4px;flex-wrap:wrap}
+.chapters a span{font-size:11px}
+.controlrow label{width:100%}
+}
+a{color:var(--teal);text-underline-offset:3px;text-decoration-thickness:1px}
+a:focus-visible,summary:focus-visible{outline:3px solid #eb8a54;outline-offset:4px}
+kbd{font:600 14px var(--mono);color:var(--teal)}
+summary{cursor:pointer}
+h2:focus,#summary:focus{outline:none}
+button:disabled{opacity:.55;cursor:default}
+input:invalid{border-color:#af381a}
+[aria-current] .num,.passed .num{background:var(--teal);color:#fff}
+.chapters a{padding:10px;line-height:1.55}
+.chapters h2{font-variant-numeric:tabular-nums}
+.controlrow{margin:12px 0 18px;gap:9px}
+.controlrow label{font-size:14px}
+.controlrow button:hover,.button:hover{background:#07574f}
+.setup{background:#e7f3ea;border:1px solid #c2dfd2;border-radius:14px;margin-bottom:19px;padding:17px 21px;scroll-margin:20px}
+.setupTop,.actions,.minibar,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.setupTop h2{font-size:19px;font-weight:720;color:#104639;letter-spacing:0;margin-bottom:3px}
+.setupTop p{font-size:14px;color:#33574f}
+.setupTop>div:first-child{flex:1 0 400px}
+.actions{gap:10px}
+.setup details{padding-top:10px}
+.setup summary{font-size:14px;font-weight:650;color:var(--teal)}
+.setup ol{margin:12px 0 8px;padding-left:1.45em}
+.setup li{padding-bottom:7px;font-size:15px;line-height:1.65}
+.setup li::marker{font-weight:700;color:var(--teal)}
+code{overflow-wrap:anywhere}
+.button{display:inline-flex;justify-content:center;gap:9px;align-items:center;text-decoration:none;font-weight:650;border-radius:8px;font-size:14px;line-height:1.5;color:#fff;background:var(--teal);border:1px solid var(--teal);padding:10px 16px;text-align:center}
+.secondary{color:#114e44;border:1px solid #77a89b;background:var(--white)}
+.secondary:hover{background:#f3fffc;color:var(--teal)}
+.button svg{width:17px;height:17px}
+.titleLine{border-top:1px solid var(--line);margin-top:19px;padding-top:15px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--gray);font-size:14px}
+.titleLine strong{color:var(--ink)}
+.picks{margin:16px 0 12px;display:flex;align-items:stretch;gap:6px;border-radius:10px;padding:4px;background:#eff1ec}
+.picks button{padding:9px 8px;flex:1;font-size:15px;font-weight:620;color:var(--gray)}
+.picks button:hover{background:#dee8e3}
+.picks button[aria-pressed="true"]{background:var(--teal);color:#fff;box-shadow:0 1px 3px #15392c18}
+.choices button span{flex:none}
+.choices button{padding:11px 12px}
+.inline{color:var(--teal);font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#summary{background:#e3f3ea;border:1px solid #a3cfbb;border-radius:14px;padding:23px;line-height:1.75;margin-top:20px}
+#summary p{font-size:15px}
+#summary .button{margin-top:14px}
+#summary h2{font-size:21px}
+.guide{border-top:1px solid var(--line);color:#214d48}
+.guide summary{font-weight:650}
+.guide p{margin-top:12px}
+@media(max-width:850px){
+.wrap{max-width:710px}
+.banner{padding:22px 0}
+.hero{width:22%}
+.chapters a{padding:7px}
+nav button{font-size:15px;gap:5px;padding:9px 1px 11px}
+.step{grid-template-columns:1fr;gap:14px}
+.lab,aside{padding:23px}
+.setupTop>div:first-child{flex:1 0 100%}
+.setupTop .actions{gap:8px}
+}
+@media(max-width:580px){
+.wrap{width:91%}
+.top{padding:12px 0;gap:8px}
+.track,.book{display:none}
+.brand{gap:6px;font-size:14px}
+.brand svg{width:25px;height:25px}
+.banner{display:block;padding:20px 0 15px}
+h1{font-size:clamp(24px,7.35vw,33px);line-height:1.36;letter-spacing:-.5px}
+h1 span{display:block}
+h2{font-size:21px}
+h3{font-size:19px}
+.hero{position:absolute;top:21px;right:0;width:31%}
+.banner p{font-size:14px}
+.chapters{gap:4px}
+.chapters a{padding:6px 4px}
+.controlrow{gap:10px;margin-bottom:14px}
+.setup{padding:15px}
+.setup .button,.minibar .button{font-size:14px;padding:9px 11px;gap:6px}
+.setup .actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+.setup h2{font-size:18px}
+.setup li{font-size:14px}
+.setup .actions a{font-size:14px;padding:8px 5px}
+.setup ol{padding-left:1.2em}
+nav{gap:3px;margin-bottom:14px}
+nav button{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.num{font:600 12px/23px var(--mono);width:23px;height:23px}
+.lab,aside{padding:17px;border-radius:14px}
+.picks button{font-size:14px;padding:8px 4px}
+.box{padding:12px;font-size:14px}
+.footer{font-size:12px}
+}
+@media(max-width:350px){
+.setup .button svg{display:none}
+.chapters a{font-size:12px}
+nav button{font-size:13px}
+.choices button{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.deckTitle{margin:19px 0 10px;display:flex;align-items:center;gap:10px;color:var(--gray);font-weight:600;font-size:14px}
+.deckTitle:after{content:"";height:1px;background:var(--line);flex:1}
+#tokens{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px;margin:18px 0}
+#tokens button{display:grid;justify-items:center;padding:9px 1px 7px;background:var(--mint);border:1px solid #a0d0bb;border-radius:10px;color:var(--teal)}
+#tokens b{font-size:27px;line-height:1.4}
+#tokens small{font-size:13px}
+#tokens button.covered,.dim .bar{background:repeating-linear-gradient(-45deg,#f3f4ef,#f3f4ef 4px,#e4e7e1 4px,#e4e7e1 7px);border-color:#d7ded9;color:#5b6971}
+#tokens button[aria-pressed=true]{background:#ffe3cf;border:1px solid #f49864;box-shadow:0 3px 0 #f7b08a;color:var(--brick)}
+#tokens button:hover,.part:hover{border-color:#468e83;transform:translateY(-1px)}
+#roleHint{line-height:1.8;font-size:15px}
+.barRow{display:grid;grid-template-columns:22px 24px minmax(0,1fr) 54px;align-items:center;gap:10px;margin:3px 0;padding:2px 7px;font-variant-numeric:tabular-nums;text-align:center;line-height:1.5}
+.barRow small{color:var(--gray);font:500 12px var(--mono)}
+.barRow b{text-align:right;font-size:15px;font-weight:600}
+.barRow strong{font-size:18px;color:var(--ink)}
+.bar{overflow:hidden;background:#e9eee7;border-radius:5px;height:12px}
+.bar i{display:block;height:100%;background:#279381;border-radius:4px;transition:width .18s}
+.dim strong,.dim b{color:#667377}
+.leader strong,.leader b{color:var(--brick)}
+.leader .bar i{background:var(--orange)}
+.valueHeader,.part{display:grid;grid-template-columns:10% 1fr 13% 17%;gap:12px;align-items:center;padding:10px 15px;text-align:center}
+.valueHeader{font-size:14px;color:var(--gray);margin-top:12px}
+.part{width:100%;font-variant-numeric:tabular-nums;background:#f5f4ed;border:1px solid transparent;margin-bottom:6px;font-size:17px}
+.part strong{font-size:21px;color:var(--ink)}
+.part:last-child{margin:0}
+.part[aria-pressed=true]{background:var(--mint);border-color:#79b7a7;color:var(--teal)}
+.part[aria-pressed=true] strong{color:var(--teal)}
+.trackCell{display:grid;grid-template-columns:minmax(0,1fr) 45px;align-items:center;gap:8px}
+.trackCell b{text-align:right;font-size:16px}
+.trackCell .bar{background:#d9e2da}
+.total,.dashboard{border-radius:10px;background:#112f39;color:white;display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:6px;padding:14px 19px;margin-top:14px}
+.total b,.dashboard b{color:#a8f1c9;font:650 23px var(--mono)}
+.controls{background:#f5f4ee;border-radius:12px;margin:16px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 26px;padding:13px 16px;font-size:15px;font-weight:600}
+.controls label{display:flex;align-items:center;justify-content:space-between;cursor:pointer;gap:5px}
+.controls output{font:600 15px var(--mono);color:var(--teal)}
+.controls input{cursor:pointer;accent-color:var(--teal);padding:0;height:27px;margin:2px 0}
+.controls .check{justify-content:start;gap:8px}
+.check input{margin:0;width:18px;height:18px}
+#labReset{font-size:14px;color:var(--teal);border:1px solid #bacbc7;background:white;justify-self:end;padding:5px 12px}
+#labReset:hover{background:var(--mint)}
+.dashboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:12px 5px;color:#e3f8ee;margin-bottom:14px}
+.dashboard div{display:grid;justify-items:center;gap:3px}
+.dashboard div+div{border-left:1px solid #45636a}
+.dashboard small{font-size:12px;color:#bfd6d0}
+.dashboard div:last-child b{color:#ffb78e}
+#liveChart .barRow{margin:0;padding-top:0;padding-bottom:0}
+#liveChart strong{font-size:16px}
+#liveHint{margin-top:14px}
+@media(max-width:580px){
+  h1 span{display:inline}
+  .hero{width:min(30%,125px);top:10px}
+  .banner p{margin-top:12px}
+  .titleLine{font-size:13px;flex-wrap:wrap;gap:8px}
+  #tokens{gap:4px}
+  #tokens b{font-size:21px}
+  #tokens button{padding:6px 0;border-radius:7px}
+  .barRow{gap:6px;grid-template-columns:14px 23px minmax(0,1fr) 46px;padding:1px}
+  .barRow b{font-size:14px}
+  .valueHeader,.part{gap:5px;padding:8px 5px;grid-template-columns:10% 1fr 12% 20%}
+  .part strong{font-size:17px}
+  .part,.trackCell b,.controls{font-size:14px}
+  .trackCell{gap:4px;grid-template-columns:minmax(0,1fr) 34px}
+  .total{padding:10px;font-size:13px}
+  .dashboard{font-size:13px;padding:10px 0}
+  .dashboard small{font-size:11px}
+  .total b,.dashboard b{font-size:19px}
+  .controls{padding:12px;gap:8px 20px}
+  #labReset{font-size:13px}
+}
+@media(max-width:355px){
+  #tokens{gap:2px}
+  .picks button{font-size:12px;padding:8px 1px}
+  .controls{font-size:13px;padding:10px 7px;gap:6px 14px}
+  .controls output{font-size:13px}
+  .dashboard small{font-size:10px}
+  .total{font-size:12px}
+}
+
+a.site-brand{color:var(--ink);text-decoration:none}
+a.site-brand:hover{color:var(--teal)}
+.lesson-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:14px;font-weight:650}
+.lesson-strip a{display:inline-flex;align-items:center;gap:5px;min-height:32px;color:var(--teal);text-underline-offset:5px;text-decoration:none}
+.lesson-strip a:hover{text-decoration:underline}
+.lesson-strip>div{display:flex;align-items:center;gap:18px}
+.lesson-strip.last-row{border-top:1px solid var(--line);margin-top:25px;padding:14px 0 32px}
+.wrap>.guide{margin-bottom:12px}
+header .banner{padding-top:14px}
+.screen .poster{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;line-height:1;color:#fffef8;text-decoration:none}
+.screen .poster img{display:block;width:100%;height:auto}
+.screen .poster span{position:absolute;bottom:4%;right:3%;border-radius:8px;padding:.75em 1em;background:#ffb88d;color:#112e37;font-size:clamp(13px,1.3vw,17px);font-weight:750;line-height:1.2;box-shadow:0 3px 10px #19303b30}
+.screen .poster:hover span{background:#ffe7bf}
+.screen a:focus-visible{outline:3px solid #ffaf67;outline-offset:-4px}
+.chapters a{color:inherit;text-decoration:none;border-radius:7px;min-height:36px}
+.chapters a:hover span,.chapters a:focus-visible span{color:#ffd390}
+.controlrow{margin:10px 0 20px;gap:10px 16px}
+.controlrow>a{color:var(--teal);font-weight:650}
+.controlrow>span{color:var(--gray);font-size:14px}
+.controlrow #doNow{margin-left:auto;min-height:41px}
+.watchlink{display:inline-block}
+.setup code{overflow-wrap:anywhere}
+.setup .actions .secondary:hover{background:#fff;color:var(--teal)}
+.setup a[href^="https://colab."]{white-space:nowrap}
+.setup a:not(.button),.note .report-example{color:var(--teal);text-underline-offset:3px}
+@media(max-width:850px){
+ .controlrow>span{display:none}
+ .lesson-strip{margin-top:12px;font-size:13px}
+ .lesson-strip>div{gap:14px}
+}
+@media(max-width:580px){
+ .controlrow{gap:6px;margin-bottom:15px}
+ .controlrow a,.controlrow #doNow{font-size:13px}
+ .controlrow #doNow{padding:7px 10px}
+ .screen .poster span{padding:7px 9px;font-size:12px}
+ .chapters a{line-height:1.45;align-content:center}
+ .chapters h2{font-size:14px}
+ .lesson-strip{margin-top:9px}
+ .lesson-strip>div{gap:12px}
+ header .banner{padding-top:11px}
+}
+@media(max-width:365px){.controlrow #doNow{padding:6px 8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第四课 · 视频与练习</span>
+  <div class="progress"><span class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="progress" aria-live="polite">已答对 0 / 4</span></div>
+  <button class="reset" id="reset" type="button" aria-label="清空全部答案并回到第一步"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../03/index.html">← 第 03 课</a><a href="../05/index.html">第 05 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">动手实验 &nbsp; / &nbsp; 04</div>
+    <h1><span>它在</span><span class="teal">看谁？</span></h1>
+    <p><strong class="teal">因果自注意力</strong>　读到「我爱猫，它爱晒太阳」里的「它」时，模型能从哪些字取信息？</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+
+<div class="screen" id="screen">
+  <a class="poster" href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=4" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 4 课，它在看谁？">
+    <img src="./poster.jpg" alt="" width="1920" height="1080">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 09:44</h2>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=4&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>它能看见谁</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=4&amp;t=82" target="_blank" rel="noopener noreferrer"><span>01:22</span>认识 Q、K、V</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=4&amp;t=175" target="_blank" rel="noopener noreferrer"><span>02:55</span>从分数到权重</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=4&amp;t=272" target="_blank" rel="noopener noreferrer"><span>04:32</span>按份额取信息</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=4&amp;t=377" target="_blank" rel="noopener noreferrer"><span>06:17</span>Colab 实验</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=4&amp;t=480" target="_blank" rel="noopener noreferrer"><span>08:00</span>回顾与挑战</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=4" target="_blank" rel="noopener noreferrer">第 4 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-04.srt" download="AI-Infra-04.srt">下载字幕</a>
+  <span>视频在 B 站打开。下方 4 道题可单独练习。</span>
+  <button type="button" id="doNow">开始练习 ↓</button>
+</div>
+<section class="setup" id="setup" aria-labelledby="setupTitle">
+  <div class="setupTop">
+    <div>
+      <h2 id="setupTitle">用 Google Colab 做云端实验</h2>
+      <p>可在 Colab 直接打开本课。免费 GPU 有额度限制，暂时没有就用 CPU 练习。</p>
+    </div>
+    <div class="actions">
+      <a class="button run-now" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-04-Colab.ipynb" target="_blank" rel="noopener noreferrer">在 Colab 运行 ↗</a>
+      <a class="button secondary local-book" href="../../labs/AI-Infra-04-Colab.ipynb" download="AI-Infra-04-Colab.ipynb">下载笔记本</a>
+    </div>
+  </div>
+  <details id="guide">
+    <summary>第一次用 Colab？展开看完整步骤</summary>
+    <ol>
+      <li>点「在 Colab 运行」，登录自己的 Google 账号，在浏览器中打开本课笔记本。</li>
+      <li>如果无法直接打开，先下载 <code>AI-Infra-04-Colab.ipynb</code>，再到 <a href="https://colab.research.google.com/" target="_blank" rel="noopener noreferrer">Colab 首页</a>，通过「文件 → 上传笔记本」选中它。</li>
+      <li>选择「运行时 → 更改运行时类型」（Runtime → Change runtime type）。在硬件加速器中选当前可免费使用的 GPU，保存并连接。<strong>如果提示没有可用 GPU 或要求付费，改用 CPU 或无加速器。</strong></li>
+      <li>从上往下点每段代码左侧的 ▶。等一段执行完再点下一段。第 1 格准备设备和数据，第 2 格看权重，第 3 格看输出。第 4 格先按原样运行，再把 <code>query = 1.0</code> 改为 <code>query = 0.0</code>，只重跑这一格。第 5 格选做，用 PyTorch 核对结果。</li>
+      <li>看一眼输出的设备名。<code>cuda:0</code> 表示程序可见的第一块 NVIDIA 显卡，<code>cpu</code> 表示用主机处理。用相同的数据计算时，两边的结果应当非常接近。切换运行时后，之前的变量可能会丢失，请从第一段重新运行。做完实验后断开运行时，避免空占资源。</li>
+    </ol>
+    <p class="small">本页的模拟练习不连接云端。只有在 Colab 里运行笔记本才会测到实际设备。详见 <a href="https://research.google.com/colaboratory/faq.html?hl=zh-CN" target="_blank" rel="noopener noreferrer">Google Colab 常见问题</a>。</p>
+  </details>
+</section>
+<nav aria-label="选择练习步骤">
+  <button aria-current="step"><span class="num">01</span>看范围</button>
+  <button><span class="num">02</span>分份额</button>
+  <button><span class="num">03</span>取信息</button>
+  <button><span class="num">04</span>做实验</button>
+</nav>
+<noscript>请在浏览器中启用 JavaScript 以完成随堂练习。</noscript>
+<main>
+<section class="step" aria-labelledby="s1">
+  <div class="lab">
+    <h2 id="s1" tabindex="-1">换个位置，还能看到谁？</h2>
+    <p class="lead">这次先去掉逗号，每个字占一个位置。点「猫」，再点「它」。橙色是当前字，绿色是前文，灰色斜纹遮住后面的字。</p>
+    <div id="tokens" role="group" aria-label="选一个字当作当前位置"></div>
+    <p id="extent" class="box" role="status"></p>
+    <div class="deckTitle">点开看看，三个字母各管什么？</div>
+    <div class="picks" id="roles" role="group" aria-label="点击查看三种角色">
+      <button>Q · 查询</button><button>K · 键</button><button>V · 值</button>
+    </div>
+    <p id="roleHint" role="status"></p>
+    <p class="note">自注意力里的 Q、K、V 来自同一段输入。这里模拟从左到右生成文字的情形，每个位置都可以使用前文和自己。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 01</div>
+    <h3>轮到第 4 个字「它」时，哪些位置能参与计算？</h3>
+    <div class="choices">
+      <button><span>A</span>只有前 3 个字</button>
+      <button><span>B</span>从「我」到「它」共 4 个字</button>
+      <button><span>C</span>整句的 8 个字</button>
+    </div>
+    <p class="feedback" role="status">点第 4 格，留意「它」自己有没有被遮住。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s2" hidden>
+  <div class="lab">
+    <h2 id="s2" tabindex="-1">「晒」能分到份额吗？</h2>
+    <p class="lead">只看「它」这一行。每个 Q、K、V 都只用一个数表示。这里 Q 是 1，各位置的分数刚好和 K 相同。依次点下面三步，追踪第 6 个字「晒」。</p>
+    <div class="picks" id="stages" role="group" aria-label="查看从分数到权重的过程">
+      <button>1　打分</button><button>2　遮住后文</button><button>3　分份额</button>
+    </div>
+    <div id="stagesChart"></div>
+    <p id="scoreHint" class="box" role="status"></p>
+    <p class="note">分数为 0 和被遮住有什么区别？点到第 3 步，对照第 2、第 5 个位置。同一个「爱」，原始分数相同，最后的权重却不同。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 02</div>
+    <h3>开启因果遮罩后，「晒」的原始分数是 5，最终权重是多少？</h3>
+    <div class="choices">
+      <button><span>A</span>5%</button>
+      <button><span>B</span>整行最高</button>
+      <button><span>C</span>0%</button>
+    </div>
+    <p class="feedback" role="status">「它」排第 4，「晒」排第 6。分配份额前，哪几个字被遮住了？</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s3" hidden>
+  <div class="lab">
+    <h2 id="s3" tabindex="-1">每个字贡献了多少？</h2>
+    <p class="lead">先看每个字分到的份额，也就是权重，再按这个比例取它的值 V。点任意一行，看它给最终结果贡献了多少。</p>
+    <div class="valueHeader"><span>字</span><span>权重</span><span>值 V</span><span>贡献</span></div>
+    <div id="valueRows" role="group" aria-label="选择一个字，查看它的贡献"></div>
+    <div class="total"><span>加起来，得到这一行的输出</span><b id="total"></b></div>
+    <p class="box" role="status" id="valueHint"></p>
+    <p class="note">这里只列出能参与的四个位置。这里的 Q、K、V 由我们设定。权重和输出显示的是近似数，实际计算用的是完整精度。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 03</div>
+    <h3>第 2 个字「爱」分到约 4% 的权重，为什么贡献是 0？</h3>
+    <div class="choices">
+      <button><span>A</span>这个位置的 V 是 0</button>
+      <button><span>B</span>它被遮住了</button>
+      <button><span>C</span>只取权重最高的字</button>
+    </div>
+    <p class="feedback" role="status">点第 2 行。除了权重，还要看哪一列？</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s4" hidden>
+  <div class="lab">
+    <h2 id="s4" tabindex="-1">动手改一个数</h2>
+    <p class="lead">先把 Q 拉到 0，观察前四个字。接着恢复初始值，关掉遮罩再看「晒」。两次实验都可以用 Colab 第 4 格核对。</p>
+    <div class="controls">
+      <div>
+        <label for="query">「它」的 Q <output id="qVal" for="query"></output></label>
+        <input type="range" min="0" max="2" step="0.1" id="query" value="1">
+      </div>
+      <div>
+        <label for="catV">「猫」的 V <output id="vVal" for="catV"></output></label>
+        <input type="range" min="0" max="20" step="1" id="catV" value="10">
+      </div>
+      <label class="check"><input type="checkbox" id="causal" checked>因果遮罩</label>
+      <button type="button" id="labReset">恢复初始值</button>
+    </div>
+    <div class="dashboard" role="status">
+      <div><span>猫的权重</span><b id="catWeight"></b><small>初始 81%</small></div>
+      <div><span>晒的权重</span><b id="sunWeight"></b><small>初始 0%</small></div>
+      <div><span>当前输出</span><b id="output"></b><small>初始 8.32</small></div>
+    </div>
+    <div id="liveChart"></div>
+    <p class="box" role="status" id="liveHint"></p>
+    <p class="note">条形长度按真实权重绘制，百分比四舍五入后总和可能略偏离 100%。关掉遮罩是为了做对照，实际逐字生成时还拿不到后面的字。</p>
+    <div class="titleLine"><strong>想对照代码？</strong><button class="inline" data-setup>查看 Colab 指引 ↑</button></div>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 04</div>
+    <h3>开启因果遮罩，Q 设为 0，权重怎么分？</h3>
+    <div class="choices">
+      <button><span>A</span>8 个字各得 12.5%</button>
+      <button><span>B</span>前 4 个字各得 25%</button>
+      <button><span>C</span>所有字都得 0%</button>
+    </div>
+    <p class="feedback" role="status">先点「恢复初始值」，再把「它」的 Q 拉到最左边。看看哪几条一样长。</p>
+  </aside>
+</section>
+<div id="summary" hidden tabindex="-1">
+  <h2>四题全对！最后，试试只改 V。</h2>
+  <p>在「做实验」里恢复初始值，把「猫」的 V 从 10 调到 0。你猜「猫」的权重和最终输出，哪一个会变？把网页上的两个数字和 Colab 第 5 格对照一下。</p>
+  <button class="button" data-setup>查看笔记本与操作指引 ↑</button>
+</div>
+</main>
+<footer class="footer">
+  <button id="prev" hidden>← 上一步</button><span style="margin:auto 0">作答进度仅在本页保留</span><button id="next">先看下一步 →</button>
+</footer>
+<details class="guide">
+  <summary>这些数字能证明模型理解了「它」指谁吗？</summary>
+  <p>这次我们手工设定了 Q、K、V，只演示一个注意力头里一个位置的计算。权重表示这一步如何分配份额。只看一行权重，无法判断模型是否理解了代词指向谁。实际模型通常有多层、多个注意力头，每个位置的 Q、K、V 也往往是多维向量。</p>
+  <p>继续阅读 <a href="https://caomaolufei.github.io/AIInfraGuide/guides/模块一-前置知识/transformer/33-self-attention机制深入理解/" target="_blank" rel="noopener noreferrer">AIInfraGuide 第 3.3 节 · 自注意力</a>。想了解第 5 格的计算，可以参考 <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html" target="_blank" rel="noopener noreferrer">PyTorch 注意力函数文档</a>。</p>
+</details>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../03/index.html">← 第 03 课</a><a href="../05/index.html">第 05 课 →</a></div>
+</div>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+const tabs=all('nav button'), sections=all('.step');
+const feedback=all('.feedback'), initialHints=feedback.map(p=>p.textContent);
+const done=[false,false,false,false];
+let active=0;
+const correct=[1,2,0,1];
+const answers=[
+  ['第 4 个字能看到前文，也可以取自己的信息。再数一次橙色和绿色的格子。','答对了！「我、爱、猫」在前面，加上当前位置「它」，一共 4 个。','第 5 到第 8 个字在后面。逐字生成时，那部分还没有出现。'],
+  ['原始分数还要先经过遮罩，再由 Softmax 分配份额。点第 2 步看看。','「晒」的原始分数最高。检查一下，这个位置能不能通过遮罩？','答对了！「晒」在第 6 个位置，超出第 4 个位置可见的范围，分数再高也分不到份额。'],
+  ['答对了！「爱」能参与分配，但它的值是 0，从中取任何比例得到的都是 0。','被遮住的字会得到 0% 的权重。这个「爱」拿到了约 4%。','再看看第 1 行。「我」的权重比「猫」低，却仍然有贡献。'],
+  ['如果去掉遮罩，8 个位置才会一起分。检查一下遮罩开关。','答对了！Q 为 0 时，前四个位置分数相同，平分全部份额。后四个字仍被遮住。','分数都是 0，能参与的位置也要分完 100% 的份额。看看有几条一样长。']
+];
+const words=Array.from('我爱猫它爱晒太阳'), keys=[1,0,3,0,0,5,0,0], values=[2,0,10,0,0,6,0,0];
+function run(q,catV,causal){
+  const scores=keys.map(k=>k*q);
+  const allowed=keys.map((_,i)=>!causal||i<=3);
+  const masked=scores.map((s,i)=>allowed[i]?s:-Infinity);
+  const peak=Math.max(...masked);
+  const numerators=masked.map(s=>Math.exp(s-peak));
+  const sum=numerators.reduce((a,b)=>a+b,0);
+  const weights=numerators.map(x=>x/sum);
+  const v=values.slice();v[2]=catV;
+  const parts=weights.map((x,i)=>x*v[i]);
+  return {scores,allowed,weights,parts,output:parts.reduce((a,b)=>a+b,0)};
+}
+const base=run(1,10,true);
+function pct(w){
+  const n=100*w;
+  if(n>0&&n<1)return '<1%';
+  if(n>99&&n<100)return '>99%';
+  if(Math.abs(n-12.5)<1e-7)return '12.5%';
+  return Math.round(n)+'%';
+}
+function make(tag,s='',cls=''){
+  const el=document.createElement(tag);
+  el.textContent=s;el.className=cls;return el;
+}
+function select(parent,n){
+  all(parent+' button').forEach((button,i)=>button.setAttribute('aria-pressed',String(n===i)));
+}
+words.forEach((ch,i)=>{
+  const b=make('button');
+  b.append(make('b',ch),make('small',(i+1)));
+  b.onclick=()=>choosePosition(i);
+  $('#tokens').append(b);
+});
+function choosePosition(at){
+  select('#tokens',at);
+  all('#tokens button').forEach((b,i)=>{
+    b.classList.toggle('covered',i>at);
+    b.setAttribute('aria-label','第 '+(i+1)+' 个字「'+words[i]+'」'+(i>at?'在后面，被遮住':i===at?'是当前位置':'属于前文'));
+  });
+  const phrase=words.slice(0,at+1).join('、');
+  $('#extent').textContent='现在读到第 '+(at+1)+' 个字「'+words[at]+'」。'+(at===0?'只能看到自己。':'能看到「'+phrase+'」，共 '+(at+1)+' 个位置。');
+}
+function chooseRole(n){
+  select('#roles',n);
+  $('#roleHint').textContent=[
+    'Q 表示这个位置想找什么。先拿出当前位置的 Q，准备跟各个位置的 K 比一比。',
+    'K 是每个位置用来跟 Q 匹配的数字。把 Q 和某个 K 放在一起比较，就能给那个位置打分。',
+    'V 是每个位置能提供的信息。等确定了从各处取多少，就按比例把这些信息合起来。'
+  ][n];
+}
+all('#roles button').forEach((b,i)=>b.onclick=()=>chooseRole(i));
+function newChart(container){
+  return words.map((ch,i)=>{
+    const row=make('div','','barRow');
+    const bar=make('div','','bar'),fill=make('i');
+    const amount=make('b');
+    bar.append(fill);
+    row.append(make('small',i+1),make('strong',ch),bar,amount);
+    $(container).append(row);
+    return {row,fill,amount};
+  });
+}
+const scoreBars=newChart('#stagesChart'),liveBars=newChart('#liveChart');
+function paintChart(chart,result,stage=2){
+  chart.forEach(({row,fill,amount},i)=>{
+    const hidden=stage>0&&!result.allowed[i];
+    row.classList.toggle('dim',hidden);
+    row.classList.toggle('leader',!hidden&&(i===2||i===5));
+    fill.style.width=(hidden?0:stage===2?result.weights[i]*100:20*result.scores[i])+'%';
+    amount.textContent=stage===2?pct(result.weights[i]):hidden?'遮住':result.scores[i]+' 分';
+  });
+}
+function chooseStage(i){
+  select('#stages',i);
+  paintChart(scoreBars,base,i);
+  $('#scoreHint').textContent=[
+    '第 6 个字「晒」得了 5 分，比「猫」还高。接下来，每个字都能参与分配吗？',
+    '因果遮罩挡住了第 5 到第 8 个位置。「晒」分数再高，也无法参与这一次分配。',
+    'Softmax 把可见位置的分数转成总和为 100% 的权重。「猫」得到约 81%，另外三个位置分其余的份额。'
+  ][i];
+}
+all('#stages button').forEach((b,i)=>b.onclick=()=>chooseStage(i));
+base.parts.slice(0,4).forEach((part,i)=>{
+  const b=make('button','','part');
+  const cell=make('div','','trackCell'),bar=make('div','','bar'),fill=make('i');
+  fill.style.width=(base.weights[i]*100)+'%';
+  bar.append(fill);cell.append(bar,make('b',pct(base.weights[i])));
+  b.append(make('strong',words[i]),cell,make('span',values[i]),make('b',part.toFixed(2)));
+  b.onclick=()=>chooseValue(i);
+  $('#valueRows').append(b);
+});
+$('#total').textContent=base.output.toFixed(2);
+function chooseValue(i){
+  select('#valueRows',i);
+  $('#valueHint').textContent=[
+    '「我」的值是 2，取其中约 11%，得到约 0.22。虽然权重排在第二，它也有贡献。',
+    '「爱」分到约 4% 的权重，值却是 0。取 0 的任何比例，结果还是 0。',
+    '「猫」的值是 10，取其中约 81%，得到约 8.10。再看「我」那一行，找出剩下的 0.22 是从哪里来的。',
+    '「它」也可以看自己。和第 2 行一样，它分到约 4%，但值是 0，贡献也是 0。'
+  ][i];
+}
+const query=$('#query'), catV=$('#catV'), causal=$('#causal');
+function experiment(){
+  const q=Number(query.value),v=Number(catV.value),mask=causal.checked;
+  const result=run(q,v,mask);
+  $('#qVal').textContent=q.toFixed(1);$('#vVal').textContent=v;
+  $('#catWeight').textContent=pct(result.weights[2]);$('#sunWeight').textContent=pct(result.weights[5]);
+  $('#output').textContent=result.output.toFixed(2);
+  paintChart(liveBars,result);
+  let hint='';
+  if(q===0)hint=mask?'Q 为 0 时，可见的 4 个位置分数相同，各得 25%。后四个位置仍被遮住。':'Q 为 0 时所有分数相同，去掉遮罩后，8 个位置各得 12.5%。';
+  else if(!mask)hint='去掉遮罩后，后面的「晒」也参与分配，拿到约 '+pct(result.weights[5])+' 的份额。「它」这一步用到了未来的信息。';
+  else if(q!==1)hint='把 Q 调大，「猫」和其余可见位置的分数差距会拉开，分到的权重也会更集中。';
+  else if(v===10)hint='当前与笔记本第 3 格相同。先猜一猜，把 Q 拉到 0，「猫」还能拿到最多的份额吗？';
+  if(v!==10)hint+='只改「猫」的 V，会改变它对输出的贡献。用来打分的 Q 和 K 都不受影响。';
+  $('#liveHint').textContent=hint;
+}
+function resetLab(){
+  query.value=1;catV.value=10;causal.checked=true;experiment();
+}
+query.oninput=catV.oninput=causal.onchange=experiment;
+$('#labReset').onclick=resetLab;
+function mark(){
+  const count=done.filter(Boolean).length;
+  $('#progress').textContent='已答对 '+count+' / 4';
+  tabs.forEach((tab,i)=>{
+    tab.classList.toggle('passed',done[i]);
+    tab.querySelector('.num').textContent=done[i]?'✓':'0'+(i+1);
+    all('.track i')[i].classList.toggle('done',done[i]);
+    all('.advance')[i].hidden=!done[i];
+
+  });
+  all('.advance')[3].textContent=count===4?'查看学习小结':'返回未完成的题';
+  if(count<4)$('#summary').hidden=true;
+  $('#next').hidden=active===3||done[active];
+}
+function go(i,focus=true){
+  active=i;
+  sections.forEach((el,j)=>{
+    el.hidden=i!==j;
+    if(i===j)tabs[j].setAttribute('aria-current','step');else tabs[j].removeAttribute('aria-current');
+  });
+  $('#prev').hidden=i===0;$('#summary').hidden=true;
+  mark();
+  if(focus){sections[i].querySelector('h2').focus({preventScroll:true});$('nav').scrollIntoView({block:'start'})}
+}
+$('#doNow').onclick=()=>{go(active)};
+tabs.forEach((button,i)=>button.onclick=()=>{go(i)});
+$('#prev').onclick=()=>go(Math.max(0,active-1));
+$('#next').onclick=()=>go(Math.min(3,active+1));
+
+all('aside').forEach((panel,i)=>{
+  const advance=document.createElement('button');
+  advance.className='primary advance';
+  advance.textContent=['下一步 · 分份额','下一步 · 取信息','下一步 · 做实验','查看学习小结'][i];
+
+  advance.onclick=()=>{
+    if(i<3)return go(i+1);
+    const pending=done.indexOf(false);
+    if(pending!==-1)return go(pending);
+    $('#summary').hidden=false;$('#summary').focus({preventScroll:true});$('#summary').scrollIntoView({block:'nearest'});
+  };
+  panel.append(advance);
+  const choices=Array.from(panel.querySelectorAll('.choices button'));
+  choices.forEach((button,k)=>button.onclick=()=>{
+    const ok=k===correct[i];done[i]=ok;
+    choices.forEach((b,j)=>{b.className='';b.setAttribute('aria-pressed',String(j===k))});
+    button.className=ok?'correct':'wrong';
+    feedback[i].textContent=answers[i][k];feedback[i].className='feedback '+(ok?'ok':'bad');
+    mark();
+  });
+});
+all('[data-setup]').forEach(button=>button.onclick=()=>{
+  $('#guide').open=true;$('#setup').scrollIntoView({block:'start'});$('#guide summary').focus({preventScroll:true});
+});
+function reset(focus){
+
+  done.fill(false);
+  all('.choices button').forEach(b=>{b.className='';b.removeAttribute('aria-pressed')});
+  feedback.forEach((p,i)=>{p.className='feedback';p.textContent=initialHints[i]});
+  all('details').forEach(el=>el.open=false);
+  choosePosition(3);chooseRole(0);chooseStage(0);chooseValue(2);resetLab();go(0,focus);
+}
+$('#reset').onclick=()=>reset(true);
+
+const videoReviews=[82, 175, 272, 377];
+all('aside').forEach((panel,i)=>{
+  const at=videoReviews[i];
+  const label=String(Math.floor(at/60)).padStart(2,'0')+':'+String(at%60).padStart(2,'0');
+  const link=document.createElement('a');
+  link.className='watchlink';
+  link.href='https://www.bilibili.com/video/BV1fmUWzMEub/?p=4&t='+at;
+  link.textContent='回看讲解 · '+label+' ↗';
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  panel.append(link);
+});
+reset(false);
+</script>
+</body>
+</html>

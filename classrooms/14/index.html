@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>整张表存不下，怎么算注意力？ · AI Infra 第十四课</title>
+<style>
+:root{--paper:#f8f6ef;--ink:#122b39;--teal:#006b60;--mint:#dff2e9;--orange:#df5836;--brick:#af381a;--gray:#536771;--line:#d9ded8;--white:#fffefa;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer}
+button{border:0;background:transparent;padding:0}
+button,input,select{border-radius:8px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #eb8a54;outline-offset:3px}
+input,select{display:block;background:white;border:1px solid #bacbc7;padding:9px 10px;width:100%;line-height:1.4}
+input{font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+.wrap{width:min(1110px,92%);margin:0 auto}
+.mono,code{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.teal{color:var(--teal)}
+.orange{color:var(--brick)}
+.small{font-size:14px;color:var(--gray)}
+.top{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding:17px 0}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:750;font-size:17px;letter-spacing:1.2px}
+.brand svg{width:30px;height:30px}
+.book{font-size:14px;color:var(--gray);padding-left:17px;border-left:1px solid #bfcac6}
+.progress{display:flex;gap:10px;margin-left:auto;align-items:center;white-space:nowrap;font-size:13px;color:var(--teal);font-weight:650}
+.track{display:flex;gap:3px}
+.track i{width:16px;height:6px;background:#d7dfd9;border-radius:2px}
+.track i.done{background:var(--teal)}
+.reset{display:flex;align-items:center;gap:4px;padding:3px 6px;font-size:13px;color:var(--gray)}
+.reset:hover{color:var(--ink);background:#e5ebe4}
+.banner{position:relative;padding:29px 0 26px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:2.5px;color:var(--teal);display:flex;gap:9px;align-items:center}
+.eyebrow:before{content:"";width:20px;height:2px;background:var(--orange)}
+h1{font-size:clamp(30px,3.8vw,47px);font-weight:760;line-height:1.32;letter-spacing:-1.6px;margin:8px 0}
+h1 span{white-space:nowrap}
+.banner p{font-size:15px;color:var(--gray)}
+.hero{flex:none;width:25%;max-width:257px;height:auto}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid #c9d3cf;margin-bottom:22px;gap:6px}
+nav button{position:relative;display:flex;justify-content:center;align-items:center;gap:11px;color:var(--gray);padding:12px 4px 15px;font-weight:600;border-radius:7px 7px 0 0;font-size:16px}
+nav button[aria-current]{color:var(--teal);background:#e5efe9}
+nav button:hover{background:#e5efe9}
+nav button[aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;background:var(--teal);height:3px}
+.num{font:600 13px/26px var(--mono);width:26px;height:26px;background:#e7ebe5;border-radius:50%;color:var(--gray)}
+[aria-current] .num,.passed .num{background:var(--teal);color:white}
+.step{display:grid;grid-template-columns:minmax(0,1.87fr) minmax(310px,1fr);gap:20px;align-items:start;scroll-margin-top:18px}
+.lab,aside{border:1px solid var(--line);border-radius:17px;background:var(--white);padding:clamp(21px,2.5vw,32px);min-width:0}
+h2{font-size:clamp(23px,2vw,28px);letter-spacing:-.6px;line-height:1.38;margin-bottom:9px}
+h3{font-size:21px;line-height:1.48;margin:11px 0 16px}
+.lead{color:#415764;line-height:1.75;font-size:15px}
+.lab strong{color:var(--teal)}
+.note{font-size:14px;line-height:1.7;color:var(--gray);margin-top:16px}
+.box{background:#edf6f0;border-radius:10px;padding:14px 17px;font-size:15px;line-height:1.8;color:#204843;margin-top:18px}
+.kicker{display:flex;align-items:center;gap:9px;color:var(--brick);font-size:13px;letter-spacing:1px;font-weight:670}
+.kicker:before{content:"";background:var(--orange);height:8px;width:8px;border-radius:50%}
+aside{background:#fffdf8;box-shadow:0 3px 8px #183c3705}
+.choices{display:grid;gap:9px}
+.choices button{display:flex;align-items:center;gap:14px;border:1px solid #ccd8d5;background:#fff;padding:11px 15px;text-align:left;font:600 16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.choices button span{font:500 13px var(--mono);color:var(--gray);border-right:1px solid var(--line);padding-right:13px}
+.choices button:hover{border-color:var(--teal)}
+.choices button.correct{background:var(--mint);border-color:var(--teal);color:var(--teal)}
+.choices button.wrong{background:#fff2e8;border-color:var(--orange);color:var(--brick)}
+.feedback{font-size:14px;line-height:1.75;color:var(--gray);margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}
+.feedback.ok{color:var(--teal)}
+.feedback.bad{color:var(--brick)}
+.primary{width:100%;padding:11px 16px;font-weight:650;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;gap:15px;margin-top:15px}
+.primary:hover{background:#00574f}
+.advance{justify-content:space-between;background:var(--ink)}
+.advance:after{content:"→";font-size:21px;line-height:1.2}
+.footer{display:flex;justify-content:space-between;margin:21px 0 33px;color:var(--gray);font-size:13px;gap:12px}
+footer button{padding:5px 0;color:var(--teal);font-weight:620}
+footer button:hover{text-decoration:underline}
+.screen{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(245px,1fr);gap:0;background:#0b2a32;color:#faf7ef;border-radius:18px;overflow:hidden;margin:0 0 15px}
+.screen video{display:block;width:100%;height:100%;aspect-ratio:16/9;object-fit:contain;background:#0b2a32}
+.chapters{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:18px 17px 20px;background:#12363e}
+.chapters h2{font-size:17px;letter-spacing:1px;color:#bcf2d6;margin:0 10px 9px}
+.chapters a{font-size:15px;display:flex;align-items:center;padding:9px 10px;text-align:left;line-height:1.5;gap:15px}
+.chapters a span{font:13px var(--mono);color:#a3cec6}
+.chapters a:hover,.chapters a[aria-current]{background:#24525a;color:white}
+.chapters a[aria-current] span{color:#ffba93}
+.controlrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:8px 0 24px}
+.controlrow label{display:flex;gap:7px;align-items:center;cursor:pointer;color:#194d48;font-weight:600}
+.controlrow input{accent-color:#006b60;width:17px;height:17px;margin:0}
+.controlrow a,.guide a{color:var(--teal);text-underline-offset:3px}
+.watchlink{font-size:14px;color:var(--teal);margin-top:12px;text-decoration:underline;text-underline-offset:4px}
+.controlrow button{font-size:14px;color:#fff;background:var(--teal);padding:7px 14px;font-weight:650}
+.controlrow a{font-size:14px}
+#missing{padding:12px 15px;background:#ffe7d9;margin:8px 0}
+.guide{margin-bottom:34px;padding:13px 0 0}
+.guide summary{font-size:17px}
+.guide li{margin:.75rem 0;font-size:15px}
+.guide p{font-size:14px;color:var(--gray)}
+nav{scroll-margin-top:13px}
+aside .resume{background:#006b60}
+@media(max-width:850px){
+.screen{grid-template-columns:1fr}
+.chapters{display:grid;grid-template-columns:1fr 1fr;padding:13px;gap:5px}
+.chapters h2{grid-column:1/-1;margin:0 6px 5px;font-size:15px}
+.chapters a{gap:6px;padding:6px;font-size:14px}
+.chapters a span{font-size:12px}
+.controlrow{margin-bottom:12px}
+}
+@media(max-width:540px){
+.screen{border-radius:13px}
+.chapters{padding:10px;grid-template-columns:1fr 1fr}
+.chapters a{font-size:13px;letter-spacing:-.4px;gap:6px;padding:5px 4px;flex-wrap:wrap}
+.chapters a span{font-size:11px}
+.controlrow label{width:100%}
+}
+a{color:var(--teal);text-underline-offset:3px;text-decoration-thickness:1px}
+a:focus-visible,summary:focus-visible{outline:3px solid #eb8a54;outline-offset:4px}
+kbd{font:600 14px var(--mono);color:var(--teal)}
+summary{cursor:pointer}
+h2:focus,#summary:focus{outline:none}
+button:disabled{opacity:.55;cursor:default}
+input:invalid{border-color:#af381a}
+[aria-current] .num,.passed .num{background:var(--teal);color:#fff}
+.chapters a{padding:10px;line-height:1.55}
+.chapters h2{font-variant-numeric:tabular-nums}
+.controlrow{margin:12px 0 18px;gap:9px}
+.controlrow label{font-size:14px}
+.controlrow button:hover,.button:hover{background:#07574f}
+.setup{background:#e7f3ea;border:1px solid #c2dfd2;border-radius:14px;margin-bottom:19px;padding:17px 21px;scroll-margin:20px}
+.setupTop,.actions,.minibar,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.setupTop h2{font-size:19px;font-weight:720;color:#104639;letter-spacing:0;margin-bottom:3px}
+.setupTop p{font-size:14px;color:#33574f}
+.setupTop>div:first-child{flex:1 0 400px}
+.actions{gap:10px}
+.setup details{padding-top:10px}
+.setup summary{font-size:14px;font-weight:650;color:var(--teal)}
+.setup ol{margin:12px 0 8px;padding-left:1.45em}
+.setup li{padding-bottom:7px;font-size:15px;line-height:1.65}
+.setup li::marker{font-weight:700;color:var(--teal)}
+code{overflow-wrap:anywhere}
+.button{display:inline-flex;justify-content:center;gap:9px;align-items:center;text-decoration:none;font-weight:650;border-radius:8px;font-size:14px;line-height:1.5;color:#fff;background:var(--teal);border:1px solid var(--teal);padding:10px 16px;text-align:center}
+.secondary{color:#114e44;border:1px solid #77a89b;background:var(--white)}
+.secondary:hover{background:#f3fffc;color:var(--teal)}
+.button svg{width:17px;height:17px}
+.titleLine{border-top:1px solid var(--line);margin-top:19px;padding-top:15px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--gray);font-size:14px}
+.titleLine strong{color:var(--ink)}
+.picks{margin:16px 0 12px;display:flex;align-items:stretch;gap:6px;border-radius:10px;padding:4px;background:#eff1ec}
+.picks button{padding:9px 8px;flex:1;font-size:15px;font-weight:620;color:var(--gray)}
+.picks button:hover{background:#dee8e3}
+.picks button[aria-pressed="true"]{background:var(--teal);color:#fff;box-shadow:0 1px 3px #15392c18}
+.choices button span{flex:none}
+.choices button{padding:11px 12px}
+.inline{color:var(--teal);font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#summary{background:#e3f3ea;border:1px solid #a3cfbb;border-radius:14px;padding:23px;line-height:1.75;margin-top:20px}
+#summary p{font-size:15px}
+#summary .button{margin-top:14px}
+#summary h2{font-size:21px}
+.guide{border-top:1px solid var(--line);color:#214d48}
+.guide summary{font-weight:650}
+.guide p{margin-top:12px}
+@media(max-width:850px){
+.wrap{max-width:710px}
+.banner{padding:22px 0}
+.hero{width:22%}
+.chapters a{padding:7px}
+nav button{font-size:15px;gap:5px;padding:9px 1px 11px}
+.step{grid-template-columns:1fr;gap:14px}
+.lab,aside{padding:23px}
+.setupTop>div:first-child{flex:1 0 100%}
+.setupTop .actions{gap:8px}
+}
+@media(max-width:580px){
+.wrap{width:91%}
+.top{padding:12px 0;gap:8px}
+.track,.book{display:none}
+.brand{gap:6px;font-size:14px}
+.brand svg{width:25px;height:25px}
+.banner{display:block;padding:20px 0 15px}
+h1{font-size:clamp(24px,7.35vw,33px);line-height:1.36;letter-spacing:-.5px}
+h1 span{display:block}
+h2{font-size:21px}
+h3{font-size:19px}
+.hero{position:absolute;top:21px;right:0;width:31%}
+.banner p{font-size:14px}
+.chapters{gap:4px}
+.chapters a{padding:6px 4px}
+.controlrow{gap:10px;margin-bottom:14px}
+.setup{padding:15px}
+.setup .button,.minibar .button{font-size:14px;padding:9px 11px;gap:6px}
+.setup .actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+.setup h2{font-size:18px}
+.setup li{font-size:14px}
+.setup .actions a{font-size:14px;padding:8px 5px}
+.setup ol{padding-left:1.2em}
+nav{gap:3px;margin-bottom:14px}
+nav button{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.num{font:600 12px/23px var(--mono);width:23px;height:23px}
+.lab,aside{padding:17px;border-radius:14px}
+.picks button{font-size:14px;padding:8px 4px}
+.box{padding:12px;font-size:14px}
+.footer{font-size:12px}
+}
+@media(max-width:350px){
+.setup .button svg{display:none}
+.chapters a{font-size:12px}
+nav button{font-size:13px}
+.choices button{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+h2,h3{text-wrap:balance}
+:root{--blue:#2a6285;--sea:#007969;--sky:#deedf5;--warn:#c74621;--hatch:repeating-linear-gradient(-45deg,#f7f7f3,#f7f7f3 5px,#e1e8df 5px,#e1e8df 7px)}
+.line{display:flex;align-items:center;justify-content:space-between;gap:5px 8px;flex-wrap:wrap;font-size:14px;color:var(--gray);margin-top:18px;font-variant-numeric:tabular-nums}
+.line strong{color:var(--ink);font-size:15px}
+.line code{color:var(--teal);font-weight:650}
+.line+.picks{margin-top:7px}
+.key{display:flex;align-items:center;gap:6px 15px;flex-wrap:wrap;font-size:14px;color:var(--gray);margin-top:10px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key span:before{content:'';height:11px;width:11px;background:var(--sea);border-radius:3px}
+.key span:nth-child(2):before{background:var(--warn)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;line-height:1.4;background:#12343b;color:#fffefa;margin-top:16px;padding:14px 3px;border-radius:12px;font-size:14px;text-align:center}
+.stats div+div{border-left:1px solid #597279}
+.stats b{display:block;font-size:22px;font-weight:660;color:#fff;font-variant-numeric:tabular-nums;margin-top:3px}
+.stats div:first-child b{color:#aee9d2}
+.stats div:nth-child(2) b{color:#b4deff}
+.more{border-bottom:1px solid var(--line);margin-top:10px}
+.more summary{color:var(--teal);font-size:15px;font-weight:650;padding:7px 0 10px}
+.more p{font-size:14px;color:var(--gray);margin:0 0 12px}
+.board{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.2fr);align-items:center;border-radius:12px;background:#f1f4ef;gap:22px;padding:18px 20px;margin:16px 0 10px}
+.plane{text-align:center;margin:auto;width:100%;max-width:178px;font-size:13px;color:var(--gray)}
+.grid{display:grid;grid-template-columns:repeat(var(--side,8),1fr);gap:3px;aspect-ratio:1;margin-bottom:8px}
+.grid b{border-radius:3px;border:1px solid #cddbd6;background:#fffefa}
+.grid .lit{background:var(--blue);border-color:var(--blue)}
+.grid .visited{background:var(--sea);border-color:var(--sea)}
+.grid .current{background:var(--orange);border-color:var(--brick);box-shadow:inset 0 0 0 2px #ffe9d4}
+.meter{display:grid;gap:6px;font-size:14px;color:var(--gray);line-height:1.5}
+.meter b{font-size:32px;line-height:1.3;color:var(--blue);font-weight:680;font-variant-numeric:tabular-nums}
+.meter strong{font-size:16px;color:var(--ink);font-weight:610;font-variant-numeric:tabular-nums}
+.transport{display:flex;justify-content:center;gap:8px}
+.transport button{border:1px solid #afc9bf;font-size:15px;color:#1c5851;font-weight:650;padding:8px 6px;flex:1}
+.transport button:hover:enabled{background:#edf7f2}
+.transport #run{background:var(--teal);border-color:var(--teal);color:white}
+.pairs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.pair{display:grid;gap:6px;border-radius:10px;padding:14px 5px;color:var(--teal);background:#e5f5ed;font-size:15px;text-align:center}
+.pair+.pair{color:var(--blue);background:var(--sky)}
+.pair+.pair strong{color:var(--blue)}
+.pair div{display:flex;align-items:center;justify-content:center;gap:3px;flex-wrap:wrap}
+.pair span{display:block;border-radius:4px;color:white;background:var(--sea);width:min(15%,34px);height:34px;line-height:34px;font-weight:650;font-variant-numeric:tabular-nums}
+.pair+.pair span{background:var(--blue)}
+.bar{display:flex;height:38px;overflow:hidden;border-radius:8px;font-size:14px}
+.bar b{background:var(--sea);color:white;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.bar b+b{background:var(--blue)}
+.math{display:flex;align-items:center;justify-content:center;padding-top:10px;gap:8px;font-variant-numeric:tabular-nums;color:var(--ink);font-size:17px}
+.math b{color:var(--teal);font-size:26px}
+#result.wrong{color:var(--brick)}
+.trace{margin-top:16px;padding:20px;border-radius:12px;background:#12343b;font-size:14px;color:#b8d4d1}
+#traceLines{display:grid;gap:8px;margin-top:14px}
+#traceLines p{display:grid;align-items:baseline;grid-template-columns:auto 1fr;gap:13px;line-height:1.6;color:#f9f7f1;font-size:16px}
+#traceLines b{font-weight:630;color:#aee9d2;font-size:15px}
+#traceLines p:last-child{padding-top:10px;border-top:1px solid #46676a;color:#ffcaac}
+#summary .box{background:#fffefa;margin:12px 0}
+#summary .picks{background:#d5e6dd}
+#summary .over{color:var(--brick);background:#fff4ed}
+#summary .goal{box-shadow:inset 4px 0 var(--teal)}
+@media(max-width:580px),(min-width:851px) and (max-width:940px){
+.stats{font-size:13px;padding:12px 2px;gap:2px}
+.stats b{font-size:18px}
+.key{font-size:13px}
+.board{padding:13px;gap:13px}
+.grid{gap:2px}
+.meter{gap:4px;font-size:13px}
+.meter b{font-size:26px}
+.meter strong{font-size:14px}
+.pair div{gap:2px}
+.pair span{height:30px;line-height:30px;font-size:14px}
+}
+@media(max-width:407px){
+.picks button{font-size:13px;padding:8px 2px}
+.key{gap:6px 10px}
+#summary{padding:15px}
+.line{font-size:13px}
+.line code{font-size:14px}
+.stats b{font-size:16px}
+.board{padding:12px 9px;gap:10px;grid-template-columns: minmax(0,.93fr) minmax(0,1fr)}
+.meter{font-size:12px}
+.meter b{font-size:22px}
+.plane,.pair{font-size:13px}
+.meter strong,.transport button{font-size:13px}
+.pair span{font-size:12px;height:26px;line-height:26px}
+.transport{gap:4px}
+.transport button{padding:8px 3px}
+.bar{font-size:13px}
+.trace{padding:13px}
+#traceLines p{font-size:14px;gap:10px}
+}
+@media(max-width:345px){
+.stats,.key{font-size:12px}
+.stats b{font-size:15px}
+.pair div{display:grid;grid-template-columns:repeat(3,25px);gap:3px}
+.pair:first-child div{grid-template-columns:repeat(2,25px)}
+.pair span{width:100%}
+.math{font-size:15px}
+}
+@media(max-width:430px){
+#blocks{gap:3px}
+#blocks button{padding:8px 1px;font-size:13px}
+}
+@media(max-width:346px){
+#blocks button{font-size:12px}
+}
+
+a.site-brand{color:var(--ink);text-decoration:none}
+a.site-brand:hover{color:var(--teal)}
+.lesson-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:14px;font-weight:650}
+.lesson-strip a{display:inline-flex;align-items:center;gap:5px;min-height:32px;color:var(--teal);text-underline-offset:5px;text-decoration:none}
+.lesson-strip a:hover{text-decoration:underline}
+.lesson-strip>div{display:flex;align-items:center;gap:18px}
+.lesson-strip.last-row{border-top:1px solid var(--line);margin-top:25px;padding:14px 0 32px}
+.wrap>.guide{margin-bottom:12px}
+header .banner{padding-top:14px}
+.screen .poster{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;line-height:1;color:#fffef8;text-decoration:none}
+.screen .poster img{display:block;width:100%;height:auto}
+.screen .poster span{position:absolute;bottom:4%;right:3%;border-radius:8px;padding:.75em 1em;background:#ffb88d;color:#112e37;font-size:clamp(13px,1.3vw,17px);font-weight:750;line-height:1.2;box-shadow:0 3px 10px #19303b30}
+.screen .poster:hover span{background:#ffe7bf}
+.screen a:focus-visible{outline:3px solid #ffaf67;outline-offset:-4px}
+.chapters a{color:inherit;text-decoration:none;border-radius:7px;min-height:36px}
+.chapters a:hover span,.chapters a:focus-visible span{color:#ffd390}
+.controlrow{margin:10px 0 20px;gap:10px 16px}
+.controlrow>a{color:var(--teal);font-weight:650}
+.controlrow>span{color:var(--gray);font-size:14px}
+.controlrow #doNow{margin-left:auto;min-height:41px}
+.watchlink{display:inline-block}
+.setup code{overflow-wrap:anywhere}
+.setup .actions .secondary:hover{background:#fff;color:var(--teal)}
+.setup a[href^="https://colab."]{white-space:nowrap}
+.setup a:not(.button),.note .report-example{color:var(--teal);text-underline-offset:3px}
+@media(max-width:850px){
+ .controlrow>span{display:none}
+ .lesson-strip{margin-top:12px;font-size:13px}
+ .lesson-strip>div{gap:14px}
+}
+@media(max-width:580px){
+ .controlrow{gap:6px;margin-bottom:15px}
+ .controlrow a,.controlrow #doNow{font-size:13px}
+ .controlrow #doNow{padding:7px 10px}
+ .screen .poster span{padding:7px 9px;font-size:12px}
+ .chapters a{line-height:1.45;align-content:center}
+ .chapters h2{font-size:14px}
+ .lesson-strip{margin-top:9px}
+ .lesson-strip>div{gap:12px}
+ header .banner{padding-top:11px}
+}
+@media(max-width:365px){.controlrow #doNow{padding:6px 8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十四课 · 视频与练习</span>
+  <div class="progress"><span class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="progress" aria-live="polite">已答对 0 / 4</span></div>
+  <button class="reset" id="reset" type="button" aria-label="清空全部答案并回到第一步"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../13/index.html">← 第 13 课</a><a href="../15/index.html">第 15 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">动手实验 &nbsp; / &nbsp; 14</div>
+    <h1><span>整张表存不下，</span><span class="teal">怎么算注意力？</span></h1>
+    <p><strong class="teal">闪电注意力（FlashAttention）</strong>　分块算，边算边合并，少搬一张大表。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="m119 13-8 10h8l-2 8 10-12h-8l1-6Z" fill="#fff9dc" stroke-width="1.5"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+
+<div class="screen" id="screen">
+  <a class="poster" href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=14" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 14 课，整张表存不下，怎么算注意力？">
+    <img src="./poster.jpg" alt="" width="1920" height="1080">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 14:35</h2>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=14&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>一张大表</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=14&amp;t=144" target="_blank" rel="noopener noreferrer"><span>02:24</span>分块搬运</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=14&amp;t=285" target="_blank" rel="noopener noreferrer"><span>04:45</span>合并两块</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=14&amp;t=429" target="_blank" rel="noopener noreferrer"><span>07:09</span>在线更新</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=14&amp;t=573" target="_blank" rel="noopener noreferrer"><span>09:33</span>Colab 实验</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=14&amp;t=718" target="_blank" rel="noopener noreferrer"><span>11:58</span>验证与取舍</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=14" target="_blank" rel="noopener noreferrer">第 14 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-14.srt" download="AI-Infra-14.srt">下载字幕</a>
+  <span>视频在 B 站打开。下方 4 道题可单独练习。</span>
+  <button type="button" id="doNow">开始练习 ↓</button>
+</div>
+<section class="setup" id="setup" aria-labelledby="setupTitle">
+  <div class="setupTop">
+    <div>
+      <h2 id="setupTitle">用 Google Colab 做云端实验</h2>
+      <p>可在 Colab 直接打开本课。免费 GPU 有额度限制，暂时没有就用 CPU 练习。</p>
+    </div>
+    <div class="actions">
+      <a class="button run-now" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-14-Colab.ipynb" target="_blank" rel="noopener noreferrer">在 Colab 运行 ↗</a>
+      <a class="button secondary local-book" href="../../labs/AI-Infra-14-Colab.ipynb" download="AI-Infra-14-Colab.ipynb">下载笔记本</a>
+    </div>
+  </div>
+  <details id="guide">
+    <summary>第一次用 Colab？展开看完整步骤</summary>
+    <ol>
+      <li>点「在 Colab 运行」，登录自己的 Google 账号，在浏览器中打开本课笔记本。</li>
+      <li>如果无法直接打开，先下载 <code>AI-Infra-14-Colab.ipynb</code>，再到 <a href="https://colab.research.google.com/" target="_blank" rel="noopener noreferrer">Colab 首页</a>，通过「文件 → 上传笔记本」选中它。</li>
+      <li>选择「运行时 → 更改运行时类型」（Runtime → Change runtime type）。在硬件加速器中选当前可免费使用的 GPU，保存并连接。<strong>如果提示没有可用 GPU 或要求付费，改用 CPU 或无加速器。</strong></li>
+      <li>从上往下点每段代码左侧的 ▶。等一段执行完再点下一段。第 1 格看设备和分数表大小。第 2、3 格核对一次算完与分块计算的结果。第 4 格先按 <code>block_size = 32</code> 运行，观察误差。再把第一行的 <code>32</code> 改为 <code>16</code> 或 <code>64</code>，每次只重跑这一格。</li>
+      <li>看一眼输出的设备名。<code>cuda:0</code> 表示程序可见的第一块 NVIDIA 显卡，<code>cpu</code> 表示用主机处理。第 5 格选做，尝试只启用 PyTorch 的 Flash 后端，受支持时才会测速。切换运行时后，之前的变量可能会丢失，请从第一段重新运行。做完实验后断开运行时，避免空占资源。</li>
+    </ol>
+    <p class="small">本页练习可以离线完成。前四格在 CPU 上即可完成。免费 GPU 的型号和可用时间不固定，第 5 格跳过测速也不影响学习。详见 <a href="https://research.google.com/colaboratory/faq.html?hl=zh-CN" target="_blank" rel="noopener noreferrer">Google Colab 常见问题</a>。</p>
+  </details>
+</section>
+<nav aria-label="选择练习步骤">
+  <button aria-current="step"><span class="num">01</span>量大表</button>
+  <button><span class="num">02</span>扫小块</button>
+  <button><span class="num">03</span>合两块</button>
+  <button><span class="num">04</span>验后端</button>
+</nav>
+<main>
+<section class="step" aria-labelledby="s1">
+  <div class="lab">
+    <h2 id="s1" tabindex="-1">长度翻倍，分数表有多大？</h2>
+    <p class="lead">一次处理一整段文字。每个位置都发出一个查询 Q，和每个位置的键 K 做匹配。每对位置的匹配分数占一格。先看一次把所有分数写成表的做法。</p>
+    <div class="line"><strong>一段文字、一个头</strong><span>单位为 token</span></div>
+    <div class="picks" id="sizes" role="group" aria-label="整段文字长度"><button>1024</button><button>2048</button><button>4096</button><button>8192</button></div>
+    <div class="board">
+      <div class="plane"><div class="grid" id="square" aria-hidden="true"></div><span>沿列匹配 K →</span></div>
+      <div class="meter">
+        <span>完整分数表 · FP16</span><b id="mem"></b><strong id="cells"></strong>
+        <span>每格存 1 个分数，用 2 字节。图中一小方块表示 1024 行、1024 列。</span>
+      </div>
+    </div>
+    <p class="box" id="memHint" role="status"></p>
+    <details class="more">
+      <summary>单头、单张表，为什么只算这一部分？</summary>
+      <p>我们只数完整分数表的存储量。1 MiB 是 1024 × 1024 字节。还有 Q、K、V、输出和其他临时数据。实际显存峰值还受计算实现影响。</p>
+      <p>这里让所有位置都能互相看见，即不加掩码。生成模型通常还有不能看未来的限制。逐个生成新 token 时，当前查询往往只有一行，此时分数表的形状会变。</p>
+    </details>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 01</div>
+    <h3>从 2048 个位置增加到 4096 个，完整方形分数表占用变成原来的几倍？</h3>
+    <div class="choices">
+      <button><span>1</span>2 倍</button>
+      <button><span>2</span>4 倍</button>
+      <button><span>3</span>8 倍</button>
+    </div>
+    <p class="feedback" role="status">切换两次长度，数数亮起的小方块。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s2" hidden>
+  <div class="lab">
+    <h2 id="s2" tabindex="-1">跟着橙色方块，扫完整张表</h2>
+    <p class="lead">先固定一组查询，从左到右读入小块 K 和对应的值 V。每处理一块，就用它更新这组查询的统计量。一排扫完，写出结果，再换下一组查询。</p>
+    <div class="line"><strong>分数块的边长</strong><code id="expr"></code></div>
+    <div class="picks" id="blocks" role="group" aria-label="选择分数块大小"><button>16 × 16</button><button>32 × 32</button><button>48 × 48</button><button>64 × 64</button></div>
+    <div class="board">
+      <div class="plane"><div class="grid" id="scan" aria-hidden="true"></div><span>计算顺序示意</span></div>
+      <div class="meter">
+        <span>第几块 / 全部</span><b id="stepNo"></b>
+        <strong id="qs"></strong><strong id="ks"></strong>
+        <div class="key"><span>已合并</span><span>本次计算</span></div>
+      </div>
+    </div>
+    <div class="transport">
+      <button id="back" aria-label="退一块">← 上一块</button><button id="run">自动扫描</button><button id="forward" aria-label="前进一块">下一块 →</button>
+    </div>
+    <div class="stats" id="blockStats"></div>
+    <p class="box" id="scanHint" role="status"></p>
+    <p class="note">图上绿色只表示进度。FlashAttention 在芯片上计算并合并小块，无需把完整分数表和概率表写回显存再读出。第 4 格用 Python 演示相同思路。再试试边长 48，最后一块还有几行几列？</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 02</div>
+    <h3>把 128 × 128 的分数表拆成 32 × 32 的小块，省在哪里？</h3>
+    <div class="choices">
+      <button><span>1</span>可以算完一小块就合并，减少大表的来回读写</button>
+      <button><span>2</span>只计算最重要的 1024 个分数</button>
+      <button><span>3</span>整套程序的峰值显存一定会缩到十六分之一</button>
+    </div>
+    <p class="feedback" role="status">把边长换成 32，点「自动扫描」。有没有漏掉任何一个方块？</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s3" hidden>
+  <div class="lab">
+    <h2 id="s3" tabindex="-1">两个局部平均，能直接再平均吗？</h2>
+    <p class="lead">只看一行，四个位置的值分别是 2、6、10、13。匹配分数经过指数转换后，得到 1、1、2、4 份。每个值要按自己占的份数参与计算。</p>
+    <div class="pairs">
+      <div class="pair"><strong>A 块 · 共 2 份</strong><div><span>2</span><span>6</span></div><b>块内平均 4</b></div>
+      <div class="pair"><strong>B 块 · 共 6 份</strong><div><span>10</span><span>10</span><span>13</span><span>13</span><span>13</span><span>13</span></div><b>块内平均 12</b></div>
+    </div>
+    <div class="picks" id="merge" role="group" aria-label="怎样合并两块"><button>按块平均</button><button>按份数合并</button></div>
+    <div id="weights" class="bar"><b></b><b></b></div>
+    <div class="math"><span id="formula"></span><b id="result"></b></div>
+    <p class="box" id="mergeHint" role="status"></p>
+    <details class="more" id="online">
+      <summary>跟着第 3 格，逐步更新在线 softmax</summary>
+      <p>在线表示来一块就更新一次。为了让大分数也能稳定地计算，每一步都把见过的最大分对应的份数当作 1。最大分一变，旧记录也要按相同比例换算。</p>
+      <div class="picks" id="states" role="group" aria-label="查看合并步骤"><button>记下 A</button><button>换算 A</button><button>加上 B</button></div>
+      <div class="stats" id="onlineStats"></div>
+      <p class="box" id="onlineHint" role="status"></p>
+      <p>这里 1、1、2、4 是份数。对应的原始分数是它们的自然对数，所以最高分从 0 变为 ln 4。份数和与加权和一起缩小，最后相除，结果保持不变。</p>
+    </details>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 03</div>
+    <h3>哪一个结果和整行一次算完相同？</h3>
+    <div class="choices">
+      <button><span>1</span>8，给两块各一半</button>
+      <button><span>2</span>12，只保留份数多的那块</button>
+      <button><span>3</span>10，A 占四分之一，B 占四分之三</button>
+    </div>
+    <p class="feedback" role="status">比较两种合并方法，看 A 和 B 各分到多少权重。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s4" hidden>
+  <div class="lab">
+    <h2 id="s4" tabindex="-1">运行成功，用的是哪种算法？</h2>
+    <p class="lead">PyTorch 的 SDPA 是调用注意力计算的入口。实际执行的程序叫作后端。PyTorch 会根据设备、数据类型和输入形状等条件选择后端。试着读懂下面的三种情况。</p>
+    <div class="picks" id="cases" role="group" aria-label="模拟实验情形"><button>CPU 练习</button><button>默认 SDPA</button><button>只选 Flash</button></div>
+    <div class="trace">
+      <span>输出示意 · 非本机测量</span>
+      <div id="traceLines"></div>
+    </div>
+    <div id="outcome" hidden>
+      <div class="line"><strong>如果只选 Flash，结果如何？</strong></div>
+      <div class="picks" id="support" role="group" aria-label="切换 Flash 后端支持情形"><button>成功执行</button><button>无法执行</button></div>
+    </div>
+    <p class="box" id="deviceHint" role="status"></p>
+    <p class="note">前四格用 CPU 即可。第 5 格在 CUDA 设备上尝试只允许 Flash 后端，使用 FP16、4 个头、1024 个位置、每头 64 维。无法运行时跳过测速。<button class="inline" data-setup>查看 Colab 实验指引 ↑</button></p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 04</div>
+    <h3>在 CUDA 设备上，哪种情况可以确认这次调用使用了 Flash 后端？</h3>
+    <div class="choices">
+      <button><span>1</span>默认 SDPA 输出和参考结果非常接近</button>
+      <button><span>2</span>只允许 Flash 后端，且这次调用成功完成</button>
+      <button><span>3</span>看到运行设备写着 GPU</button>
+    </div>
+    <p class="feedback" role="status">切到「只选 Flash」，尝试成功和无法执行两种情形。</p>
+  </aside>
+</section>
+<div id="summary" hidden tabindex="-1">
+  <h2>四题全对！最后帮分数块挑个大小</h2>
+  <p>处理 128 个位置，假设一次只能暂存 1024 个分数。在下面三种边长里，哪种放得下，而且扫描的块数最少？</p>
+  <div class="picks" id="challenge" role="group" aria-label="挑战的分数块边长"><button>16</button><button>32</button><button>64</button></div>
+  <p class="box" id="challengeHint" role="status"></p>
+  <p>真实的 GPU 还要给 Q、K、V 和统计量等留空间。想判断实际速度，还需要在同一设备与相同输入上计时。仅比较块数无法断定哪种最快。</p>
+  <button class="button" data-setup>打开实验指引 ↑</button>
+</div>
+</main>
+<footer class="footer">
+  <button id="prev" hidden>← 上一步</button><span style="margin:auto 0">作答进度仅在本页保留</span><button id="next">先看下一步 →</button>
+</footer>
+<details class="guide">
+  <summary>FlashAttention 和上一课的 KV Cache 量化有什么不同？</summary>
+  <p>上一课改变了缓存中 K 和 V 的存储精度。本课改变注意力的计算顺序和数据搬运方式，保留所有需要的匹配。同一组输入在数学上结果相同，实际运行可能因浮点运算顺序产生微小误差。</p>
+  <p>延伸阅读　<a href="https://caomaolufei.github.io/AIInfraGuide/cuda/模块二-cuda编程与算子优化/61-flashattention-v1详解/" target="_blank" rel="noopener noreferrer">AIInfraGuide 第 6.1 节</a>　<a href="https://arxiv.org/abs/2205.14135" target="_blank" rel="noopener noreferrer">FlashAttention 论文</a>　<a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html" target="_blank" rel="noopener noreferrer">PyTorch SDPA 文档</a></p>
+</details>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../13/index.html">← 第 13 课</a><a href="../15/index.html">第 15 课 →</a></div>
+</div>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+const tabs=all('nav button'), sections=all('.step');
+const feedback=all('.feedback'), initialHints=feedback.map(p=>p.textContent);
+const done=[false,false,false,false];
+let active=0;
+const correct=[1,0,2,1];
+const answers=[
+ ['2 倍只算了一条边。行数和列数都翻了一倍。','对！每条边都是原来的 2 倍，单张表从 8 MiB 变成了 32 MiB。','每格仍然是 2 字节，只要把行数和列数的变化相乘。'],
+ ['对！每一块都参与计算，算过的分数可以及时合并，显存少了一大笔中间读写。','1024 是一个块的格数。共 16 块，所有 16384 个分数都要算。','十六分之一只描述单块与整表的格数之比。Q、K、V、输出等也要占用空间。'],
+ ['两块分到的总份数不同。直接平均就会让 A 块分到过多权重。','忽略 A 就丢掉了第一块的贡献。第一块有 2 份，也要参加合并。','对！A 的两份和 B 的六份都计入，一共八份。合并输出和整行算完一样。'],
+ ['不同后端计算的是同一种注意力，结果接近很正常。要知道用的是哪个，得检查后端。','对！本次 CUDA 调用限定了唯一后端，并且执行成功。是否更快还需要相同条件下的对照计时。','GPU 可以执行多种注意力算法。光看设备名称，还不知道 PyTorch 怎么选。']
+];
+const put=(id,text)=>$('#'+id).textContent=text;
+const buttons=(id,index)=>all('#'+id+' button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===index)));
+const onChoice=(id,handler)=>all('#'+id+' button').forEach((btn,j)=>btn.onclick=()=>handler(j));
+function stats(id,items){$('#'+id).innerHTML=items.map(([s,n])=>'<div>'+s+'<b>'+n+'</b></div>').join('')}
+const lengths=[1024,2048,4096,8192],sizes=[16,32,48,64],seq=128;
+function grid(id,side,style){
+  const root=$('#'+id);
+  root.style.setProperty('--side',side);
+  if(root.childElementCount!==side*side) root.innerHTML='<b></b>'.repeat(side*side);
+  Array.from(root.children).forEach((cell,k)=>cell.className=style(k));
+}
+function square(i){
+  buttons('sizes',i);
+  const n=lengths[i],units=n/1024,cells=n*n,mem=cells*2/1024**2;
+  grid('square',8,k=>k%8<units&&Math.floor(k/8)<units?'lit':'');
+  put('mem',mem+' MiB');put('cells',n+' 行 × '+n+' 列');
+  const extra=i?'和 '+lengths[i-1]+' 个位置相比，行和列各变成两倍，占用变成四倍。':'试试 2048 个位置。行和列各翻一倍，面积怎么变？';
+  put('memHint','亮起 '+units**2+' 个方块，共 '+cells.toLocaleString('en-US')+' 个分数。'+extra);
+}
+let block=32,tile=0,timer=null;
+function stopScan(){
+  clearInterval(timer);timer=null;
+  put('run',tile===Math.ceil(seq/block)**2-1?'重新扫描':'自动扫描');
+}
+function scan(){
+  const n=Math.ceil(seq/block),rc=n*n,row=Math.floor(tile/n),col=tile%n;
+  grid('scan',n,k=>k===tile?'current': k<tile?'visited':'');
+  const end=a=>Math.min(seq,(a+1)*block),span=a=>end(a)-a*block;
+  const tracks=Array.from({length:n},(_,j)=>span(j)+'fr').join(' ');
+  $('#scan').style.gridTemplateColumns=tracks;
+  $('#scan').style.gridTemplateRows=tracks;
+  put('expr','block_size = '+block);put('stepNo',(tile+1)+' / '+rc);
+  const range=a=>'第 '+(a*block+1)+'–'+end(a)+' 行';
+  put('qs','Q　'+range(row));put('ks','K、V　'+range(col));
+  $('#back').disabled=!tile;$('#forward').disabled=tile===rc-1;
+  if(tile===rc-1)stopScan();
+  stats('blockStats',[['整表格数',seq**2],['当前块格数',span(row)*span(col)],['总块数',rc]]);
+  const tail=tile===rc-1?'处理完最后一块后，这一组查询的结果也能写出。所有 16384 个分数都已参与计算。':col===n-1?'这一组查询已经看完所有 K 和 V，合并完就能写出结果。下一块开始新的一组。':'同一组 Q 还要看右边的 '+(n-1-col)+' 块 K 和 V。合并当前块后就能腾出空间。';
+  put('scanHint',(seq%block?'128 分成 48、48、32，当前块有 '+span(row)+' 行、'+span(col)+' 列。':'')+tail);
+}
+function chooseBlock(i){
+  block=sizes[i];tile=0;buttons('blocks',i);stopScan();scan();
+}
+function nudge(k){stopScan();tile=Math.min(Math.ceil(seq/block)**2-1,Math.max(0,tile+k));scan();if(!timer)stopScan()}
+$('#back').onclick=()=>nudge(-1);$('#forward').onclick=()=>nudge(1);
+$('#run').onclick=()=>{
+  if(timer!==null)return stopScan();
+  if(tile===Math.ceil(seq/block)**2-1)tile=0;
+  scan();put('run','暂停');
+  timer=setInterval(()=>{tile++;scan()},block===16?265:500);
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopScan()});
+
+const parts=[1,1,2,4],vals=[2,6,10,13];
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const mass=(offset)=>sum(parts.slice(offset,offset+2));
+const weighted=(offset)=>sum(vals.slice(offset,offset+2).map((v,k)=>v*parts[k+offset]));
+const wa=mass(0),wb=mass(2),ua=weighted(0),ub=weighted(2),av=ua/wa,bv=ub/wb;
+function merge(i){
+  buttons('merge',i);
+  const a=i?wa:1,b=i?wb:1,percent=a/(a+b)*100,result=(a*av+b*bv)/(a+b);
+  all('#weights b').forEach((el,j)=>{
+    const width=j?100-percent:percent;
+    el.style.width=width+'%';el.textContent=(j?'B ':'A ')+width+'%';
+  });
+  put('formula',i?'(4 × 2 + 12 × 6) ÷ 8 =':'(4 + 12) ÷ 2 =');
+  put('result',result);$('#result').classList.toggle('wrong',!i);
+  put('mergeHint',i?'合并正确。A 有八份中的两份，B 有六份。整行算一遍得到 80 ÷ 8，也是 10。展开下方步骤，看看怎样只保留三项记录。':'两块里各有两个位置，分到的份数却不同。各给一半会让 A 的影响过大。试试「按份数合并」。');
+}
+function online(i){
+  buttons('states',i);
+  const peak=i?Math.max(...parts):1,l=(wa+(i===2?wb:0))/peak,u=(ua+(i===2?ub:0))/peak;
+  stats('onlineStats',[['行最大分',i?'ln 4':'0'],['份数和',l],['加权和',u]]);
+  put('onlineHint',[
+   '第一块中 2 和 6 各占 1 份。份数和为 2，加权和为 8。把这两项和行最大分一起记下。',
+   '新块中最大的原始份数是 4。把它当作新尺度下的 1 份，先将 A 块的两项和都除以 4。此时 A 的平均仍是 2 ÷ 0.5 = 4。',
+   '新尺度下 B 有 0.5 和 1 份。它增加 1.5 份，加权和增加 18。合并后用 20 除以 2，得到整行输出 10。'
+  ][i]);
+}
+let outcome=0;
+function backend(i){
+  buttons('cases',i);buttons('support',outcome);$('#outcome').hidden=i!==2;
+  const n=i===2?2+outcome:i;
+  const traces=[
+    ['CPU','运行前四格','第 5 格跳过测速'],
+    ['CUDA','默认 SDPA','输出与参考算法接近'],
+    ['CUDA','仅允许 Flash','Flash 后端可用'],
+    ['CUDA','仅允许 Flash','条件不符，跳过测速']
+  ][n];
+  $('#traceLines').innerHTML=traces.map((v,k)=>'<p><b>'+['设备','调用','提示'][k]+'</b>'+v+'</p>').join('');
+  put('deviceHint',[
+    '一样能做分块合并与数值对照。前四格就能看到整表算法和教学版的误差，暂时没有 CUDA 也能学会核心思路。',
+    '输出接近说明数值对得上。默认 SDPA 可能选择不同的后端，仅凭这行输出还不能确定选择了哪一个。',
+    '这次限定了唯一后端并成功执行。对比误差与计时结果，检查当前输入下的表现。换一块显卡或改动输入尺寸，结果可能不同。',
+    '设备型号、PyTorch 版本、输入格式等都会影响支持情况。先核对前四格的结果，跳过本次测速即可。'
+  ][n]);
+}
+function challenge(i){
+  buttons('challenge',i);
+  const e=[16,32,64][i],cells=e**2,count=(seq/e)**2;
+  $('#challengeHint').classList.toggle('over',cells>1024);
+  $('#challengeHint').classList.toggle('goal',i===1);
+  put('challengeHint','每块 '+cells+' 个分数，共 '+count+' 块。'+['放得下，还可以试试更大的块。','刚好用满 1024 个位置。三个选项里，这是能放下且块数最少的方案。','块数最少，但单块超出限制。试试稍小的尺寸。'][i]);
+}
+onChoice('sizes',square);onChoice('blocks',chooseBlock);onChoice('merge',merge);onChoice('states',online);
+onChoice('cases',backend);onChoice('support',i=>{outcome=i;backend(2)});onChoice('challenge',challenge);
+function resetLab(){outcome=0;square(1);chooseBlock(1);merge(0);online(0);backend(0);challenge(0)}
+function mark(){
+  const count=done.filter(Boolean).length;
+  $('#progress').textContent='已答对 '+count+' / 4';
+  tabs.forEach((tab,i)=>{
+    tab.classList.toggle('passed',done[i]);
+    tab.querySelector('.num').textContent=done[i]?'✓':'0'+(i+1);
+    all('.track i')[i].classList.toggle('done',done[i]);
+    all('.advance')[i].hidden=!done[i];
+
+  });
+  all('.advance')[3].textContent=count===4?'查看学习小结':'返回未完成的题';
+  if(count<4)$('#summary').hidden=true;
+  $('#next').hidden=active===3||done[active];
+}
+function go(i,focus=true){
+  if(i!==1)stopScan();
+  active=i;
+  sections.forEach((el,j)=>{
+    el.hidden=i!==j;
+    if(i===j)tabs[j].setAttribute('aria-current','step');else tabs[j].removeAttribute('aria-current');
+  });
+  $('#prev').hidden=i===0;$('#summary').hidden=true;
+  mark();
+  if(focus){sections[i].querySelector('h2').focus({preventScroll:true});$('nav').scrollIntoView({block:'start'})}
+}
+$('#doNow').onclick=()=>{go(active)};
+tabs.forEach((button,i)=>button.onclick=()=>{go(i)});
+$('#prev').onclick=()=>go(Math.max(0,active-1));
+$('#next').onclick=()=>go(Math.min(3,active+1));
+
+all('aside').forEach((panel,i)=>{
+  const advance=document.createElement('button');
+  advance.className='primary advance';
+  advance.textContent=['下一步 · 扫小块','下一步 · 合两块','下一步 · 验后端','查看学习小结'][i];
+
+  advance.onclick=()=>{
+    if(i<3)return go(i+1);
+    const pending=done.indexOf(false);
+    if(pending!==-1)return go(pending);
+    $('#summary').hidden=false;$('#summary').focus({preventScroll:true});$('#summary').scrollIntoView({block:'nearest'});
+  };
+  panel.append(advance);
+  const choices=Array.from(panel.querySelectorAll('.choices button'));
+  choices.forEach((button,k)=>button.onclick=()=>{
+    const ok=k===correct[i];done[i]=ok;
+    choices.forEach((b,j)=>{b.className='';b.setAttribute('aria-pressed',String(j===k))});
+    button.className=ok?'correct':'wrong';
+    feedback[i].textContent=answers[i][k];feedback[i].className='feedback '+(ok?'ok':'bad');
+    mark();
+  });
+});
+all('[data-setup]').forEach(button=>button.onclick=()=>{
+  $('#guide').open=true;$('#setup').scrollIntoView({block:'start'});$('#guide summary').focus({preventScroll:true});
+});
+function reset(focus){
+
+  done.fill(false);
+  all('.choices button').forEach(b=>{b.className='';b.removeAttribute('aria-pressed')});
+  feedback.forEach((p,i)=>{p.className='feedback';p.textContent=initialHints[i]});
+  all('details').forEach(el=>el.open=false);
+  resetLab();go(0,focus);
+}
+$('#reset').onclick=()=>reset(true);
+
+const videoReviews=[0, 144, 285, 718];
+all('aside').forEach((panel,i)=>{
+  const at=videoReviews[i];
+  const label=String(Math.floor(at/60)).padStart(2,'0')+':'+String(at%60).padStart(2,'0');
+  const link=document.createElement('a');
+  link.className='watchlink';
+  link.href='https://www.bilibili.com/video/BV1fmUWzMEub/?p=14&t='+at;
+  link.textContent='回看讲解 · '+label+' ↗';
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  panel.append(link);
+});
+reset(false);
+</script>
+</body>
+</html>

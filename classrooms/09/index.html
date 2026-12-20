@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>开头一样，还要算两遍吗？ · AI Infra 第九课</title>
+<style>
+:root{--paper:#f8f6ef;--ink:#122b39;--teal:#006b60;--mint:#dff2e9;--orange:#df5836;--brick:#af381a;--gray:#536771;--line:#d9ded8;--white:#fffefa;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer}
+button{border:0;background:transparent;padding:0}
+button,input,select{border-radius:8px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #eb8a54;outline-offset:3px}
+input,select{display:block;background:white;border:1px solid #bacbc7;padding:9px 10px;width:100%;line-height:1.4}
+input{font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+.wrap{width:min(1110px,92%);margin:0 auto}
+.mono,code{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.teal{color:var(--teal)}
+.orange{color:var(--brick)}
+.small{font-size:14px;color:var(--gray)}
+.top{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding:17px 0}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:750;font-size:17px;letter-spacing:1.2px}
+.brand svg{width:30px;height:30px}
+.book{font-size:14px;color:var(--gray);padding-left:17px;border-left:1px solid #bfcac6}
+.progress{display:flex;gap:10px;margin-left:auto;align-items:center;white-space:nowrap;font-size:13px;color:var(--teal);font-weight:650}
+.track{display:flex;gap:3px}
+.track i{width:16px;height:6px;background:#d7dfd9;border-radius:2px}
+.track i.done{background:var(--teal)}
+.reset{display:flex;align-items:center;gap:4px;padding:3px 6px;font-size:13px;color:var(--gray)}
+.reset:hover{color:var(--ink);background:#e5ebe4}
+.banner{position:relative;padding:29px 0 26px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:2.5px;color:var(--teal);display:flex;gap:9px;align-items:center}
+.eyebrow:before{content:"";width:20px;height:2px;background:var(--orange)}
+h1{font-size:clamp(30px,3.8vw,47px);font-weight:760;line-height:1.32;letter-spacing:-1.6px;margin:8px 0}
+h1 span{white-space:nowrap}
+.banner p{font-size:15px;color:var(--gray)}
+.hero{flex:none;width:25%;max-width:257px;height:auto}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid #c9d3cf;margin-bottom:22px;gap:6px}
+nav button{position:relative;display:flex;justify-content:center;align-items:center;gap:11px;color:var(--gray);padding:12px 4px 15px;font-weight:600;border-radius:7px 7px 0 0;font-size:16px}
+nav button[aria-current]{color:var(--teal);background:#e5efe9}
+nav button:hover{background:#e5efe9}
+nav button[aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;background:var(--teal);height:3px}
+.num{font:600 13px/26px var(--mono);width:26px;height:26px;background:#e7ebe5;border-radius:50%;color:var(--gray)}
+[aria-current] .num,.passed .num{background:var(--teal);color:white}
+.step{display:grid;grid-template-columns:minmax(0,1.87fr) minmax(310px,1fr);gap:20px;align-items:start;scroll-margin-top:18px}
+.lab,aside{border:1px solid var(--line);border-radius:17px;background:var(--white);padding:clamp(21px,2.5vw,32px);min-width:0}
+h2{font-size:clamp(23px,2vw,28px);letter-spacing:-.6px;line-height:1.38;margin-bottom:9px}
+h3{font-size:21px;line-height:1.48;margin:11px 0 16px}
+.lead{color:#415764;line-height:1.75;font-size:15px}
+.lab strong{color:var(--teal)}
+.note{font-size:14px;line-height:1.7;color:var(--gray);margin-top:16px}
+.box{background:#edf6f0;border-radius:10px;padding:14px 17px;font-size:15px;line-height:1.8;color:#204843;margin-top:18px}
+.kicker{display:flex;align-items:center;gap:9px;color:var(--brick);font-size:13px;letter-spacing:1px;font-weight:670}
+.kicker:before{content:"";background:var(--orange);height:8px;width:8px;border-radius:50%}
+aside{background:#fffdf8;box-shadow:0 3px 8px #183c3705}
+.choices{display:grid;gap:9px}
+.choices button{display:flex;align-items:center;gap:14px;border:1px solid #ccd8d5;background:#fff;padding:11px 15px;text-align:left;font:600 16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.choices button span{font:500 13px var(--mono);color:var(--gray);border-right:1px solid var(--line);padding-right:13px}
+.choices button:hover{border-color:var(--teal)}
+.choices button.correct{background:var(--mint);border-color:var(--teal);color:var(--teal)}
+.choices button.wrong{background:#fff2e8;border-color:var(--orange);color:var(--brick)}
+.feedback{font-size:14px;line-height:1.75;color:var(--gray);margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}
+.feedback.ok{color:var(--teal)}
+.feedback.bad{color:var(--brick)}
+.primary{width:100%;padding:11px 16px;font-weight:650;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;gap:15px;margin-top:15px}
+.primary:hover{background:#00574f}
+.advance{justify-content:space-between;background:var(--ink)}
+.advance:after{content:"→";font-size:21px;line-height:1.2}
+.footer{display:flex;justify-content:space-between;margin:21px 0 33px;color:var(--gray);font-size:13px;gap:12px}
+footer button{padding:5px 0;color:var(--teal);font-weight:620}
+footer button:hover{text-decoration:underline}
+.screen{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(245px,1fr);gap:0;background:#0b2a32;color:#faf7ef;border-radius:18px;overflow:hidden;margin:0 0 15px}
+.screen video{display:block;width:100%;height:100%;aspect-ratio:16/9;object-fit:contain;background:#0b2a32}
+.chapters{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:18px 17px 20px;background:#12363e}
+.chapters h2{font-size:17px;letter-spacing:1px;color:#bcf2d6;margin:0 10px 9px}
+.chapters a{font-size:15px;display:flex;align-items:center;padding:9px 10px;text-align:left;line-height:1.5;gap:15px}
+.chapters a span{font:13px var(--mono);color:#a3cec6}
+.chapters a:hover,.chapters a[aria-current]{background:#24525a;color:white}
+.chapters a[aria-current] span{color:#ffba93}
+.controlrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:8px 0 24px}
+.controlrow label{display:flex;gap:7px;align-items:center;cursor:pointer;color:#194d48;font-weight:600}
+.controlrow input{accent-color:#006b60;width:17px;height:17px;margin:0}
+.controlrow a,.guide a{color:var(--teal);text-underline-offset:3px}
+.watchlink{font-size:14px;color:var(--teal);margin-top:12px;text-decoration:underline;text-underline-offset:4px}
+.controlrow button{font-size:14px;color:#fff;background:var(--teal);padding:7px 14px;font-weight:650}
+.controlrow a{font-size:14px}
+#missing{padding:12px 15px;background:#ffe7d9;margin:8px 0}
+.guide{margin-bottom:34px;padding:13px 0 0}
+.guide summary{font-size:17px}
+.guide li{margin:.75rem 0;font-size:15px}
+.guide p{font-size:14px;color:var(--gray)}
+nav{scroll-margin-top:13px}
+aside .resume{background:#006b60}
+@media(max-width:850px){
+.screen{grid-template-columns:1fr}
+.chapters{display:grid;grid-template-columns:1fr 1fr;padding:13px;gap:5px}
+.chapters h2{grid-column:1/-1;margin:0 6px 5px;font-size:15px}
+.chapters a{gap:6px;padding:6px;font-size:14px}
+.chapters a span{font-size:12px}
+.controlrow{margin-bottom:12px}
+}
+@media(max-width:540px){
+.screen{border-radius:13px}
+.chapters{padding:10px;grid-template-columns:1fr 1fr}
+.chapters a{font-size:13px;letter-spacing:-.4px;gap:6px;padding:5px 4px;flex-wrap:wrap}
+.chapters a span{font-size:11px}
+.controlrow label{width:100%}
+}
+a{color:var(--teal);text-underline-offset:3px;text-decoration-thickness:1px}
+a:focus-visible,summary:focus-visible{outline:3px solid #eb8a54;outline-offset:4px}
+kbd{font:600 14px var(--mono);color:var(--teal)}
+summary{cursor:pointer}
+h2:focus,#summary:focus{outline:none}
+button:disabled{opacity:.55;cursor:default}
+input:invalid{border-color:#af381a}
+[aria-current] .num,.passed .num{background:var(--teal);color:#fff}
+.chapters a{padding:10px;line-height:1.55}
+.chapters h2{font-variant-numeric:tabular-nums}
+.controlrow{margin:12px 0 18px;gap:9px}
+.controlrow label{font-size:14px}
+.controlrow button:hover,.button:hover{background:#07574f}
+.setup{background:#e7f3ea;border:1px solid #c2dfd2;border-radius:14px;margin-bottom:19px;padding:17px 21px;scroll-margin:20px}
+.setupTop,.actions,.minibar,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.setupTop h2{font-size:19px;font-weight:720;color:#104639;letter-spacing:0;margin-bottom:3px}
+.setupTop p{font-size:14px;color:#33574f}
+.setupTop>div:first-child{flex:1 0 400px}
+.actions{gap:10px}
+.setup details{padding-top:10px}
+.setup summary{font-size:14px;font-weight:650;color:var(--teal)}
+.setup ol{margin:12px 0 8px;padding-left:1.45em}
+.setup li{padding-bottom:7px;font-size:15px;line-height:1.65}
+.setup li::marker{font-weight:700;color:var(--teal)}
+code{overflow-wrap:anywhere}
+.button{display:inline-flex;justify-content:center;gap:9px;align-items:center;text-decoration:none;font-weight:650;border-radius:8px;font-size:14px;line-height:1.5;color:#fff;background:var(--teal);border:1px solid var(--teal);padding:10px 16px;text-align:center}
+.secondary{color:#114e44;border:1px solid #77a89b;background:var(--white)}
+.secondary:hover{background:#f3fffc;color:var(--teal)}
+.button svg{width:17px;height:17px}
+.titleLine{border-top:1px solid var(--line);margin-top:19px;padding-top:15px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--gray);font-size:14px}
+.titleLine strong{color:var(--ink)}
+.picks{margin:16px 0 12px;display:flex;align-items:stretch;gap:6px;border-radius:10px;padding:4px;background:#eff1ec}
+.picks button{padding:9px 8px;flex:1;font-size:15px;font-weight:620;color:var(--gray)}
+.picks button:hover{background:#dee8e3}
+.picks button[aria-pressed="true"]{background:var(--teal);color:#fff;box-shadow:0 1px 3px #15392c18}
+.choices button span{flex:none}
+.choices button{padding:11px 12px}
+.inline{color:var(--teal);font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#summary{background:#e3f3ea;border:1px solid #a3cfbb;border-radius:14px;padding:23px;line-height:1.75;margin-top:20px}
+#summary p{font-size:15px}
+#summary .button{margin-top:14px}
+#summary h2{font-size:21px}
+.guide{border-top:1px solid var(--line);color:#214d48}
+.guide summary{font-weight:650}
+.guide p{margin-top:12px}
+@media(max-width:850px){
+.wrap{max-width:710px}
+.banner{padding:22px 0}
+.hero{width:22%}
+.chapters a{padding:7px}
+nav button{font-size:15px;gap:5px;padding:9px 1px 11px}
+.step{grid-template-columns:1fr;gap:14px}
+.lab,aside{padding:23px}
+.setupTop>div:first-child{flex:1 0 100%}
+.setupTop .actions{gap:8px}
+}
+@media(max-width:580px){
+.wrap{width:91%}
+.top{padding:12px 0;gap:8px}
+.track,.book{display:none}
+.brand{gap:6px;font-size:14px}
+.brand svg{width:25px;height:25px}
+.banner{display:block;padding:20px 0 15px}
+h1{font-size:clamp(24px,7.35vw,33px);line-height:1.36;letter-spacing:-.5px}
+h1 span{display:block}
+h2{font-size:21px}
+h3{font-size:19px}
+.hero{position:absolute;top:21px;right:0;width:31%}
+.banner p{font-size:14px}
+.chapters{gap:4px}
+.chapters a{padding:6px 4px}
+.controlrow{gap:10px;margin-bottom:14px}
+.setup{padding:15px}
+.setup .button,.minibar .button{font-size:14px;padding:9px 11px;gap:6px}
+.setup .actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+.setup h2{font-size:18px}
+.setup li{font-size:14px}
+.setup .actions a{font-size:14px;padding:8px 5px}
+.setup ol{padding-left:1.2em}
+nav{gap:3px;margin-bottom:14px}
+nav button{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.num{font:600 12px/23px var(--mono);width:23px;height:23px}
+.lab,aside{padding:17px;border-radius:14px}
+.picks button{font-size:14px;padding:8px 4px}
+.box{padding:12px;font-size:14px}
+.footer{font-size:12px}
+}
+@media(max-width:350px){
+.setup .button svg{display:none}
+.chapters a{font-size:12px}
+nav button{font-size:13px}
+.choices button{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.under{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;font-size:14px;color:var(--gray);margin-top:17px;font-variant-numeric:tabular-nums}
+.under strong{color:var(--ink)}
+.under code{color:var(--teal);font-size:15px}
+.prompt{display:flex;align-items:baseline;gap:10px;line-height:1.75;font-size:16px;font-weight:620;margin:16px 0}
+.prompt b{display:inline-block;text-align:center;flex:0 0 26px;font:650 15px/26px var(--mono);color:white;background:#12343b;border-radius:50%}
+.prompt mark{background:#ffe3d3;color:#a73215;padding:1px 3px;border-radius:4px}
+.blockrow{display:grid;grid-template-columns:5em repeat(4,minmax(0,1fr)) 3.6em;gap:7px;align-items:center;font-size:14px;color:var(--gray);margin:8px 0}
+.blockrow>span:first-child{white-space:nowrap}
+.hit{--fg:#006456;--bg:#daf3e7;--edge:#007969}
+.fresh{--fg:#a23417;--bg:#ffe3d3;--edge:#cf4720}
+.partial{--fg:#785300;--bg:#fff1c3;--edge:#b98c20}
+.tile,.bar i{background:var(--bg);color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;line-height:1.45;border-radius:8px;text-align:center;min-height:53px}
+.tile small{font:500 12px/1.5 var(--mono);opacity:.9}
+.tile b{font-weight:650}
+.tile.empty{background:repeating-linear-gradient(-45deg,#fcf9f3,#fcf9f3 5px,#ede8dc 5px,#ede8dc 7px);color:#64726f}
+.tile.changed{box-shadow:inset 0 0 0 2px var(--ink)}
+.blockrow>b{text-align:center;color:var(--fg);font-size:14px}
+.key{display:flex;align-items:center;gap:7px 15px;flex-wrap:wrap;font-size:13px;color:var(--gray);margin-top:13px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key span:before{content:'';height:11px;width:11px;background:#007969;border-radius:3px}
+.key span:nth-child(2):before{background:#fff1c3;box-shadow:inset 0 0 0 1px #c39a31}
+.key span:last-child:before{background:#cf4720;box-shadow:none}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;line-height:1.4;background:#12343b;color:#fffefa;margin-top:17px;padding:16px 3px;border-radius:12px;font-size:14px;text-align:center}
+.stats div+div{border-left:1px solid #597279}
+.stats b{display:block;font-size:24px;font-weight:660;color:#aee9d2;font-variant-numeric:tabular-nums;margin-top:3px}
+.stats div:last-child b{color:#ffbb95}
+.bar{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:7px}
+.bar i{min-height:43px;font:650 15px var(--mono);font-style:normal;background:var(--edge);color:white;position:relative}
+.bar i:nth-child(4),.bar i:nth-child(8){margin-right:3px}
+#compare{table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0 3px;margin-top:13px;text-align:center;color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+#compare td,#compare th{padding:7px 3px}
+#compare th{font-weight:600}
+#compare tbody tr{background:#f6f5ef}
+#compare tbody tr[aria-current]{color:var(--teal);background:#daf3e7;font-weight:680}
+#compare tbody tr[aria-current] th{box-shadow:inset 4px 0 var(--teal)}
+#compare th:first-child{border-radius:7px 0 0 7px}
+#compare td:last-child{border-radius:0 7px 7px 0}
+@media(max-width:580px),(min-width:851px) and (max-width:932px){
+.blockrow{gap:4px;grid-template-columns:4.4em repeat(4,minmax(0,1fr)) 2.4em;font-size:13px}
+.blockrow>b{font-size:13px}
+.tile{font-size:14px;min-height:49px}
+#compare{font-size:14px}
+#compare td,#compare th{padding:6px 1px}
+.bar{gap:3px}
+.bar i{font-size:13px;min-height:35px;border-radius:5px}
+.stats{font-size:13px;padding:12px 2px;gap:2px}
+.stats b{font-size:21px}
+}
+@media(max-width:407px){
+.blockrow{gap:3px;grid-template-columns:4.1em repeat(4,minmax(0,1fr)) 2.15em;font-size:12px}
+.blockrow>b{font-size:12px}
+.tile{font-size:13px;border-radius:6px;min-height:48px}
+.tile b{letter-spacing:-.4px}
+#compare{font-size:13px}
+.picks button{font-size:13px}
+.key{gap:7px 10px}
+.prompt{font-size:15px}
+}
+@media(max-width:345px){
+.tile{font-size:12px}
+.tile b{letter-spacing:-.8px}
+.bar i{font-size:12px}
+.stats{font-size:12px}
+.picks button{padding:7px 2px}
+}
+.prompt:has(+ .prompt){margin-bottom:6px;color:var(--gray);font-weight:500}
+.prompt+.prompt{margin-top:6px}
+
+a.site-brand{color:var(--ink);text-decoration:none}
+a.site-brand:hover{color:var(--teal)}
+.lesson-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:14px;font-weight:650}
+.lesson-strip a{display:inline-flex;align-items:center;gap:5px;min-height:32px;color:var(--teal);text-underline-offset:5px;text-decoration:none}
+.lesson-strip a:hover{text-decoration:underline}
+.lesson-strip>div{display:flex;align-items:center;gap:18px}
+.lesson-strip.last-row{border-top:1px solid var(--line);margin-top:25px;padding:14px 0 32px}
+.wrap>.guide{margin-bottom:12px}
+header .banner{padding-top:14px}
+.screen .poster{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;line-height:1;color:#fffef8;text-decoration:none}
+.screen .poster img{display:block;width:100%;height:auto}
+.screen .poster span{position:absolute;bottom:4%;right:3%;border-radius:8px;padding:.75em 1em;background:#ffb88d;color:#112e37;font-size:clamp(13px,1.3vw,17px);font-weight:750;line-height:1.2;box-shadow:0 3px 10px #19303b30}
+.screen .poster:hover span{background:#ffe7bf}
+.screen a:focus-visible{outline:3px solid #ffaf67;outline-offset:-4px}
+.chapters a{color:inherit;text-decoration:none;border-radius:7px;min-height:36px}
+.chapters a:hover span,.chapters a:focus-visible span{color:#ffd390}
+.controlrow{margin:10px 0 20px;gap:10px 16px}
+.controlrow>a{color:var(--teal);font-weight:650}
+.controlrow>span{color:var(--gray);font-size:14px}
+.controlrow #doNow{margin-left:auto;min-height:41px}
+.watchlink{display:inline-block}
+.setup code{overflow-wrap:anywhere}
+.setup .actions .secondary:hover{background:#fff;color:var(--teal)}
+.setup a[href^="https://colab."]{white-space:nowrap}
+.setup a:not(.button),.note .report-example{color:var(--teal);text-underline-offset:3px}
+@media(max-width:850px){
+ .controlrow>span{display:none}
+ .lesson-strip{margin-top:12px;font-size:13px}
+ .lesson-strip>div{gap:14px}
+}
+@media(max-width:580px){
+ .controlrow{gap:6px;margin-bottom:15px}
+ .controlrow a,.controlrow #doNow{font-size:13px}
+ .controlrow #doNow{padding:7px 10px}
+ .screen .poster span{padding:7px 9px;font-size:12px}
+ .chapters a{line-height:1.45;align-content:center}
+ .chapters h2{font-size:14px}
+ .lesson-strip{margin-top:9px}
+ .lesson-strip>div{gap:12px}
+ header .banner{padding-top:11px}
+}
+@media(max-width:365px){.controlrow #doNow{padding:6px 8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第九课 · 视频与练习</span>
+  <div class="progress"><span class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="progress" aria-live="polite">已答对 0 / 4</span></div>
+  <button class="reset" id="reset" type="button" aria-label="清空全部答案并回到第一步"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../08/index.html">← 第 08 课</a><a href="../10/index.html">第 10 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">动手实验 &nbsp; / &nbsp; 09</div>
+    <h1><span>开头一样，</span><span class="teal">还要算两遍吗？</span></h1>
+    <p><strong class="teal">前缀缓存（Prefix Caching）</strong>　把「吃」换成「玩」，找出能直接复用的两块缓存。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+
+<div class="screen" id="screen">
+  <a class="poster" href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=9" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 9 课，开头一样，还要算两遍吗？">
+    <img src="./poster.jpg" alt="" width="1920" height="1080">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 12:38</h2>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=9&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>重复的开头</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=9&amp;t=119" target="_blank" rel="noopener noreferrer"><span>01:59</span>命中两个块</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=9&amp;t=244" target="_blank" rel="noopener noreferrer"><span>04:04</span>差一个词</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=9&amp;t=371" target="_blank" rel="noopener noreferrer"><span>06:11</span>能省下什么</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=9&amp;t=500" target="_blank" rel="noopener noreferrer"><span>08:20</span>Colab 实验</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=9&amp;t=625" target="_blank" rel="noopener noreferrer"><span>10:25</span>回顾与挑战</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=9" target="_blank" rel="noopener noreferrer">第 9 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-09.srt" download="AI-Infra-09.srt">下载字幕</a>
+  <span>视频在 B 站打开。下方 4 道题可单独练习。</span>
+  <button type="button" id="doNow">开始练习 ↓</button>
+</div>
+<section class="setup" id="setup" aria-labelledby="setupTitle">
+  <div class="setupTop">
+    <div>
+      <h2 id="setupTitle">用 Google Colab 做云端实验</h2>
+      <p>可在 Colab 直接打开本课。免费 GPU 有额度限制，暂时没有就用 CPU 练习。</p>
+    </div>
+    <div class="actions">
+      <a class="button run-now" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-09-Colab.ipynb" target="_blank" rel="noopener noreferrer">在 Colab 运行 ↗</a>
+      <a class="button secondary local-book" href="../../labs/AI-Infra-09-Colab.ipynb" download="AI-Infra-09-Colab.ipynb">下载笔记本</a>
+    </div>
+  </div>
+  <details id="guide">
+    <summary>第一次用 Colab？展开看完整步骤</summary>
+    <ol>
+      <li>点「在 Colab 运行」，登录自己的 Google 账号，在浏览器中打开本课笔记本。</li>
+      <li>如果无法直接打开，先下载 <code>AI-Infra-09-Colab.ipynb</code>，再到 <a href="https://colab.research.google.com/" target="_blank" rel="noopener noreferrer">Colab 首页</a>，通过「文件 → 上传笔记本」选中它。</li>
+      <li>选择「运行时 → 更改运行时类型」（Runtime → Change runtime type）。在硬件加速器中选当前可免费使用的 GPU，保存并连接。<strong>如果提示没有可用 GPU 或要求付费，改用 CPU 或无加速器。</strong></li>
+      <li>从上往下点每段代码左侧的 ▶。等一段执行完再点下一段。第 1 格看 A 留下的缓存，第 2 格看 B 命中几块，第 3 格比较三种改法。第 4 格先运行 <code>change_at = 9</code>，再改成 <code>change_at = 7</code> 和 <code>change_at = 4</code>。每改一次，只重跑第 4 格。</li>
+      <li>看一眼输出的设备名。<code>cuda:0</code> 表示程序可见的第一块 NVIDIA 显卡，<code>cpu</code> 表示用主机处理。前 4 格模拟前缀匹配。第 5 格选做，用 PyTorch 运行小模型，检查 B 全部重新计算和复用 A 的前缀后，结果是否一致。切换运行时后，之前的变量可能会丢失，请从第一段重新运行。做完实验后断开运行时，避免空占资源。</li>
+    </ol>
+    <p class="small">本页练习可以离线完成。笔记本第 5 格可以用 GPU 运行，CPU 也能做完全部实验。详见 <a href="https://research.google.com/colaboratory/faq.html?hl=zh-CN" target="_blank" rel="noopener noreferrer">Google Colab 常见问题</a>。</p>
+  </details>
+</section>
+<nav aria-label="选择练习步骤">
+  <button aria-current="step"><span class="num">01</span>找命中</button>
+  <button><span class="num">02</span>换个词</button>
+  <button><span class="num">03</span>算总数</button>
+  <button><span class="num">04</span>改位置</button>
+</nav>
+<main>
+<section class="step" aria-labelledby="s1">
+  <div class="lab">
+    <h2 id="s1" tabindex="-1">第二次提问，哪些块能复用？</h2>
+    <p class="lead">我们把输入手工分成 10 个词元，每 4 个装一块。第一次提问时缓存为空，叫作冷启动。点「再问 B」，看哪些位置可以直接使用留下的键和值。</p>
+    <div class="picks" id="phases" role="group" aria-label="先后两次请求"><button>先问 A</button><button>再问 B</button></div>
+    <div class="prompt" id="question"></div>
+    <div id="blocks"></div>
+    <div class="stats" id="phaseStats"></div>
+    <p class="box" id="phaseHint" role="status"></p>
+    <p class="note">本课只复用从开头起连续匹配的完整块。5 和 3 是物理块号，沿用第八课的示例。真实分词由分词器决定，表里一格算一个词元。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 01</div>
+    <h3>B 只把第 9 个词元「吃」改成「玩」。几个位置能复用 A 的缓存？</h3>
+    <div class="choices">
+      <button><span>1</span>9 个，只有一个词元变了</button>
+      <button><span>2</span>8 个，正好是两个完整块</button>
+      <button><span>3</span>10 个，整条问题都能复用</button>
+    </div>
+    <p class="feedback" role="status">选「再问 B」，沿着词元从头数到第一处差异。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s2" hidden>
+  <div class="lab">
+    <h2 id="s2" tabindex="-1">换一个词，为什么要多算好几个？</h2>
+    <p class="lead">每次都从原问题 A 出发，只改一处。选一个位置，看深色边框标出的词落在哪一块。</p>
+    <div class="picks" id="edits" role="group" aria-label="选择改动的词元"><button>9 · 玩</button><button>7 · 幼猫</button><button>4 · 宠物</button></div>
+    <div class="prompt" id="base"></div>
+    <div class="prompt" id="variant"></div>
+    <div id="matchBlocks"></div>
+    <div class="key"><span>复用</span><span>相同但须新算</span><span>差异起都新算</span></div>
+    <div class="stats" id="matchStats"></div>
+    <p class="box" id="matchHint" role="status"></p>
+    <p class="note">同一个词接在不同前文后面，模型算出的缓存也可能不同。在这里，一旦遇到差异就停止匹配，后面重新相同的文字不能跳着复用。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 02</div>
+    <h3>把第 7 个词元「小猫」改成「幼猫」，前 6 个词元相同。能命中几块？</h3>
+    <div class="choices">
+      <button><span>1</span>1 块，只复用前 4 个位置</button>
+      <button><span>2</span>2 块，第 2 块有一半相同</button>
+      <button><span>3</span>0 块，改了一个词就全部失效</button>
+    </div>
+    <p class="feedback" role="status">先把前 6 个词元按每 4 个一组来数，能凑出几组完整的？</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s3" hidden>
+  <div class="lab">
+    <h2 id="s3" tabindex="-1">两次提问，一共新算多少个位置？</h2>
+    <p class="lead">A 先问「吃什么」，B 再问「玩什么」。两条输入各有 10 个词元。试着在 B 到来前清空缓存，看看总数会怎样变化。</p>
+    <div class="picks" id="keep" role="group" aria-label="B 到来前缓存是否还在"><button>保留两块</button><button>只留 5 号</button><button>全部清空</button></div>
+    <div id="bars"></div>
+    <div class="key"><span>复用</span><span class="orangeKey">新算</span></div>
+    <div class="stats" id="totalStats"></div>
+    <p class="box" id="totalHint" role="status"></p>
+    <p class="note">这里数的是预填充时需要新算的输入位置。B 还要读取命中的键和值，也要逐个生成回答。实际提速要计时，不能直接按格子数换算。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 03</div>
+    <h3>两次合计新算的位置从 20 个降到 12 个，能得出什么结论？</h3>
+    <div class="choices">
+      <button><span>1</span>整个回答一定提前 40% 完成</button>
+      <button><span>2</span>可以直接把 A 的答案发给 B</button>
+      <button><span>3</span>少算 8 个输入位置，还要生成答案</button>
+    </div>
+    <p class="feedback" role="status">格子表示输入位置。它们有没有记录每次实际用了多少毫秒？</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s4" hidden>
+  <div class="lab">
+    <h2 id="s4" tabindex="-1">去 Colab 验证你的预测</h2>
+    <p class="lead">假设 A 的两块缓存都还在。改动第几个词元，B 才能只新算 2 个位置？先点下面的按钮，再去笔记本第 4 格改同一个数。</p>
+    <div class="picks" id="positions" role="group" aria-label="模拟第 4 格的 change_at 参数"><button>第 9 个</button><button>第 7 个</button><button>第 4 个</button></div>
+    <div class="under"><strong><code id="expr"></code></strong><span id="replace"></span></div>
+    <div id="trial"></div>
+    <table id="compare">
+      <thead><tr><th scope="col">改动位置</th><th scope="col">相同开头</th><th scope="col">命中块</th><th scope="col">新算位置</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p id="trialHint" class="box" role="status"></p>
+    <p class="note">前四格模拟查找和复用。第 5 格选做，用小模型检查复用前缀和全部重算的输出是否一致。分不到免费 GPU 时，CPU 也能完成验证。</p>
+    <div class="titleLine"><strong>想改代码试试？</strong><button class="inline" data-setup>查看 Colab 步骤 ↑</button></div>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 04</div>
+    <h3>把第 4 个词元「养猫」改成「宠物」，第二块的字都一样，能单独复用吗？</h3>
+    <div class="choices">
+      <button><span>1</span>可以，只看这一块的四个词元</button>
+      <button><span>2</span>不能，进入这一块的前文已经变了</button>
+      <button><span>3</span>可以，只要缓存还在显存里</button>
+    </div>
+    <p class="feedback" role="status">选「第 4 个」看看相同的开头还有几个词元。</p>
+  </aside>
+</section>
+<div id="summary" hidden tabindex="-1">
+  <h2>四题全对！你已经会判断哪些块可以复用</h2>
+  <p>先从头找到第一个不同的词元，再数之前有几块完整、仍然可用的缓存。第 9 个词元才变时，B 可以复用前 8 个位置。去笔记本第 5 格试试，复用后能不能算出与全部重算一致的结果。</p>
+  <button class="button" data-setup>打开实验指引 ↑</button>
+</div>
+</main>
+<footer class="footer">
+  <button id="prev" hidden>← 上一步</button><span style="margin:auto 0">作答进度仅在本页保留</span><button id="next">先看下一步 →</button>
+</footer>
+<details class="guide">
+  <summary>写出一样的开头，为什么仍可能没命中？</summary>
+  <p>本课假定两个请求获准使用同一份缓存，使用同一因果模型和配置，词元编号及位置也一致。实际还要看系统插入的提示、模板和分词结果。若原来的缓存已经被回收，或两次请求属于不同的隔离范围，也无法直接复用。</p>
+  <p>延伸阅读　<a href="https://caomaolufei.github.io/AIInfraGuide/guides/模块四-推理优化/第2章-推理引擎核心技术/23-prefix-cache-与-radixattention/" target="_blank" rel="noopener noreferrer">AIInfraGuide · 前缀缓存</a>　<a href="https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/" target="_blank" rel="noopener noreferrer">vLLM 自动前缀缓存</a></p>
+</details>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../08/index.html">← 第 08 课</a><a href="../10/index.html">第 10 课 →</a></div>
+</div>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+const tabs=all('nav button'), sections=all('.step');
+const feedback=all('.feedback'), initialHints=feedback.map(p=>p.textContent);
+const done=[false,false,false,false];
+let active=0;
+const correct=[1,0,2,1];
+const answers=[
+ ['末尾的「什么？」虽然相同，前面已经分岔。只能从头连续复用。','答对了！第 9 个词元才不同，正好能复用 5 号和 3 号块。','「玩」接在相同的开头之后，模型还得处理改动处和后面的词元。'],
+ ['答对了！前 6 个相同，按 4 个一块，只能复用第一块。第 5、6 个也要重新算。','第二块的第 7 个词元已经变了。这次只复用整块。','改动发生在第二块，第一块的 4 个位置仍能复用。'],
+ ['这里没有实际计时。排队、读取缓存和生成答案都要花时间。','可以用之前算好的前缀键和值。B 问的是玩什么，它还需要自己的回答。','答对了！A 新算 10 个位置，B 新算 2 个，合计 12 个。生成阶段仍要逐个产生新词元。'],
+ ['这一块接在「宠物」后面，之前却接在「养猫」后面，不能忽略前文的差别。','答对了！这次只有前 3 个相同，不满一个块。两条请求的第二块即使文字相同，前文也不同了。','缓存仍在只满足一个条件，还要检查从第一个词元开始的整个前缀。']
+];
+const put=(id,text)=>$('#'+id).textContent=text;
+const buttons=(id,index)=>all('#'+id+' button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===index)));
+const onChoice=(id,handler)=>all('#'+id+' button').forEach((btn,j)=>btn.onclick=()=>handler(j));
+function stats(id,items){$('#'+id).innerHTML=items.map(([s,n])=>'<div>'+s+'<b>'+n+'</b></div>').join('')}
+const original=['你','是','一名','养猫','助手','。','小猫','应该','吃','什么？'];
+const cases=[[9,'玩'],[7,'幼猫'],[4,'宠物']];
+const cache=[5,3],width=4;
+function measure(i,kept=cache.length){
+  const words=original.slice();
+  let diff=-1,common=0;
+  if(i!==null){
+    const [at,word]=cases[i];words[at-1]=word;
+    diff=words.findIndex((v,j)=>original[j]!==v);
+    common=diff<0?words.length:diff;
+  }
+  const hits=Math.min(kept,Math.floor(common/width)), reuse=hits*width;
+  return {words,diff,common,hits,reuse,fresh:words.length-reuse};
+}
+function promptLine(id,name,data){
+  $('#'+id).innerHTML='<b>'+name+'</b><span>'+data.words.map((v,j)=>j===data.diff?'<mark>'+v+'</mark>':v).join('')+'</span>';
+}
+function blocks(id,m,comparing=false){
+  const html=[];
+  for(let start=0;start<m.words.length;start+=width){
+    const ix=start/width,physical=cache[ix],hit=ix<m.hits;
+    const fill=hit?'hit':'fresh';
+    const label=physical===undefined?'末块':m.diff===-1?'写入 '+physical+' 号':hit?'命中 '+physical+' 号':'第 '+(ix+1)+' 块';
+    let cells='';
+    for(let j=start;j<start+width;j++){
+      if(j>=m.words.length){cells+='<span class="tile empty" aria-label="无词元">·</span>';continue}
+      const tone=comparing&&!hit&&j<m.common?'partial':fill;
+      const changed=j===m.diff;
+      cells+='<span class="tile '+tone+(changed?' changed':'')+'"><small>'+(j+1)+'</small><b>'+m.words[j]+'</b></span>';
+    }
+    const action=hit?'复用':'新算';
+    html.push('<div class="blockrow"><span>'+label+'</span>'+cells+'<b class="'+fill+'">'+action+'</b></div>');
+  }
+  $('#'+id).innerHTML=html.join('');
+}
+function phase(i){
+  buttons('phases',i);
+  const m=measure(i?0:null);
+  promptLine('question',i?'B':'A',m);blocks('blocks',m);
+  stats('phaseStats',[['命中块数',m.hits],['复用位置',m.reuse],['新算位置',m.fresh]]);
+  put('phaseHint',i?'B 命中 [5, 3]，复用前 8 份键和值。第 9 个词元变了，末尾两个位置需要新算。':'A 的 10 个位置都要算。这里把 5 号和 3 号两个完整块留给后来的请求，最后两个词元没有填满一块。');
+}
+function compare(i){
+  buttons('edits',i);
+  const m=measure(i);
+  promptLine('base','A',measure(null));promptLine('variant','B',m);blocks('matchBlocks',m,true);
+  stats('matchStats',[['相同开头',m.common],['命中块数',m.hits],['新算位置',m.fresh]]);
+  put('matchHint',[
+    '第 9 个词元从「吃」变成「玩」。前 8 个正好填满两块，最后的「什么？」跟着新问题重新算。',
+    '第 7 个从「小猫」变成「幼猫」。第 5、6 个虽然和 A 相同，但凑不满第二块。第 5 到第 10 个都要新算。',
+    '第 4 个从「养猫」变成「宠物」。开头只有 3 个相同，连第一块也不能复用。后面的字又相同了，但前文不同，10 个位置全部新算。'
+  ][i]);
+}
+function bar(label,m){
+  const marks=m.words.map((_,j)=>'<i class="'+(j<m.reuse?'hit':'fresh')+'">'+(j+1)+'</i>').join('');
+  return '<div class="under"><strong>'+label+'</strong><span>复用 '+m.reuse+' 个 · 新算 '+m.fresh+' 个</span></div><div class="bar">'+marks+'</div>';
+}
+function total(i){
+  buttons('keep',i);
+  const a=measure(null),b=measure(0,2-i);
+  $('#bars').innerHTML=bar('A　吃什么？',a)+bar('B　玩什么？',b);
+  stats('totalStats',[['两次共新算',a.fresh+b.fresh],['少算位置',b.reuse],['B 新算',b.fresh]]);
+  put('totalHint',[
+    'A 要算 10 个位置。B 可以读取 5 号和 3 号块，只需新算 2 个。两次合计新算 12 个位置。',
+    '只留第一块。虽然两条输入开头 8 个词元相同，B 只能复用留下的 4 个，后面 6 个得新算。两次合计新算 16 个位置。',
+    '缓存已经清空，A 和 B 各算 10 个。两次合计新算 20 个位置，等于完全没有复用。'
+  ][i]);
+}
+function trial(i){
+  buttons('positions',i);
+  const m=measure(i),[at,word]=cases[i];
+  put('expr','change_at = '+at);
+  put('replace',original[at-1]+' → '+word);
+  $('#trial').innerHTML=bar('保留缓存',m)+bar('已清空缓存',measure(i,0));
+  $('#compare tbody').innerHTML=cases.map(([pos],j)=>{
+     const d=measure(j);
+     return '<tr'+(j===i?' aria-current="true"':'')+'><th scope="row">第 '+pos+' 个</th><td>'+d.common+'</td><td>'+d.hits+'</td><td>'+d.fresh+'</td></tr>';
+  }).join('');
+  put('trialHint','第 '+at+' 个词元才不同，前 '+m.common+' 个相同。'+(m.hits?'先命中 '+m.hits+' 个完整块，复用 '+m.reuse+' 个位置。':'没有完整块可以复用。')+'有缓存时新算 '+m.fresh+' 个位置，清空后新算 10 个。');
+}
+onChoice('phases',phase);onChoice('edits',compare);onChoice('keep',total);onChoice('positions',trial);
+function resetLab(){phase(0);compare(0);total(0);trial(0)}
+function mark(){
+  const count=done.filter(Boolean).length;
+  $('#progress').textContent='已答对 '+count+' / 4';
+  tabs.forEach((tab,i)=>{
+    tab.classList.toggle('passed',done[i]);
+    tab.querySelector('.num').textContent=done[i]?'✓':'0'+(i+1);
+    all('.track i')[i].classList.toggle('done',done[i]);
+    all('.advance')[i].hidden=!done[i];
+
+  });
+  all('.advance')[3].textContent=count===4?'查看学习小结':'返回未完成的题';
+  if(count<4)$('#summary').hidden=true;
+  $('#next').hidden=active===3||done[active];
+}
+function go(i,focus=true){
+  active=i;
+  sections.forEach((el,j)=>{
+    el.hidden=i!==j;
+    if(i===j)tabs[j].setAttribute('aria-current','step');else tabs[j].removeAttribute('aria-current');
+  });
+  $('#prev').hidden=i===0;$('#summary').hidden=true;
+  mark();
+  if(focus){sections[i].querySelector('h2').focus({preventScroll:true});$('nav').scrollIntoView({block:'start'})}
+}
+$('#doNow').onclick=()=>{go(active)};
+tabs.forEach((button,i)=>button.onclick=()=>{go(i)});
+$('#prev').onclick=()=>go(Math.max(0,active-1));
+$('#next').onclick=()=>go(Math.min(3,active+1));
+
+all('aside').forEach((panel,i)=>{
+  const advance=document.createElement('button');
+  advance.className='primary advance';
+  advance.textContent=['下一步 · 换个词','下一步 · 算总数','下一步 · 改位置','查看学习小结'][i];
+
+  advance.onclick=()=>{
+    if(i<3)return go(i+1);
+    const pending=done.indexOf(false);
+    if(pending!==-1)return go(pending);
+    $('#summary').hidden=false;$('#summary').focus({preventScroll:true});$('#summary').scrollIntoView({block:'nearest'});
+  };
+  panel.append(advance);
+  const choices=Array.from(panel.querySelectorAll('.choices button'));
+  choices.forEach((button,k)=>button.onclick=()=>{
+    const ok=k===correct[i];done[i]=ok;
+    choices.forEach((b,j)=>{b.className='';b.setAttribute('aria-pressed',String(j===k))});
+    button.className=ok?'correct':'wrong';
+    feedback[i].textContent=answers[i][k];feedback[i].className='feedback '+(ok?'ok':'bad');
+    mark();
+  });
+});
+all('[data-setup]').forEach(button=>button.onclick=()=>{
+  $('#guide').open=true;$('#setup').scrollIntoView({block:'start'});$('#guide summary').focus({preventScroll:true});
+});
+function reset(focus){
+
+  done.fill(false);
+  all('.choices button').forEach(b=>{b.className='';b.removeAttribute('aria-pressed')});
+  feedback.forEach((p,i)=>{p.className='feedback';p.textContent=initialHints[i]});
+  all('details').forEach(el=>el.open=false);
+  resetLab();go(0,focus);
+}
+$('#reset').onclick=()=>reset(true);
+
+const videoReviews=[119, 244, 371, 500];
+all('aside').forEach((panel,i)=>{
+  const at=videoReviews[i];
+  const label=String(Math.floor(at/60)).padStart(2,'0')+':'+String(at%60).padStart(2,'0');
+  const link=document.createElement('a');
+  link.className='watchlink';
+  link.href='https://www.bilibili.com/video/BV1fmUWzMEub/?p=9&t='+at;
+  link.textContent='回看讲解 · '+label+' ↗';
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  panel.append(link);
+});
+reset(false);
+</script>
+</body>
+</html>

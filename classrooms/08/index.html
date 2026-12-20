@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>显存有空，为什么还放不下？ · AI Infra 第八课</title>
+<style>
+:root{--paper:#f8f6ef;--ink:#122b39;--teal:#006b60;--mint:#dff2e9;--orange:#df5836;--brick:#af381a;--gray:#536771;--line:#d9ded8;--white:#fffefa;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer}
+button{border:0;background:transparent;padding:0}
+button,input,select{border-radius:8px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #eb8a54;outline-offset:3px}
+input,select{display:block;background:white;border:1px solid #bacbc7;padding:9px 10px;width:100%;line-height:1.4}
+input{font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+.wrap{width:min(1110px,92%);margin:0 auto}
+.mono,code{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.teal{color:var(--teal)}
+.orange{color:var(--brick)}
+.small{font-size:14px;color:var(--gray)}
+.top{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding:17px 0}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:750;font-size:17px;letter-spacing:1.2px}
+.brand svg{width:30px;height:30px}
+.book{font-size:14px;color:var(--gray);padding-left:17px;border-left:1px solid #bfcac6}
+.progress{display:flex;gap:10px;margin-left:auto;align-items:center;white-space:nowrap;font-size:13px;color:var(--teal);font-weight:650}
+.track{display:flex;gap:3px}
+.track i{width:16px;height:6px;background:#d7dfd9;border-radius:2px}
+.track i.done{background:var(--teal)}
+.reset{display:flex;align-items:center;gap:4px;padding:3px 6px;font-size:13px;color:var(--gray)}
+.reset:hover{color:var(--ink);background:#e5ebe4}
+.banner{position:relative;padding:29px 0 26px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:2.5px;color:var(--teal);display:flex;gap:9px;align-items:center}
+.eyebrow:before{content:"";width:20px;height:2px;background:var(--orange)}
+h1{font-size:clamp(30px,3.8vw,47px);font-weight:760;line-height:1.32;letter-spacing:-1.6px;margin:8px 0}
+h1 span{white-space:nowrap}
+.banner p{font-size:15px;color:var(--gray)}
+.hero{flex:none;width:25%;max-width:257px;height:auto}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid #c9d3cf;margin-bottom:22px;gap:6px}
+nav button{position:relative;display:flex;justify-content:center;align-items:center;gap:11px;color:var(--gray);padding:12px 4px 15px;font-weight:600;border-radius:7px 7px 0 0;font-size:16px}
+nav button[aria-current]{color:var(--teal);background:#e5efe9}
+nav button:hover{background:#e5efe9}
+nav button[aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;background:var(--teal);height:3px}
+.num{font:600 13px/26px var(--mono);width:26px;height:26px;background:#e7ebe5;border-radius:50%;color:var(--gray)}
+[aria-current] .num,.passed .num{background:var(--teal);color:white}
+.step{display:grid;grid-template-columns:minmax(0,1.87fr) minmax(310px,1fr);gap:20px;align-items:start;scroll-margin-top:18px}
+.lab,aside{border:1px solid var(--line);border-radius:17px;background:var(--white);padding:clamp(21px,2.5vw,32px);min-width:0}
+h2{font-size:clamp(23px,2vw,28px);letter-spacing:-.6px;line-height:1.38;margin-bottom:9px}
+h3{font-size:21px;line-height:1.48;margin:11px 0 16px}
+.lead{color:#415764;line-height:1.75;font-size:15px}
+.lab strong{color:var(--teal)}
+.note{font-size:14px;line-height:1.7;color:var(--gray);margin-top:16px}
+.box{background:#edf6f0;border-radius:10px;padding:14px 17px;font-size:15px;line-height:1.8;color:#204843;margin-top:18px}
+.kicker{display:flex;align-items:center;gap:9px;color:var(--brick);font-size:13px;letter-spacing:1px;font-weight:670}
+.kicker:before{content:"";background:var(--orange);height:8px;width:8px;border-radius:50%}
+aside{background:#fffdf8;box-shadow:0 3px 8px #183c3705}
+.choices{display:grid;gap:9px}
+.choices button{display:flex;align-items:center;gap:14px;border:1px solid #ccd8d5;background:#fff;padding:11px 15px;text-align:left;font:600 16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.choices button span{font:500 13px var(--mono);color:var(--gray);border-right:1px solid var(--line);padding-right:13px}
+.choices button:hover{border-color:var(--teal)}
+.choices button.correct{background:var(--mint);border-color:var(--teal);color:var(--teal)}
+.choices button.wrong{background:#fff2e8;border-color:var(--orange);color:var(--brick)}
+.feedback{font-size:14px;line-height:1.75;color:var(--gray);margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}
+.feedback.ok{color:var(--teal)}
+.feedback.bad{color:var(--brick)}
+.primary{width:100%;padding:11px 16px;font-weight:650;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;gap:15px;margin-top:15px}
+.primary:hover{background:#00574f}
+.advance{justify-content:space-between;background:var(--ink)}
+.advance:after{content:"→";font-size:21px;line-height:1.2}
+.footer{display:flex;justify-content:space-between;margin:21px 0 33px;color:var(--gray);font-size:13px;gap:12px}
+footer button{padding:5px 0;color:var(--teal);font-weight:620}
+footer button:hover{text-decoration:underline}
+.screen{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(245px,1fr);gap:0;background:#0b2a32;color:#faf7ef;border-radius:18px;overflow:hidden;margin:0 0 15px}
+.screen video{display:block;width:100%;height:100%;aspect-ratio:16/9;object-fit:contain;background:#0b2a32}
+.chapters{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:18px 17px 20px;background:#12363e}
+.chapters h2{font-size:17px;letter-spacing:1px;color:#bcf2d6;margin:0 10px 9px}
+.chapters a{font-size:15px;display:flex;align-items:center;padding:9px 10px;text-align:left;line-height:1.5;gap:15px}
+.chapters a span{font:13px var(--mono);color:#a3cec6}
+.chapters a:hover,.chapters a[aria-current]{background:#24525a;color:white}
+.chapters a[aria-current] span{color:#ffba93}
+.controlrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:8px 0 24px}
+.controlrow label{display:flex;gap:7px;align-items:center;cursor:pointer;color:#194d48;font-weight:600}
+.controlrow input{accent-color:#006b60;width:17px;height:17px;margin:0}
+.controlrow a,.guide a{color:var(--teal);text-underline-offset:3px}
+.watchlink{font-size:14px;color:var(--teal);margin-top:12px;text-decoration:underline;text-underline-offset:4px}
+.controlrow button{font-size:14px;color:#fff;background:var(--teal);padding:7px 14px;font-weight:650}
+.controlrow a{font-size:14px}
+#missing{padding:12px 15px;background:#ffe7d9;margin:8px 0}
+.guide{margin-bottom:34px;padding:13px 0 0}
+.guide summary{font-size:17px}
+.guide li{margin:.75rem 0;font-size:15px}
+.guide p{font-size:14px;color:var(--gray)}
+nav{scroll-margin-top:13px}
+aside .resume{background:#006b60}
+@media(max-width:850px){
+.screen{grid-template-columns:1fr}
+.chapters{display:grid;grid-template-columns:1fr 1fr;padding:13px;gap:5px}
+.chapters h2{grid-column:1/-1;margin:0 6px 5px;font-size:15px}
+.chapters a{gap:6px;padding:6px;font-size:14px}
+.chapters a span{font-size:12px}
+.controlrow{margin-bottom:12px}
+}
+@media(max-width:540px){
+.screen{border-radius:13px}
+.chapters{padding:10px;grid-template-columns:1fr 1fr}
+.chapters a{font-size:13px;letter-spacing:-.4px;gap:6px;padding:5px 4px;flex-wrap:wrap}
+.chapters a span{font-size:11px}
+.controlrow label{width:100%}
+}
+a{color:var(--teal);text-underline-offset:3px;text-decoration-thickness:1px}
+a:focus-visible,summary:focus-visible{outline:3px solid #eb8a54;outline-offset:4px}
+kbd{font:600 14px var(--mono);color:var(--teal)}
+summary{cursor:pointer}
+h2:focus,#summary:focus{outline:none}
+button:disabled{opacity:.55;cursor:default}
+input:invalid{border-color:#af381a}
+[aria-current] .num,.passed .num{background:var(--teal);color:#fff}
+.chapters a{padding:10px;line-height:1.55}
+.chapters h2{font-variant-numeric:tabular-nums}
+.controlrow{margin:12px 0 18px;gap:9px}
+.controlrow label{font-size:14px}
+.controlrow button:hover,.button:hover{background:#07574f}
+.setup{background:#e7f3ea;border:1px solid #c2dfd2;border-radius:14px;margin-bottom:19px;padding:17px 21px;scroll-margin:20px}
+.setupTop,.actions,.minibar,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.setupTop h2{font-size:19px;font-weight:720;color:#104639;letter-spacing:0;margin-bottom:3px}
+.setupTop p{font-size:14px;color:#33574f}
+.setupTop>div:first-child{flex:1 0 400px}
+.actions{gap:10px}
+.setup details{padding-top:10px}
+.setup summary{font-size:14px;font-weight:650;color:var(--teal)}
+.setup ol{margin:12px 0 8px;padding-left:1.45em}
+.setup li{padding-bottom:7px;font-size:15px;line-height:1.65}
+.setup li::marker{font-weight:700;color:var(--teal)}
+code{overflow-wrap:anywhere}
+.button{display:inline-flex;justify-content:center;gap:9px;align-items:center;text-decoration:none;font-weight:650;border-radius:8px;font-size:14px;line-height:1.5;color:#fff;background:var(--teal);border:1px solid var(--teal);padding:10px 16px;text-align:center}
+.secondary{color:#114e44;border:1px solid #77a89b;background:var(--white)}
+.secondary:hover{background:#f3fffc;color:var(--teal)}
+.button svg{width:17px;height:17px}
+.titleLine{border-top:1px solid var(--line);margin-top:19px;padding-top:15px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--gray);font-size:14px}
+.titleLine strong{color:var(--ink)}
+.picks{margin:16px 0 12px;display:flex;align-items:stretch;gap:6px;border-radius:10px;padding:4px;background:#eff1ec}
+.picks button{padding:9px 8px;flex:1;font-size:15px;font-weight:620;color:var(--gray)}
+.picks button:hover{background:#dee8e3}
+.picks button[aria-pressed="true"]{background:var(--teal);color:#fff;box-shadow:0 1px 3px #15392c18}
+.choices button span{flex:none}
+.choices button{padding:11px 12px}
+.inline{color:var(--teal);font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#summary{background:#e3f3ea;border:1px solid #a3cfbb;border-radius:14px;padding:23px;line-height:1.75;margin-top:20px}
+#summary p{font-size:15px}
+#summary .button{margin-top:14px}
+#summary h2{font-size:21px}
+.guide{border-top:1px solid var(--line);color:#214d48}
+.guide summary{font-weight:650}
+.guide p{margin-top:12px}
+@media(max-width:850px){
+.wrap{max-width:710px}
+.banner{padding:22px 0}
+.hero{width:22%}
+.chapters a{padding:7px}
+nav button{font-size:15px;gap:5px;padding:9px 1px 11px}
+.step{grid-template-columns:1fr;gap:14px}
+.lab,aside{padding:23px}
+.setupTop>div:first-child{flex:1 0 100%}
+.setupTop .actions{gap:8px}
+}
+@media(max-width:580px){
+.wrap{width:91%}
+.top{padding:12px 0;gap:8px}
+.track,.book{display:none}
+.brand{gap:6px;font-size:14px}
+.brand svg{width:25px;height:25px}
+.banner{display:block;padding:20px 0 15px}
+h1{font-size:clamp(24px,7.35vw,33px);line-height:1.36;letter-spacing:-.5px}
+h1 span{display:block}
+h2{font-size:21px}
+h3{font-size:19px}
+.hero{position:absolute;top:21px;right:0;width:31%}
+.banner p{font-size:14px}
+.chapters{gap:4px}
+.chapters a{padding:6px 4px}
+.controlrow{gap:10px;margin-bottom:14px}
+.setup{padding:15px}
+.setup .button,.minibar .button{font-size:14px;padding:9px 11px;gap:6px}
+.setup .actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+.setup h2{font-size:18px}
+.setup li{font-size:14px}
+.setup .actions a{font-size:14px;padding:8px 5px}
+.setup ol{padding-left:1.2em}
+nav{gap:3px;margin-bottom:14px}
+nav button{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.num{font:600 12px/23px var(--mono);width:23px;height:23px}
+.lab,aside{padding:17px;border-radius:14px}
+.picks button{font-size:14px;padding:8px 4px}
+.box{padding:12px;font-size:14px}
+.footer{font-size:12px}
+}
+@media(max-width:350px){
+.setup .button svg{display:none}
+.chapters a{font-size:12px}
+nav button{font-size:13px}
+.choices button{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.under{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--gray);margin-top:14px;font-variant-numeric:tabular-nums}
+.under strong{color:var(--ink)}
+.under code{color:var(--teal);font-size:15px}
+.a{--fill:#daf3e7;--fg:#006b60;--accent:#007969}
+.b{--fill:#ddedf8;--fg:#245675;--accent:#34658b}
+.c{--fill:#ffe3d3;--fg:#9d3519;--accent:#cf4720}
+.grid{display:grid;gap:6px;margin-top:13px}
+.memrow,.memhead,.chunk{display:grid;grid-template-columns:4em repeat(4,minmax(0,1fr)) 5.7em;align-items:center;gap:6px;font-size:14px;text-align:center}
+.memhead{color:var(--gray);font-size:14px}
+.memhead span:first-child,.memrow span:first-child{text-align:left}
+.memhead span:last-child,.memrow span:last-child{text-align:right}
+.memhead .offset{color:#576971;font:500 14px var(--mono)}
+.memrow span:first-child,.chunk span:first-child{font:600 15px var(--mono);color:var(--gray);padding-left:10px}
+.memrow span:last-child{color:var(--gray);font-size:13px}
+.memrow .c~span:last-child{color:var(--brick);font-weight:600}
+.tile{display:block;line-height:34px;background:var(--fill);color:var(--fg);font-family:var(--mono);font-size:15px;border-radius:7px;font-weight:650;text-align:center}
+.tile.on{color:white;background:var(--accent);outline:2px solid var(--ink);outline-offset:1px}
+.tile.free,.tile.tail{color:#64726f;background:#f4f3ed;box-shadow:inset 0 0 0 1px #d5dbd6}
+.tile.tail{background:repeating-linear-gradient(-45deg,#fcf9f3,#fcf9f3 5px,#ede8dc 5px,#ede8dc 7px)}
+.finder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}
+.finder button{font:600 15px/38px var(--mono);border:1px solid #e5ac96;color:var(--brick)}
+.finder button:hover{background:#fff2eb}
+.finder button[aria-pressed="true"]{background:#b33b19;border-color:#b33b19;color:white}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;line-height:1.4;background:#12343b;color:#fffefa;margin-top:17px;padding:16px 3px;border-radius:12px;font-size:14px;text-align:center}
+.stats div+div{border-left:1px solid #597279}
+.stats b{display:block;font-size:24px;font-weight:660;color:#aee9d2;font-variant-numeric:tabular-nums;margin-top:3px}
+.stats div:last-child b{color:#ffbb95}
+.chunk{grid-template-columns:4em repeat(var(--size),minmax(0,1fr));background:#f6f5ef;padding:7px;border-radius:10px;border:1px solid #ecece3}
+.chunk span:first-child{padding:0}
+.chunk .tile{box-shadow:inset 0 0 0 1px #d6cbb9}
+.chunk b.c{box-shadow:inset 0 0 0 1px #f7ccb7}
+.weightbox{margin-top:14px;border-radius:12px;border:1px solid #e1e4dd;padding:13px}
+.weightbox .under{margin:0 0 10px}
+.weightbox .under span{font-size:16px;font-weight:650;color:#9d3519}
+.weightbox:nth-child(2) .under span{color:#006b60}
+.weights{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.weights .tile{line-height:1.5;padding:6px 0}
+.weights small{display:block;font-size:14px;font-weight:550}
+#weightTotal{font-size:18px;color:#006b60}
+#portions{display:flex;border-radius:9px;overflow:hidden;margin-top:6px;text-align:center;line-height:35px;color:white;font-size:14px;font-weight:600}
+#portions b:first-child{background:#b73e1a}
+#portions b:last-child{background:#006b60}
+@media(max-width:1030px) and (min-width:851px),(max-width:565px){
+ .grid{gap:5px}
+ .memrow,.memhead{grid-template-columns:3.7em repeat(4,minmax(0,1fr)) 5em;gap:4px;font-size:13px}
+ .memhead .offset{font-size:13px}
+ .memrow span:last-child{font-size:12px}
+ .tile{font-size:14px}
+ .chunk{gap:3px;padding:6px;grid-template-columns:3em repeat(var(--size),minmax(0,1fr))}
+ .finder{gap:5px}
+ .titleLine{font-size:13px;gap:5px;flex-wrap:wrap}
+ .weights{gap:4px}
+ .weightbox{padding:10px}
+ .weights small{font-size:13px}
+}
+@media(max-width:425px){
+ .under,.under code{font-size:13px;gap:5px}
+ .memrow,.memhead{grid-template-columns:3.3em repeat(4,minmax(0,1fr)) 4.8em;gap:4px;font-size:12px}
+ .memrow span:first-child{padding-left:9px;font-size:14px}
+ .tile{font-size:13px;line-height:32px;border-radius:5px}
+ .tile.on{outline-offset:0}
+ .chunk{padding:4px;grid-template-columns:2.4em repeat(var(--size),minmax(0,1fr))}
+ .chunk span:first-child{font-size:13px}
+ .stats{gap:3px;font-size:13px;padding:13px 1px}
+ .stats b{font-size:22px}
+ .finder button{font-size:14px}
+ .picks button{font-size:13px}
+ #queries button:last-child{flex:1.7}
+}
+@media(max-width:355px){
+ .memrow span:last-child{letter-spacing:-.3px}
+ .chunk .tile{font-size:12px}
+ .finder,.picks{gap:3px}
+ .under,.under code,.stats{font-size:12px}
+}
+
+a.site-brand{color:var(--ink);text-decoration:none}
+a.site-brand:hover{color:var(--teal)}
+.lesson-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:14px;font-weight:650}
+.lesson-strip a{display:inline-flex;align-items:center;gap:5px;min-height:32px;color:var(--teal);text-underline-offset:5px;text-decoration:none}
+.lesson-strip a:hover{text-decoration:underline}
+.lesson-strip>div{display:flex;align-items:center;gap:18px}
+.lesson-strip.last-row{border-top:1px solid var(--line);margin-top:25px;padding:14px 0 32px}
+.wrap>.guide{margin-bottom:12px}
+header .banner{padding-top:14px}
+.screen .poster{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;line-height:1;color:#fffef8;text-decoration:none}
+.screen .poster img{display:block;width:100%;height:auto}
+.screen .poster span{position:absolute;bottom:4%;right:3%;border-radius:8px;padding:.75em 1em;background:#ffb88d;color:#112e37;font-size:clamp(13px,1.3vw,17px);font-weight:750;line-height:1.2;box-shadow:0 3px 10px #19303b30}
+.screen .poster:hover span{background:#ffe7bf}
+.screen a:focus-visible{outline:3px solid #ffaf67;outline-offset:-4px}
+.chapters a{color:inherit;text-decoration:none;border-radius:7px;min-height:36px}
+.chapters a:hover span,.chapters a:focus-visible span{color:#ffd390}
+.controlrow{margin:10px 0 20px;gap:10px 16px}
+.controlrow>a{color:var(--teal);font-weight:650}
+.controlrow>span{color:var(--gray);font-size:14px}
+.controlrow #doNow{margin-left:auto;min-height:41px}
+.watchlink{display:inline-block}
+.setup code{overflow-wrap:anywhere}
+.setup .actions .secondary:hover{background:#fff;color:var(--teal)}
+.setup a[href^="https://colab."]{white-space:nowrap}
+.setup a:not(.button),.note .report-example{color:var(--teal);text-underline-offset:3px}
+@media(max-width:850px){
+ .controlrow>span{display:none}
+ .lesson-strip{margin-top:12px;font-size:13px}
+ .lesson-strip>div{gap:14px}
+}
+@media(max-width:580px){
+ .controlrow{gap:6px;margin-bottom:15px}
+ .controlrow a,.controlrow #doNow{font-size:13px}
+ .controlrow #doNow{padding:7px 10px}
+ .screen .poster span{padding:7px 9px;font-size:12px}
+ .chapters a{line-height:1.45;align-content:center}
+ .chapters h2{font-size:14px}
+ .lesson-strip{margin-top:9px}
+ .lesson-strip>div{gap:12px}
+ header .banner{padding-top:11px}
+}
+@media(max-width:365px){.controlrow #doNow{padding:6px 8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第八课 · 视频与练习</span>
+  <div class="progress"><span class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="progress" aria-live="polite">已答对 0 / 4</span></div>
+  <button class="reset" id="reset" type="button" aria-label="清空全部答案并回到第一步"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../07/index.html">← 第 07 课</a><a href="../09/index.html">第 09 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">动手实验 &nbsp; / &nbsp; 08</div>
+    <h1><span>显存有空，</span><span class="teal">为什么还放不下？</span></h1>
+    <p><strong class="teal">分页注意力（PagedAttention）</strong>　把分散的显存块连起来，找回每个词元的缓存。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+
+<div class="screen" id="screen">
+  <a class="poster" href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=8" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 8 课，显存有空，为什么还放不下？">
+    <img src="./poster.jpg" alt="" width="1920" height="1080">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 12:18</h2>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=8&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>散落的空位</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=8&amp;t=123" target="_blank" rel="noopener noreferrer"><span>02:03</span>块表指路</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=8&amp;t=242" target="_blank" rel="noopener noreferrer"><span>04:02</span>缓存增长</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=8&amp;t=361" target="_blank" rel="noopener noreferrer"><span>06:01</span>怎样算注意力</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=8&amp;t=489" target="_blank" rel="noopener noreferrer"><span>08:09</span>Colab 实验</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=8&amp;t=613" target="_blank" rel="noopener noreferrer"><span>10:13</span>回顾与挑战</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=8" target="_blank" rel="noopener noreferrer">第 8 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-08.srt" download="AI-Infra-08.srt">下载字幕</a>
+  <span>视频在 B 站打开。下方 4 道题可单独练习。</span>
+  <button type="button" id="doNow">开始练习 ↓</button>
+</div>
+<section class="setup" id="setup" aria-labelledby="setupTitle">
+  <div class="setupTop">
+    <div>
+      <h2 id="setupTitle">用 Google Colab 做云端实验</h2>
+      <p>可在 Colab 直接打开本课。免费 GPU 有额度限制，暂时没有就用 CPU 练习。</p>
+    </div>
+    <div class="actions">
+      <a class="button run-now" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-08-Colab.ipynb" target="_blank" rel="noopener noreferrer">在 Colab 运行 ↗</a>
+      <a class="button secondary local-book" href="../../labs/AI-Infra-08-Colab.ipynb" download="AI-Infra-08-Colab.ipynb">下载笔记本</a>
+    </div>
+  </div>
+  <details id="guide">
+    <summary>第一次用 Colab？展开看完整步骤</summary>
+    <ol>
+      <li>点「在 Colab 运行」，登录自己的 Google 账号，在浏览器中打开本课笔记本。</li>
+      <li>如果无法直接打开，先下载 <code>AI-Infra-08-Colab.ipynb</code>，再到 <a href="https://colab.research.google.com/" target="_blank" rel="noopener noreferrer">Colab 首页</a>，通过「文件 → 上传笔记本」选中它。</li>
+      <li>选择「运行时 → 更改运行时类型」（Runtime → Change runtime type）。在硬件加速器中选当前可免费使用的 GPU，保存并连接。<strong>如果提示没有可用 GPU 或要求付费，改用 CPU 或无加速器。</strong></li>
+      <li>从上往下点每段代码左侧的 ▶。等一段执行完再点下一段。第 1 格看 A 归还了哪些块，第 2 格找到 C6 的位置，第 3 格把 C 从 6 个词元增加到 9 个。第 4 格先运行 <code>block_size = 4</code>，再改成 <code>block_size = 2</code> 和 <code>block_size = 8</code>。每改一次，只重跑第 4 格。</li>
+      <li>看一眼输出的设备名。<code>cuda:0</code> 表示程序可见的第一块 NVIDIA 显卡，<code>cpu</code> 表示用主机处理。前 4 格模拟分块存放。第 5 格选做，回到 C 有 6 个词元时，用 PyTorch 对比分块和连续存放时的注意力输出。切换运行时后，之前的变量可能会丢失，请从第一段重新运行。做完实验后断开运行时，避免空占资源。</li>
+    </ol>
+    <p class="small">本页练习可以离线完成。笔记本第 5 格可以用 GPU 运行，CPU 也能做完全部实验。详见 <a href="https://research.google.com/colaboratory/faq.html?hl=zh-CN" target="_blank" rel="noopener noreferrer">Google Colab 常见问题</a>。</p>
+  </details>
+</section>
+<nav aria-label="选择练习步骤">
+  <button aria-current="step"><span class="num">01</span>查块表</button>
+  <button><span class="num">02</span>追加词元</button>
+  <button><span class="num">03</span>算注意力</button>
+  <button><span class="num">04</span>改块大小</button>
+</nav>
+<main>
+<section class="step" aria-labelledby="s1">
+  <div class="lab">
+    <h2 id="s1" tabindex="-1">第六个词元藏在哪一格？</h2>
+    <p class="lead">每行是一个物理块，能放 4 个词元的 K 和 V。先点「A 结束」看空位，再选「C 存入」。试着按顺序找到 C1 和 C6。</p>
+    <div class="picks" id="phases" role="group" aria-label="切换请求状态"><button>起初</button><button>A 结束</button><button>C 存入</button></div>
+    <div id="findGrid" class="grid"></div>
+    <div id="lookup">
+      <div class="under"><strong>C 的块表 <code>[5, 3]</code></strong><span>点一个词元查位置</span></div>
+      <div class="finder" id="which" role="group" aria-label="要定位哪个词元"><button>C1</button><button>C2</button><button>C3</button><button>C4</button><button>C5</button><button>C6</button></div>
+    </div>
+    <p class="box" id="findHint" role="status"></p>
+    <p class="note">每行左边是物理块号，表头的 0 到 3 叫块内偏移。斜线格已经分配但还没写入。图中只画一层、一个 KV 头。练习约定优先拿编号最大的空闲块。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 01</div>
+    <h3>C 的块表是 [5, 3]，每块 4 格。C6 存在哪里？</h3>
+    <div class="choices">
+      <button><span>1</span>物理块 5，偏移 1</button>
+      <button><span>2</span>物理块 3，偏移 1</button>
+      <button><span>3</span>物理块 3，偏移 2</button>
+    </div>
+    <p class="feedback" role="status">先跳过前四个词元，再看第六个词元在下一块的第几格。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s2" hidden>
+  <div class="lab">
+    <h2 id="s2" tabindex="-1">哪一步才需要再拿一块？</h2>
+    <p class="lead">C 现在有 6 个词元。依次选 7、8、9，看橙色格子怎样增长。深色标出了最新的词元。留意块表什么时候变长。</p>
+    <div class="picks" id="growth" role="group" aria-label="C 的词元数"><button>6 个</button><button>7 个</button><button>8 个</button><button>9 个</button></div>
+    <div class="under"><strong>C 的块表 <code id="cTable"></code></strong><span id="latest"></span></div>
+    <div id="growGrid" class="grid"></div>
+    <div id="growStats" class="stats"></div>
+    <p class="box" id="growHint" role="status"></p>
+    <p class="note">斜线格已经分给 C，还能放 C 后续的词元。空闲块可以分给其他请求。B 的 12 个词元始终留在原处。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 02</div>
+    <h3>C8 存好后，C9 到了。该怎么放？</h3>
+    <div class="choices">
+      <button><span>1</span>继续写到 3 号块的尾部</button>
+      <button><span>2</span>先搬走 B，再把 C 放到一起</button>
+      <button><span>3</span>拿 1 号块，把它加到块表末尾</button>
+    </div>
+    <p class="feedback" role="status">从「8 个」切换到「9 个」，看哪一块出现了橙色。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s3" hidden>
+  <div class="lab">
+    <h2 id="s3" tabindex="-1">分在两块，注意力怎么分？</h2>
+    <p class="lead">回到 C 有 6 个词元时。一个查询能看见 C1 到 C6，它的注意力怎么分给这些词元？换一个查询，看看两块的份额和总量怎样变化。</p>
+    <div class="picks" id="queries" role="group" aria-label="切换注意力示例"><button>查询一</button><button>更关注 C6 的查询</button></div>
+    <div id="weights"></div>
+    <div class="under"><strong>两个物理块合计</strong><strong id="weightTotal"></strong></div>
+    <div id="portions"></div>
+    <p class="box" id="weightHint" role="status"></p>
+    <p class="note">图里的权重是教学示例。实际计算时，查询 Q 会和各个 K 比较，用所有有效位置共同归一化的权重，加权合并对应的 V。即使分块计算，最后也要按各块在整体中的份额合并。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 03</div>
+    <h3>这里哪些位置一起分配 100% 的注意力？</h3>
+    <div class="choices">
+      <button><span>1</span>C1 到 C6 六个有效位置</button>
+      <button><span>2</span>两块中的全部八格</button>
+      <button><span>3</span>每个块各自拿 100%，直接相加</button>
+    </div>
+    <p class="feedback" role="status">看看哪些位置有词元，两个物理块的百分比加起来又是多少。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s4" hidden>
+  <div class="lab">
+    <h2 id="s4" tabindex="-1">同样 9 个词元，块多大合适？</h2>
+    <p class="lead">这次只看 C，重新分组，先不管物理块号。切换每块的格数，观察块表要记几项，最后一块又剩几格。</p>
+    <div class="picks" id="sizes" role="group" aria-label="每块的格数"><button>2 格</button><button>4 格</button><button>8 格</button></div>
+    <div class="under"><strong><code id="expr"></code></strong><span>斜线格为空</span></div>
+    <div id="chunks" class="grid"></div>
+    <div class="stats" id="sizeStats"></div>
+    <p id="sizeHint" class="box" role="status"></p>
+    <p class="note">这些尺寸方便手算。小块通常让块表更长，大块可能在末尾留下更多空格。实际选择还要看模型、硬件和请求长度。</p>
+    <div class="titleLine"><strong>想改代码试试？</strong><button class="inline" data-setup>查看 Colab 步骤 ↑</button></div>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 04</div>
+    <h3>每块 4 格，存好 9 个词元后，块表有几项？末块还余几格？</h3>
+    <div class="choices">
+      <button><span>1</span>2 项，余 1 格</button>
+      <button><span>2</span>3 项，余 3 格</button>
+      <button><span>3</span>4 项，余 7 格</button>
+    </div>
+    <p class="feedback" role="status">选「4 格」。每一行对应块表中的一项，看看最后一行。</p>
+  </aside>
+</section>
+<div id="summary" hidden tabindex="-1">
+  <h2>四题全对！你已经会按块表找缓存了</h2>
+  <p>按块表先找 5 号块，再找 3 号块，就能依次读到 C1 到 C6。写满后再给 C9 分配 1 号块。物理位置可以分散，计算时仍按有效前文分配注意力。去笔记本第 5 格验证一下，两种存法的计算结果是否足够接近。</p>
+  <button class="button" data-setup>打开实验指引 ↑</button>
+</div>
+</main>
+<footer class="footer">
+  <button id="prev" hidden>← 上一步</button><span style="margin:auto 0">作答进度仅在本页保留</span><button id="next">先看下一步 →</button>
+</footer>
+<details class="guide">
+  <summary>分块后，一定能接入新请求吗？</summary>
+  <p>分块让分散的空闲块也能派上用场。如果空闲块总数不足，仍然可能要等待。这里假设每个块只有一个请求在用。若涉及共享，归还前还需要确认其他请求是否仍在使用。</p>
+  <p>延伸阅读　<a href="https://caomaolufei.github.io/AIInfraGuide/guides/模块四-推理优化/第2章-推理引擎核心技术/21-pagedattention/" target="_blank" rel="noopener noreferrer">AIInfraGuide · 分页注意力</a>　<a href="https://arxiv.org/abs/2309.06180" target="_blank" rel="noopener noreferrer">PagedAttention 论文</a></p>
+</details>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../07/index.html">← 第 07 课</a><a href="../09/index.html">第 09 课 →</a></div>
+</div>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+const tabs=all('nav button'), sections=all('.step');
+const feedback=all('.feedback'), initialHints=feedback.map(p=>p.textContent);
+const done=[false,false,false,false];
+let active=0;
+const correct=[1,2,0,1];
+const answers=[
+ ['物理块 5 只放前四个词元。偏移 1 会找到 C2。','答对了！C6 在第二个逻辑块中，查块表得到物理块 3。它是块内第二格，偏移为 1。','块内偏移从 0 数起，偏移 2 对应第三格，现在仍空着。'],
+ ['C5 到 C8 正好填满 3 号块。再写一个就超出这一块了。','1 号块已经空出。记下新的块号就能找到 C9，B 可以留在原处。','答对了！块表变成 [5, 3, 1]，新块的第一格放 C9，其余 3 格留给 C 继续增长。'],
+ ['答对了！这一个查询能看见 C1 到 C6。分散存放不会给每一块额外的注意力份额。','3 号块末尾两格还没有有效的 K 和 V，应排除在计算之外。','每块各自分完 100% 再直接相加，合计会达到 200%。必须把各块的贡献换算到同一尺度。'],
+ ['两块只能放 8 个词元，C9 还需要一块。','答对了！前两块存满 8 个，第三块只有一个 C9，余 3 格。块表共记 3 项。','存进 C9 后第三块还有空间，不需要第四块。']
+];
+const put=(id,text)=>$('#'+id).textContent=text;
+const buttons=(id,index)=>all('#'+id+' button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===index)));
+const onChoice=(id,handler)=>all('#'+id+' button').forEach((btn,j)=>btn.onclick=()=>handler(j));
+function stats(id,items){
+  $('#'+id).innerHTML=items.map(([s,n])=>'<div>'+s+'<b>'+n+'</b></div>').join('');
+}
+function tile(label,cls,on=false,alt=''){
+  return '<b class="tile '+cls+(on?' on':'')+'"'+(alt?' aria-label="'+alt+'"':'')+'>'+label+'</b>';
+}
+function allocation(phase,count=6){
+  const pages=Array(6).fill(null);
+  function occupy(name,n,table){
+    table.forEach((block,i)=>pages[block]={name,base:i*4,n});
+  }
+  occupy('B',12,[0,2,4]);
+  if(phase===0)occupy('A',6,[1,5]);
+  const free=pages.flatMap((v,i)=>v?[]:[i]);
+  const table=[];
+  if(phase===2){
+    while(table.length*4<count)table.push(free.pop());
+    occupy('C',count,table);
+  }
+  return {pages,free,table};
+}
+function memory(id,memory,mark=0){
+  const h='<div class="memhead"><span>物理块</span>'+[0,1,2,3].map(i=>'<span class="offset" title="偏移 '+i+'">'+i+'</span>').join('')+'<span>存放情况</span></div>';
+  $('#'+id).innerHTML=h+memory.pages.map((p,j)=>{
+    const values=[0,1,2,3].map(k=>{
+      if(!p)return tile('·','free',false,'空闲块');
+      const pos=p.base+k+1;
+      if(pos>p.n)return tile('·','tail',false,'留给 '+p.name+' 的空格');
+      return tile(p.name+pos,p.name.toLowerCase(),p.name==='C'&&pos===mark);
+    });
+    const status=p?p.name+' 存 '+Math.min(4,p.n-p.base)+' 格':'空闲块';
+    return '<div class="memrow"><span>'+j+'</span>'+values.join('')+'<span>'+status+'</span></div>';
+  }).join('');
+}
+function find(phase,which=0){
+  const m=allocation(phase);
+  buttons('phases',phase);buttons('which',which);
+  $('#lookup').hidden=phase!==2;
+  memory('findGrid',m,which+1);
+  const block=Math.floor(which/4),offset=which%4;
+  const text=[
+    'B 用 0、2、4 号块，A 用 1、5 号块。5 号块末尾有两格还没写入，但整块都已分给 A。现在只有 3 号块可以分配。',
+    'A 结束后，已没有请求引用它的块。1、3、5 号块都可用，共有 12 格。相邻的空格最多只有 4 个，想连续存 6 个放不下。',
+    'C'+(which+1)+' 在逻辑块 '+block+'。按块表找到物理块 '+m.table[block]+'，再看偏移 '+offset+'，就是这块的第 '+(offset+1)+' 格。'
+  ];
+  put('findHint',text[phase]);
+}
+function grow(i){
+  buttons('growth',i);
+  const n=i+6,m=allocation(2,n),last=m.table.at(-1);
+  memory('growGrid',m,n);
+  put('cTable','['+m.table.join(', ')+']');
+  put('latest','C'+n+' 在 '+last+' 号块，偏移 '+((n-1)%4));
+  stats('growStats',[['块表项数',m.table.length],['空闲整块',m.free.length],['末块空格',m.table.length*4-n]]);
+  put('growHint',[
+    'C5 和 C6 写在 3 号块。还有两格可用，1 号块仍然空闲。',
+    'C7 填进 3 号块的第三格，块表不变。',
+    'C8 填满 3 号块。前两个块都满了，下一次要申请新块。',
+    'C9 放进新分配的 1 号块。块表末尾多了一项，已有的词元都不用搬。'
+  ][i]);
+}
+function attention(i){
+  buttons('queries',i);
+  const weights=i?[4,4,4,4,12,72]:[10,10,10,10,30,30];
+  const parts=allocation(2).table.map((_,k)=>weights.slice(k*4,(k+1)*4).reduce((a,b)=>a+b,0));
+  $('#weights').innerHTML=allocation(2).table.map((block,k)=>{
+    const cells=[0,1,2,3].map(j=>{
+      const n=k*4+j;
+      return n>=weights.length?tile('空格<small>跳过</small>','tail'):tile('C'+(n+1)+'<small>'+weights[n]+'%</small>','c');
+    });
+    return '<div class="weightbox"><div class="under"><strong>物理块 '+block+'</strong><span>'+parts[k]+'%</span></div><div class="weights">'+cells.join('')+'</div></div>';
+  }).join('');
+  put('weightTotal',parts[0]+parts[1]+'%');
+  $('#portions').innerHTML=parts.map((p,j)=>'<b style="width:'+p+'%">'+(j?3:5)+' 号</b>').join('');
+  put('weightHint',i?'C6 的份额上升到 72%，3 号块里两个词元合起来占 84%。5 号块的四个词元合起来只剩 16%。':'把 5 号块里的四份相加得 40%，其余 60% 分给 3 号块里的 C5 和 C6。后两格没有有效词元，直接跳过。');
+}
+function size(i){
+  buttons('sizes',i);
+  const n=9,s=[2,4,8][i],count=Math.ceil(n/s),tail=count*s-n;
+  put('expr','block_size = '+s);
+  $('#chunks').style.setProperty('--size',s);
+  $('#chunks').innerHTML=Array.from({length:count},(_,k)=>{
+    const cells=Array.from({length:s},(_,j)=>{
+      const pos=k*s+j+1;
+      return pos<=n?tile('C'+pos,'c'):tile('·','tail',false,'空格');
+    });
+    return '<div class="chunk"><span title="逻辑块 '+k+'">'+k+'</span>'+cells.join('')+'</div>';
+  }).join('');
+  stats('sizeStats',[['块表项数',count],['分配格数',count*s],['末块空格',tail]]);
+  put('sizeHint',[
+    '2 格一块时，只剩 1 个空格。代价是要记录 5 个物理块号。',
+    '4 格一块时，前两块填满，C9 独占第三块。表里记 3 个块号，最后一块还有 3 个空格。',
+    '8 格一块时，块表只记 2 项。但第二块只有 C9，暂时有 7 个空格。'
+  ][i]);
+}
+onChoice('phases',i=>find(i));onChoice('which',i=>find(2,i));
+onChoice('growth',grow);onChoice('queries',attention);onChoice('sizes',size);
+function resetLab(){find(0);grow(0);attention(0);size(1)}
+function mark(){
+  const count=done.filter(Boolean).length;
+  $('#progress').textContent='已答对 '+count+' / 4';
+  tabs.forEach((tab,i)=>{
+    tab.classList.toggle('passed',done[i]);
+    tab.querySelector('.num').textContent=done[i]?'✓':'0'+(i+1);
+    all('.track i')[i].classList.toggle('done',done[i]);
+    all('.advance')[i].hidden=!done[i];
+
+  });
+  all('.advance')[3].textContent=count===4?'查看学习小结':'返回未完成的题';
+  if(count<4)$('#summary').hidden=true;
+  $('#next').hidden=active===3||done[active];
+}
+function go(i,focus=true){
+  active=i;
+  sections.forEach((el,j)=>{
+    el.hidden=i!==j;
+    if(i===j)tabs[j].setAttribute('aria-current','step');else tabs[j].removeAttribute('aria-current');
+  });
+  $('#prev').hidden=i===0;$('#summary').hidden=true;
+  mark();
+  if(focus){sections[i].querySelector('h2').focus({preventScroll:true});$('nav').scrollIntoView({block:'start'})}
+}
+$('#doNow').onclick=()=>{go(active)};
+tabs.forEach((button,i)=>button.onclick=()=>{go(i)});
+$('#prev').onclick=()=>go(Math.max(0,active-1));
+$('#next').onclick=()=>go(Math.min(3,active+1));
+
+all('aside').forEach((panel,i)=>{
+  const advance=document.createElement('button');
+  advance.className='primary advance';
+  advance.textContent=['下一步 · 追加词元','下一步 · 算注意力','下一步 · 改块大小','查看学习小结'][i];
+
+  advance.onclick=()=>{
+    if(i<3)return go(i+1);
+    const pending=done.indexOf(false);
+    if(pending!==-1)return go(pending);
+    $('#summary').hidden=false;$('#summary').focus({preventScroll:true});$('#summary').scrollIntoView({block:'nearest'});
+  };
+  panel.append(advance);
+  const choices=Array.from(panel.querySelectorAll('.choices button'));
+  choices.forEach((button,k)=>button.onclick=()=>{
+    const ok=k===correct[i];done[i]=ok;
+    choices.forEach((b,j)=>{b.className='';b.setAttribute('aria-pressed',String(j===k))});
+    button.className=ok?'correct':'wrong';
+    feedback[i].textContent=answers[i][k];feedback[i].className='feedback '+(ok?'ok':'bad');
+    mark();
+  });
+});
+all('[data-setup]').forEach(button=>button.onclick=()=>{
+  $('#guide').open=true;$('#setup').scrollIntoView({block:'start'});$('#guide summary').focus({preventScroll:true});
+});
+function reset(focus){
+
+  done.fill(false);
+  all('.choices button').forEach(b=>{b.className='';b.removeAttribute('aria-pressed')});
+  feedback.forEach((p,i)=>{p.className='feedback';p.textContent=initialHints[i]});
+  all('details').forEach(el=>el.open=false);
+  resetLab();go(0,focus);
+}
+$('#reset').onclick=()=>reset(true);
+
+const videoReviews=[123, 242, 361, 489];
+all('aside').forEach((panel,i)=>{
+  const at=videoReviews[i];
+  const label=String(Math.floor(at/60)).padStart(2,'0')+':'+String(at%60).padStart(2,'0');
+  const link=document.createElement('a');
+  link.className='watchlink';
+  link.href='https://www.bilibili.com/video/BV1fmUWzMEub/?p=8&t='+at;
+  link.textContent='回看讲解 · '+label+' ↗';
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  panel.append(link);
+});
+reset(false);
+</script>
+</body>
+</html>

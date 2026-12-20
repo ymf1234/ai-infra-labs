@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>长文来了，聊天还会卡吗？ · AI Infra 第十五课</title>
+<style>
+:root{--paper:#f8f6ef;--ink:#122b39;--teal:#006b60;--mint:#dff2e9;--orange:#df5836;--brick:#af381a;--gray:#536771;--line:#d9ded8;--white:#fffefa;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer}
+button{border:0;background:transparent;padding:0}
+button,input,select{border-radius:8px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #eb8a54;outline-offset:3px}
+input,select{display:block;background:white;border:1px solid #bacbc7;padding:9px 10px;width:100%;line-height:1.4}
+input{font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+.wrap{width:min(1110px,92%);margin:0 auto}
+.mono,code{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.teal{color:var(--teal)}
+.orange{color:var(--brick)}
+.small{font-size:14px;color:var(--gray)}
+.top{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding:17px 0}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:750;font-size:17px;letter-spacing:1.2px}
+.brand svg{width:30px;height:30px}
+.book{font-size:14px;color:var(--gray);padding-left:17px;border-left:1px solid #bfcac6}
+.progress{display:flex;gap:10px;margin-left:auto;align-items:center;white-space:nowrap;font-size:13px;color:var(--teal);font-weight:650}
+.track{display:flex;gap:3px}
+.track i{width:16px;height:6px;background:#d7dfd9;border-radius:2px}
+.track i.done{background:var(--teal)}
+.reset{display:flex;align-items:center;gap:4px;padding:3px 6px;font-size:13px;color:var(--gray)}
+.reset:hover{color:var(--ink);background:#e5ebe4}
+.banner{position:relative;padding:29px 0 26px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:2.5px;color:var(--teal);display:flex;gap:9px;align-items:center}
+.eyebrow:before{content:"";width:20px;height:2px;background:var(--orange)}
+h1{font-size:clamp(30px,3.8vw,47px);font-weight:760;line-height:1.32;letter-spacing:-1.6px;margin:8px 0}
+h1 span{white-space:nowrap}
+.banner p{font-size:15px;color:var(--gray)}
+.hero{flex:none;width:25%;max-width:257px;height:auto}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid #c9d3cf;margin-bottom:22px;gap:6px}
+nav button{position:relative;display:flex;justify-content:center;align-items:center;gap:11px;color:var(--gray);padding:12px 4px 15px;font-weight:600;border-radius:7px 7px 0 0;font-size:16px}
+nav button[aria-current]{color:var(--teal);background:#e5efe9}
+nav button:hover{background:#e5efe9}
+nav button[aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;background:var(--teal);height:3px}
+.num{font:600 13px/26px var(--mono);width:26px;height:26px;background:#e7ebe5;border-radius:50%;color:var(--gray)}
+[aria-current] .num,.passed .num{background:var(--teal);color:white}
+.step{display:grid;grid-template-columns:minmax(0,1.87fr) minmax(310px,1fr);gap:20px;align-items:start;scroll-margin-top:18px}
+.lab,aside{border:1px solid var(--line);border-radius:17px;background:var(--white);padding:clamp(21px,2.5vw,32px);min-width:0}
+h2{font-size:clamp(23px,2vw,28px);letter-spacing:-.6px;line-height:1.38;margin-bottom:9px}
+h3{font-size:21px;line-height:1.48;margin:11px 0 16px}
+.lead{color:#415764;line-height:1.75;font-size:15px}
+.lab strong{color:var(--teal)}
+.note{font-size:14px;line-height:1.7;color:var(--gray);margin-top:16px}
+.box{background:#edf6f0;border-radius:10px;padding:14px 17px;font-size:15px;line-height:1.8;color:#204843;margin-top:18px}
+.kicker{display:flex;align-items:center;gap:9px;color:var(--brick);font-size:13px;letter-spacing:1px;font-weight:670}
+.kicker:before{content:"";background:var(--orange);height:8px;width:8px;border-radius:50%}
+aside{background:#fffdf8;box-shadow:0 3px 8px #183c3705}
+.choices{display:grid;gap:9px}
+.choices button{display:flex;align-items:center;gap:14px;border:1px solid #ccd8d5;background:#fff;padding:11px 15px;text-align:left;font:600 16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.choices button span{font:500 13px var(--mono);color:var(--gray);border-right:1px solid var(--line);padding-right:13px}
+.choices button:hover{border-color:var(--teal)}
+.choices button.correct{background:var(--mint);border-color:var(--teal);color:var(--teal)}
+.choices button.wrong{background:#fff2e8;border-color:var(--orange);color:var(--brick)}
+.feedback{font-size:14px;line-height:1.75;color:var(--gray);margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}
+.feedback.ok{color:var(--teal)}
+.feedback.bad{color:var(--brick)}
+.primary{width:100%;padding:11px 16px;font-weight:650;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;gap:15px;margin-top:15px}
+.primary:hover{background:#00574f}
+.advance{justify-content:space-between;background:var(--ink)}
+.advance:after{content:"→";font-size:21px;line-height:1.2}
+.footer{display:flex;justify-content:space-between;margin:21px 0 33px;color:var(--gray);font-size:13px;gap:12px}
+footer button{padding:5px 0;color:var(--teal);font-weight:620}
+footer button:hover{text-decoration:underline}
+.screen{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(245px,1fr);gap:0;background:#0b2a32;color:#faf7ef;border-radius:18px;overflow:hidden;margin:0 0 15px}
+.screen video{display:block;width:100%;height:100%;aspect-ratio:16/9;object-fit:contain;background:#0b2a32}
+.chapters{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:18px 17px 20px;background:#12363e}
+.chapters h2{font-size:17px;letter-spacing:1px;color:#bcf2d6;margin:0 10px 9px}
+.chapters a{font-size:15px;display:flex;align-items:center;padding:9px 10px;text-align:left;line-height:1.5;gap:15px}
+.chapters a span{font:13px var(--mono);color:#a3cec6}
+.chapters a:hover,.chapters a[aria-current]{background:#24525a;color:white}
+.chapters a[aria-current] span{color:#ffba93}
+.controlrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:8px 0 24px}
+.controlrow label{display:flex;gap:7px;align-items:center;cursor:pointer;color:#194d48;font-weight:600}
+.controlrow input{accent-color:#006b60;width:17px;height:17px;margin:0}
+.controlrow a,.guide a{color:var(--teal);text-underline-offset:3px}
+.watchlink{font-size:14px;color:var(--teal);margin-top:12px;text-decoration:underline;text-underline-offset:4px}
+.controlrow button{font-size:14px;color:#fff;background:var(--teal);padding:7px 14px;font-weight:650}
+.controlrow a{font-size:14px}
+#missing{padding:12px 15px;background:#ffe7d9;margin:8px 0}
+.guide{margin-bottom:34px;padding:13px 0 0}
+.guide summary{font-size:17px}
+.guide li{margin:.75rem 0;font-size:15px}
+.guide p{font-size:14px;color:var(--gray)}
+nav{scroll-margin-top:13px}
+aside .resume{background:#006b60}
+@media(max-width:850px){
+.screen{grid-template-columns:1fr}
+.chapters{display:grid;grid-template-columns:1fr 1fr;padding:13px;gap:5px}
+.chapters h2{grid-column:1/-1;margin:0 6px 5px;font-size:15px}
+.chapters a{gap:6px;padding:6px;font-size:14px}
+.chapters a span{font-size:12px}
+.controlrow{margin-bottom:12px}
+}
+@media(max-width:540px){
+.screen{border-radius:13px}
+.chapters{padding:10px;grid-template-columns:1fr 1fr}
+.chapters a{font-size:13px;letter-spacing:-.4px;gap:6px;padding:5px 4px;flex-wrap:wrap}
+.chapters a span{font-size:11px}
+.controlrow label{width:100%}
+}
+a{color:var(--teal);text-underline-offset:3px;text-decoration-thickness:1px}
+a:focus-visible,summary:focus-visible{outline:3px solid #eb8a54;outline-offset:4px}
+kbd{font:600 14px var(--mono);color:var(--teal)}
+summary{cursor:pointer}
+h2:focus,#summary:focus{outline:none}
+button:disabled{opacity:.55;cursor:default}
+input:invalid{border-color:#af381a}
+[aria-current] .num,.passed .num{background:var(--teal);color:#fff}
+.chapters a{padding:10px;line-height:1.55}
+.chapters h2{font-variant-numeric:tabular-nums}
+.controlrow{margin:12px 0 18px;gap:9px}
+.controlrow label{font-size:14px}
+.controlrow button:hover,.button:hover{background:#07574f}
+.setup{background:#e7f3ea;border:1px solid #c2dfd2;border-radius:14px;margin-bottom:19px;padding:17px 21px;scroll-margin:20px}
+.setupTop,.actions,.minibar,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.setupTop h2{font-size:19px;font-weight:720;color:#104639;letter-spacing:0;margin-bottom:3px}
+.setupTop p{font-size:14px;color:#33574f}
+.setupTop>div:first-child{flex:1 0 400px}
+.actions{gap:10px}
+.setup details{padding-top:10px}
+.setup summary{font-size:14px;font-weight:650;color:var(--teal)}
+.setup ol{margin:12px 0 8px;padding-left:1.45em}
+.setup li{padding-bottom:7px;font-size:15px;line-height:1.65}
+.setup li::marker{font-weight:700;color:var(--teal)}
+code{overflow-wrap:anywhere}
+.button{display:inline-flex;justify-content:center;gap:9px;align-items:center;text-decoration:none;font-weight:650;border-radius:8px;font-size:14px;line-height:1.5;color:#fff;background:var(--teal);border:1px solid var(--teal);padding:10px 16px;text-align:center}
+.secondary{color:#114e44;border:1px solid #77a89b;background:var(--white)}
+.secondary:hover{background:#f3fffc;color:var(--teal)}
+.button svg{width:17px;height:17px}
+.titleLine{border-top:1px solid var(--line);margin-top:19px;padding-top:15px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--gray);font-size:14px}
+.titleLine strong{color:var(--ink)}
+.picks{margin:16px 0 12px;display:flex;align-items:stretch;gap:6px;border-radius:10px;padding:4px;background:#eff1ec}
+.picks button{padding:9px 8px;flex:1;font-size:15px;font-weight:620;color:var(--gray)}
+.picks button:hover{background:#dee8e3}
+.picks button[aria-pressed="true"]{background:var(--teal);color:#fff;box-shadow:0 1px 3px #15392c18}
+.choices button span{flex:none}
+.choices button{padding:11px 12px}
+.inline{color:var(--teal);font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#summary{background:#e3f3ea;border:1px solid #a3cfbb;border-radius:14px;padding:23px;line-height:1.75;margin-top:20px}
+#summary p{font-size:15px}
+#summary .button{margin-top:14px}
+#summary h2{font-size:21px}
+.guide{border-top:1px solid var(--line);color:#214d48}
+.guide summary{font-weight:650}
+.guide p{margin-top:12px}
+@media(max-width:850px){
+.wrap{max-width:710px}
+.banner{padding:22px 0}
+.hero{width:22%}
+.chapters a{padding:7px}
+nav button{font-size:15px;gap:5px;padding:9px 1px 11px}
+.step{grid-template-columns:1fr;gap:14px}
+.lab,aside{padding:23px}
+.setupTop>div:first-child{flex:1 0 100%}
+.setupTop .actions{gap:8px}
+}
+@media(max-width:580px){
+.wrap{width:91%}
+.top{padding:12px 0;gap:8px}
+.track,.book{display:none}
+.brand{gap:6px;font-size:14px}
+.brand svg{width:25px;height:25px}
+.banner{display:block;padding:20px 0 15px}
+h1{font-size:clamp(24px,7.35vw,33px);line-height:1.36;letter-spacing:-.5px}
+h1 span{display:block}
+h2{font-size:21px}
+h3{font-size:19px}
+.hero{position:absolute;top:21px;right:0;width:31%}
+.banner p{font-size:14px}
+.chapters{gap:4px}
+.chapters a{padding:6px 4px}
+.controlrow{gap:10px;margin-bottom:14px}
+.setup{padding:15px}
+.setup .button,.minibar .button{font-size:14px;padding:9px 11px;gap:6px}
+.setup .actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+.setup h2{font-size:18px}
+.setup li{font-size:14px}
+.setup .actions a{font-size:14px;padding:8px 5px}
+.setup ol{padding-left:1.2em}
+nav{gap:3px;margin-bottom:14px}
+nav button{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.num{font:600 12px/23px var(--mono);width:23px;height:23px}
+.lab,aside{padding:17px;border-radius:14px}
+.picks button{font-size:14px;padding:8px 4px}
+.box{padding:12px;font-size:14px}
+.footer{font-size:12px}
+}
+@media(max-width:350px){
+.setup .button svg{display:none}
+.chapters a{font-size:12px}
+nav button{font-size:13px}
+.choices button{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+h2,h3{text-wrap:balance}
+:root{--blue:#2a6285;--sea:#007969;--sky:#deedf5;--warn:#cf4720}
+.line,.readout,.legends,.controls,.durationBar{display:flex;align-items:center;justify-content:space-between;gap:6px 8px;flex-wrap:wrap;font-size:14px;color:var(--gray);margin-top:16px;font-variant-numeric:tabular-nums}
+.line strong{color:var(--ink);font-size:15px}
+.line+.picks{margin-top:7px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;line-height:1.45;background:#12343b;color:#fffefa;margin-top:16px;padding:14px 3px;border-radius:12px;font-size:14px;text-align:center}
+.stats div+div{border-left:1px solid #597279}
+.stats b{display:block;font-size:22px;font-weight:670;color:#fff;font-variant-numeric:tabular-nums;margin-top:3px}
+.stats div:first-child b{color:#aee9d2}
+.stats div:nth-child(2) b{color:#b4deff}
+.more{border-bottom:1px solid var(--line);margin-top:10px}
+.more summary{color:var(--teal);font-size:15px;font-weight:650;padding:7px 0 10px}
+.more p{font-size:14px;color:var(--gray);margin:0 0 12px}
+#kvHint{font-weight:650;color:var(--blue)}
+.trip,.cards{display:grid;gap:7px;text-align:center;margin-top:18px;line-height:1.6;font-size:14px}
+.trip{grid-template-columns:repeat(3,1fr)}
+.trip div,.cards div{padding:10px 2px;background:#edf3ef;border-radius:9px}
+.trip b,.cards b{display:block;color:var(--ink);font-size:16px}
+.trip span,.cards{font-variant-numeric:tabular-nums;color:var(--gray)}
+.durationBar{gap:0;overflow:hidden;border-radius:6px;height:24px;margin-top:8px}
+.durationBar b{width:10%;height:100%}
+.durationBar b:first-child{width:80%}
+.muted{opacity:.18}
+.readout{font-size:15px;background:#eff5ef;border-radius:9px;padding:11px 15px}
+.readout strong{font-size:24px}
+.legends{justify-content:start;gap:6px 18px}
+.legends span{display:inline-flex;align-items:center;gap:7px}
+.legends span:before{content:'';display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--color)}
+.pref{--color:var(--warn)}
+.dec{--color:var(--sea)}
+.kv{--color:var(--blue)}
+.delay{--color:#798692}
+.legends .dot:before{background:var(--ink);border-radius:50%;width:9px;height:9px}
+.timechart{display:grid;grid-template-columns:4.3em minmax(0,1fr);grid-template-rows:23px 32px 32px;align-items:center;gap:9px 0;position:relative;padding:14px 15px 15px 9px;margin:12px 0 0;border-radius:10px;background:#f2f5f1;color:var(--ink);font-weight:600;font-size:14px}
+.axis{grid-column:2;position:relative;height:18px;font:13px/18px var(--mono);color:var(--gray)}
+.axis span{position:absolute;transform:translateX(-50%)}
+.lane{position:relative;height:100%;border-radius:5px;background:#e3e9e3}
+.lane b{position:absolute;height:100%;border-radius:4px;border-right:1px solid #f2f5f1}
+.lane b,.durationBar b{background:var(--color)}
+.lane i{position:absolute;width:10px;height:10px;border:2px solid white;border-radius:50%;top:50%;margin:-5px;background:var(--ink);z-index:1}
+.lineArea{position:absolute;top:42px;bottom:8px;left:calc(4.3em + 9px);right:15px;pointer-events:none;z-index:2}
+.cursor,.shade{position:absolute;top:0;bottom:0}
+.shade{right:0;background:#f2f5f1bb}
+.cursor{border-left:2px solid #1d3837}
+.cursor:after{content:"";position:absolute;top:0;left:-5px;height:8px;width:8px;background:#1d3837;transform:rotate(45deg)}
+.controls{flex-wrap:nowrap;margin-top:9px}
+.controls button{color:white;background:var(--teal);font-size:14px;font-weight:600;padding:7px 13px;flex:none}
+.controls input{padding:0;margin:0;accent-color:var(--teal);cursor:pointer;min-width:10px;flex:1 1 auto}
+.controls output{font-weight:650;width:62px;text-align:right;flex:none;color:var(--ink)}
+.status{font-size:14px;color:var(--gray);margin-top:9px;min-height:24px}
+.cards{grid-template-columns:repeat(4,1fr)}
+.cards div{background:var(--sky)}
+.cards div:first-child{background:#ffe7dd}
+.cards b,#cupNumbers strong:last-child{color:var(--blue)}
+.cards div:first-child b,#cupNumbers strong:first-child{color:var(--warn)}
+.cards div.lost{background:#eee;color:#56636b;border:1px dashed #adbbbf;padding:9px 1px}
+.cards div.lost b{color:#86959a;text-decoration:line-through}
+.bar{display:flex;height:24px;overflow:hidden;border-radius:6px;margin-top:10px}
+.bar b{background:var(--warn)}
+.bar b+b{background:var(--blue)}
+#cupNumbers{margin-top:8px}
+#summary .box{background:#fffefa;margin:12px 0}
+#summary .picks{background:#d5e6dd}
+#summary .over{color:var(--brick);background:#fff4ed}
+#summary .goal{box-shadow:inset 4px 0 var(--teal)}
+@media(max-width:580px),(min-width:851px) and (max-width:940px){
+.stats{font-size:13px;gap:1px}.stats b{font-size:18px}
+.legends,.cards{font-size:13px}.legends{gap:5px 11px}
+.trip b,.cards b{font-size:14px}
+.timechart{font-size:13px}
+}
+@media(max-width:407px){
+.stats{font-size:12px;letter-spacing:-.2px}.stats b{font-size:16px}
+.picks button{font-size:13px;padding:8px 1px}
+.trip,.cards,.legends{font-size:12px;gap:4px}
+.legends{gap:8px}.legends span{gap:4px}.legends span:before{width:9px;height:9px}
+.readout{padding:9px 7px;font-size:13px}.readout strong{font-size:18px}
+.axis{font-size:11px}
+.timechart{padding-left:5px;font-size:12px}
+.lineArea{left:calc(4.3em + 5px)}
+#summary{padding:14px}
+}
+.ms{font-weight:500;color:var(--gray);font-size:12px}
+
+a.site-brand{color:var(--ink);text-decoration:none}
+a.site-brand:hover{color:var(--teal)}
+.lesson-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:14px;font-weight:650}
+.lesson-strip a{display:inline-flex;align-items:center;gap:5px;min-height:32px;color:var(--teal);text-underline-offset:5px;text-decoration:none}
+.lesson-strip a:hover{text-decoration:underline}
+.lesson-strip>div{display:flex;align-items:center;gap:18px}
+.lesson-strip.last-row{border-top:1px solid var(--line);margin-top:25px;padding:14px 0 32px}
+.wrap>.guide{margin-bottom:12px}
+header .banner{padding-top:14px}
+.screen .poster{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;line-height:1;color:#fffef8;text-decoration:none}
+.screen .poster img{display:block;width:100%;height:auto}
+.screen .poster span{position:absolute;bottom:4%;right:3%;border-radius:8px;padding:.75em 1em;background:#ffb88d;color:#112e37;font-size:clamp(13px,1.3vw,17px);font-weight:750;line-height:1.2;box-shadow:0 3px 10px #19303b30}
+.screen .poster:hover span{background:#ffe7bf}
+.screen a:focus-visible{outline:3px solid #ffaf67;outline-offset:-4px}
+.chapters a{color:inherit;text-decoration:none;border-radius:7px;min-height:36px}
+.chapters a:hover span,.chapters a:focus-visible span{color:#ffd390}
+.controlrow{margin:10px 0 20px;gap:10px 16px}
+.controlrow>a{color:var(--teal);font-weight:650}
+.controlrow>span{color:var(--gray);font-size:14px}
+.controlrow #doNow{margin-left:auto;min-height:41px}
+.watchlink{display:inline-block}
+.setup code{overflow-wrap:anywhere}
+.setup .actions .secondary:hover{background:#fff;color:var(--teal)}
+.setup a[href^="https://colab."]{white-space:nowrap}
+.setup a:not(.button),.note .report-example{color:var(--teal);text-underline-offset:3px}
+@media(max-width:850px){
+ .controlrow>span{display:none}
+ .lesson-strip{margin-top:12px;font-size:13px}
+ .lesson-strip>div{gap:14px}
+}
+@media(max-width:580px){
+ .controlrow{gap:6px;margin-bottom:15px}
+ .controlrow a,.controlrow #doNow{font-size:13px}
+ .controlrow #doNow{padding:7px 10px}
+ .screen .poster span{padding:7px 9px;font-size:12px}
+ .chapters a{line-height:1.45;align-content:center}
+ .chapters h2{font-size:14px}
+ .lesson-strip{margin-top:9px}
+ .lesson-strip>div{gap:12px}
+ header .banner{padding-top:11px}
+}
+@media(max-width:365px){.controlrow #doNow{padding:6px 8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十五课 · 视频与练习</span>
+  <div class="progress"><span class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="progress" aria-live="polite">已答对 0 / 4</span></div>
+  <button class="reset" id="reset" type="button" aria-label="清空全部答案并回到第一步"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../14/index.html">← 第 14 课</a><a href="../16/index.html">第 16 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">动手实验 &nbsp; / &nbsp; 15</div>
+    <h1><span>长文来了，</span><span class="teal">聊天还会卡吗？</span></h1>
+    <p><strong class="teal">预填充与解码分离（PD Disaggregation）</strong>　换个分工，看看谁少等了多久。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M84 21h30m-5-5 5 5-5 5" stroke-linecap="round"/><rect x="72" y="16" width="10" height="10" rx="2" fill="#fff9dc"/><rect x="118" y="16" width="10" height="10" rx="2" fill="#fff9dc"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+
+<div class="screen" id="screen">
+  <a class="poster" href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=15" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 15 课，长文来了，聊天还会卡吗？">
+    <img src="./poster.jpg" alt="" width="1920" height="1080">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 15:21</h2>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=15&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>两段工作</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=15&amp;t=146" target="_blank" rel="noopener noreferrer"><span>02:26</span>混在一起</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=15&amp;t=297" target="_blank" rel="noopener noreferrer"><span>04:57</span>分开接力</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=15&amp;t=453" target="_blank" rel="noopener noreferrer"><span>07:33</span>传输与排队</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=15&amp;t=607" target="_blank" rel="noopener noreferrer"><span>10:07</span>Colab 实验</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=15&amp;t=759" target="_blank" rel="noopener noreferrer"><span>12:39</span>选择与验证</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=15" target="_blank" rel="noopener noreferrer">第 15 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-15.srt" download="AI-Infra-15.srt">下载字幕</a>
+  <span>视频在 B 站打开。下方 4 道题可单独练习。</span>
+  <button type="button" id="doNow">开始练习 ↓</button>
+</div>
+<section class="setup" id="setup" aria-labelledby="setupTitle">
+  <div class="setupTop">
+    <div>
+      <h2 id="setupTitle">用 Google Colab 做云端实验</h2>
+      <p>可在 Colab 直接打开本课。免费 GPU 有额度限制，暂时没有就用 CPU 练习。</p>
+    </div>
+    <div class="actions">
+      <a class="button run-now" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-15-Colab.ipynb" target="_blank" rel="noopener noreferrer">在 Colab 运行 ↗</a>
+      <a class="button secondary local-book" href="../../labs/AI-Infra-15-Colab.ipynb" download="AI-Infra-15-Colab.ipynb">下载笔记本</a>
+    </div>
+  </div>
+  <details id="guide">
+    <summary>第一次用 Colab？展开看完整步骤</summary>
+    <ol>
+      <li>点「在 Colab 运行」，登录自己的 Google 账号，在浏览器中打开本课笔记本。</li>
+      <li>如果无法直接打开，先下载 <code>AI-Infra-15-Colab.ipynb</code>，再到 <a href="https://colab.research.google.com/" target="_blank" rel="noopener noreferrer">Colab 首页</a>，通过「文件 → 上传笔记本」选中它。</li>
+      <li><strong>默认 CPU 就能做完所有实验。</strong>想用免费 GPU 时，可在「运行时 → 更改运行时类型」（Runtime → Change runtime type）中选择当前免费的 GPU，保存并连接。</li>
+      <li>从上往下点每段代码左侧的 ▶。等一段执行完再点下一段。第 1 格算 KV 缓存大小，第 2、3 格比较混部和分离。第 4 格先按 <code>bandwidth_gib_s = 25</code> 运行，再把第一行改为 <code>5</code>、<code>2.5</code> 和 <code>10</code>，每次只重跑这一格。</li>
+      <li>在第一格查看输出的设备名，CPU 或显卡均可。第 5 格选做，用 PyTorch 检查缓存交接是否完整。切换运行时后，之前的变量可能会丢失，请从第一段重新运行。做完实验后断开运行时，避免空占资源。</li>
+    </ol>
+    <p class="small">本页练习可以离线完成。只需一个运行时，5 格在 CPU 上也能完成。这里用模拟时间比较两台实例的分工，无需租用服务器。详见 <a href="https://research.google.com/colaboratory/faq.html?hl=zh-CN" target="_blank" rel="noopener noreferrer">Google Colab 常见问题</a>。</p>
+  </details>
+</section>
+<nav aria-label="选择练习步骤">
+  <button aria-current="step"><span class="num">01</span>分两段</button>
+  <button><span class="num">02</span>看混部</button>
+  <button><span class="num">03</span>调带宽</button>
+  <button><span class="num">04</span>验交接</button>
+</nav>
+<main>
+<section class="step" aria-labelledby="s1">
+  <div class="lab">
+    <h2 id="s1" tabindex="-1">先等开头，再等下一小段</h2>
+    <p class="lead">B 发来一篇长文。预填充（Prefill，P）读入提示词，建立 KV 缓存。本课约定它在结束时直接发出第一个 token。解码（Decode，D）接着生成后续 token。每个 token 是一小段文字。</p>
+    <div class="picks" id="phase" role="group" aria-label="选择等待区间"><button>等第一个</button><button>等第二个</button></div>
+    <div class="trip">
+      <div><b>发来长文</b><span>0 ms</span></div>
+      <div><b>第一个</b><span>80 ms</span></div>
+      <div><b>第二个</b><span>100 ms</span></div>
+    </div>
+    <div class="legends"><span class="pref">P 读入</span><span class="kv">交接</span><span class="dec">D 续写</span></div>
+    <div id="line0" class="durationBar" aria-label="预填充 80 毫秒，交接 10 毫秒，解码 10 毫秒"><b class="pref"></b><b class="kv"></b><b class="dec"></b></div>
+    <div class="readout"><span id="waitTitle"></span><strong id="wait"></strong></div>
+    <p class="box" id="phaseHint" role="status"></p>
+    <p class="note">时间来自单机教学模拟，单位是毫秒（ms）。这里只观察头两个输出。首个间隔只代表一次等待，长回答中各次间隔可能不同。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 01</div>
+    <h3>首个 token 在 80 ms 到达，第二个在 100 ms 到达。两者相隔多久？</h3>
+    <div class="choices">
+      <button><span>1</span>80 ms</button>
+      <button><span>2</span>20 ms</button>
+      <button><span>3</span>100 ms</button>
+    </div>
+    <p class="feedback" role="status">点「等第二个」，从第一个到达的时刻重新计时。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s2" hidden>
+  <div class="lab">
+    <h2 id="s2" tabindex="-1">长文插进来，A 停了多久？</h2>
+    <p class="lead">两台机器各运行一份模型，这里叫作两个实例。A 在实例 1 问怎么煮面，C 在实例 2 聊天。两人刚各收到一个 token，B 的 2048 个输入 token 被分到实例 1。同一实例既读又写，叫作混部。</p>
+    <div class="picks" id="mode" role="group" aria-label="选择混部方式"><button>整段读完</button><button>分 4 块读</button></div>
+    <div class="legends"><span class="pref">B 预填充</span><span class="dec">解码一步</span><span class="dot">A 收到输出</span></div>
+    <div id="mixed"></div>
+    <div class="stats" id="mixStats"></div>
+    <p id="mixHint" class="box" role="status"></p>
+    <p class="note">从 0 ms 观察到 B 收到第二个 token。每步同时为 1～3 条对话解码都用 10 ms。最后一步 A 与 B 同批，C 在另一台上始终每 10 ms 收到一次输出。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 02</div>
+    <h3>把 80 ms 的读入分成四块，中间让 A 各写一步，谁少等了？</h3>
+    <div class="choices">
+      <button><span>1</span>A 的最长停顿从 90 降到 30 ms</button>
+      <button><span>2</span>B 的首个 token 提前 30 ms</button>
+      <button><span>3</span>C 的间隔从 10 变成 30 ms</button>
+    </div>
+    <p class="feedback" role="status">切换两种安排，看 A 的两个圆点之间最长隔了多少毫秒。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s3" hidden>
+  <div class="lab">
+    <h2 id="s3" tabindex="-1">把读写分开，交接要多久？</h2>
+    <p class="lead">还是两个实例。一个专做 P，另一个专做 D，A、C 都在 D 上续写。P 在 80 ms 给 B 发出首个 token，开始传 256 MiB 的 KV 缓存。D 每 10 ms 开始一轮。如果缓存刚好在一轮开始时到齐，B 就能赶上这一轮。</p>
+    <details class="more" id="kvCalc">
+      <summary>256 MiB 是怎么算出来的？</summary>
+      <p>模型有 32 层，每层 8 个 KV 头。一个头的 K 和 V 各存 128 个 FP16 数，每个数 2 字节。每个 token 的缓存加起来是 128 KiB。</p>
+      <div class="line"><strong>只改变输入长度，估算单条缓存</strong></div>
+      <div class="picks" id="length" role="group" aria-label="估算缓存的 token 数"><button>1024</button><button>2048</button><button>4096</button><button>8192</button></div>
+      <p id="kvHint" role="status"></p>
+      <p>这里 1024 KiB 为 1 MiB，1024 MiB 为 1 GiB。下方传输实验始终用 2048 个 token，不计额外数据与其他开销。</p>
+    </details>
+    <div class="line"><strong>有效带宽（GiB/s）</strong><span>每秒可传多少数据</span></div>
+    <div class="picks" id="speed" role="group" aria-label="选择带宽，每秒 GiB"><button>25</button><button>5</button><button>2.5</button><button>10</button></div>
+    <div class="legends"><span class="kv">传 KV</span><span class="delay">等下一轮</span><span class="dec">解码</span></div>
+    <div id="split"></div>
+    <div class="stats" id="splitStats"></div>
+    <p id="splitHint" class="box" role="status"></p>
+    <p class="note">完整传输后才允许 B 参加解码。A 与 C 在传输期间仍能继续，每 10 ms 各收到一个 token。本例忽略其他排队、跨层传输重叠和带宽波动。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 03</div>
+    <h3>带宽为 10 GiB/s 时，B 在 105 ms 传完缓存。第二个 token 什么时候到？</h3>
+    <div class="choices">
+      <button><span>1</span>105 ms，传完就有</button>
+      <button><span>2</span>115 ms，直接再加 10 ms</button>
+      <button><span>3</span>120 ms，先等 5 ms 再解码</button>
+    </div>
+    <p class="feedback" role="status">点带宽「10」，把时间调到 105 ms，看看下一轮什么时候开始。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s4" hidden>
+  <div class="lab">
+    <h2 id="s4" tabindex="-1">交接时少了一条线索，会怎样？</h2>
+    <p class="lead">跟着第 5 格做一次小型注意力计算。假设要续写「窗边有一个……」。三行历史中，第一行指向红杯，其余指向蓝杯。D 还会用首个 token 算出新的一行。换一种交接方式，看看查询能读到哪些信息。</p>
+    <div class="picks" id="copy" role="group" aria-label="选择交接方式"><button>完整交接</button><button>漏第一行</button><button>只传首个</button></div>
+    <div class="cards" id="copies"></div>
+    <div class="line"><strong>加权输出</strong><span>同实例参照为 0.80 和 0.20</span></div>
+    <div class="bar" id="cups" aria-hidden="true"><b></b><b></b></div>
+    <div class="line" id="cupNumbers" role="status"></div>
+    <p class="box" id="copyHint"></p>
+    <p class="note">卡片的份数来自人为设置的匹配分数。小实验检查一次计算的结果，无法据此推算实际网络速度或整篇回答的正确率。<button class="inline" data-setup>查看 Colab 实验指引 ↑</button></p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 04</div>
+    <h3>如果不重新读提示词，D 想按原来的上下文续写，交接时该怎么做？</h3>
+    <div class="choices">
+      <button><span>1</span>只告诉 D 第一个输出 token</button>
+      <button><span>2</span>让 D 取到正确请求的完整 KV 及续写信息</button>
+      <button><span>3</span>丢掉最早的一行，总能得到相同结果</button>
+    </div>
+    <p class="feedback" role="status">分别试试三种方式，看哪一种和同实例计算结果一致。</p>
+  </aside>
+</section>
+<div id="summary" hidden tabindex="-1">
+  <h2>四题全对！换条链路，重新选方案</h2>
+  <p>把两台实例分给 A、B、C。要求 A 最大间隔 ≤ 40 ms，B 首个等待 ≤ 100 ms，B 首到次间隔 ≤ 40 ms。选带宽，再选方案。所有时间都按本例假设模拟。</p>
+  <div class="line"><strong>有效带宽（GiB/s）</strong></div>
+  <div class="picks" id="targetSpeed" role="group" aria-label="挑战的带宽"><button>25</button><button>5</button><button>2.5</button><button>10</button></div>
+  <div class="picks" id="challenge" role="group" aria-label="选择调度方案"><button>整段混部</button><button>分块混部</button><button>PD 分离</button></div>
+  <div class="stats" id="challengeStats"></div>
+  <p id="challengeHint" class="box" role="status"></p>
+  <button class="button" data-setup>打开实验指引 ↑</button>
+</div>
+</main>
+<footer class="footer">
+  <button id="prev" hidden>← 上一步</button><span style="margin:auto 0">作答进度仅在本页保留</span><button id="next">先看下一步 →</button>
+</footer>
+<details class="guide">
+  <summary>把预填充和解码分开，一定更好吗？</summary>
+  <p>分离能减少读长文对已有解码的干扰，同时增加跨实例传输与排队。实际系统的首个 token 发送时机、可并发数和传输重叠方式都会变化。要在相同硬件预算下，用真实请求比较首个等待、输出间隔以及达到目标的请求数。</p>
+  <p>延伸阅读　<a href="https://caomaolufei.github.io/AIInfraGuide/inference/模块四-推理优化/第7章-pd解耦架构/72-解耦架构设计/" target="_blank" rel="noopener noreferrer">AIInfraGuide 第 7.2 节</a>　<a href="https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin" target="_blank" rel="noopener noreferrer">DistServe 论文</a>　<a href="https://docs.vllm.ai/en/latest/features/disagg_prefill/" target="_blank" rel="noopener noreferrer">vLLM 分离式预填充</a></p>
+</details>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../14/index.html">← 第 14 课</a><a href="../16/index.html">第 16 课 →</a></div>
+</div>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+const tabs=all('nav button'), sections=all('.step');
+const feedback=all('.feedback'), initialHints=feedback.map(p=>p.textContent);
+const done=[false,false,false,false];
+let active=0;
+const correct=[1,0,2,1];
+const answers=[
+ ['80 ms 从提问开始算，表示首个 token 的等待时间。','对！用 100 减去 80，间隔是 20 ms。','100 ms 是从提问到第二个输出的总时间，还要减去首次等待。'],
+ ['对！原来要等读完 80 ms 再用 10 ms 解码，现在每读 20 ms 就能解码一次。','中间的三步解码用去 30 ms，B 的首个 token 会晚 30 ms 到。','C 在另一台实例上继续解码，两种情况下间隔都为 10 ms。'],
+ ['还要等到下一轮，再做一步解码。','105 ms 时 100 ms 开始的这一轮已经在跑，B 需要等到 110 ms 才能加入。','对！先传 25 ms，再等 5 ms，最后解码 10 ms，第二个在 120 ms 到达。'],
+ ['只拿首个 token 会漏掉上文的线索，试试最右边的选项。','对！要匹配请求，并保证 D 能读到相应的 KV、首个输出和位置信息。','第一行正好带着红杯的关键信息。删去它，红杯这一项会变为 0。']
+];
+const put=(id,text)=>$('#'+id).textContent=text;
+const buttons=(id,index)=>all('#'+id+' button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===index)));
+const onChoice=(id,handler)=>all('#'+id+' button').forEach((btn,j)=>btn.onclick=()=>handler(j));
+function stats(id,items){$('#'+id).innerHTML=items.map(([s,n])=>'<div>'+s+'<b>'+n+' ms</b></div>').join('')}
+const layers=32,heads=8,width=128,promptTokens=2048,prefill=80,step=10,bws=[25,5,2.5,10];
+const bytesPerToken=layers*heads*width*2*2;
+function phase(i){
+ buttons('phase',i);all('#line0 b').forEach((v,j)=>v.classList.toggle('muted',Boolean(j)!==Boolean(i)));
+ put('waitTitle',i?'首个到第二个的间隔（ITL）':'首个等待（TTFT）');put('wait',i?'20 ms':'80 ms');
+ put('phaseHint',i?'从 80 ms 算到 100 ms。这个例子里，交接用 10 ms，D 再用 10 ms 生成第二个 token。':'从发来长文算到收到第一个 token。本例立刻开始读入，80 ms 后就能看到开头。');
+}
+function estimate(i){
+ const n=1024*(2**i);buttons('length',i);put('kvHint',n+' 个 token × '+bytesPerToken/1024+' KiB = '+n*bytesPerToken/1024**2+' MiB。');
+}
+function scenario(kind,index=0){
+ const n=kind===1?4:1,split=kind===2;
+ const first=prefill+(n-1)*step;
+ const tx=split?promptTokens*bytesPerToken*1000/1024**3/bws[index]:0;
+ const ready=first+tx,join=Math.ceil(ready/step)*step,wait=join-ready,end=join+step;
+ const gaps=split?step:prefill/n+step;
+ return {first,tx,ready,join,wait,end,gaps,span:end-first,n,split};
+}
+const summary=s=>[['A 最大间隔',s.gaps],['B 首个等待',s.first],['B 首到次',s.span]];
+const span=(c,x,w,lim)=>w?'<b class="'+c+'" style="left:'+100*x/lim+'%;width:'+100*w/lim+'%"></b>':'';
+const timelanes={};
+let timer=null;
+function stopScan(){
+ clearInterval(timer);timer=null;
+ Object.values(timelanes).forEach(l=>l.run.textContent=l.now>=l.end?'重播':'播放');
+}
+function timeline(id,s){
+ stopScan();
+ const root=$('#'+id),d=s.split,start=d?80:0,lim=d?110:120,end=s.end,stages=[],row1=[],row2=[],marks=[];
+ const range=(from,to,c,txt)=>{if(from<to){row1.push(span(c,from-start,to-from,lim));stages.push({from,to,txt})}};
+ if(!d){
+   marks.push(0);
+   for(let j=0;j<s.n;j++){
+    const a=j*s.gaps,b=a+prefill/s.n;
+    range(a,b,'pref',s.n===1?'在读 B 的长文，A 还没收到下一个 token。':'在读 B 的第 '+(j+1)+' 块，A 等这一块结束。');
+    range(b,b+step,'dec',j===s.n-1?'B 已发出第一个 token，A 和 B 同批解码。':'A 正在解码，下一块稍后再读。');
+    marks.push(b+step);
+   }
+ }else{
+   range(start,s.ready,'kv','B 已发出第一个 token，正在传输 KV。');
+   range(s.ready,s.join,'delay','缓存已到，B 等下一轮解码开始。');
+   range(s.join,s.end,'dec','B 加入 A、C 所在批次，开始解码。');
+ }
+ for(let j=start;j<end;j+=step)row2.push(span('dec',j-start,step,lim));
+ const ticks=d?[80,100,120,140,160,190]:[0,30,60,90,120];
+ const tick=x=>100*(x-start)/lim+'%';
+ root.innerHTML='<div class="timechart"><span class="ms">毫秒</span><div class="axis">'+ticks.map(x=>'<span style="left:'+tick(x)+'">'+x+'</span>').join('')+'</div>'+
+ '<span>'+(d?'B 接力':'实例 1')+'</span><div class="lane">'+row1.join('')+marks.map(x=>'<i style="left:'+tick(x)+'"></i>').join('')+'</div>'+
+ '<span>'+(d?'D 解码':'实例 2')+'</span><div class="lane">'+row2.join('')+'</div><div class="lineArea"><div class="shade"></div><span class="cursor"></span></div></div>'+
+ '<div class="controls"><button class="run">重播</button><input type="range" step="5" min="'+start+'" max="'+end+'" value="'+end+'" aria-label="时间轴，单位为毫秒"><output></output></div><p class="status"></p>';
+ const rangebar=root.querySelector('input'),run=root.querySelector('.run');
+ const l=timelanes[id]={run,start,end,now:end};
+ function draw(time){
+   l.now=time;rangebar.value=time;
+   root.querySelector('.cursor').style.left=tick(time);
+   root.querySelector('.shade').style.left=tick(time);
+   root.querySelector('output').textContent=time+' ms';
+   const event=stages.find(z=>z.from<=time&&time<z.to);
+   root.querySelector('.status').textContent=event?event.txt:'B 在 '+s.first+' ms 发出第一个 token，'+end+' ms 发出第二个。';
+   if(time>=end)stopScan();
+ }
+ draw(end);
+ rangebar.oninput=()=>{draw(Number(rangebar.value));stopScan()};
+ run.onclick=()=>{
+   if(timer!==null)return stopScan();
+   if(l.now===end)draw(start);
+   run.textContent='暂停';timer=setInterval(()=>draw(l.now+5),270);
+ };
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopScan()});
+
+function mixed(i){
+ buttons('mode',i);const s=scenario(i);
+ timeline('mixed',s);stats('mixStats',summary(s));
+ put('mixHint',i?'4 次读入各用 20 ms，中间插入 3 次解码。A 每 30 ms 收到一次，B 的首个等待从 80 增到 110 ms。':'A 从 0 ms 等到 90 ms。实例 1 先读了 80 ms 的长文，再用 10 ms 一起为 A 和 B 解码。试试分成 4 块。');
+}
+function speed(i){
+ buttons('speed',i);const s=scenario(2,i);
+ timeline('split',s);stats('splitStats',[['传 KV',s.tx],['等下一轮',s.wait],['B 首到次',s.span]]);
+ put('splitHint','从 80 ms 开始传。缓存于 '+s.ready+' ms 就绪，'+(s.wait?'等 '+s.wait+' ms 才能加入':'正好赶上')+' '+s.join+' ms 的解码。再过 10 ms，B 收到第二个 token。');
+}
+const units=[12,1,1,1];
+function copy(i){
+ buttons('copy',i);
+ const kept=units.map((n,j)=>j>=[0,1,3][i]);
+ $('#copies').innerHTML=units.map((n,j)=>'<div class="'+(kept[j]?'':'lost')+'">'+(j===3?'首个':'历史 '+(j+1))+'<b>'+(j?'蓝杯':'红杯')+'</b>'+(kept[j]?n+' 份':'未收到')+'</div>').join('');
+ const red=(kept[0]?units[0]:0)/units.reduce((t,n,j)=>t+(kept[j]?n:0),0);
+ all('#cups b').forEach((v,k)=>v.style.width=(k?1-red:red)*100+'%');
+ $('#cupNumbers').innerHTML='<strong>红杯 '+red.toFixed(2)+'</strong><strong>蓝杯 '+(1-red).toFixed(2)+'</strong>';
+ put('copyHint',['三行历史加上新的一行共 15 份，红杯占 12 份，结果与不交接时一致。','漏掉最重要的第一行后，剩下三行都指向蓝杯。','只处理首个 token，读不到长文开头的红杯线索。'][i]);
+}
+let strategy=0,link=0;
+function challenge(){
+ buttons('challenge',strategy);buttons('targetSpeed',link);
+ const s=scenario(strategy,link);
+ stats('challengeStats',summary(s));
+ const bad=z=>z.gaps>40||z.first>100||z.span>40;
+ const possible=!bad(scenario(2,link));
+ const tip=bad(s)?['A 的最长间隔达到 90 ms。','B 的首个 token 要等 110 ms。','B 首到次间隔达到 '+s.span+' ms。'][strategy]+(possible?'换一个方案试试。':'三种方案都无法同时满足目标，试试提高带宽。'):'全部达标。两条持续聊天的输出间隔保持 10 ms，B 首到次间隔为 '+s.span+' ms。'+(bws[link]===10?'10 GiB/s 在这四档里是能达标的最低一档。':'试试更低的带宽。');
+ $('#challengeHint').classList.toggle('goal',!bad(s));$('#challengeHint').classList.toggle('over',bad(s));
+ put('challengeHint',tip);
+}
+onChoice('phase',phase);onChoice('length',estimate);onChoice('mode',mixed);onChoice('speed',speed);onChoice('copy',copy);
+onChoice('challenge',i=>{strategy=i;challenge()});onChoice('targetSpeed',i=>{link=i;challenge()});
+function resetLab(){phase(0);estimate(1);mixed(0);speed(0);copy(0);strategy=0;link=0;challenge()}
+function mark(){
+  const count=done.filter(Boolean).length;
+  $('#progress').textContent='已答对 '+count+' / 4';
+  tabs.forEach((tab,i)=>{
+    tab.classList.toggle('passed',done[i]);
+    tab.querySelector('.num').textContent=done[i]?'✓':'0'+(i+1);
+    all('.track i')[i].classList.toggle('done',done[i]);
+    all('.advance')[i].hidden=!done[i];
+
+  });
+  all('.advance')[3].textContent=count===4?'查看学习小结':'返回未完成的题';
+  if(count<4)$('#summary').hidden=true;
+  $('#next').hidden=active===3||done[active];
+}
+function go(i,focus=true){
+  stopScan();
+  active=i;
+  sections.forEach((el,j)=>{
+    el.hidden=i!==j;
+    if(i===j)tabs[j].setAttribute('aria-current','step');else tabs[j].removeAttribute('aria-current');
+  });
+  $('#prev').hidden=i===0;$('#summary').hidden=true;
+  mark();
+  if(focus){sections[i].querySelector('h2').focus({preventScroll:true});$('nav').scrollIntoView({block:'start'})}
+}
+$('#doNow').onclick=()=>{go(active)};
+tabs.forEach((button,i)=>button.onclick=()=>{go(i)});
+$('#prev').onclick=()=>go(Math.max(0,active-1));
+$('#next').onclick=()=>go(Math.min(3,active+1));
+
+all('aside').forEach((panel,i)=>{
+  const advance=document.createElement('button');
+  advance.className='primary advance';
+  advance.textContent=['下一步 · 看混部','下一步 · 调带宽','下一步 · 验交接','查看学习小结'][i];
+
+  advance.onclick=()=>{
+    if(i<3)return go(i+1);
+    const pending=done.indexOf(false);
+    if(pending!==-1)return go(pending);
+    $('#summary').hidden=false;$('#summary').focus({preventScroll:true});$('#summary').scrollIntoView({block:'nearest'});
+  };
+  panel.append(advance);
+  const choices=Array.from(panel.querySelectorAll('.choices button'));
+  choices.forEach((button,k)=>button.onclick=()=>{
+    const ok=k===correct[i];done[i]=ok;
+    choices.forEach((b,j)=>{b.className='';b.setAttribute('aria-pressed',String(j===k))});
+    button.className=ok?'correct':'wrong';
+    feedback[i].textContent=answers[i][k];feedback[i].className='feedback '+(ok?'ok':'bad');
+    mark();
+  });
+});
+all('[data-setup]').forEach(button=>button.onclick=()=>{
+  $('#guide').open=true;$('#setup').scrollIntoView({block:'start'});$('#guide summary').focus({preventScroll:true});
+});
+function reset(focus){
+
+  done.fill(false);
+  all('.choices button').forEach(b=>{b.className='';b.removeAttribute('aria-pressed')});
+  feedback.forEach((p,i)=>{p.className='feedback';p.textContent=initialHints[i]});
+  all('details').forEach(el=>el.open=false);
+  resetLab();go(0,focus);
+}
+$('#reset').onclick=()=>reset(true);
+
+const videoReviews=[0, 146, 297, 759];
+all('aside').forEach((panel,i)=>{
+  const at=videoReviews[i];
+  const label=String(Math.floor(at/60)).padStart(2,'0')+':'+String(at%60).padStart(2,'0');
+  const link=document.createElement('a');
+  link.className='watchlink';
+  link.href='https://www.bilibili.com/video/BV1fmUWzMEub/?p=15&t='+at;
+  link.textContent='回看讲解 · '+label+' ↗';
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  panel.append(link);
+});
+reset(false);
+</script>
+</body>
+</html>

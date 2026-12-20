@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>回答长短不一，谁先补位？ · AI Infra 第七课</title>
+<style>
+:root{--paper:#f8f6ef;--ink:#122b39;--teal:#006b60;--mint:#dff2e9;--orange:#df5836;--brick:#af381a;--gray:#536771;--line:#d9ded8;--white:#fffefa;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer}
+button{border:0;background:transparent;padding:0}
+button,input,select{border-radius:8px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #eb8a54;outline-offset:3px}
+input,select{display:block;background:white;border:1px solid #bacbc7;padding:9px 10px;width:100%;line-height:1.4}
+input{font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+.wrap{width:min(1110px,92%);margin:0 auto}
+.mono,code{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.teal{color:var(--teal)}
+.orange{color:var(--brick)}
+.small{font-size:14px;color:var(--gray)}
+.top{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding:17px 0}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:750;font-size:17px;letter-spacing:1.2px}
+.brand svg{width:30px;height:30px}
+.book{font-size:14px;color:var(--gray);padding-left:17px;border-left:1px solid #bfcac6}
+.progress{display:flex;gap:10px;margin-left:auto;align-items:center;white-space:nowrap;font-size:13px;color:var(--teal);font-weight:650}
+.track{display:flex;gap:3px}
+.track i{width:16px;height:6px;background:#d7dfd9;border-radius:2px}
+.track i.done{background:var(--teal)}
+.reset{display:flex;align-items:center;gap:4px;padding:3px 6px;font-size:13px;color:var(--gray)}
+.reset:hover{color:var(--ink);background:#e5ebe4}
+.banner{position:relative;padding:29px 0 26px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:2.5px;color:var(--teal);display:flex;gap:9px;align-items:center}
+.eyebrow:before{content:"";width:20px;height:2px;background:var(--orange)}
+h1{font-size:clamp(30px,3.8vw,47px);font-weight:760;line-height:1.32;letter-spacing:-1.6px;margin:8px 0}
+h1 span{white-space:nowrap}
+.banner p{font-size:15px;color:var(--gray)}
+.hero{flex:none;width:25%;max-width:257px;height:auto}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid #c9d3cf;margin-bottom:22px;gap:6px}
+nav button{position:relative;display:flex;justify-content:center;align-items:center;gap:11px;color:var(--gray);padding:12px 4px 15px;font-weight:600;border-radius:7px 7px 0 0;font-size:16px}
+nav button[aria-current]{color:var(--teal);background:#e5efe9}
+nav button:hover{background:#e5efe9}
+nav button[aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;background:var(--teal);height:3px}
+.num{font:600 13px/26px var(--mono);width:26px;height:26px;background:#e7ebe5;border-radius:50%;color:var(--gray)}
+[aria-current] .num,.passed .num{background:var(--teal);color:white}
+.step{display:grid;grid-template-columns:minmax(0,1.87fr) minmax(310px,1fr);gap:20px;align-items:start;scroll-margin-top:18px}
+.lab,aside{border:1px solid var(--line);border-radius:17px;background:var(--white);padding:clamp(21px,2.5vw,32px);min-width:0}
+h2{font-size:clamp(23px,2vw,28px);letter-spacing:-.6px;line-height:1.38;margin-bottom:9px}
+h3{font-size:21px;line-height:1.48;margin:11px 0 16px}
+.lead{color:#415764;line-height:1.75;font-size:15px}
+.lab strong{color:var(--teal)}
+.note{font-size:14px;line-height:1.7;color:var(--gray);margin-top:16px}
+.box{background:#edf6f0;border-radius:10px;padding:14px 17px;font-size:15px;line-height:1.8;color:#204843;margin-top:18px}
+.kicker{display:flex;align-items:center;gap:9px;color:var(--brick);font-size:13px;letter-spacing:1px;font-weight:670}
+.kicker:before{content:"";background:var(--orange);height:8px;width:8px;border-radius:50%}
+aside{background:#fffdf8;box-shadow:0 3px 8px #183c3705}
+.choices{display:grid;gap:9px}
+.choices button{display:flex;align-items:center;gap:14px;border:1px solid #ccd8d5;background:#fff;padding:11px 15px;text-align:left;font:600 16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.choices button span{font:500 13px var(--mono);color:var(--gray);border-right:1px solid var(--line);padding-right:13px}
+.choices button:hover{border-color:var(--teal)}
+.choices button.correct{background:var(--mint);border-color:var(--teal);color:var(--teal)}
+.choices button.wrong{background:#fff2e8;border-color:var(--orange);color:var(--brick)}
+.feedback{font-size:14px;line-height:1.75;color:var(--gray);margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}
+.feedback.ok{color:var(--teal)}
+.feedback.bad{color:var(--brick)}
+.primary{width:100%;padding:11px 16px;font-weight:650;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;gap:15px;margin-top:15px}
+.primary:hover{background:#00574f}
+.advance{justify-content:space-between;background:var(--ink)}
+.advance:after{content:"→";font-size:21px;line-height:1.2}
+.footer{display:flex;justify-content:space-between;margin:21px 0 33px;color:var(--gray);font-size:13px;gap:12px}
+footer button{padding:5px 0;color:var(--teal);font-weight:620}
+footer button:hover{text-decoration:underline}
+.screen{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(245px,1fr);gap:0;background:#0b2a32;color:#faf7ef;border-radius:18px;overflow:hidden;margin:0 0 15px}
+.screen video{display:block;width:100%;height:100%;aspect-ratio:16/9;object-fit:contain;background:#0b2a32}
+.chapters{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:18px 17px 20px;background:#12363e}
+.chapters h2{font-size:17px;letter-spacing:1px;color:#bcf2d6;margin:0 10px 9px}
+.chapters a{font-size:15px;display:flex;align-items:center;padding:9px 10px;text-align:left;line-height:1.5;gap:15px}
+.chapters a span{font:13px var(--mono);color:#a3cec6}
+.chapters a:hover,.chapters a[aria-current]{background:#24525a;color:white}
+.chapters a[aria-current] span{color:#ffba93}
+.controlrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:8px 0 24px}
+.controlrow label{display:flex;gap:7px;align-items:center;cursor:pointer;color:#194d48;font-weight:600}
+.controlrow input{accent-color:#006b60;width:17px;height:17px;margin:0}
+.controlrow a,.guide a{color:var(--teal);text-underline-offset:3px}
+.watchlink{font-size:14px;color:var(--teal);margin-top:12px;text-decoration:underline;text-underline-offset:4px}
+.controlrow button{font-size:14px;color:#fff;background:var(--teal);padding:7px 14px;font-weight:650}
+.controlrow a{font-size:14px}
+#missing{padding:12px 15px;background:#ffe7d9;margin:8px 0}
+.guide{margin-bottom:34px;padding:13px 0 0}
+.guide summary{font-size:17px}
+.guide li{margin:.75rem 0;font-size:15px}
+.guide p{font-size:14px;color:var(--gray)}
+nav{scroll-margin-top:13px}
+aside .resume{background:#006b60}
+@media(max-width:850px){
+.screen{grid-template-columns:1fr}
+.chapters{display:grid;grid-template-columns:1fr 1fr;padding:13px;gap:5px}
+.chapters h2{grid-column:1/-1;margin:0 6px 5px;font-size:15px}
+.chapters a{gap:6px;padding:6px;font-size:14px}
+.chapters a span{font-size:12px}
+.controlrow{margin-bottom:12px}
+}
+@media(max-width:540px){
+.screen{border-radius:13px}
+.chapters{padding:10px;grid-template-columns:1fr 1fr}
+.chapters a{font-size:13px;letter-spacing:-.4px;gap:6px;padding:5px 4px;flex-wrap:wrap}
+.chapters a span{font-size:11px}
+.controlrow label{width:100%}
+}
+a{color:var(--teal);text-underline-offset:3px;text-decoration-thickness:1px}
+a:focus-visible,summary:focus-visible{outline:3px solid #eb8a54;outline-offset:4px}
+kbd{font:600 14px var(--mono);color:var(--teal)}
+summary{cursor:pointer}
+h2:focus,#summary:focus{outline:none}
+button:disabled{opacity:.55;cursor:default}
+input:invalid{border-color:#af381a}
+[aria-current] .num,.passed .num{background:var(--teal);color:#fff}
+.chapters a{padding:10px;line-height:1.55}
+.chapters h2{font-variant-numeric:tabular-nums}
+.controlrow{margin:12px 0 18px;gap:9px}
+.controlrow label{font-size:14px}
+.controlrow button:hover,.button:hover{background:#07574f}
+.setup{background:#e7f3ea;border:1px solid #c2dfd2;border-radius:14px;margin-bottom:19px;padding:17px 21px;scroll-margin:20px}
+.setupTop,.actions,.minibar,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.setupTop h2{font-size:19px;font-weight:720;color:#104639;letter-spacing:0;margin-bottom:3px}
+.setupTop p{font-size:14px;color:#33574f}
+.setupTop>div:first-child{flex:1 0 400px}
+.actions{gap:10px}
+.setup details{padding-top:10px}
+.setup summary{font-size:14px;font-weight:650;color:var(--teal)}
+.setup ol{margin:12px 0 8px;padding-left:1.45em}
+.setup li{padding-bottom:7px;font-size:15px;line-height:1.65}
+.setup li::marker{font-weight:700;color:var(--teal)}
+code{overflow-wrap:anywhere}
+.button{display:inline-flex;justify-content:center;gap:9px;align-items:center;text-decoration:none;font-weight:650;border-radius:8px;font-size:14px;line-height:1.5;color:#fff;background:var(--teal);border:1px solid var(--teal);padding:10px 16px;text-align:center}
+.secondary{color:#114e44;border:1px solid #77a89b;background:var(--white)}
+.secondary:hover{background:#f3fffc;color:var(--teal)}
+.button svg{width:17px;height:17px}
+.titleLine{border-top:1px solid var(--line);margin-top:19px;padding-top:15px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--gray);font-size:14px}
+.titleLine strong{color:var(--ink)}
+.picks{margin:16px 0 12px;display:flex;align-items:stretch;gap:6px;border-radius:10px;padding:4px;background:#eff1ec}
+.picks button{padding:9px 8px;flex:1;font-size:15px;font-weight:620;color:var(--gray)}
+.picks button:hover{background:#dee8e3}
+.picks button[aria-pressed="true"]{background:var(--teal);color:#fff;box-shadow:0 1px 3px #15392c18}
+.choices button span{flex:none}
+.choices button{padding:11px 12px}
+.inline{color:var(--teal);font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#summary{background:#e3f3ea;border:1px solid #a3cfbb;border-radius:14px;padding:23px;line-height:1.75;margin-top:20px}
+#summary p{font-size:15px}
+#summary .button{margin-top:14px}
+#summary h2{font-size:21px}
+.guide{border-top:1px solid var(--line);color:#214d48}
+.guide summary{font-weight:650}
+.guide p{margin-top:12px}
+@media(max-width:850px){
+.wrap{max-width:710px}
+.banner{padding:22px 0}
+.hero{width:22%}
+.chapters a{padding:7px}
+nav button{font-size:15px;gap:5px;padding:9px 1px 11px}
+.step{grid-template-columns:1fr;gap:14px}
+.lab,aside{padding:23px}
+.setupTop>div:first-child{flex:1 0 100%}
+.setupTop .actions{gap:8px}
+}
+@media(max-width:580px){
+.wrap{width:91%}
+.top{padding:12px 0;gap:8px}
+.track,.book{display:none}
+.brand{gap:6px;font-size:14px}
+.brand svg{width:25px;height:25px}
+.banner{display:block;padding:20px 0 15px}
+h1{font-size:clamp(24px,7.35vw,33px);line-height:1.36;letter-spacing:-.5px}
+h1 span{display:block}
+h2{font-size:21px}
+h3{font-size:19px}
+.hero{position:absolute;top:21px;right:0;width:31%}
+.banner p{font-size:14px}
+.chapters{gap:4px}
+.chapters a{padding:6px 4px}
+.controlrow{gap:10px;margin-bottom:14px}
+.setup{padding:15px}
+.setup .button,.minibar .button{font-size:14px;padding:9px 11px;gap:6px}
+.setup .actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+.setup h2{font-size:18px}
+.setup li{font-size:14px}
+.setup .actions a{font-size:14px;padding:8px 5px}
+.setup ol{padding-left:1.2em}
+nav{gap:3px;margin-bottom:14px}
+nav button{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.num{font:600 12px/23px var(--mono);width:23px;height:23px}
+.lab,aside{padding:17px;border-radius:14px}
+.picks button{font-size:14px;padding:8px 4px}
+.box{padding:12px;font-size:14px}
+.footer{font-size:12px}
+}
+@media(max-width:350px){
+.setup .button svg{display:none}
+.chapters a{font-size:12px}
+nav button{font-size:13px}
+.choices button{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.under{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--gray);margin-top:14px;font-variant-numeric:tabular-nums}
+.under b{color:var(--ink)}
+.under .inline{padding:4px 0}
+.a{--fill:#daf3e7;--fg:#006b60;--accent:#007969}
+.b{--fill:#ddedf8;--fg:#245675;--accent:#34658b}
+.c{--fill:#ffe3d3;--fg:#9d3519;--accent:#cf4720}
+.remaining{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:19px 0}
+.remaining div{padding:10px 5px;display:flex;align-items:center;gap:12px;justify-content:center;background:var(--fill);color:var(--fg);border-radius:10px;font-weight:600;font-size:15px}
+.remaining b{border-radius:50%;color:white;background:var(--accent);width:31px;text-align:center;font:700 17px/31px var(--mono)}
+.remaining strong{color:var(--fg);font-size:17px;font-variant-numeric:tabular-nums}
+.chart{margin:8px 0 15px}
+.cells{display:grid;grid-template-columns:3.35em repeat(var(--cols),minmax(0,1fr));gap:5px;align-items:center;text-align:center;margin-bottom:5px;font-size:14px}
+.cells span{color:var(--gray);text-align:left;font-size:13px}
+.axis b{font:500 14px/23px var(--mono);color:var(--gray)}
+.axis .now{border-radius:7px;color:#fff;background:var(--ink)}
+.data b{line-height:38px;background:var(--fill);color:var(--fg);font-family:var(--mono);font-size:16px;border-radius:6px}
+.data .future{background:#eef0ed;height:38px}
+.data .empty{background:#f7f5ef;color:#6a7774;box-shadow:inset 0 0 0 1px #d2d9d6;font-size:22px}
+.data .over{background:none}
+.walk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.walk .button{padding:10px 3px}
+.walk>button:disabled{opacity:.6}
+.walk>button:disabled:hover{background:var(--white)}
+.comment{min-height:5.3em}
+.pair{margin:15px 0 18px}
+.pair .data b{line-height:31px}
+.pair .chart{margin-top:2px}
+.pair .under{border-top:1px solid var(--line);padding-top:12px}
+.pair .under:first-child{padding-top:0;border:0}
+.arrival code{font-weight:650;color:var(--teal)}
+.lab table{border-spacing:0;border:1px solid #d5e3de;overflow:hidden;border-radius:12px;width:100%;font-size:14px;text-align:center;font-variant-numeric:tabular-nums;line-height:1.5;table-layout:fixed}
+.lab table th,.lab table td{padding:9px 4px}
+.lab thead th{background:#12343b;color:#fff;font-weight:600}
+.lab table th:first-child{text-align:left;padding-left:15px;width:37%}
+.lab tbody th{font-weight:500}
+.lab tbody tr:nth-child(even){background:#f2f5f1}
+.lab table td.change{color:var(--teal);font-weight:700}
+@media(max-width:1050px) and (min-width:851px),(max-width:595px){
+ .remaining div{gap:5px;font-size:14px}
+ .remaining b{width:25px;font-size:15px;line-height:25px}
+ .cells{gap:3px;margin-bottom:3px}
+ .data b{font-size:14px}
+}
+@media(max-width:480px){
+ .remaining{gap:6px}
+ .remaining div{flex-direction:column;padding:8px 2px;font-size:13px}
+ .remaining strong{font-size:14px}
+ .under{font-size:13px;gap:4px}
+ .cells{font-size:12px;grid-template-columns:3.15em repeat(var(--cols),minmax(0,1fr));gap:2px;margin-bottom:3px}
+ .cells span{font-size:12px;letter-spacing:-.45px}
+ .axis b{font-size:12px}
+ .data b{font-size:13px;border-radius:4px}
+ .data b,.pair .data b{line-height:28px}
+ .data .future{height:28px}
+ .walk{gap:5px}
+ .walk .button{font-size:13px}
+ .titleLine{font-size:13px;gap:5px;flex-wrap:wrap}
+ .lab table{font-size:13px}
+ .lab table th,.lab table td{padding:8px 1px}
+ .lab table th:first-child{padding-left:9px;width:34%}
+}
+@media(max-width:360px){
+ .under,.lab table{font-size:12px}
+ .data b{font-size:12px}
+ .picks button{font-size:13px}
+}
+
+a.site-brand{color:var(--ink);text-decoration:none}
+a.site-brand:hover{color:var(--teal)}
+.lesson-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:14px;font-weight:650}
+.lesson-strip a{display:inline-flex;align-items:center;gap:5px;min-height:32px;color:var(--teal);text-underline-offset:5px;text-decoration:none}
+.lesson-strip a:hover{text-decoration:underline}
+.lesson-strip>div{display:flex;align-items:center;gap:18px}
+.lesson-strip.last-row{border-top:1px solid var(--line);margin-top:25px;padding:14px 0 32px}
+.wrap>.guide{margin-bottom:12px}
+header .banner{padding-top:14px}
+.screen .poster{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;line-height:1;color:#fffef8;text-decoration:none}
+.screen .poster img{display:block;width:100%;height:auto}
+.screen .poster span{position:absolute;bottom:4%;right:3%;border-radius:8px;padding:.75em 1em;background:#ffb88d;color:#112e37;font-size:clamp(13px,1.3vw,17px);font-weight:750;line-height:1.2;box-shadow:0 3px 10px #19303b30}
+.screen .poster:hover span{background:#ffe7bf}
+.screen a:focus-visible{outline:3px solid #ffaf67;outline-offset:-4px}
+.chapters a{color:inherit;text-decoration:none;border-radius:7px;min-height:36px}
+.chapters a:hover span,.chapters a:focus-visible span{color:#ffd390}
+.controlrow{margin:10px 0 20px;gap:10px 16px}
+.controlrow>a{color:var(--teal);font-weight:650}
+.controlrow>span{color:var(--gray);font-size:14px}
+.controlrow #doNow{margin-left:auto;min-height:41px}
+.watchlink{display:inline-block}
+.setup code{overflow-wrap:anywhere}
+.setup .actions .secondary:hover{background:#fff;color:var(--teal)}
+.setup a[href^="https://colab."]{white-space:nowrap}
+.setup a:not(.button),.note .report-example{color:var(--teal);text-underline-offset:3px}
+@media(max-width:850px){
+ .controlrow>span{display:none}
+ .lesson-strip{margin-top:12px;font-size:13px}
+ .lesson-strip>div{gap:14px}
+}
+@media(max-width:580px){
+ .controlrow{gap:6px;margin-bottom:15px}
+ .controlrow a,.controlrow #doNow{font-size:13px}
+ .controlrow #doNow{padding:7px 10px}
+ .screen .poster span{padding:7px 9px;font-size:12px}
+ .chapters a{line-height:1.45;align-content:center}
+ .chapters h2{font-size:14px}
+ .lesson-strip{margin-top:9px}
+ .lesson-strip>div{gap:12px}
+ header .banner{padding-top:11px}
+}
+@media(max-width:365px){.controlrow #doNow{padding:6px 8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第七课 · 视频与练习</span>
+  <div class="progress"><span class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="progress" aria-live="polite">已答对 0 / 4</span></div>
+  <button class="reset" id="reset" type="button" aria-label="清空全部答案并回到第一步"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../06/index.html">← 第 06 课</a><a href="../08/index.html">第 08 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">动手实验 &nbsp; / &nbsp; 07</div>
+    <h1><span>回答长短不一，</span><span class="teal">谁先补位？</span></h1>
+    <p><strong class="teal">连续批处理（Continuous Batching）</strong>　用两个位置处理三条请求，看看能省下几轮。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+
+<div class="screen" id="screen">
+  <a class="poster" href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=7" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 7 课，回答长短不一，谁先补位？">
+    <img src="./poster.jpg" alt="" width="1920" height="1080">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 11:57</h2>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=7&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>两个位置</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=7&amp;t=112" target="_blank" rel="noopener noreferrer"><span>01:52</span>固定批处理</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=7&amp;t=223" target="_blank" rel="noopener noreferrer"><span>03:43</span>连续批处理</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=7&amp;t=343" target="_blank" rel="noopener noreferrer"><span>05:43</span>速度与等待</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=7&amp;t=459" target="_blank" rel="noopener noreferrer"><span>07:39</span>Colab 实验</a>
+    <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=7&amp;t=588" target="_blank" rel="noopener noreferrer"><span>09:48</span>回顾与挑战</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1fmUWzMEub/?p=7" target="_blank" rel="noopener noreferrer">第 7 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-07.srt" download="AI-Infra-07.srt">下载字幕</a>
+  <span>视频在 B 站打开。下方 4 道题可单独练习。</span>
+  <button type="button" id="doNow">开始练习 ↓</button>
+</div>
+<section class="setup" id="setup" aria-labelledby="setupTitle">
+  <div class="setupTop">
+    <div>
+      <h2 id="setupTitle">用 Google Colab 做云端实验</h2>
+      <p>可在 Colab 直接打开本课。免费 GPU 有额度限制，暂时没有就用 CPU 练习。</p>
+    </div>
+    <div class="actions">
+      <a class="button run-now" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-07-Colab.ipynb" target="_blank" rel="noopener noreferrer">在 Colab 运行 ↗</a>
+      <a class="button secondary local-book" href="../../labs/AI-Infra-07-Colab.ipynb" download="AI-Infra-07-Colab.ipynb">下载笔记本</a>
+    </div>
+  </div>
+  <details id="guide">
+    <summary>第一次用 Colab？展开看完整步骤</summary>
+    <ol>
+      <li>点「在 Colab 运行」，登录自己的 Google 账号，在浏览器中打开本课笔记本。</li>
+      <li>如果无法直接打开，先下载 <code>AI-Infra-07-Colab.ipynb</code>，再到 <a href="https://colab.research.google.com/" target="_blank" rel="noopener noreferrer">Colab 首页</a>，通过「文件 → 上传笔记本」选中它。</li>
+      <li>选择「运行时 → 更改运行时类型」（Runtime → Change runtime type）。在硬件加速器中选当前可免费使用的 GPU，保存并连接。<strong>如果提示没有可用 GPU 或要求付费，改用 CPU 或无加速器。</strong></li>
+      <li>从上往下点每段代码左侧的 ▶。等一段执行完再点下一段。第 1 格看设备和三条请求，第 2 格看两张时间表，第 3 格对照轮数和速度。第 4 格先按原样运行，再把 <code>c_arrival = 0</code> 改成 <code>c_arrival = 4</code>，最后改成 <code>c_arrival = 6</code>。每改一次，只重跑第 4 格。</li>
+      <li>看一眼输出的设备名。<code>cuda:0</code> 表示程序可见的第一块 NVIDIA 显卡，<code>cpu</code> 表示用主机处理。前 4 格用每轮 100 毫秒的假设模拟排队。第 5 格选做，让微型模型按两种顺序生成词元，比较编号是否一致。切换运行时后，之前的变量可能会丢失，请从第一段重新运行。做完实验后断开运行时，避免空占资源。</li>
+    </ol>
+    <p class="small">本页练习可以离线完成。笔记本第 5 格可以用 GPU 运行，CPU 也能做完全部实验。详见 <a href="https://research.google.com/colaboratory/faq.html?hl=zh-CN" target="_blank" rel="noopener noreferrer">Google Colab 常见问题</a>。</p>
+  </details>
+</section>
+<nav aria-label="选择练习步骤">
+  <button aria-current="step"><span class="num">01</span>固定批</button>
+  <button><span class="num">02</span>试补位</button>
+  <button><span class="num">03</span>比速度</button>
+  <button><span class="num">04</span>改时间</button>
+</nav>
+<noscript>请在浏览器中启用 JavaScript 以完成随堂练习。</noscript>
+<main>
+<section class="step" aria-labelledby="s1">
+  <div class="lab">
+    <h2 id="s1" tabindex="-1">空位要留几轮？</h2>
+    <p class="lead">三条请求同时到达，按 A、B、C 排队，分别要生成 2、6、4 个词元。固定批处理得等同一批都答完，才能让下一批进来。点「下一轮」，看两个位置怎样分配。</p>
+    <div id="fixed" class="simulation">
+      <div class="remaining" aria-label="剩余词元数">
+        <div class="a"><b>A</b><span>还剩 <strong>2</strong> 个</span></div>
+        <div class="b"><b>B</b><span>还剩 <strong>6</strong> 个</span></div>
+        <div class="c"><b>C</b><span>还剩 <strong>4</strong> 个</span></div>
+      </div>
+      <div class="under">
+        <strong class="counter"></strong>
+        <span class="time"></span>
+      </div>
+      <div class="board"></div>
+      <div class="walk">
+        <button class="before button secondary">← 上一轮</button>
+        <button class="play button">▶ 慢放</button>
+        <button class="after button secondary">下一轮 →</button>
+      </div>
+      <div class="under">
+        <button class="inline beginning">回到起点</button>
+        <span class="idle"></span>
+        <button class="inline ending">看完整表</button>
+      </div>
+      <p class="box comment" role="status"></p>
+    </div>
+
+    <p class="note">一列是一轮，每轮 100 毫秒。A1 表示 A 在轮末收到第 1 个词元。「·」表示空位，浅灰格还没走到。空格数按两个位置分别累计。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 01</div>
+    <h3>A 在第 2 轮结束。固定批处理下，C 最早能从第几轮开始？</h3>
+    <div class="choices">
+      <button><span>1</span>第 2 轮</button>
+      <button><span>2</span>第 3 轮</button>
+      <button><span>3</span>第 7 轮</button>
+    </div>
+    <p class="feedback" role="status">找到第一批里的最后一个 B。它占到了第几轮？</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s2" hidden>
+  <div class="lab">
+    <h2 id="s2" tabindex="-1">连续批处理，下一轮谁上？</h2>
+    <p class="lead">同样三条请求，同样两个位置。现在每一轮开始前都检查有没有空位。点到第 3 轮，看看两个位置上分别是谁。</p>
+    <div id="live" class="simulation">
+      <div class="remaining" aria-label="剩余词元数">
+        <div class="a"><b>A</b><span>还剩 <strong>2</strong> 个</span></div>
+        <div class="b"><b>B</b><span>还剩 <strong>6</strong> 个</span></div>
+        <div class="c"><b>C</b><span>还剩 <strong>4</strong> 个</span></div>
+      </div>
+      <div class="under">
+        <strong class="counter"></strong>
+        <span class="time"></span>
+      </div>
+      <div class="board"></div>
+      <div class="walk">
+        <button class="before button secondary">← 上一轮</button>
+        <button class="play button">▶ 慢放</button>
+        <button class="after button secondary">下一轮 →</button>
+      </div>
+      <div class="under">
+        <button class="inline beginning">回到起点</button>
+        <span class="idle"></span>
+        <button class="inline ending">看完整表</button>
+      </div>
+      <p class="box comment" role="status"></p>
+    </div>
+
+    <p class="note">新请求用自己的提示词和 KV 缓存。C 接手 A 空出的位置，B 仍沿着自己的上下文继续生成。模型参数可以共用，各自的回答互不拼接。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 02</div>
+    <h3>连续批处理的第 3 轮，哪两条请求各得到一个词元？</h3>
+    <div class="choices">
+      <button><span>1</span>B 和 C</button>
+      <button><span>2</span>A 和 B</button>
+      <button><span>3</span>只有 C</button>
+    </div>
+    <p class="feedback" role="status">看第 3 列。A 离开时，B 还差几个词元？</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s3" hidden>
+  <div class="lab">
+    <h2 id="s3" tabindex="-1">整批变快，每个人都少等了吗？</h2>
+    <p class="lead">从三条请求同时发出算到全部收完。两种方式都输出 12 个词元，首轮包含简化的预填充。我们先假设每轮都用 100 毫秒，忽略网络耗时。</p>
+    <div class="pair" id="summaryGrids"></div>
+    <div class="picks" id="who" role="group" aria-label="选择要跟踪的请求"><button>看 A</button><button>看 B</button><button>看 C</button></div>
+    <div id="comparison"></div>
+    <p id="comparisonHint" class="box" role="status"></p>
+    <p class="note">TTFT 从发出请求计到第一个词元到达。TPOT 是第一个词元之后的平均间隔。吞吐量按所有人的总输出和整段用时计算。</p>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 03</div>
+    <h3>三条请求同时到达，改成连续批处理后，哪项发生了变化？</h3>
+    <div class="choices">
+      <button><span>1</span>B 的后续间隔减半</button>
+      <button><span>2</span>C 提前 400 毫秒收到首个词元</button>
+      <button><span>3</span>输出总数从 12 个变成 20 个</button>
+    </div>
+    <p class="feedback" role="status">切换 A、B 和 C，找出两列 TTFT 数字不同的那条请求。</p>
+  </aside>
+</section>
+<section class="step" aria-labelledby="s4" hidden>
+  <div class="lab">
+    <h2 id="s4" tabindex="-1">如果 C 晚一点来呢？</h2>
+    <p class="lead">A 和 B 仍在起点到达。改变 C 的发送时间，对照 Colab 第 4 格的 <code>c_arrival</code>。数值 4 表示第 4 轮刚结束，C 可以赶上第 5 轮。</p>
+    <div class="picks" id="arrivals" role="group" aria-label="设置 C 到达时已过的轮数"><button>同时到</button><button>第 4 轮后</button><button>第 6 轮后</button></div>
+    <div class="under arrival"><code id="expr"></code><span id="sent"></span></div>
+    <div class="pair" id="arrivalGrids"></div>
+    <div id="arrivalStats"></div>
+    <p id="delayHint" class="box" role="status"></p>
+    <p class="note">C 的 TTFT 要从它自己发送的时刻起算。真实服务还要考虑输入长度、可用显存和每轮的计算量，这些模拟数字只用来理解调度。</p>
+    <div class="titleLine"><strong>想改代码试试？</strong><button class="inline" data-setup>查看 Colab 步骤 ↑</button></div>
+  </div>
+  <aside>
+    <div class="kicker">随堂题 04</div>
+    <h3>第 6 轮结束时 C 才到。两种方式各要跑多少轮？</h3>
+    <div class="choices">
+      <button><span>1</span>固定 10 轮，连续 6 轮</button>
+      <button><span>2</span>固定 10 轮，连续 8 轮</button>
+      <button><span>3</span>两种都要 10 轮</button>
+    </div>
+    <p class="feedback" role="status">选「第 6 轮后」。当 A 空出位置时，排队的人到了吗？</p>
+  </aside>
+</section>
+<div id="summary" hidden tabindex="-1">
+  <h2>四题全对！现在你能判断补位的时机了</h2>
+  <p>先找到空位出现的时刻，再看队列里有没有可运行的请求。三人同时到达，C 能提前 4 轮上场。如果 C 等到 B 结束才来，这 4 轮就无法利用。去笔记本第 5 格试试看，两种调度下，每个人拿到的词元编号会一样吗？</p>
+  <button class="button" data-setup>打开实验指引 ↑</button>
+</div>
+</main>
+<footer class="footer">
+  <button id="prev" hidden>← 上一步</button><span style="margin:auto 0">作答进度仅在本页保留</span><button id="next">先看下一步 →</button>
+</footer>
+<details class="guide">
+  <summary>实际服务也能从 10 轮缩短到 6 轮吗？</summary>
+  <p>这里把每轮简化成同样长的一格。真实服务收到长提示词时，处理输入可能需要更多时间。即使有位置，显存和本轮能处理的词元数也可能限制补位。想判断实际效果，应在相同请求下同时测首词元等待、后续间隔和整体吞吐量。</p>
+  <p>延伸阅读　<a href="https://caomaolufei.github.io/AIInfraGuide/guides/模块四-推理优化/第2章-推理引擎核心技术/22-continuous-batching/" target="_blank" rel="noopener noreferrer">AIInfraGuide · 连续批处理</a>　<a href="https://huggingface.co/docs/transformers/continuous_batching" target="_blank" rel="noopener noreferrer">Hugging Face · Continuous batching</a></p>
+</details>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../06/index.html">← 第 06 课</a><a href="../08/index.html">第 08 课 →</a></div>
+</div>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+const tabs=all('nav button'), sections=all('.step');
+const feedback=all('.feedback'), initialHints=feedback.map(p=>p.textContent);
+const done=[false,false,false,false];
+let active=0;
+const correct=[2,0,1,2];
+const answers=[
+ ['第 2 轮还在为 A 计算最后一个词元。它在这一轮结束后才离开。','第 3 轮确实有了空位。固定批处理要等同一批的 B 也答完，才能接下一批。','答对了！B 到第 6 轮才答完。C 从第 7 轮开始，位置 1 在第 3 至 6 轮都空着。'],
+ ['答对了！A 离开后，C 在第 3 轮接手空位。此时 B 继续生成自己的第 3 个词元。','A 总共只需要两个词元，第 2 轮结束时已经答完。','B 还剩 4 个词元。C 加入时，用的是 A 刚空出来的位置。'],
+ ['B 从第 1 轮一直工作到第 6 轮。两种方式每轮都是 100 毫秒。','答对了！C 的第一个词元从第 7 轮末提前到第 3 轮末，少等了 4 轮。','20 指的是每秒能输出多少个词元。两种方式实际都输出了 12 个。'],
+ ['C 刚到时已经过了 6 轮，还要用 4 轮答完。','8 轮对应 C 在第 4 轮后到达的情况。把到达时刻再推迟两轮看看。','答对了！C 赶不上前面的空位。B 答完时 C 才到，两种方式都从第 7 轮开始为 C 生成，直到第 10 轮结束。']
+];
+const names=['A','B','C'],lengths=[2,6,4],roundMs=100;
+const put=(id,text)=>$('#'+id).textContent=text;
+function schedule(refill,delay=0){
+  const pending=names.map((name,i)=>({name,n:0,total:lengths[i],sent:i===2?delay:0}));
+  const rows=[],times={A:[],B:[],C:[]};
+  let seats=[null,null];
+  while(pending.length||seats.some(Boolean)){
+    if(refill||seats.every(x=>!x)){
+      seats=seats.map(slot=>slot||(pending.length&&pending[0].sent<=rows.length?pending.shift():null));
+    }
+    const row=seats.map(job=>{
+      if(!job)return null;
+      times[job.name].push((rows.length+1)*roundMs);
+      return job.name+(++job.n);
+    });
+    rows.push(row);
+    seats=seats.map(job=>job&&job.n<job.total?job:null);
+  }
+  const duration=rows.length*roundMs,occupied=rows.flat().filter(Boolean).length;
+  const first=name=>times[name][0]-(name==='C'?delay*roundMs:0);
+  const gap=name=>(times[name].at(-1)-times[name][0])/(times[name].length-1);
+  return {rows,duration,times,first,gap,idle:rows.length*2-occupied,rate:Number((occupied*1000/duration).toFixed(2))};
+}
+const normal=[schedule(false),schedule(true)];
+function chart(s,upto=s.rows.length,columns=s.rows.length){
+  const line=(cls,head,values)=>'<div class="cells '+cls+'"><span>'+head+'</span>'+values.join('')+'</div>';
+  const ns=Array.from({length:columns},(_,i)=>i+1);
+  const numbers=line('axis','轮次',ns.map(n=>'<b class="'+(n===upto?'now':'')+'">'+n+'</b>'));
+  const rows=[0,1].map(j=>line('data','位置 '+(j+1),ns.map(n=>{
+    if(n>s.rows.length)return '<b class="over"></b>';
+    if(n>upto)return '<b class="future"></b>';
+    const token=s.rows[n-1][j];
+    return token?'<b class="'+token[0].toLowerCase()+'">'+token+'</b>':'<b class="empty" aria-label="空位">·</b>';
+  })));
+  return '<div class="chart" style="--cols:'+columns+'">'+numbers+rows.join('')+'</div>';
+}
+function commentary(i,n){
+  if(n===0)return i?'两人先上场，一人在队尾。每一轮开始前，都可以让等待的人接手空位。':'A 和 B 组成第一批，C 先排队。整批都答完，才能接下一批。';
+  if(n===1)return 'A 和 B 各生成了第 1 个词元。A 还差 1 个，B 还差 5 个。';
+  if(n===2)return i?'A 刚刚结束，B 还差 4 个。再走一轮，看 C 能否接手。':'A 答完了。B 还差 4 个词元，固定批处理先让位置 1 空着。';
+  if(i){
+    if(n===3)return '第 3 轮开始时 C 补位。这轮结束时，C 收到第 1 个词元，B 收到第 3 个。';
+    if(n<6)return '现在 B 和 C 一起生成，各自还差 '+(6-n)+' 个词元。';
+    return 'B 和 C 同时答完。两个位置各干了 6 轮，12 个格子都用上了。';
+  }
+  if(n<6)return '位置 1 已经空了 '+(n-2)+' 轮。B 还差 '+(6-n)+' 个，C 还在排队。';
+  if(n===6)return 'B 刚刚答完，第一批结束了。下一轮只有 C 在等，可以直接开工。';
+  if(n===7)return 'C 收到第 1 个词元。第二批只有它一个，位置 2 空着。';
+  if(n<10)return '现在只有 C 在生成，还差 '+(10-n)+' 个词元。';
+  return '用完 10 轮。位置 1 中途空了 4 格，位置 2 最后也空了 4 格，共 8 格。';
+}
+const simulations=all('.simulation'),steps=[0,0];
+let timer=null;
+function stopReplay(){
+  clearInterval(timer);timer=null;
+  simulations.forEach(x=>x.querySelector('.play').textContent='▶ 慢放');
+}
+
+function turn(i,n){
+  const s=normal[i],limit=s.rows.length;
+  n=Math.max(0,Math.min(n,limit));steps[i]=n;
+  const root=simulations[i],one=key=>root.querySelector('.'+key);
+  one('counter').textContent=n?'第 '+n+' 轮结束':'从起点出发';
+  one('time').textContent='已过 '+(n*roundMs)+' 毫秒';
+  one('board').innerHTML=chart(s,n);
+  one('before').disabled=one('beginning').disabled=n===0;
+  one('after').disabled=one('ending').disabled=n===limit;
+  one('idle').textContent='空位累计 '+s.rows.slice(0,n).flat().filter(x=>!x).length+' 格';
+  one('comment').textContent=commentary(i,n);
+  root.querySelectorAll('.remaining strong').forEach((el,k)=>{
+    el.textContent=lengths[k]-s.times[names[k]].filter(ms=>ms<=n*roundMs).length;
+  });
+  if(n===limit)stopReplay();
+}
+simulations.forEach((el,i)=>{
+  const stopAt=n=>{stopReplay();turn(i,n)};
+  el.querySelector('.before').onclick=()=>stopAt(steps[i]-1);
+  el.querySelector('.after').onclick=()=>stopAt(steps[i]+1);
+  el.querySelector('.beginning').onclick=()=>stopAt(0);
+  el.querySelector('.ending').onclick=()=>stopAt(normal[i].rows.length);
+  el.querySelector('.play').onclick=()=>{
+    if(timer){stopReplay();return}
+    if(steps[i]===normal[i].rows.length)turn(i,0);
+    el.querySelector('.play').textContent='Ⅱ 暂停';
+    timer=setInterval(()=>turn(i,steps[i]+1),900);
+  };
+});
+function select(id,index){
+  all('#'+id+' button').forEach((el,k)=>el.setAttribute('aria-pressed',k===index));
+}
+function drawPair(id,schedules){
+  const columns=Math.max(...schedules.map(s=>s.rows.length));
+  $('#'+id).innerHTML=schedules.map((s,k)=>'<div class="under"><b>'+(k?'连续批处理':'固定批处理')+'</b><span>'+s.rows.length+' 轮 · 空 '+s.idle+' 格</span></div>'+chart(s,s.rows.length,columns)).join('');
+}
+function table(id,rows){
+  $('#'+id).innerHTML='<table><thead><tr><th>模拟结果</th><th>固定批</th><th>连续批</th></tr></thead><tbody>'+rows.map(([label,f,l,unit])=>
+    '<tr><th scope="row">'+label+'</th><td>'+f+unit+'</td><td'+(l!==f?' class="change"':'')+'>'+l+unit+'</td></tr>'
+  ).join('')+'</tbody></table>';
+}
+function showWho(i){
+  select('who',i);
+  const name=names[i],[f,l]=normal;
+  table('comparison',[
+    ['全部用时',f.duration,l.duration,' 毫秒'],
+    ['吞吐量',f.rate,l.rate,' 词元/秒'],
+    [name+' 的 TTFT',f.first(name),l.first(name),' 毫秒'],
+    [name+' 的 TPOT',f.gap(name),l.gap(name),' 毫秒']
+  ]);
+  put('comparisonHint',i===2?'C 从第 3 轮开始补位，第 3 轮末就收到首个词元。开口提前了，后续平均间隔仍是 100 毫秒。':'两种排法下，'+name+' 都在第 1 轮末收到首个词元，第 '+lengths[i]+' 轮结束。整批更早完成，'+name+' 的时间没有改变。试着选 C。');
+}
+function showArrival(i){
+  select('arrivals',i);
+  const delay=[0,4,6][i],sent=delay*roundMs,f=schedule(false,delay),l=schedule(true,delay);
+  put('expr','c_arrival = '+delay);
+  put('sent','C 在 '+sent+' 毫秒发送');
+  drawPair('arrivalGrids',[f,l]);
+  table('arrivalStats',[
+    ['全部用时',f.duration,l.duration,' 毫秒'],
+    ['C 首次收到',f.times.C[0],l.times.C[0],' 毫秒'],
+    ['C 的 TTFT',f.first('C'),l.first('C'),' 毫秒'],
+    ['吞吐量',f.rate,l.rate,' 词元/秒']
+  ]);
+  put('delayHint',[
+    'C 从起点就在等。连续批处理让它从第 3 轮开始生成，整批节省了 4 轮。',
+    'C 在 400 毫秒才来。固定批到 700 毫秒才给它第一个词元，等了 300 毫秒。连续批在 500 毫秒就给了，等了 100 毫秒。整批节省了 2 轮。',
+    'C 在 600 毫秒到达时，B 也刚好答完。两种方式都从第 7 轮开始处理 C，在 700 毫秒送出第一个词元。C 都只等了 100 毫秒。'
+  ][i]);
+}
+all('#who button').forEach((el,i)=>el.onclick=()=>showWho(i));
+all('#arrivals button').forEach((el,i)=>el.onclick=()=>showArrival(i));
+function resetLab(){
+  stopReplay();
+  turn(0,0);turn(1,0);
+  drawPair('summaryGrids',normal);
+  showWho(2);showArrival(0);
+}
+function mark(){
+  const count=done.filter(Boolean).length;
+  $('#progress').textContent='已答对 '+count+' / 4';
+  tabs.forEach((tab,i)=>{
+    tab.classList.toggle('passed',done[i]);
+    tab.querySelector('.num').textContent=done[i]?'✓':'0'+(i+1);
+    all('.track i')[i].classList.toggle('done',done[i]);
+    all('.advance')[i].hidden=!done[i];
+
+  });
+  all('.advance')[3].textContent=count===4?'查看学习小结':'返回未完成的题';
+  if(count<4)$('#summary').hidden=true;
+  $('#next').hidden=active===3||done[active];
+}
+function go(i,focus=true){
+  stopReplay();
+  active=i;
+  sections.forEach((el,j)=>{
+    el.hidden=i!==j;
+    if(i===j)tabs[j].setAttribute('aria-current','step');else tabs[j].removeAttribute('aria-current');
+  });
+  $('#prev').hidden=i===0;$('#summary').hidden=true;
+  mark();
+  if(focus){sections[i].querySelector('h2').focus({preventScroll:true});$('nav').scrollIntoView({block:'start'})}
+}
+$('#doNow').onclick=()=>{go(active)};
+tabs.forEach((button,i)=>button.onclick=()=>{go(i)});
+$('#prev').onclick=()=>go(Math.max(0,active-1));
+$('#next').onclick=()=>go(Math.min(3,active+1));
+
+all('aside').forEach((panel,i)=>{
+  const advance=document.createElement('button');
+  advance.className='primary advance';
+  advance.textContent=['下一步 · 试补位','下一步 · 比速度','下一步 · 改到达时间','查看学习小结'][i];
+
+  advance.onclick=()=>{
+    if(i<3)return go(i+1);
+    const pending=done.indexOf(false);
+    if(pending!==-1)return go(pending);
+    $('#summary').hidden=false;$('#summary').focus({preventScroll:true});$('#summary').scrollIntoView({block:'nearest'});
+  };
+  panel.append(advance);
+  const choices=Array.from(panel.querySelectorAll('.choices button'));
+  choices.forEach((button,k)=>button.onclick=()=>{
+    const ok=k===correct[i];done[i]=ok;
+    choices.forEach((b,j)=>{b.className='';b.setAttribute('aria-pressed',String(j===k))});
+    button.className=ok?'correct':'wrong';
+    feedback[i].textContent=answers[i][k];feedback[i].className='feedback '+(ok?'ok':'bad');
+    mark();
+  });
+});
+all('[data-setup]').forEach(button=>button.onclick=()=>{
+  $('#guide').open=true;$('#setup').scrollIntoView({block:'start'});$('#guide summary').focus({preventScroll:true});
+});
+function reset(focus){
+
+  done.fill(false);
+  all('.choices button').forEach(b=>{b.className='';b.removeAttribute('aria-pressed')});
+  feedback.forEach((p,i)=>{p.className='feedback';p.textContent=initialHints[i]});
+  all('details').forEach(el=>el.open=false);
+  resetLab();go(0,focus);
+}
+$('#reset').onclick=()=>reset(true);
+
+const videoReviews=[112, 223, 343, 459];
+all('aside').forEach((panel,i)=>{
+  const at=videoReviews[i];
+  const label=String(Math.floor(at/60)).padStart(2,'0')+':'+String(at%60).padStart(2,'0');
+  const link=document.createElement('a');
+  link.className='watchlink';
+  link.href='https://www.bilibili.com/video/BV1fmUWzMEub/?p=7&t='+at;
+  link.textContent='回看讲解 · '+label+' ↗';
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  panel.append(link);
+});
+reset(false);
+</script>
+</body>
+</html>
