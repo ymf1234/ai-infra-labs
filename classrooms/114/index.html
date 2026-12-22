@@ -1,0 +1,224 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>后端变慢，怎样让入口撑住 · AI Infra 第六季 第 114 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-6" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第六季 · 第 114 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-6"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../113/index.html">← 第 113 课</a><a href="../115/index.html">第 115 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第六季　/　第 114 课</div>
+    <h1>降级保护<span class="teal">：后端变慢，怎样让入口撑住</span></h1>
+    <p>写一个能暂停调用、限量试探和恢复的熔断器，用九条模拟请求核对每次状态变化。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local" hidden><video></video><nav class="chapters"></nav>
+<input id="auto" type="checkbox"><button id="resume"></button><button id="jumpLab"></button></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s6-bili="114" href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=14" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 114 课，后端变慢，怎样让入口撑住">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:39</h2>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=14&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=14&amp;t=30" target="_blank" rel="noopener noreferrer"><span>00:30</span>定义慢响应</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=14&amp;t=90" target="_blank" rel="noopener noreferrer"><span>01:30</span>画出冷却窗口</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=14&amp;t=148" target="_blank" rel="noopener noreferrer"><span>02:28</span>限制试探名额</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=14&amp;t=208" target="_blank" rel="noopener noreferrer"><span>03:28</span>试探失败再计时</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=14&amp;t=267" target="_blank" rel="noopener noreferrer"><span>04:27</span>回放九条咨询</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=14" target="_blank" rel="noopener noreferrer">第 114 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-114.srt" download="AI-Infra-114.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/114.md">图文教程</a>
+  <a href="../../season6/实验输出对照.html#lesson-114">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>按顺序运行五格代码，只用 Python 标准库。在模拟时钟里逐条执行状态变化。每次只处理一条完成事件，故障和冷却都无需真实等待。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-114-Colab.ipynb" download="AI-Infra-114-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-114-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>推理后台越等越慢，前台还要把每一条咨询都送进去吗？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">把演练里的连续慢响应替换成你的真实故障判据，按后端分别统计。生产中要配合调用超时、在途并发上限和受保护的试探名额，防止多个线程同时放行。降级也要单独计数。目录能帮助用户手动选择，但不能算自动分流成功。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker">Microsoft Azure 架构中心 · 熔断器模式 ↗</a></p><p><a target="_blank" rel="noopener" href="https://martinfowler.com/bliki/CircuitBreaker.html">Martin Fowler · 熔断器的状态转换 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-6"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../113/index.html">← 第 113 课</a><a href="../115/index.html">第 115 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第六季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/114.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 114, "starts": [0.0, 29.796, 89.816, 147.916, 208.44, 267.38], "duration": 338.844, "chaps": ["今天的任务", "定义慢响应", "画出冷却窗口", "限制试探名额", "试探失败再计时", "回放九条咨询"], "pauses": [82.133, 139.791, 200.129, 260.252, 321.205], "steps": [{"name": "定义慢响应", "title": "返回成功，为什么也算一次故障？", "note": "按用户体验定义触发条件", "text": "橘子给自动分流留了三百毫秒，正好用满也算合格。今天只演练后端变慢。假设后台最终都能给出正确分类，但超过上限才返回，就记一次慢响应。球馆选择连续两次慢响应后暂停调用。中间只要有一次达标，连续次数就归零。\n\n第一格放入四个模拟耗时，观察计数从一回到零，再逐步走到二。那个三百毫秒的样本很重要，用大于等于号判慢，会让熔断过早触发。这里是在响应回来以后判定，前面两位已经付出了等待成本。要限制单次等待，还得给实际调用配置超时。", "code": "limit = 300\ndef streak(ms_list):\n    count, history = 0, []\n    for ms in ms_list:\n        if ms > limit:\n            count += 1\n        else:\n            count = 0\n        history.append(count)\n    return history\nvalues = streak([450, 300, 450, 600])\nprint(values)\nassert values == [1, 0, 1, 2]", "quiz": ["四百、三百、四百毫秒依次返回，连续慢响应有几次？", ["零次", "一次", "两次"], 1, "三百毫秒仍然合格，打断了两次慢响应之间的连续性。"], "lab": ["找出第一次触发的位置", "固定超过三百才算慢，连续两次触发。", [["301、301", "第二次", "都比门槛多一毫秒。"], ["450、300、450", "未触发", "中间重置。"], ["30、450、600", "第三次", "最后两条连续慢。"]]]}, {"name": "画出冷却窗口", "title": "暂停五秒，从哪一刻开始？", "note": "确认触发后再计冷却时间", "text": "第二次慢请求在第二千毫秒到达，那个时候前台还不知道这条请求会等多久。它一共花了六百毫秒，到了第二千六百毫秒才确认连续两次都慢。从这个时刻开始暂停五秒，也就是再加五千毫秒，最早试探时刻为七千六百。\n\n第二格把时钟改成整数毫秒，分别传入截止前一毫秒、正好截止和截止后的值。程序只决定有没有资格试探。就算五秒过去，后台也可能还没恢复。没有新请求时，这个例子不会主动发包。下一次有人来，才会按时钟判断要不要试探。", "code": "cool = 5000\nfinish = 2000 + 600\nuntil = finish + cool\ndef can_try(t):\n    return t >= until\nchecks = [can_try(t) for t in (7599, 7600, 7601)]\nprint(finish, until, checks)\nassert checks == [False, True, True]", "quiz": ["第七千五百九十九毫秒到达，能试探了吗？", ["可以，已经等了五秒", "可以，只要没有排队", "还差一毫秒"], 2, "冷却从两千六百毫秒开始，到七千六百毫秒才满五秒。"], "lab": ["调整冷却长度", "第二次慢响应都在第二千六百毫秒完成。", [["冷却 1 秒", "3600 毫秒", "加一千毫秒。"], ["冷却 3 秒", "5600 毫秒", "加三千毫秒。"], ["冷却 5 秒", "7600 毫秒", "加五千毫秒。"]]]}, {"name": "限制试探名额", "title": "两条请求同时到，只放谁进去？", "note": "先占试探名额，再调用后端", "text": "闭合就像电路接通，咨询可以交给模型处理。这个词容易和关闭服务弄反。断开时请求直接拿柜台目录，后台一次也不会被调用，前台不能假装分类已经完成。冷却期满后，第一条获准的咨询把状态改成半开，用掉唯一的试探名额。\n\n第三格用字典记录状态和截止时刻，让两条请求在同一毫秒先后申请。第一条获得试探资格，第二条看到名额已占用，直接走目录，直到第一条完成。我们的代码按顺序执行，真实并发环境要把检查和占用放在同一个受保护的操作里，才能守住名额。", "code": "def fresh():\n    return dict(mode=\"闭合\", bad=0, until=0)\ndef admit(s, t):\n    if s[\"mode\"] == \"闭合\":\n        return \"调用\"\n    if s[\"mode\"] == \"断开\":\n        if t >= s[\"until\"]:\n            s[\"mode\"] = \"半开\"\n            return \"试探\"\n    return \"目录\"\ns = dict(mode=\"断开\", bad=2, until=until)\nchoices = [admit(s, t) for t in (7599, 7600, 7600)]\nprint(choices, s[\"mode\"])\nassert choices == [\"目录\", \"试探\", \"目录\"]", "quiz": ["第一条试探还在执行，第二条该如何处理？", ["先展示目录", "同时试探", "清零计数"], 0, "半开时这里只允许一条在途试探，第二条不能再占名额。"], "lab": ["从断开状态开始", "原定七千六百毫秒可试探，假设首条试探尚未完成。", [["7599 到达", "目录", "还在冷却。"], ["7600 首条", "试探", "先占名额。"], ["7600 第二条", "目录", "此时已经半开。"]]]}, {"name": "试探失败再计时", "title": "第一次试探慢了，还等多久？", "note": "半开失败重新冷却，成功才闭合", "text": "第一条试探从七千六百毫秒开始，又花了四百毫秒，整整到第八秒才回来。半开时一次试探不合格就直接退回断开状态。从第八秒再等五秒，到第十三秒。第二次试探只花九十毫秒，前台才恢复正常接单，同时清掉旧的失败记录。\n\n第四格把开始时刻和耗时交给完成函数，用它们的和作为新的计时起点。先打印失败后的状态，检查截止时间确实变成一万三千毫秒，再跑下一次试探。成功一次就恢复是本课的选择。实际服务也可以要求多次成功，再逐步放大流量。", "code": "def complete(s, t, ms):\n    if ms \u003c= limit:\n        s.update(fresh())\n        return \"分流\"\n    s[\"bad\"] += 1\n    if s[\"mode\"] == \"半开\" or s[\"bad\"] >= 2:\n        end = t + ms\n        s[\"mode\"] = \"断开\"\n        s[\"until\"] = end + cool\n    return \"目录\"\ntrial = dict(mode=\"半开\", bad=2, until=7600)\ncomplete(trial, 7600, 400)\nprint(trial)\nassert trial[\"until\"] == 13000\nassert admit(trial, 13000) == \"试探\"\ncomplete(trial, 13000, 90)\nprint(trial)\nassert trial == fresh()", "quiz": ["第一条试探在第八秒确认慢，最早何时再试？", ["第十秒", "第十三秒", "立即重试"], 1, "重新冷却五秒，起点是本次试探完成时刻。"], "lab": ["改变试探耗时", "每个场景都从七千六百毫秒开始试探。", [["用 300 毫秒", "恢复闭合", "边界内达标。"], ["用 301 毫秒", "12901 再试", "七千九百零一毫秒加五千。"], ["用 400 毫秒", "13000 再试", "第八秒结束后等待五秒。"]]]}, {"name": "回放九条咨询", "title": "前台接了九条，后台收到几条？", "note": "分开统计调用、降级和成功分流", "text": "把九条模拟咨询按到达时刻重放，其中六条进入后台，包括两次半开试探。另外三条在冷却期间就被拦下，直接拿到目录，完全没有耗费后台调用次数。再加上后台响应慢的三条，九位客人里，共有六位最后要看目录自己选。\n\n第五格用空值标出无需调用的时刻。如果程序意外放行，断言就会立即指出分歧。打印每条请求的到达时刻、入口决定、最终结果和完成后的状态，对照两个冷却窗口。这次自动分流只成功三次。减少后台压力和恢复用户体验要分开验收，不能把每张目录都算作成功。", "code": "events = [(0, 30), (1000, 450), (2000, 600),\n          (3000, None), (7599, None), (7600, 400),\n          (9000, None), (13000, 90), (14000, 300)]\ns = fresh()\nlog = []\nfor t, ms in events:\n    action = admit(s, t)\n    if action == \"目录\":\n        assert ms is None\n        out = \"目录\"\n    else:\n        assert ms is not None\n        out = complete(s, t, ms)\n    log.append((t, action, out, s[\"mode\"]))\n    print(*log[-1])\nassert sum(r[1] != \"目录\" for r in log) == 6\nassert sum(r[2] == \"分流\" for r in log) == 3\nassert s == fresh()", "quiz": ["九条咨询里最终自动分流成功多少条？", ["九条", "六条", "三条"], 2, "三条被直接拦下，另有三条响应慢，只有剩余三条及时完成。"], "lab": ["切换报表口径", "固定本次九条模拟记录。", [["后端调用率", "6 / 9", "普通调用四次，试探两次。"], ["调用后达标率", "3 / 6", "只看送入后台的咨询。"], ["全体自动分流率", "3 / 9", "前台收到的都计入分母。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra6-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和练习记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('冷却到第几秒才能试探？','假设慢响应已触发熔断，从确认失败的时刻开始计时。',[['确认失败（秒）',0,20,8],['冷却长度（秒）',1,30,5]],(a,b)=>[(a+b)+' 秒','在第 '+(a+b-1)+' 秒到达仍须降级，第 '+(a+b)+' 秒起可试探。',(a+b)/50])
+
+</script></body></html>

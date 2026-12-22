@@ -1,0 +1,1525 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第六季</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="../index.html#season-6">← 第六季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。集合的打印顺序可能不同。先对照编号和单位，再核对每个断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-101">第 101 课　推理服务契约</option><option value="lesson-102">第 102 课　训练与加载</option><option value="lesson-103">第 103 课　模型服务接口</option><option value="lesson-104">第 104 课　流式响应</option><option value="lesson-105">第 105 课　模型后端适配</option><option value="lesson-106">第 106 课　并发控制</option><option value="lesson-107">第 107 课　排队与超时</option><option value="lesson-108">第 108 课　动态批处理</option><option value="lesson-109">第 109 课　推理显存规划</option><option value="lesson-110">第 110 课　负载测试</option><option value="lesson-111">第 111 课　服务指标</option><option value="lesson-112">第 112 课　请求追踪</option><option value="lesson-113">第 113 课　告警与目标</option><option value="lesson-114">第 114 课　降级保护</option><option value="lesson-115">第 115 课　故障演练</option><option value="lesson-116">第 116 课　交付镜像</option><option value="lesson-117">第 117 课　健康检查</option><option value="lesson-118">第 118 课　副本与扩容</option><option value="lesson-119">第 119 课　灰度与回滚</option><option value="lesson-120">第 120 课　第六季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-101"><a href="../classrooms/101/index.html">← 回到第 101 课互动课堂</a><div class="eyebrow">第 101 课　推理服务契约</div><h2>模型答对了，接口就能上线吗</h2><p>用十份模拟请求检验分流接口，区分报文损坏、字段错误、模型输出异常和成功。</p><section><h3><b>01</b>柜台选对了，手机读到了吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import json
+request = {&quot;text&quot;:&quot;球拍丢了&quot;}
+old = {&quot;desk&quot;:&quot;失物&quot;,&quot;model&quot;:&quot;v1&quot;}
+good = {&quot;label&quot;:&quot;失物&quot;,&quot;model&quot;:&quot;v1&quot;}
+def display(reply):
+    return reply.get(&quot;label&quot;,&quot;&quot;)
+print(request, [display(old), display(good)])
+assert display(old)==&quot;&quot; and display(good)==&quot;失物&quot;</pre></details><pre>{&#x27;text&#x27;: &#x27;球拍丢了&#x27;} [&#x27;&#x27;, &#x27;失物&#x27;]</pre><p><strong>核对要点</strong>　先用同一份样本对齐双方的字段</p></section><section><h3><b>02</b>四个字为什么占了二十三个字节？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def pack(obj):
+    return json.dumps(obj,ensure_ascii=False,separators=(&quot;,&quot;,&quot;:&quot;)).encode(&quot;utf-8&quot;)
+wire = pack(request)
+chars = len(wire.decode(&quot;utf-8&quot;))
+size = len(wire)
+print(chars, size, len(pack({&quot;text&quot;:&quot;&quot;})))
+assert (chars,size)==(15,23)</pre></details><pre>15 23 11</pre><p><strong>核对要点</strong>　先按字节限正文，再按码点限文本</p></section><section><h3><b>03</b>哪些请求到不了模型？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def read_input(raw):
+    if len(raw)&gt;512:
+        return 413, &quot;too_large&quot;
+    try:
+        obj=json.loads(raw.decode(&quot;utf-8&quot;))
+    except ValueError:
+        return 400, &quot;bad_json&quot;
+    if type(obj)!=dict or set(obj)!={&quot;text&quot;} or type(obj[&quot;text&quot;])!=str:
+        return 422, &quot;bad_fields&quot;
+    s=obj[&quot;text&quot;].strip()
+    if not 1&lt;=len(s)&lt;=64:
+        return 422, &quot;bad_text&quot;
+    return 200,s
+checks=[read_input(x) for x in (wire,b&quot;{&quot;,pack({&quot;text&quot;:&quot; &quot;}),b&quot;x&quot;*513)]
+print(checks)
+assert [r[0] for r in checks]==[200,400,422,413]</pre></details><pre>[(200, &#x27;球拍丢了&#x27;), (400, &#x27;bad_json&#x27;), (422, &#x27;bad_text&#x27;), (413, &#x27;too_large&#x27;)]</pre><p><strong>核对要点</strong>　能解析、字段正确、内容有效再推理</p></section><section><h3><b>04</b>模型回了陌生的柜台怎么办？</h3><details><summary>查看第 4 格代码</summary><pre class="code">labels=(&quot;场地&quot;,&quot;退费&quot;,&quot;失物&quot;)
+def route(raw, predict):
+    status,value=read_input(raw)
+    if status!=200:
+        return status,{&quot;error&quot;:value}
+    result=predict(value)
+    if (type(result)!=dict or set(result)!={&quot;label&quot;,&quot;model&quot;}
+            or result[&quot;label&quot;] not in labels or result[&quot;model&quot;]!=&quot;v1&quot;):
+        return 500,{&quot;error&quot;:&quot;output&quot;}
+    return 200,result
+out=[route(wire,lambda _:r) for r in (good,old,dict(good,label=&quot;前台&quot;))]
+print(out)
+assert [r[0] for r in out]==[200,500,500]</pre></details><pre>[(200, {&#x27;label&#x27;: &#x27;失物&#x27;, &#x27;model&#x27;: &#x27;v1&#x27;}), (500, {&#x27;error&#x27;: &#x27;output&#x27;}), (500, {&#x27;error&#x27;: &#x27;output&#x27;})]</pre><p><strong>核对要点</strong>　无效的模型结果不能作为成功发出</p></section><section><h3><b>05</b>十份请求应该调用几次模型？</h3><details><summary>查看第 5 格代码</summary><pre class="code">cases=[(wire,200),(b&quot;{&quot;,400),(b&quot;x&quot;*513,413),(pack({}),422),
+       (pack({&quot;text&quot;:3}),422),(pack({&quot;text&quot;:&quot; &quot;}),422),
+       (pack({&quot;text&quot;:&quot;球&quot;,&quot;id&quot;:2}),422),(pack({&quot;text&quot;:&quot;球&quot;*64}),200),
+       (pack({&quot;text&quot;:&quot;球&quot;*65}),422),(pack({&quot;text&quot;:&quot; 球拍丢了 &quot;}),200)]
+calls=[]
+def stub(text):
+    calls.append(text)
+    return good
+for raw,want in cases:
+    status,answer=route(raw,stub)
+    assert status==want
+    assert answer==good if status==200 else &quot;error&quot; in answer
+print(len(cases),len(calls),[len(s) for s in calls])
+assert calls==[&quot;球拍丢了&quot;,&quot;球&quot;*64,&quot;球拍丢了&quot;]</pre></details><pre>10 3 [4, 64, 4]</pre><p><strong>核对要点</strong>　同时检查状态码和调用次数</p></section></article><article id="lesson-102"><a href="../classrooms/102/index.html">← 回到第 102 课互动课堂</a><div class="eyebrow">第 102 课　训练与加载</div><h2>把场馆分流模型装进服务</h2><p>用六句短话训练字符分类器，导出再加载，核对三种正常去向和两种需要追问的情况。</p><section><h3><b>01</b>你会把小白的问题放在哪一边？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import json, math
+from collections import Counter
+train={&quot;场地&quot;:[&quot;预订场地&quot;,&quot;查询空场&quot;],
+       &quot;退费&quot;:[&quot;申请退款&quot;,&quot;退回费用&quot;],
+       &quot;失物&quot;:[&quot;丢了球拍&quot;,&quot;寻找水杯&quot;]}
+tests={&quot;预订空场&quot;:&quot;场地&quot;,&quot;退回款项&quot;:&quot;退费&quot;,&quot;球拍丢了&quot;:&quot;失物&quot;}
+all_docs=[s for group in train.values() for s in group]
+print(len(all_docs),sum(map(len,all_docs)),list(tests))
+assert len(all_docs)==6 and all(len(s)==4 for s in all_docs)
+assert set(tests).isdisjoint(all_docs)</pre></details><pre>6 24 [&#x27;预订空场&#x27;, &#x27;退回款项&#x27;, &#x27;球拍丢了&#x27;]</pre><p><strong>核对要点</strong>　测试句子不参与训练计数</p></section><section><h3><b>02</b>二十四个字怎么只剩二十二种？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def fit(groups):
+    counts={k:dict(Counter(&quot;&quot;.join(v))) for k,v in groups.items()}
+    docs={k:len(v) for k,v in groups.items()}
+    return {&quot;model&quot;:&quot;v1&quot;,&quot;counts&quot;:counts,&quot;docs&quot;:docs}
+m=fit(train)
+table=m[&quot;counts&quot;]
+vocab=set().union(*table.values())
+court=table[&quot;场地&quot;]
+print(len(vocab),sum(court.values()),court[&quot;场&quot;])
+assert (len(vocab),sum(court.values()),court[&quot;场&quot;])==(22,8,2)</pre></details><pre>22 8 2</pre><p><strong>核对要点</strong>　每个类别单独计数，共用一张词表</p></section><section><h3><b>03</b>没见过的字，为什么还要加一？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def prob(row,ch,width):
+    times=row.get(ch,0)+1
+    total=sum(row.values())+width
+    return times/total
+for label,row in table.items():
+    print(label,round(prob(row,&quot;场&quot;,len(vocab)),4))
+    assert math.isclose(sum(prob(row,c,len(vocab)) for c in vocab),1.0)
+assert prob(court,&quot;场&quot;,22)==0.1</pre></details><pre>场地 0.1
+退费 0.0333
+失物 0.0333</pre><p><strong>核对要点</strong>　每个候选字都加一，分母也要增加</p></section><section><h3><b>04</b>球拍丢了会倾向哪个柜台？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def scores(model,text):
+    rows,docs=model[&quot;counts&quot;],model[&quot;docs&quot;]
+    known=set().union(*rows.values())
+    chars=[ch for ch in text if ch in known]
+    if not chars:
+        return {}
+    out={}
+    for k,row in rows.items():
+        prior=docs[k]/sum(docs.values())
+        s=math.log(prior)
+        for ch in chars:
+            p=prob(row,ch,len(known))
+            s+=math.log(p)
+        out[k]=s
+    return out
+values=scores(m,&quot;球拍丢了&quot;)
+print({k:round(v,3) for k,v in values.items()})
+assert math.isclose(math.exp(values[&quot;失物&quot;]-values[&quot;场地&quot;]),16)
+assert values==scores(m,&quot;丢了球拍&quot;)</pre></details><pre>{&#x27;场地&#x27;: -14.703, &#x27;退费&#x27;: -14.703, &#x27;失物&#x27;: -11.931}</pre><p><strong>核对要点</strong>　相同字袋得到相同分数</p></section><section><h3><b>05</b>重启后，还是原来的分流结果吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def predict(model,text):
+    sc=scores(model,text)
+    if not sc:
+        return None
+    best=max(sc.values())
+    winners=[k for k,v in sc.items() if math.isclose(v,best)]
+    return winners[0] if len(winners)==1 else None
+blob=json.dumps(m).encode(&quot;utf-8&quot;)
+loaded=json.loads(blob)
+assert loaded[&quot;model&quot;]==&quot;v1&quot;
+expected={**tests,&quot;天气&quot;:None,&quot;场退&quot;:None}
+for obj in (m,loaded):
+    got={q:predict(obj,q) for q in expected}
+    assert got==expected
+print(loaded[&quot;model&quot;],got)
+assert loaded==m and loaded is not m</pre></details><pre>v1 {&#x27;预订空场&#x27;: &#x27;场地&#x27;, &#x27;退回款项&#x27;: &#x27;退费&#x27;, &#x27;球拍丢了&#x27;: &#x27;失物&#x27;, &#x27;天气&#x27;: None, &#x27;场退&#x27;: None}</pre><p><strong>核对要点</strong>　保存参数和版本，加载后重放样本</p></section></article><article id="lesson-103"><a href="../classrooms/103/index.html">← 回到第 103 课互动课堂</a><div class="eyebrow">第 103 课　模型服务接口</div><h2>在本机启动真正的推理接口</h2><p>启动只在本机监听的推理服务，发送八份 HTTP 请求，核对状态码、柜台和版本，再关闭监听。</p><section><h3><b>01</b>每来一单都要重新训练吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import json, math
+from collections import Counter
+train={&quot;场地&quot;:[&quot;预订场地&quot;,&quot;查询空场&quot;],
+       &quot;退费&quot;:[&quot;申请退款&quot;,&quot;退回费用&quot;],
+       &quot;失物&quot;:[&quot;丢了球拍&quot;,&quot;寻找水杯&quot;]}
+def count(group):
+    return Counter(&quot;&quot;.join(group))
+rows={k:count(v) for k,v in train.items()}
+vocab=set().union(*rows.values())
+def predict(text):
+    chars=[c for c in text if c in vocab]
+    if not chars:
+        return None
+    scores={}
+    for k,row in rows.items():
+        total=sum(row.values())+len(vocab)
+        scores[k]=sum(math.log((row[c]+1)/total) for c in chars)
+    winners=[k for k,v in scores.items() if math.isclose(v,max(scores.values()))]
+    return winners[0] if len(winners)==1 else None
+print(len(vocab),predict(&quot;球拍丢了&quot;),predict(&quot;天气&quot;))
+assert predict(&quot;球拍丢了&quot;)==&quot;失物&quot; and predict(&quot;天气&quot;) is None</pre></details><pre>22 失物 None</pre><p><strong>核对要点</strong>　先准备模型参数，再处理多次请求</p></section><section><h3><b>02</b>还没开端口，能测哪些错误？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def encode(obj):
+    return json.dumps(obj,ensure_ascii=False,separators=(&quot;,&quot;,&quot;:&quot;)).encode(&quot;utf-8&quot;)
+def route(raw):
+    if len(raw)&gt;512:
+        return 413,{&quot;error&quot;:&quot;too_large&quot;}
+    try:
+        obj=json.loads(raw.decode(&quot;utf-8&quot;))
+    except ValueError:
+        return 400,{&quot;error&quot;:&quot;bad_json&quot;}
+    if type(obj)!=dict or set(obj)!={&quot;text&quot;} or type(obj[&quot;text&quot;])!=str:
+        return 422,{&quot;error&quot;:&quot;bad_fields&quot;}
+    s=obj[&quot;text&quot;].strip()
+    if not 1&lt;=len(s)&lt;=64:
+        return 422,{&quot;error&quot;:&quot;bad_text&quot;}
+    label=predict(s)
+    if label is None:
+        return 422,{&quot;error&quot;:&quot;ask&quot;}
+    return 200,{&quot;label&quot;:label,&quot;model&quot;:&quot;v1&quot;}
+def body(text):
+    return encode({&quot;text&quot;:text})
+out=[route(raw) for raw in (body(&quot;退款&quot;),b&quot;{&quot;,body(&quot;天气&quot;))]
+print(out)
+assert [r[0] for r in out]==[200,400,422]</pre></details><pre>[(200, {&#x27;label&#x27;: &#x27;退费&#x27;, &#x27;model&#x27;: &#x27;v1&#x27;}), (400, {&#x27;error&#x27;: &#x27;bad_json&#x27;}), (422, {&#x27;error&#x27;: &#x27;ask&#x27;})]</pre><p><strong>核对要点</strong>　业务判断和网络收发分开测试</p></section><section><h3><b>03</b>收到请求先读哪一部分？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from http.server import HTTPServer,BaseHTTPRequestHandler
+path=&quot;/v1/route&quot;
+mime=&quot;application/json&quot;
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self,*args):
+        pass
+    def reply(self,status,obj):
+        data=encode(obj)
+        self.send_response(status)
+        self.send_header(&quot;Content-Type&quot;,mime)
+        self.send_header(&quot;Content-Length&quot;,str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+    def do_POST(self):
+        if self.path!=path:
+            return self.reply(404,{&quot;error&quot;:&quot;path&quot;})
+        if self.headers.get_content_type()!=mime:
+            return self.reply(415,{&quot;error&quot;:&quot;media&quot;})
+        if self.headers.get(&quot;Transfer-Encoding&quot;) is not None:
+            return self.reply(400,{&quot;error&quot;:&quot;encoding&quot;})
+        sizes=self.headers.get_all(&quot;Content-Length&quot;,[])
+        if not sizes:
+            return self.reply(411,{&quot;error&quot;:&quot;length_required&quot;})
+        if len(sizes)!=1 or not sizes[0].isascii() or not sizes[0].isdigit() or len(sizes[0])&gt;9:
+            return self.reply(400,{&quot;error&quot;:&quot;length&quot;})
+        n=int(sizes[0])
+        if n&gt;512:
+            return self.reply(413,{&quot;error&quot;:&quot;too_large&quot;})
+        data=self.rfile.read(n)
+        if len(data)!=n:
+            return self.reply(400,{&quot;error&quot;:&quot;short&quot;})
+        self.reply(*route(data))
+print(path,mime,len(body(&quot;球拍丢了&quot;)))
+assert len(body(&quot;球拍丢了&quot;))==23 and callable(Handler.do_POST)</pre></details><pre>/v1/route application/json 23</pre><p><strong>核对要点</strong>　按头部检查路径、类型和正文长度</p></section><section><h3><b>04</b>怎样在笔记本里反复开服务？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from contextlib import contextmanager
+from http.client import HTTPConnection
+from threading import Thread
+@contextmanager
+def running():
+    with HTTPServer((&quot;127.0.0.1&quot;,0),Handler) as server:
+        t=Thread(target=server.serve_forever,args=(0.05,),daemon=True)
+        t.start()
+        try:
+            yield server.server_address,t
+        finally:
+            server.shutdown()
+            t.join()
+def post(addr,raw,url=path,kind=mime):
+    conn=HTTPConnection(*addr,timeout=5)
+    try:
+        conn.request(&quot;POST&quot;,url,raw,{&quot;Content-Type&quot;:kind})
+        resp=conn.getresponse()
+        data=resp.read()
+        assert len(data)==int(resp.getheader(&quot;Content-Length&quot;))
+        assert resp.getheader(&quot;Content-Type&quot;)==mime
+        return resp.status,json.loads(data)
+    finally:
+        conn.close()
+with running() as (addr,t):
+    q=body(&quot;球拍丢了&quot;)
+    reply=post(addr,q)
+assert not t.is_alive()
+print(reply,&quot;线程已停止&quot;,not t.is_alive())
+assert reply==(200,{&quot;label&quot;:&quot;失物&quot;,&quot;model&quot;:&quot;v1&quot;})</pre></details><pre>(200, {&#x27;label&#x27;: &#x27;失物&#x27;, &#x27;model&#x27;: &#x27;v1&#x27;}) 线程已停止 True</pre><p><strong>核对要点</strong>　让系统选端口，离开作用域就清理</p></section><section><h3><b>05</b>怎样证明错误也能正确抵达？</h3><details><summary>查看第 5 格代码</summary><pre class="code">cases=[
+    ((body(&quot;预订空场&quot;),),200,&quot;场地&quot;),
+    ((body(&quot;申请退费&quot;),),200,&quot;退费&quot;),
+    ((body(&quot;水杯丢了&quot;),),200,&quot;失物&quot;),
+    ((b&quot;{&quot;,),400,&quot;bad_json&quot;),
+    ((body(&quot; &quot;),),422,&quot;bad_text&quot;),
+    ((body(&quot;天气&quot;),),422,&quot;ask&quot;),
+    ((body(&quot;退款&quot;),&quot;/other&quot;),404,&quot;path&quot;),
+    ((body(&quot;退款&quot;),path,&quot;text/plain&quot;),415,&quot;media&quot;)]
+summary=[]
+with running() as (addr,t):
+    for args,want,key in cases:
+        code,obj=post(addr,*args)
+        expected={&quot;label&quot;:key,&quot;model&quot;:&quot;v1&quot;} if want==200 else {&quot;error&quot;:key}
+        assert (code,obj)==(want,expected)
+        summary.append(code)
+print(summary,&quot;通过&quot;,len(summary))
+assert len(summary)==8 and summary.count(200)==3 and not t.is_alive()</pre></details><pre>[200, 200, 200, 400, 422, 422, 404, 415] 通过 8</pre><p><strong>核对要点</strong>　成功看标签版本，失败看错误标识</p></section></article><article id="lesson-104"><a href="../classrooms/104/index.html">← 回到第 104 课互动课堂</a><div class="eyebrow">第 104 课　流式响应</div><h2>第一个字到了，回答就结束了吗</h2><p>在本机逐块读取事件流，把拆开的汉字和事件拼回来，再用缺少结束标记的响应检验中断处理。</p><section><h3><b>01</b>分流结果和逐字指引怎么分开？</h3><details><summary>查看第 1 格代码</summary><pre class="code">pieces=[&quot;失&quot;,&quot;物&quot;,&quot;柜台&quot;]
+end=&quot;[DONE]&quot;
+def frame(s):
+    return (&quot;data: &quot;+s+&quot;\n\n&quot;).encode()
+frames=[frame(x) for x in pieces+[end]]
+wire=b&quot;&quot;.join(frames)
+print(wire.decode().splitlines(),len(wire))
+assert wire.count(b&quot;\n\n&quot;)==4 and len(wire)==50</pre></details><pre>[&#x27;data: 失&#x27;, &#x27;&#x27;, &#x27;data: 物&#x27;, &#x27;&#x27;, &#x27;data: 柜台&#x27;, &#x27;&#x27;, &#x27;data: [DONE]&#x27;, &#x27;&#x27;] 50</pre><p><strong>核对要点</strong>　事件边界靠空行，完成条件另行约定</p></section><section><h3><b>02</b>一块数据刚好切在汉字中间呢？</h3><details><summary>查看第 2 格代码</summary><pre class="code">import codecs
+decoder=codecs.getincrementaldecoder(&quot;utf-8&quot;)
+word=&quot;失&quot;.encode()
+d=decoder()
+a=d.decode(word[:1])
+b=d.decode(word[1:],final=True)
+print(len(word),[a,b])
+assert (a,b)==(&quot;&quot;,&quot;失&quot;)
+try:
+    decoder().decode(word[:1],final=True)
+except UnicodeDecodeError:
+    print(&quot;末尾字符不完整&quot;)
+else:
+    raise AssertionError</pre></details><pre>3 [&#x27;&#x27;, &#x27;失&#x27;]
+末尾字符不完整</pre><p><strong>核对要点</strong>　解码器要记住上次没拼完的字节</p></section><section><h3><b>03</b>一次读取能拿到几条消息？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def chunks(data,k):
+    return [data[i:i+k] for i in range(0,len(data),k)]
+def events(parts):
+    dec=decoder()
+    buf=&quot;&quot;
+    for block in parts:
+        buf+=dec.decode(block)
+        while &quot;\n\n&quot; in buf:
+            line,buf=buf.split(&quot;\n\n&quot;,1)
+            if not line.startswith(&quot;data: &quot;) or &quot;\n&quot; in line:
+                raise ValueError(&quot;本课范围外的事件&quot;)
+            yield line[6:]
+    dec.decode(b&quot;&quot;,final=True)
+    if buf:
+        raise ValueError(&quot;事件不完整&quot;)
+for k in (1,7,50):
+    blocks=chunks(wire,k)
+    parsed=list(events(blocks))
+    print(len(blocks),parsed)
+    assert parsed==pieces+[end]</pre></details><pre>50 [&#x27;失&#x27;, &#x27;物&#x27;, &#x27;柜台&#x27;, &#x27;[DONE]&#x27;]
+8 [&#x27;失&#x27;, &#x27;物&#x27;, &#x27;柜台&#x27;, &#x27;[DONE]&#x27;]
+1 [&#x27;失&#x27;, &#x27;物&#x27;, &#x27;柜台&#x27;, &#x27;[DONE]&#x27;]</pre><p><strong>核对要点</strong>　先解码，再从缓冲区逐条提取</p></section><section><h3><b>04</b>收到整句话却缺了结束事件呢？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def consume(parts):
+    text=&quot;&quot;
+    done=False
+    try:
+        for s in events(parts):
+            if done:
+                raise ValueError(&quot;结束后多出事件&quot;)
+            if s==end:
+                done=True
+            else:
+                text+=s
+    except ValueError:
+        return text,&quot;格式中断&quot;
+    return text,&quot;完成&quot; if done else &quot;未完成&quot;
+short=b&quot;&quot;.join(frames[:-1])
+out=[consume(chunks(x,7)) for x in (frames[0],short,wire[:-1],wire)]
+print(out)
+assert out==[(&quot;失&quot;,&quot;未完成&quot;),(&quot;失物柜台&quot;,&quot;未完成&quot;),
+             (&quot;失物柜台&quot;,&quot;格式中断&quot;),(&quot;失物柜台&quot;,&quot;完成&quot;)]</pre></details><pre>[(&#x27;失&#x27;, &#x27;未完成&#x27;), (&#x27;失物柜台&#x27;, &#x27;未完成&#x27;), (&#x27;失物柜台&#x27;, &#x27;格式中断&#x27;), (&#x27;失物柜台&#x27;, &#x27;完成&#x27;)]</pre><p><strong>核对要点</strong>　区分已显示的文字和确认完成的状态</p></section><section><h3><b>05</b>同样返回二百，哪次指引发完了？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from http.server import HTTPServer,BaseHTTPRequestHandler
+from http.client import HTTPConnection
+from threading import Thread
+class Replay(BaseHTTPRequestHandler):
+    def log_message(self,*args):
+        pass
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header(&quot;Content-Type&quot;,&quot;text/event-stream&quot;)
+        self.send_header(&quot;Connection&quot;,&quot;close&quot;)
+        self.end_headers()
+        for f in (frames if self.path==&quot;/all&quot; else frames[:-1]):
+            self.wfile.write(f)
+            self.wfile.flush()
+def receive(addr,path):
+    c=HTTPConnection(*addr,timeout=5)
+    try:
+        c.request(&quot;GET&quot;,path)
+        r=c.getresponse()
+        assert r.getheader(&quot;Content-Type&quot;)==&quot;text/event-stream&quot;
+        read=lambda:r.read(7)
+        parts=iter(read,b&quot;&quot;)
+        return r.status,consume(parts)
+    finally:
+        c.close()
+with HTTPServer((&quot;127.0.0.1&quot;,0),Replay) as server:
+    t=Thread(target=server.serve_forever,args=(0.05,),daemon=True)
+    t.start()
+    try:
+        replies=[receive(server.server_address,p) for p in (&quot;/all&quot;,&quot;/cut&quot;)]
+    finally:
+        server.shutdown()
+        t.join()
+print(replies)
+assert replies==[(200,(&quot;失物柜台&quot;,&quot;完成&quot;)),(200,(&quot;失物柜台&quot;,&quot;未完成&quot;))]</pre></details><pre>[(200, (&#x27;失物柜台&#x27;, &#x27;完成&#x27;)), (200, (&#x27;失物柜台&#x27;, &#x27;未完成&#x27;))]</pre><p><strong>核对要点</strong>　响应头成功和业务完成分别统计</p></section></article><article id="lesson-105"><a href="../classrooms/105/index.html">← 回到第 105 课互动课堂</a><div class="eyebrow">第 105 课　模型后端适配</div><h2>换成大模型，怎样核对接口</h2><p>写一个对接 vLLM 的适配器，用本机替身回放六种响应，检验模型名、标签、截断和服务不可用。</p><section><h3><b>01</b>哪个名字才能发给推理引擎？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import json
+from http.client import HTTPConnection
+alias=&quot;gym-router&quot;
+catalog=&quot;/v1/models&quot;
+chat=&quot;/v1/chat/completions&quot;
+# 仅展示命令。若在独立测试机实跑，请事先配置兼容的 vLLM 环境和本地模型。
+command=(&quot;vllm serve ./local-instruct --host 127.0.0.1 &quot;
+         &quot;--port 8000 --served-model-name &quot;+alias)
+def listed(obj):
+    return any(row.get(&quot;id&quot;)==alias for row in obj[&quot;data&quot;])
+menu={&quot;data&quot;:[{&quot;id&quot;:alias}]}
+print(command)
+print(listed(menu),listed({&quot;data&quot;:[{&quot;id&quot;:&quot;old&quot;}]}))
+assert listed(menu) and not listed({&quot;data&quot;:[]})</pre></details><pre>vllm serve ./local-instruct --host 127.0.0.1 --port 8000 --served-model-name gym-router
+True False</pre><p><strong>核对要点</strong>　先核对服务实际公布的模型名</p></section><section><h3><b>02</b>为什么给三个柜台留四个选项？</h3><details><summary>查看第 2 格代码</summary><pre class="code">labels=[&quot;场地&quot;,&quot;退费&quot;,&quot;失物&quot;]
+options=labels+[&quot;追问&quot;]
+def payload(text):
+    messages=[
+        {&quot;role&quot;:&quot;system&quot;,&quot;content&quot;:&quot;咨询分流，选场地、退费或失物。信息不足或无关时选追问。&quot;},
+        {&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:text}]
+    return {&quot;model&quot;:alias,&quot;messages&quot;:messages,&quot;stream&quot;:False,&quot;temperature&quot;:0,
+            &quot;structured_outputs&quot;:{
+                &quot;choice&quot;:options}}
+question=&quot;球拍丢了&quot;
+req=payload(question)
+print([m[&quot;role&quot;] for m in req[&quot;messages&quot;]],req[&quot;structured_outputs&quot;])
+assert req[&quot;messages&quot;][1][&quot;content&quot;]==question
+assert len(req[&quot;structured_outputs&quot;][&quot;choice&quot;])==4 and not req[&quot;stream&quot;]</pre></details><pre>[&#x27;system&#x27;, &#x27;user&#x27;] {&#x27;choice&#x27;: [&#x27;场地&#x27;, &#x27;退费&#x27;, &#x27;失物&#x27;, &#x27;追问&#x27;]}</pre><p><strong>核对要点</strong>　没有证据时给模型一个追问的出口</p></section><section><h3><b>03</b>只回了一个失字，要交给前台吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def sample(text,reason=&quot;stop&quot;,name=alias):
+    return {&quot;model&quot;:name,&quot;choices&quot;:[{&quot;finish_reason&quot;:reason,
+            &quot;message&quot;:{&quot;role&quot;:&quot;assistant&quot;,&quot;content&quot;:text}}]}
+def adapt(status,doc):
+    if status==503:
+        return 503,{&quot;error&quot;:&quot;busy&quot;}
+    bad=(502,{&quot;error&quot;:&quot;upstream&quot;})
+    if status!=200 or type(doc)!=dict or doc.get(&quot;model&quot;)!=alias:
+        return bad
+    choices=doc.get(&quot;choices&quot;)
+    if type(choices)!=list or len(choices)!=1 or type(choices[0])!=dict:
+        return bad
+    c=choices[0]
+    reason=c.get(&quot;finish_reason&quot;)
+    if reason!=&quot;stop&quot;:
+        return bad
+    msg=c.get(&quot;message&quot;)
+    if type(msg)!=dict or msg.get(&quot;role&quot;)!=&quot;assistant&quot;:
+        return bad
+    label=msg.get(&quot;content&quot;)
+    if label==&quot;追问&quot;:
+        return 422,{&quot;error&quot;:&quot;ask&quot;}
+    if label not in labels:
+        return bad
+    return 200,{&quot;label&quot;:label,&quot;model&quot;:&quot;v1&quot;}
+examples=[sample(&quot;失物&quot;),sample(&quot;失&quot;,&quot;length&quot;),sample(&quot;失物&quot;,name=&quot;old&quot;),
+          sample(&quot;前台&quot;),sample(&quot;追问&quot;),{}]
+codes=[adapt(200,x)[0] for x in examples]
+print(codes)
+assert codes==[200,502,502,502,422,502]</pre></details><pre>[200, 502, 502, 502, 422, 502]</pre><p><strong>核对要点</strong>　先检查是否正常结束，再取标签</p></section><section><h3><b>04</b>怎样把同一份客户端移到测试机？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def encode(obj):
+    return json.dumps(obj,ensure_ascii=False).encode(&quot;utf-8&quot;)
+def exchange(addr,path,obj=None):
+    c=HTTPConnection(*addr,timeout=5)
+    try:
+        if obj is None:
+            c.request(&quot;GET&quot;,path)
+        else:
+            c.request(&quot;POST&quot;,path,encode(obj),{&quot;Content-Type&quot;:&quot;application/json&quot;})
+        r=c.getresponse()
+        data=r.read()
+        if r.status!=200:
+            return r.status,{}
+        return r.status,json.loads(data)
+    finally:
+        c.close()
+def ready(addr):
+    code,body=exchange(addr,catalog)
+    return code==200 and listed(body)
+def ask(addr,text):
+    try:
+        obj=payload(text)
+        result=exchange(addr,chat,obj)
+        return adapt(*result)
+    except TimeoutError:
+        return 504,{&quot;error&quot;:&quot;timeout&quot;}
+    except (ValueError,OSError):
+        return 502,{&quot;error&quot;:&quot;upstream&quot;}
+# 仅在隔离测试机已启动上述无鉴权本机实例后，才单独运行以下三行。
+# local=(&quot;127.0.0.1&quot;,8000)
+# assert ready(local)
+# print(ask(local,&quot;球拍丢了&quot;))
+print(json.loads(encode(req))[&quot;messages&quot;][1])
+assert json.loads(encode(req))==req</pre></details><pre>{&#x27;role&#x27;: &#x27;user&#x27;, &#x27;content&#x27;: &#x27;球拍丢了&#x27;}</pre><p><strong>核对要点</strong>　查询模型列表，再发送非流式请求</p></section><section><h3><b>05</b>六个回放能证明哪些事情？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from http.server import HTTPServer,BaseHTTPRequestHandler
+from threading import Thread
+fixtures={&quot;订球场&quot;:(200,sample(&quot;场地&quot;)),&quot;怎么退款&quot;:(200,sample(&quot;退费&quot;)),
+          question:(200,sample(&quot;失物&quot;)),&quot;天气&quot;:(200,sample(&quot;追问&quot;)),
+          &quot;捡到手表&quot;:(200,sample(&quot;失&quot;,&quot;length&quot;)),&quot;还有空场吗&quot;:(503,{})}
+seen=[]
+class Fake(BaseHTTPRequestHandler):
+    def log_message(self,*args):
+        pass
+    def reply(self,status,obj):
+        data=encode(obj)
+        self.send_response(status)
+        self.send_header(&quot;Content-Type&quot;,&quot;application/json&quot;)
+        self.send_header(&quot;Content-Length&quot;,str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+    def do_GET(self):
+        seen.append(self.path)
+        self.reply(200,menu) if self.path==catalog else self.reply(404,{})
+    def do_POST(self):
+        seen.append(self.path)
+        size=int(self.headers.get(&quot;Content-Length&quot;,0))
+        if self.path!=chat or not 0&lt;size&lt;=4096:
+            return self.reply(400,{})
+        obj=json.loads(self.rfile.read(size))
+        q=obj[&quot;messages&quot;][1][&quot;content&quot;]
+        if obj[&quot;model&quot;]!=alias or obj[&quot;stream&quot;] or obj[&quot;structured_outputs&quot;][&quot;choice&quot;]!=options:
+            return self.reply(400,{})
+        self.reply(*fixtures.get(q,(400,{})))
+with HTTPServer((&quot;127.0.0.1&quot;,0),Fake) as srv:
+    t=Thread(target=srv.serve_forever,args=(0.05,),daemon=True)
+    t.start()
+    try:
+        addr=srv.server_address
+        assert ready(addr)
+        results=[ask(addr,q)
+                 for q in fixtures]
+    finally:
+        srv.shutdown()
+        t.join()
+print([s for s,obj in results],len(seen))
+expected=[(200,{&quot;label&quot;:k,&quot;model&quot;:&quot;v1&quot;}) for k in labels]
+expected+=[(422,{&quot;error&quot;:&quot;ask&quot;}),(502,{&quot;error&quot;:&quot;upstream&quot;}),(503,{&quot;error&quot;:&quot;busy&quot;})]
+assert results==expected and seen==[catalog]+[chat]*6 and not t.is_alive()</pre></details><pre>[200, 200, 200, 422, 502, 503] 7</pre><p><strong>核对要点</strong>　协议回归与模型质量分开验收</p></section></article><article id="lesson-106"><a href="../classrooms/106/index.html">← 回到第 106 课互动课堂</a><div class="eyebrow">第 106 课　并发控制</div><h2>请求一起到，能同时跑几个</h2><p>让四个真实线程争两份许可，数清接纳和拒绝，再检查异常退出后有没有少一份许可。</p><section><h3><b>01</b>四台自助机能同时办四件事吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">ids = list(&quot;甲乙丙丁&quot;)
+capacity = 2
+take = min(len(ids), capacity)
+counts = (take, len(ids) - take)
+print(&quot;预计接纳、拒绝&quot;, counts)
+assert counts == (2, 2)</pre></details><pre>预计接纳、拒绝 (2, 2)</pre><p><strong>核对要点</strong>　并发看同一时刻占用多少</p></section><section><h3><b>02</b>如何把检查和占位合成一步？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from threading import BoundedSemaphore
+gate = BoundedSemaphore(capacity)
+def take_one():
+    return gate.acquire(False)
+got = [take_one() for _ in range(3)]
+print(got)
+for ok in got:
+    if ok:
+        gate.release()
+assert got == [True, True, False]</pre></details><pre>[True, True, False]</pre><p><strong>核对要点</strong>　直接尝试获取，按返回值分流</p></section><section><h3><b>03</b>怎样稳定复现四个线程争两份许可？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+def burst():
+    fence = Barrier(4, timeout=10)
+    def visit(who):
+        ok = take_one()
+        try:
+            fence.wait()
+            return who, ok
+        finally:
+            if ok:
+                gate.release()
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return dict(pool.map(visit, ids))
+result = burst()
+print(&quot;本轮名单&quot;, result)
+assert sum(result.values()) == take</pre></details><pre>本轮名单 {&#x27;甲&#x27;: True, &#x27;乙&#x27;: True, &#x27;丙&#x27;: False, &#x27;丁&#x27;: False}</pre><p><strong>核对要点</strong>　全部尝试完毕，成功者才能归还</p></section><section><h3><b>04</b>模型抛出异常会丢一个位置吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def broken_backend():
+    if not take_one():
+        return &quot;繁忙&quot;
+    try:
+        raise RuntimeError(&quot;故障&quot;)
+    finally:
+        gate.release()
+try:
+    broken_backend()
+except RuntimeError as exc:
+    print(&quot;模拟后端&quot;, str(exc))
+after = sum(burst().values())
+print(&quot;恢复后接纳&quot;, after)
+assert after == 2</pre></details><pre>模拟后端 故障
+恢复后接纳 2</pre><p><strong>核对要点</strong>　退出路径都要归还持有的许可</p></section><section><h3><b>05</b>两个进程各发两张票，总共几张？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def enter(doors):
+    held = []
+    try:
+        for door in doors:
+            if door.acquire(False):
+                held.append(door)
+        return len(held)
+    finally:
+        for door in held:
+            door.release()
+a = BoundedSemaphore(2)
+b = BoundedSemaphore(2)
+separate = enter([a,b,a,b])
+shared = enter([a,a,a,a])
+print(&quot;独立、共享&quot;, separate, shared)
+assert (separate, shared) == (4, 2)</pre></details><pre>独立、共享 4 2</pre><p><strong>核对要点</strong>　核对限制生效的范围</p></section></article><article id="lesson-107"><a href="../classrooms/107/index.html">← 回到第 107 课互动课堂</a><div class="eyebrow">第 107 课　排队与超时</div><h2>等到轮到你，还来得及吗</h2><p>给咨询设置截止时刻，限制排队人数，再用同一批请求复测提前退出对按时交付的影响。</p><section><h3><b>01</b>排队用掉的时间算谁的？</h3><details><summary>查看第 1 格代码</summary><pre class="code">arrival = 100
+spec = [(&quot;甲&quot;,35,20), (&quot;乙&quot;,40,15),
+        (&quot;丙&quot;,50,20), (&quot;丁&quot;,60,5)]
+jobs = [(who, arrival + budget, cost)
+        for who, budget, cost in spec]
+deadline = jobs[1][1]
+left = max(0, deadline - 130)
+print(&quot;编号、截止、预计用时&quot;, jobs)
+print(&quot;乙在时刻 130 剩下&quot;, left)
+assert deadline == 140 and left == 10</pre></details><pre>编号、截止、预计用时 [(&#x27;甲&#x27;, 135, 20), (&#x27;乙&#x27;, 140, 15), (&#x27;丙&#x27;, 150, 20), (&#x27;丁&#x27;, 160, 5)]
+乙在时刻 130 剩下 10</pre><p><strong>核对要点</strong>　预算从入口开始计算</p></section><section><h3><b>02</b>有三把椅子，第四个人去哪？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from queue import Queue, Full, Empty
+q = Queue(maxsize=3)
+refused = []
+for job in jobs:
+    try:
+        q.put_nowait(job)
+    except Full:
+        refused.append(job[0])
+print(&quot;等待&quot;, q.qsize(), &quot;拒绝&quot;, refused)
+assert q.qsize() == 3 and refused == [&quot;丁&quot;]</pre></details><pre>等待 3 拒绝 [&#x27;丁&#x27;]</pre><p><strong>核对要点</strong>　队满必须有明确处理结果</p></section><section><h3><b>03</b>有位置就一定能准时吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">order = []
+while True:
+    try:
+        order.append(q.get_nowait())
+    except Empty:
+        break
+now = 110
+baseline = []
+for who, due, cost in order:
+    now += cost
+    ok = now &lt;= due
+    baseline.append((who, now, ok))
+    q.task_done()
+q.join()
+print(&quot;编号、完成、按时&quot;, baseline)
+assert baseline == [(&quot;甲&quot;,130,True),(&quot;乙&quot;,145,False),(&quot;丙&quot;,165,False)]</pre></details><pre>编号、完成、按时 [(&#x27;甲&#x27;, 130, True), (&#x27;乙&#x27;, 145, False), (&#x27;丙&#x27;, 165, False)]</pre><p><strong>核对要点</strong>　出队后还需要执行时间</p></section><section><h3><b>04</b>放下赶不上的单，能帮到谁？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def replay(actual=None):
+    now, rows = 110, []
+    for who, due, estimate in order:
+        remain = due - now
+        if remain &lt;= 0:
+            status = &quot;已过期&quot;
+        elif estimate &gt; remain:
+            status = &quot;预计超时&quot;
+        else:
+            now += (actual or {}).get(who, estimate)
+            status = &quot;按时&quot; if now &lt;= due else &quot;迟到&quot;
+        rows.append((who, now, status))
+    return rows
+trial = replay()
+print(&quot;处理记录&quot;, trial, &quot;队满&quot;, refused)
+assert trial == [(&quot;甲&quot;,130,&quot;按时&quot;),(&quot;乙&quot;,130,&quot;预计超时&quot;),(&quot;丙&quot;,150,&quot;按时&quot;)]</pre></details><pre>处理记录 [(&#x27;甲&#x27;, 130, &#x27;按时&#x27;), (&#x27;乙&#x27;, 130, &#x27;预计超时&#x27;), (&#x27;丙&#x27;, 150, &#x27;按时&#x27;)] 队满 [&#x27;丁&#x27;]</pre><p><strong>核对要点</strong>　预计超时要明确通知调用方</p></section><section><h3><b>05</b>多花一毫秒，哪条结论会变？</h3><details><summary>查看第 5 格代码</summary><pre class="code">slow = replay({&quot;丙&quot;:21})
+fast = replay({&quot;乙&quot;:8})
+def ratio(rows):
+    return sum(s == &quot;按时&quot; for _, _, s in rows) / len(jobs)
+print(slow, ratio(trial), ratio(slow))
+print(&quot;乙若更快&quot;, fast[1])
+assert slow[-1] == (&quot;丙&quot;,151,&quot;迟到&quot;)
+assert (ratio(trial), ratio(slow)) == (0.5,0.25)
+assert fast[1][2] == &quot;预计超时&quot;</pre></details><pre>[(&#x27;甲&#x27;, 130, &#x27;按时&#x27;), (&#x27;乙&#x27;, 130, &#x27;预计超时&#x27;), (&#x27;丙&#x27;, 151, &#x27;迟到&#x27;)] 0.5 0.25
+乙若更快 (&#x27;乙&#x27;, 130, &#x27;预计超时&#x27;)</pre><p><strong>核对要点</strong>　用实际交付时间复核预测</p></section></article><article id="lesson-108"><a href="../classrooms/108/index.html">← 回到第 108 课互动课堂</a><div class="eyebrow">第 108 课　动态批处理</div><h2>凑齐一批能省多少等待</h2><p>重放六条请求的到达时刻，算出每批开工时间，再按七毫秒的交付要求选择合批策略。</p><section><h3><b>01</b>合并两份咨询能省哪一步？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def cost(n):
+    return 2 + n
+single = 6 * cost(1)
+packed = 2 * cost(3)
+print([cost(i) for i in range(1,4)], single, packed)
+assert (single, packed) == (18,10)</pre></details><pre>[3, 4, 5] 18 10</pre><p><strong>核对要点</strong>　每一批只付一次固定开销</p></section><section><h3><b>02</b>最晚到的人会等最久吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">arr = [0, 1, 2, 3, 4, 20]
+free = 0
+solo = []
+for t in arr:
+    start = max(free, t)
+    free = start + cost(1)
+    solo.append(free - t)
+print(&quot;逐条用时&quot;, solo)
+assert solo == [3,5,7,9,11,3]</pre></details><pre>逐条用时 [3, 5, 7, 9, 11, 3]</pre><p><strong>核对要点</strong>　每人都用完成时刻减到达时刻</p></section><section><h3><b>03</b>人没凑齐，最多再等多久？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def departure(i, free, limit, window):
+    stop = arr[i] + window
+    last = i + limit - 1
+    full = arr[last] if last &lt; len(arr) else stop
+    return max(free, min(full, stop))
+first = departure(0, 0, 3, 2)
+second = departure(3, first + cost(3), 3, 2)
+print(&quot;前两批开工&quot;, first, second)
+assert (first, second) == (2,7)</pre></details><pre>前两批开工 2 7</pre><p><strong>核对要点</strong>　批满或窗口到期，仍需等执行位</p></section><section><h3><b>04</b>开工时能带走哪几个人？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def replay(limit, window):
+    assert limit &gt; 0 and window &gt;= 0
+    i = free = 0
+    batches, delays = [], []
+    while i &lt; len(arr):
+        start = departure(i, free, limit, window)
+        j = i
+        while j &lt; min(i + limit, len(arr)) and arr[j] &lt;= start:
+            j += 1
+        n = j - i
+        free = start + cost(n)
+        batches.append((start,n,free))
+        delays.extend(free - t for t in arr[i:j])
+        i = j
+    return batches, delays
+groups, times = replay(3, 2)
+print(&quot;批次&quot;, groups, &quot;各人用时&quot;, times)
+assert groups == [(2,3,7),(7,2,11),(22,1,25)]
+assert times == [7,6,5,8,7,5]</pre></details><pre>批次 [(2, 3, 7), (7, 2, 11), (22, 1, 25)] 各人用时 [7, 6, 5, 8, 7, 5]</pre><p><strong>核对要点</strong>　只装已到的人，批内一起交付</p></section><section><h3><b>05</b>主动等待零毫秒，还能合批吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def compare(w):
+    b, t = replay(3, w)
+    ok = sum(x &lt;= 7 for x in t)
+    busy = sum(end - start for start, _, end in b)
+    return ok, busy, [n for _,n,_ in b]
+for w in [0,1,2]:
+    print(w, compare(w))
+assert compare(0) == (6,14,[1,3,1,1])
+assert compare(1) == (5,12,[2,3,1])
+assert compare(2) == (5,12,[3,2,1])
+assert replay(1, 0)[1] == solo</pre></details><pre>0 (6, 14, [1, 3, 1, 1])
+1 (5, 12, [2, 3, 1])
+2 (5, 12, [3, 2, 1])</pre><p><strong>核对要点</strong>　先满足交付要求，再比较执行开销</p></section></article><article id="lesson-109"><a href="../classrooms/109/index.html">← 回到第 109 课互动课堂</a><div class="eyebrow">第 109 课　推理显存规划</div><h2>一张显卡能留多少上下文</h2><p>按一个假想生成模型的结构算出每个词元的缓存开销，再按整块分配复核十二条请求能否共存。</p><section><h3><b>01</b>一张二十四吉的卡能用多少？</h3><details><summary>查看第 1 格代码</summary><pre class="code">KiB = 1024
+MiB = 1024 * KiB
+GiB = 1024 * MiB
+def budget(work):
+    return max(0, 24 - 14 - work - 1) * GiB
+pool = budget(3)
+print(&quot;缓存字节数&quot;, pool, &quot;折合 MiB&quot;, pool // MiB)
+assert pool == 6 * GiB and budget(4) == 5 * GiB</pre></details><pre>缓存字节数 6442450944 折合 MiB 6144</pre><p><strong>核对要点</strong>　先扣权重、运行空间和余量</p></section><section><h3><b>02</b>每层要留下多少个数？</h3><details><summary>查看第 2 格代码</summary><pre class="code">layers, width = 32, 128
+def per_token(heads):
+    one = 2 * heads * width * 2
+    return layers * one
+unit = per_token(8)
+print(&quot;每个词元占 KiB&quot;, unit // KiB)
+assert unit == 128 * KiB and per_token(32) == 4 * unit</pre></details><pre>每个词元占 KiB 128</pre><p><strong>核对要点</strong>　分组查询时数实际的键值头</p></section><section><h3><b>03</b>一条对话要留多长的位置？</h3><details><summary>查看第 3 格代码</summary><pre class="code">prompt, output = 3072, 1024
+length = prompt + output
+room = pool // unit
+copies = room // length
+print(&quot;总词元容量&quot;, room, &quot;每份 MiB&quot;, length * unit // MiB)
+print(&quot;只算输入&quot;, room // prompt, &quot;含输出&quot;, copies)
+assert room == 49152 and copies == 12 and room // prompt == 16</pre></details><pre>总词元容量 49152 每份 MiB 512
+只算输入 16 含输出 12</pre><p><strong>核对要点</strong>　输入和计划输出合在一起算</p></section><section><h3><b>04</b>只多一个词元，为什么要再拿一块？</h3><details><summary>查看第 4 格代码</summary><pre class="code">size = 16
+def blocks(n):
+    return (n + size - 1) // size
+total = room // size
+print(&quot;总块数&quot;, total, &quot;每块 MiB&quot;, size * unit // MiB)
+print([blocks(n) for n in [16,17,4095,4096,4097]])
+assert total == 3072 and blocks(4097) == 257
+assert blocks(16) == 1 and blocks(17) == 2</pre></details><pre>总块数 3072 每块 MiB 2
+[1, 2, 256, 256, 257]</pre><p><strong>核对要点</strong>　向上取整发生在每一条序列上</p></section><section><h3><b>05</b>池子有空，单条一定能进吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def check(lengths, max_len):
+    if max(lengths) &gt; max_len:
+        return &quot;单条超限&quot;
+    used = sum(blocks(n) for n in lengths)
+    return total - used
+same = [length] * 12
+mix = same[:11] + [length+1]
+print(check(mix, 8192))
+print(check([4097], 4096))
+assert check(same, 8192) == 0 and check(mix, 8192) == -1
+assert check([4097], 4096) == &quot;单条超限&quot;
+assert check([4097]*12, 8192) == -12
+assert check(same[:11]+[3073+1023], 8192) == 0</pre></details><pre>-1
+单条超限</pre><p><strong>核对要点</strong>　单条长度和总块数要分别核对</p></section></article><article id="lesson-110"><a href="../classrooms/110/index.html">← 回到第 110 课互动课堂</a><div class="eyebrow">第 110 课　负载测试</div><h2>每秒完成多少份合格回答</h2><p>用一名和四名本地客户端实测分流接口，把回答正确且按时交付的请求单独计入有效吞吐量。</p><section><h3><b>01</b>怎样发现又快又错的回答？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import Counter
+from math import log
+train = {&quot;场地&quot;:&quot;预订场地球场&quot;, &quot;退费&quot;:&quot;退款退费申请&quot;, &quot;失物&quot;:&quot;球拍丢了失物&quot;}
+freq = {}
+for k,v in train.items():
+    freq[k] = Counter(v)
+vocab = set(&quot;&quot;.join(train.values()))
+def predict(text):
+    def score(k):
+        c = freq[k]
+        total = sum(c.values()) + len(vocab)
+        return sum(log((c[x]+1)/total) for x in text if x in vocab)
+    return max(freq, key=score)
+tests = [(&quot;哪里订场&quot;,&quot;场地&quot;), (&quot;申请退款&quot;,&quot;退费&quot;), (&quot;球拍丢了&quot;,&quot;失物&quot;)]
+labels = [predict(q) for q,y in tests]
+print(labels)
+assert labels == [y for q,y in tests]</pre></details><pre>[&#x27;场地&#x27;, &#x27;退费&#x27;, &#x27;失物&#x27;]</pre><p><strong>核对要点</strong>　预先写下预期，不让模型自己判卷</p></section><section><h3><b>02</b>怎样只在自己电脑上开一个服务？</h3><details><summary>查看第 2 格代码</summary><pre class="code">import json
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+host = &quot;127.0.0.1&quot;
+path = &quot;/v1/route&quot;
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+    def do_POST(self):
+        if self.path != path:
+            return self.send_error(404)
+        try:
+            n = int(self.headers.get(&quot;Content-Length&quot;,&quot;0&quot;))
+            if not 0 &lt; n &lt;= 1024:
+                return self.send_error(413)
+            text = json.loads(self.rfile.read(n))[&quot;text&quot;]
+            if not isinstance(text,str) or not text.strip():
+                return self.send_error(400)
+        except (KeyError, ValueError, TypeError):
+            return self.send_error(400)
+        out = {&quot;label&quot;: predict(text), &quot;model&quot;:&quot;v1&quot;}
+        body = json.dumps(out).encode()
+        self.send_response(200)
+        self.send_header(&quot;Content-Type&quot;,&quot;application/json&quot;)
+        self.send_header(&quot;Content-Length&quot;,str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+class LabServer(ThreadingHTTPServer):
+    daemon_threads = False
+@contextmanager
+def local():
+    with LabServer((host,0), Handler) as server:
+        worker = Thread(target=server.serve_forever,args=(0.02,))
+        worker.start()
+        try:
+            yield server.server_address, worker
+        finally:
+            server.shutdown()
+            worker.join()
+with local() as (addr, worker):
+    assert addr[0] == host and addr[1] &gt; 0
+print(&quot;服务循环仍在运行&quot;,worker.is_alive())
+assert not worker.is_alive()</pre></details><pre>服务循环仍在运行 False</pre><p><strong>核对要点</strong>　只用回环地址，退出时关闭服务</p></section><section><h3><b>03</b>从哪里开始计时，在哪里停？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from http.client import HTTPConnection
+from time import perf_counter_ns as tick
+limit_ms = 20
+def ask(addr, sample):
+    text, expected = sample
+    payload = json.dumps({&quot;text&quot;:text}).encode()
+    start = tick()
+    conn = HTTPConnection(*addr, timeout=5)
+    try:
+        conn.request(&quot;POST&quot;,path,payload,{&quot;Content-Type&quot;:&quot;application/json&quot;})
+        response = conn.getresponse()
+        answer = json.loads(response.read())
+        ok = response.status == 200 and answer == {&quot;label&quot;:expected,&quot;model&quot;:&quot;v1&quot;}
+        ms = (tick() - start) / 1e6
+        return ok, ms
+    finally:
+        conn.close()
+with local() as (addr, _):
+    ask(addr, tests[0])
+    good, ms = ask(addr, tests[0])
+print(&quot;判卷通过&quot;,good,&quot;单次毫秒&quot;,round(ms,3))
+assert good and ms &gt;= 0</pre></details><pre>判卷通过 True 单次毫秒 1.359</pre><p><strong>核对要点</strong>　收到完整回复后核对状态、标签和版本</p></section><section><h3><b>04</b>四个客户端怎样公平地跑十二题？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from threading import Barrier
+from concurrent.futures import ThreadPoolExecutor
+def run(addr, k):
+    assert k in (1,2,4)
+    started = []
+    def mark():
+        started.append(tick())
+    fence = Barrier(k, action=mark, timeout=10)
+    def client(_):
+        ready, _ = ask(addr, tests[0])
+        if not ready:
+            fence.abort()
+            raise RuntimeError(&quot;预热失败&quot;)
+        fence.wait()
+        batch = tests * (4 // k)
+        return [ask(addr, q) for q in batch]
+    with ThreadPoolExecutor(max_workers=k) as pool:
+        groups = list(pool.map(client,range(k)))
+        seconds = (tick() - started[0]) / 1e9
+    rows = [r for group in groups for r in group]
+    assert len(rows) == 12 and seconds &gt; 0
+    return rows, seconds
+rounds = {1:[],4:[]}
+with local() as (addr, worker):
+    for _ in range(3):
+        for k in rounds:
+            rounds[k].append(run(addr,k))
+for k, series in rounds.items():
+    print(k,&quot;个客户端，三轮秒数&quot;, [round(t,5) for _,t in series])
+assert not worker.is_alive()</pre></details><pre>1 个客户端，三轮秒数 [0.02838, 0.03644, 0.03384]
+4 个客户端，三轮秒数 [0.02092, 0.02031, 0.02388]</pre><p><strong>核对要点</strong>　预热不计分，每轮题量保持一致</p></section><section><h3><b>05</b>每秒完成多少条合格咨询？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from statistics import median
+def metrics(rows, seconds):
+    correct = sum(ok for ok,ms in rows)
+    passed = sum(ok and ms &lt;= limit_ms for ok,ms in rows)
+    rate = len(rows) / seconds
+    useful = passed / seconds
+    return correct/len(rows), passed, rate, useful
+demo = [(True,20),(False,2),(True,21),(True,8)]
+print(&quot;手算&quot;, metrics(demo,0.5))
+assert metrics(demo,0.5) == (0.75,2,8,4)
+for k, series in rounds.items():
+    result = [metrics(rows,t) for rows,t in series]
+    for acc,n,rate,useful in result:
+        print(k, &quot;人，正确率&quot;, round(acc,3), &quot;合格&quot;, n,
+              &quot;总量与有效量每秒&quot;, round(rate,1), round(useful,1))
+        assert 0 &lt;= useful &lt;= rate
+    middle = median(r[-1] for r in result)
+    print(k, &quot;人，有效吞吐中位数&quot;,round(middle,1))</pre></details><pre>手算 (0.75, 2, 8.0, 4.0)
+1 人，正确率 1.0 合格 12 总量与有效量每秒 422.8 422.8
+1 人，正确率 1.0 合格 12 总量与有效量每秒 329.3 329.3
+1 人，正确率 1.0 合格 12 总量与有效量每秒 354.6 354.6
+1 人，有效吞吐中位数 354.6
+4 人，正确率 1.0 合格 12 总量与有效量每秒 573.6 573.6
+4 人，正确率 1.0 合格 12 总量与有效量每秒 591.0 591.0
+4 人，正确率 1.0 合格 12 总量与有效量每秒 502.5 502.5
+4 人，有效吞吐中位数 573.6</pre><p><strong>核对要点</strong>　合格数除以整轮用时才有可比性</p></section></article><article id="lesson-111"><a href="../classrooms/111/index.html">← 回到第 111 课互动课堂</a><div class="eyebrow">第 111 课　服务指标</div><h2>看板全绿，谁还在等回答</h2><p>把八次请求写成可供监控系统读取的经典直方图，核对达标率和超时长尾。</p><section><h3><b>01</b>绿灯能代表八个人都满意吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">ms = [40, 100, 150, 200, 210, 500, 900, 300]
+n = len(ms)
+mean = sum(ms) / n
+peak = max(ms)
+flat = [300] * n
+print(n, sum(ms), mean, peak)
+assert n == 8 and mean == sum(flat) / n == 300
+assert peak == 900 and max(flat) == 300</pre></details><pre>8 2400 300.0 900</pre><p><strong>核对要点</strong>　平均耗时和达标人数分开看</p></section><section><h3><b>02</b>踩着三百毫秒的线算过吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">limit = 300
+good = sum(x &lt;= limit for x in ms)
+slow = n - good
+strict = sum(x &lt; limit for x in ms)
+print(good / n, slow, strict)
+assert (good, slow, strict) == (6, 2, 5)</pre></details><pre>0.75 2 5</pre><p><strong>核对要点</strong>　经典直方图的桶包含上界</p></section><section><h3><b>03</b>一条请求为什么会进好几个桶？</h3><details><summary>查看第 3 格代码</summary><pre class="code">bounds = [100, 200, 300, 500, float(&quot;inf&quot;)]
+counts = []
+for b in bounds:
+    k = sum(x &lt;= b for x in ms)
+    counts.append(k)
+print(counts, counts[3] - counts[2])
+assert counts == [2, 4, 6, 7, 8]</pre></details><pre>[2, 4, 6, 7, 8] 1</pre><p><strong>核对要点</strong>　相邻累计值相减得到区间人数</p></section><section><h3><b>04</b>怎样让监控工具读懂这些数字？</h3><details><summary>查看第 4 格代码</summary><pre class="code">name = &quot;route_duration_seconds&quot;
+lines = [f&quot;# TYPE {name} histogram&quot;]
+for b, k in zip(bounds, counts):
+    le = &quot;+Inf&quot; if b == float(&quot;inf&quot;) else str(b / 1000)
+    lines.append(f&#x27;{name}_bucket{{le=&quot;{le}&quot;}} {k}&#x27;)
+seconds = sum(ms) / 1000
+lines.append(f&quot;{name}_sum {seconds}&quot;)
+lines.append(f&quot;{name}_count {n}&quot;)
+body = &quot;\n&quot;.join(lines) + &quot;\n&quot;
+print(body, end=&quot;&quot;)
+assert lines[-3] == name + &#x27;_bucket{le=&quot;+Inf&quot;} 8&#x27;
+assert seconds == 2.4 and counts[-1] == n</pre></details><pre># TYPE route_duration_seconds histogram
+route_duration_seconds_bucket{le=&quot;0.1&quot;} 2
+route_duration_seconds_bucket{le=&quot;0.2&quot;} 4
+route_duration_seconds_bucket{le=&quot;0.3&quot;} 6
+route_duration_seconds_bucket{le=&quot;0.5&quot;} 7
+route_duration_seconds_bucket{le=&quot;+Inf&quot;} 8
+route_duration_seconds_sum 2.4
+route_duration_seconds_count 8</pre><p><strong>核对要点</strong>　桶边界与总和都换成秒</p></section><section><h3><b>05</b>两块看板的百分比可以直接平均吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def tally(xs):
+    return sum(x &lt;= limit for x in xs), len(xs)
+a, m = tally(ms[:2])
+b, k = tally(ms[2:])
+merged = (a + b) / (m + k)
+naive = (a / m + b / k) / 2
+print((a, m), (b, k), merged, round(naive, 4))
+assert merged == good / n == 0.75
+assert naive &gt; merged</pre></details><pre>(2, 2) (4, 6) 0.75 0.8333</pre><p><strong>核对要点</strong>　同窗同边界，先合并计数</p></section></article><article id="lesson-112"><a href="../classrooms/112/index.html">← 回到第 112 课互动课堂</a><div class="eyebrow">第 112 课　请求追踪</div><h2>一次慢请求，时间花在哪</h2><p>用模拟追踪记录还原并行分支，合并重叠的时间段，再判断加速哪一步能缩短等待。</p><section><h3><b>01</b>怎样把追踪标识带到下一站？</h3><details><summary>查看第 1 格代码</summary><pre class="code">trace = f&quot;{27:032x}&quot;
+root = f&quot;{1:016x}&quot;
+header = f&quot;00-{trace}-{root}-01&quot;
+ver, tid, parent, flags = header.split(&quot;-&quot;)
+child = f&quot;{2:016x}&quot;
+print(header, len(header), child)
+assert tid == trace and parent == root != child
+assert len(header) == 55 and int(tid, 16) and int(parent, 16)</pre></details><pre>00-0000000000000000000000000000001b-0000000000000001-01 55 0000000000000002</pre><p><strong>核对要点</strong>　同一条追踪里，每段操作单独编号</p></section><section><h3><b>02</b>这些操作都由哪一段发起？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def span(i, name, start, end):
+    return (f&quot;{i:016x}&quot;, root, name, start, end)
+entry = (root, None, &quot;入口&quot;, 0, 300)
+rows = [entry,
+        span(2, &quot;读参数&quot;, 0, 20),
+        span(3, &quot;规则&quot;, 20, 120),
+        span(4, &quot;版本&quot;, 20, 100),
+        span(5, &quot;推理&quot;, 120, 270)]
+kids = [r for r in rows if r[1] == root]
+print([(r[2], r[4]-r[3]) for r in kids])
+assert len(kids) == 4 and kids[0][0] == child
+assert len({r[0] for r in rows}) == 5
+assert all(entry[3] &lt;= a &lt;= b &lt;= entry[4] for *_, a, b in kids)</pre></details><pre>[(&#x27;读参数&#x27;, 20), (&#x27;规则&#x27;, 100), (&#x27;版本&#x27;, 80), (&#x27;推理&#x27;, 150)]</pre><p><strong>核对要点</strong>　父子关系说明归属，依赖另行确认</p></section><section><h3><b>03</b>加法把哪一段多算了？</h3><details><summary>查看第 3 格代码</summary><pre class="code">windows = [(a, b) for *_, a, b in kids]
+def union_ms(pairs):
+    right = total = 0
+    for a, b in sorted(pairs):
+        left = max(a, right)
+        total += max(0, b - left)
+        right = max(right, b)
+    return total
+added = sum(b - a for a, b in windows)
+covered = union_ms(windows)
+print(added, covered, added - covered)
+assert added == 350 and covered == 270
+assert union_ms(windows[::-1]) == covered</pre></details><pre>350 270 80</pre><p><strong>核对要点</strong>　同一毫秒在时间轴上只占一格</p></section><section><h3><b>04</b>最后三十毫秒去了哪里？</h3><details><summary>查看第 4 格代码</summary><pre class="code">wall = entry[4] - entry[3]
+gap = wall - covered
+def left_over(a, b):
+    return wall - union_ms(windows + [(a, b)])
+print(gap, left_over(270, 288))
+assert gap == 30 and left_over(270, 288) == 12
+assert left_over(200, 218) == 30</pre></details><pre>30 12</pre><p><strong>核对要点</strong>　未覆盖时间需要补测才能归因</p></section><section><h3><b>05</b>省下四十毫秒，用户能省多少？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def elapsed(rule, version):
+    wait = max(rule, version)
+    return 20 + wait + 150 + 30
+cases = [(100, 80), (100, 40), (60, 80), (60, 40)]
+times = [elapsed(*pair) for pair in cases]
+print(times)
+assert times == [300, 300, 280, 260]</pre></details><pre>[300, 300, 280, 260]</pre><p><strong>核对要点</strong>　等待两项完成时，较慢一项决定汇合点</p></section></article><article id="lesson-113"><a href="../classrooms/113/index.html">← 回到第 113 课互动课堂</a><div class="eyebrow">第 113 课　告警与目标</div><h2>今天还有多少次出错的余地</h2><p>从模拟请求复算当天的错误预算，再用长短两个窗口判断故障是否仍在持续。</p><section><h3><b>01</b>分错柜台却回得快，能算好吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows = [(&quot;咨询&quot;, 200, &quot;失物&quot;, &quot;失物&quot;, 300),
+        (&quot;探针&quot;, 200, &quot;场地&quot;, &quot;场地&quot;, 5),
+        (&quot;咨询&quot;, 200, &quot;失物&quot;, &quot;退费&quot;, 10),
+        (&quot;咨询&quot;, 503, None, &quot;场地&quot;, 600),
+        (&quot;咨询&quot;, 200, &quot;退费&quot;, &quot;退费&quot;, 90)]
+def good(code, got, want, ms):
+    return (code == 200 and
+            got == want and
+            ms &lt;= 300)
+flags = [good(*args) for kind, *args in rows if kind == &quot;咨询&quot;]
+print(flags, sum(flags), len(flags))
+assert flags == [True, False, False, True]</pre></details><pre>[True, False, False, True] 2 4</pre><p><strong>核对要点</strong>　每条有效咨询最多扣一次</p></section><section><h3><b>02</b>一万次咨询最多允许错几次？</h3><details><summary>查看第 2 格代码</summary><pre class="code">early = (8000, 50)
+hour = (2000, 40)
+def budget(total):
+    return total // 100
+total = early[0] + hour[0]
+print(total, budget(total), budget(199))
+assert total == 10000 and budget(total) == 100
+assert [budget(n) for n in (99, 100, 199)] == [0, 1, 1]</pre></details><pre>10000 100 1</pre><p><strong>核对要点</strong>　允许数量向下取整，不四舍五入</p></section><section><h3><b>03</b>后面再错十一次，就一定超了吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">bad = early[1] + hour[1]
+def left(n, errors):
+    cap = budget(total + n)
+    return cap - bad - errors
+print(f&quot;{(total-bad)/total:.1%}&quot;, left(0, 0), left(1000, 25))
+assert left(0, 0) == 10 and left(1000, 20) == 0
+assert left(1000, 25) == -5</pre></details><pre>99.1% 10 -5</pre><p><strong>核对要点</strong>　新增请求同时改变分子和分母</p></section><section><h3><b>04</b>最近一小时比目标快几倍？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from fractions import Fraction
+allowed = Fraction(1, 100)
+def burn(n, e):
+    if n == 0:
+        return None
+    return Fraction(e, n) / allowed
+recent = (200, 6)
+print(burn(*hour), burn(*recent), burn(0, 0))
+assert burn(*hour) == 2 and burn(*recent) == 3
+assert burn(0, 0) is None</pre></details><pre>2 3 None</pre><p><strong>核对要点</strong>　燃烧率等于实际坏请求率除以允许比例</p></section><section><h3><b>05</b>旧故障已经修好，还要再叫人吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def decide(long, short):
+    if min(long[0], short[0]) &lt; 100:
+        return &quot;核查样本&quot;
+    if burn(*long) &gt;= 2 and burn(*short) &gt;= 2:
+        return &quot;通知&quot;
+    return &quot;观察&quot;
+snapshots = [recent, (200, 0), (50, 3)]
+result = [decide(hour, w) for w in snapshots]
+print(result)
+assert result == [&quot;通知&quot;, &quot;观察&quot;, &quot;核查样本&quot;]</pre></details><pre>[&#x27;通知&#x27;, &#x27;观察&#x27;, &#x27;核查样本&#x27;]</pre><p><strong>核对要点</strong>　用长窗看规模，短窗看是否持续</p></section></article><article id="lesson-114"><a href="../classrooms/114/index.html">← 回到第 114 课互动课堂</a><div class="eyebrow">第 114 课　降级保护</div><h2>后端变慢，怎样让入口撑住</h2><p>写一个能暂停调用、限量试探和恢复的熔断器，用九条模拟请求核对每次状态变化。</p><section><h3><b>01</b>返回成功，为什么也算一次故障？</h3><details><summary>查看第 1 格代码</summary><pre class="code">limit = 300
+def streak(ms_list):
+    count, history = 0, []
+    for ms in ms_list:
+        if ms &gt; limit:
+            count += 1
+        else:
+            count = 0
+        history.append(count)
+    return history
+values = streak([450, 300, 450, 600])
+print(values)
+assert values == [1, 0, 1, 2]</pre></details><pre>[1, 0, 1, 2]</pre><p><strong>核对要点</strong>　按用户体验定义触发条件</p></section><section><h3><b>02</b>暂停五秒，从哪一刻开始？</h3><details><summary>查看第 2 格代码</summary><pre class="code">cool = 5000
+finish = 2000 + 600
+until = finish + cool
+def can_try(t):
+    return t &gt;= until
+checks = [can_try(t) for t in (7599, 7600, 7601)]
+print(finish, until, checks)
+assert checks == [False, True, True]</pre></details><pre>2600 7600 [False, True, True]</pre><p><strong>核对要点</strong>　确认触发后再计冷却时间</p></section><section><h3><b>03</b>两条请求同时到，只放谁进去？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def fresh():
+    return dict(mode=&quot;闭合&quot;, bad=0, until=0)
+def admit(s, t):
+    if s[&quot;mode&quot;] == &quot;闭合&quot;:
+        return &quot;调用&quot;
+    if s[&quot;mode&quot;] == &quot;断开&quot;:
+        if t &gt;= s[&quot;until&quot;]:
+            s[&quot;mode&quot;] = &quot;半开&quot;
+            return &quot;试探&quot;
+    return &quot;目录&quot;
+s = dict(mode=&quot;断开&quot;, bad=2, until=until)
+choices = [admit(s, t) for t in (7599, 7600, 7600)]
+print(choices, s[&quot;mode&quot;])
+assert choices == [&quot;目录&quot;, &quot;试探&quot;, &quot;目录&quot;]</pre></details><pre>[&#x27;目录&#x27;, &#x27;试探&#x27;, &#x27;目录&#x27;] 半开</pre><p><strong>核对要点</strong>　先占试探名额，再调用后端</p></section><section><h3><b>04</b>第一次试探慢了，还等多久？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def complete(s, t, ms):
+    if ms &lt;= limit:
+        s.update(fresh())
+        return &quot;分流&quot;
+    s[&quot;bad&quot;] += 1
+    if s[&quot;mode&quot;] == &quot;半开&quot; or s[&quot;bad&quot;] &gt;= 2:
+        end = t + ms
+        s[&quot;mode&quot;] = &quot;断开&quot;
+        s[&quot;until&quot;] = end + cool
+    return &quot;目录&quot;
+trial = dict(mode=&quot;半开&quot;, bad=2, until=7600)
+complete(trial, 7600, 400)
+print(trial)
+assert trial[&quot;until&quot;] == 13000
+assert admit(trial, 13000) == &quot;试探&quot;
+complete(trial, 13000, 90)
+print(trial)
+assert trial == fresh()</pre></details><pre>{&#x27;mode&#x27;: &#x27;断开&#x27;, &#x27;bad&#x27;: 3, &#x27;until&#x27;: 13000}
+{&#x27;mode&#x27;: &#x27;闭合&#x27;, &#x27;bad&#x27;: 0, &#x27;until&#x27;: 0}</pre><p><strong>核对要点</strong>　半开失败重新冷却，成功才闭合</p></section><section><h3><b>05</b>前台接了九条，后台收到几条？</h3><details><summary>查看第 5 格代码</summary><pre class="code">events = [(0, 30), (1000, 450), (2000, 600),
+          (3000, None), (7599, None), (7600, 400),
+          (9000, None), (13000, 90), (14000, 300)]
+s = fresh()
+log = []
+for t, ms in events:
+    action = admit(s, t)
+    if action == &quot;目录&quot;:
+        assert ms is None
+        out = &quot;目录&quot;
+    else:
+        assert ms is not None
+        out = complete(s, t, ms)
+    log.append((t, action, out, s[&quot;mode&quot;]))
+    print(*log[-1])
+assert sum(r[1] != &quot;目录&quot; for r in log) == 6
+assert sum(r[2] == &quot;分流&quot; for r in log) == 3
+assert s == fresh()</pre></details><pre>0 调用 分流 闭合
+1000 调用 目录 闭合
+2000 调用 目录 断开
+3000 目录 目录 断开
+7599 目录 目录 断开
+7600 试探 目录 断开
+9000 目录 目录 断开
+13000 试探 分流 闭合
+14000 调用 分流 闭合</pre><p><strong>核对要点</strong>　分开统计调用、降级和成功分流</p></section></article><article id="lesson-115"><a href="../classrooms/115/index.html">← 回到第 115 课互动课堂</a><div class="eyebrow">第 115 课　故障演练</div><h2>停掉一个后端，服务还能用吗</h2><p>在本机启停两个独立监听端口，验证备用切换、全部不可用和恢复前的业务检查。</p><section><h3><b>01</b>怎样知道备用端真的接对了？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import json
+from http.client import HTTPConnection
+from http.server import HTTPServer, BaseHTTPRequestHandler
+from contextlib import contextmanager, closing
+from threading import Thread
+
+question = {&quot;text&quot;: &quot;球拍丢了&quot;}
+expected = dict(label=&quot;失物&quot;,
+                model=&quot;v1&quot;)
+wrong = dict(expected, label=&quot;退费&quot;)
+body = json.dumps(question).encode(&quot;utf-8&quot;)
+print(question, expected, wrong)
+assert json.loads(body) == question and wrong != expected</pre></details><pre>{&#x27;text&#x27;: &#x27;球拍丢了&#x27;} {&#x27;label&#x27;: &#x27;失物&#x27;, &#x27;model&#x27;: &#x27;v1&#x27;} {&#x27;label&#x27;: &#x27;退费&#x27;, &#x27;model&#x27;: &#x27;v1&#x27;}</pre><p><strong>核对要点</strong>　先固定输入和预期，再改变后端状态</p></section><section><h3><b>02</b>怎样让演练只发生在本机？</h3><details><summary>查看第 2 格代码</summary><pre class="code">host = &quot;127.0.0.1&quot;
+path = &quot;/v1/route&quot;
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+    def do_POST(self):
+        size = int(self.headers[&quot;Content-Length&quot;])
+        data = self.rfile.read(size)
+        if self.path != path or data != body:
+            self.send_error(400)
+            return
+        reply = self.server.reply
+        self.send_response(200)
+        self.send_header(&quot;Content-Type&quot;, &quot;application/json&quot;)
+        self.send_header(&quot;Content-Length&quot;, str(len(reply)))
+        self.end_headers()
+        self.wfile.write(reply)
+
+@contextmanager
+def backend(answer):
+    with HTTPServer((host, 0), Handler) as srv:
+        srv.reply = json.dumps(answer).encode()
+        worker = Thread(target=srv.serve_forever, args=(0.02,))
+        worker.start()
+        try:
+            yield srv.server_port
+        finally:
+            srv.shutdown()
+            worker.join()
+    assert not worker.is_alive()
+
+with backend(expected) as p:
+    print(&quot;取得有效端口&quot;, p &gt; 0)
+    assert p &gt; 0</pre></details><pre>取得有效端口 True</pre><p><strong>核对要点</strong>　由系统分配端口，退出时完整清理</p></section><section><h3><b>03</b>哪一次连接应该被拒绝？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def ask(port):
+    with closing(HTTPConnection(host, port, timeout=2)) as conn:
+        conn.request(&quot;POST&quot;, path, body, {&quot;Content-Type&quot;:&quot;application/json&quot;})
+        res = conn.getresponse()
+        payload = res.read()
+        if res.status != 200:
+            raise ValueError(res.status)
+        return json.loads(payload)
+
+with backend(expected) as spare:
+    with backend(expected) as main:
+        assert main != spare
+        assert ask(main) == ask(spare) == expected
+    try:
+        ask(main)
+    except ConnectionRefusedError:
+        print(&quot;主端拒绝连接&quot;)
+    else:
+        raise AssertionError(&quot;主端仍在响应&quot;)
+    result = ask(spare)
+    print(&quot;备用端&quot;, result)
+    assert result == expected</pre></details><pre>主端拒绝连接
+备用端 {&#x27;label&#x27;: &#x27;失物&#x27;, &#x27;model&#x27;: &#x27;v1&#x27;}</pre><p><strong>核对要点</strong>　停前确认基线，停后分别探测两端</p></section><section><h3><b>04</b>两端都停了，还要一直试吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def route(main, spare):
+    for tries, port in enumerate((main, spare), 1):
+        try:
+            return tries, ask(port)
+        except ConnectionRefusedError:
+            continue
+    return 2, {&quot;error&quot;: &quot;暂不可用&quot;}
+
+with backend(expected) as spare:
+    with backend(expected) as main:
+        a = route(main, spare)
+    b = route(main, spare)
+c = route(main, spare)
+print(a, b, c)
+assert a == (1, expected) and b == (2, expected)
+assert c == (2, {&quot;error&quot;: &quot;暂不可用&quot;})</pre></details><pre>(1, {&#x27;label&#x27;: &#x27;失物&#x27;, &#x27;model&#x27;: &#x27;v1&#x27;}) (2, {&#x27;label&#x27;: &#x27;失物&#x27;, &#x27;model&#x27;: &#x27;v1&#x27;}) (2, {&#x27;error&#x27;: &#x27;暂不可用&#x27;})</pre><p><strong>核对要点</strong>　只读查询最多两次，失败明确返回</p></section><section><h3><b>05</b>端口重新开放就能切回去吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">choices = []
+with backend(expected) as spare:
+    assert ask(spare) == expected
+    for answer in (wrong, expected):
+        with backend(answer) as main:
+            probe = ask(main)
+            ok = probe == expected
+            chosen = main if ok else spare
+            name = &quot;主端&quot; if ok else &quot;备用&quot;
+            result = ask(chosen)
+            print(probe, name, result)
+            choices.append(name)
+            assert result == expected
+assert choices == [&quot;备用&quot;, &quot;主端&quot;]</pre></details><pre>{&#x27;label&#x27;: &#x27;退费&#x27;, &#x27;model&#x27;: &#x27;v1&#x27;} 备用 {&#x27;label&#x27;: &#x27;失物&#x27;, &#x27;model&#x27;: &#x27;v1&#x27;}
+{&#x27;label&#x27;: &#x27;失物&#x27;, &#x27;model&#x27;: &#x27;v1&#x27;} 主端 {&#x27;label&#x27;: &#x27;失物&#x27;, &#x27;model&#x27;: &#x27;v1&#x27;}</pre><p><strong>核对要点</strong>　先跑业务探针，再决定是否接流量</p></section></article><article id="lesson-116"><a href="../classrooms/116/index.html">← 回到第 116 课互动课堂</a><div class="eyebrow">第 116 课　交付镜像</div><h2>怎样把模型和运行环境一起交付</h2><p>固定代码、依赖和模型的交付范围，故意换错文件，验证发布前能拦下来。</p><section><h3><b>01</b>程序相同，预测一定相同吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import json, sys
+v1 = [&quot;场地&quot;, &quot;退费&quot;, &quot;失物&quot;]
+v2 = [&quot;场地&quot;, &quot;失物&quot;, &quot;退费&quot;]
+print(v1[2], v2[2], sep=&quot;\n&quot;)
+assert v1[2] != v2[2]
+print(&quot;解释器&quot;, sys.version.split()[0])</pre></details><pre>失物
+退费
+解释器 3.12.11</pre><p><strong>核对要点</strong>　模型配套文件也要交付</p></section><section><h3><b>02</b>哪些文件应该进镜像？</h3><details><summary>查看第 2 格代码</summary><pre class="code">program = (&#x27;import json\nfrom pathlib import Path\n&#x27;
+           &#x27;data = Path(&quot;labels.json&quot;).read_text(encoding=&quot;utf-8&quot;)\n&#x27;
+           &#x27;print(json.loads(data)[2])\n&#x27;)
+files = {&quot;main.py&quot;: program, &quot;labels.json&quot;: json.dumps(v1),
+         &quot;notes.txt&quot;: &quot;值班练习草稿&quot;}
+keep = [&quot;main.py&quot;, &quot;labels.json&quot;]
+bundle = {k: files[k] for k in keep}
+print(sorted(bundle))
+assert &quot;notes.txt&quot; not in bundle</pre></details><pre>[&#x27;labels.json&#x27;, &#x27;main.py&#x27;]</pre><p><strong>核对要点</strong>　明确列出允许复制的文件</p></section><section><h3><b>03</b>换了内容，名字还是原来那个</h3><details><summary>查看第 3 格代码</summary><pre class="code">from hashlib import sha256
+def manifest(pack):
+    return {k: sha256(v.encode()).hexdigest() for k,v in pack.items()}
+baseline = manifest(bundle)
+wrong = dict(bundle, **{&quot;labels.json&quot;: json.dumps(v2)})
+def diff(pack):
+    now = manifest(pack)
+    return sorted(k for k in baseline.keys() | now.keys()
+                  if baseline.get(k) != now.get(k))
+print(diff(bundle), diff(wrong))
+assert diff(bundle) == [] and diff(wrong) == [&quot;labels.json&quot;]</pre></details><pre>[] [&#x27;labels.json&#x27;]</pre><p><strong>核对要点</strong>　用已核准的清单比较实际文件</p></section><section><h3><b>04</b>容器启动后到哪里找模型？</h3><details><summary>查看第 4 格代码</summary><pre class="code">base = &quot;python:3.12-slim&quot;
+copy = &quot;COPY &quot; + &quot; &quot;.join(keep) + &quot; .&quot;
+entry = [&quot;python&quot;, &quot;main.py&quot;]
+recipe = &quot;\n&quot;.join([&quot;FROM &quot;+base,&quot;WORKDIR /srv&quot;,copy,
+                    &quot;USER 10001:10001&quot;,&quot;CMD &quot;+json.dumps(entry)])
+print(recipe)
+assert &quot;notes&quot; not in recipe and &quot;labels.json&quot; in recipe</pre></details><pre>FROM python:3.12-slim
+WORKDIR /srv
+COPY main.py labels.json .
+USER 10001:10001
+CMD [&quot;python&quot;, &quot;main.py&quot;]</pre><p><strong>核对要点</strong>　复制路径要和工作目录对齐</p></section><section><h3><b>05</b>启动成功，能证明交付正确吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from pathlib import Path
+from tempfile import TemporaryDirectory
+import subprocess
+def smoke(pack):
+    with TemporaryDirectory() as path:
+        for k,v in pack.items():
+            Path(path,k).write_text(v,encoding=&quot;utf-8&quot;)
+        run = subprocess.run([sys.executable,&quot;-I&quot;,&quot;main.py&quot;],
+              cwd=path,capture_output=True,encoding=&quot;utf-8&quot;,timeout=10)
+        return run.returncode,run.stdout.strip()
+good = smoke(bundle)
+bad = smoke(wrong)
+print(good, bad)
+assert good == (0,&quot;失物&quot;) and bad == (0,&quot;退费&quot;)</pre></details><pre>(0, &#x27;失物&#x27;) (0, &#x27;退费&#x27;)</pre><p><strong>核对要点</strong>　同时检查退出状态和业务输出</p></section></article><article id="lesson-117"><a href="../classrooms/117/index.html">← 回到第 117 课互动课堂</a><div class="eyebrow">第 117 课　健康检查</div><h2>端口通了，为什么还不能接流量</h2><p>给本机服务装上三个检查入口，依次模拟预热、接单、排空与卡死，核对状态码。</p><section><h3><b>01</b>能连上端口就能接客吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">state = dict(warm=False,accept=True,alive=True)
+paths = [&quot;/startup&quot;,&quot;/ready&quot;,&quot;/live&quot;]
+def flags():
+    warm = state[&quot;warm&quot;]
+    alive = state[&quot;alive&quot;]
+    ready = warm and alive and state[&quot;accept&quot;]
+    return [warm,ready,alive]
+print(flags())
+assert flags() == [False,False,True]</pre></details><pre>[False, False, True]</pre><p><strong>核对要点</strong>　启动、就绪、存活分别判断</p></section><section><h3><b>02</b>怎样让检查器读懂开关？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.client import HTTPConnection
+from threading import Thread
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self,*args): pass
+    def do_GET(self):
+        status = dict(zip(paths,flags()))
+        ok = status.get(self.path)
+        self.send_response(404 if ok is None else (200 if ok else 503))
+        self.end_headers()
+def probe():
+    results = []
+    with HTTPServer((&quot;127.0.0.1&quot;,0),Handler) as server:
+        t=Thread(target=server.serve_forever,args=(0.02,),daemon=True)
+        t.start()
+        try:
+            for path in paths:
+                con=HTTPConnection(*server.server_address,timeout=4)
+                try:
+                    con.request(&quot;GET&quot;,path)
+                    r=con.getresponse()
+                    results.append(r.status)
+                    r.read()
+                finally:
+                    con.close()
+        finally:
+            server.shutdown()
+            t.join()
+    return results
+cold=probe()
+print(cold)
+assert cold==[503,503,200]</pre></details><pre>[503, 503, 200]</pre><p><strong>核对要点</strong>　用独立路径返回明确状态</p></section><section><h3><b>03</b>排空期间，哪一项应该变红？</h3><details><summary>查看第 3 格代码</summary><pre class="code">state[&quot;warm&quot;] = True
+normal=probe()
+state[&quot;accept&quot;] = False
+drain=probe()
+state[&quot;alive&quot;] = False
+stuck=probe()
+print(normal,drain,stuck)
+assert normal==[200,200,200] and drain==[200,503,200]
+assert stuck==[200,503,503]
+state.update(alive=True,accept=True)</pre></details><pre>[200, 200, 200] [200, 503, 200] [200, 503, 503]</pre><p><strong>核对要点</strong>　下线前先停止接新请求</p></section><section><h3><b>04</b>十二次机会能等多长时间？</h3><details><summary>查看第 4 格代码</summary><pre class="code">period, threshold = 5, 12
+budget = period * threshold
+samples=[20,45,68]
+margins=[budget-s for s in samples]
+print(budget,margins)
+assert margins==[40,15,-8]</pre></details><pre>60 [40, 15, -8]</pre><p><strong>核对要点</strong>　用冷启动样本选择窗口</p></section><section><h3><b>05</b>一次波动就要重启吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">import json
+def config(path,count):
+    return {&quot;httpGet&quot;:{&quot;path&quot;:path,&quot;port&quot;:8080},
+            &quot;periodSeconds&quot;:period,&quot;timeoutSeconds&quot;:1,&quot;failureThreshold&quot;:count}
+spec={&quot;startupProbe&quot;:config(paths[0],threshold),
+      &quot;readinessProbe&quot;:config(paths[1],1),&quot;livenessProbe&quot;:config(paths[2],3)}
+print(json.dumps(spec,indent=1))
+fails=0
+for i,ok in enumerate([0,1,0,0,0],1):
+    fails=0 if ok else fails+1
+    if fails==spec[&quot;livenessProbe&quot;][&quot;failureThreshold&quot;]:
+        break
+print(&quot;首次触发&quot;,i)
+assert i==5 and fails==3</pre></details><pre>{
+ &quot;startupProbe&quot;: {
+  &quot;httpGet&quot;: {
+   &quot;path&quot;: &quot;/startup&quot;,
+   &quot;port&quot;: 8080
+  },
+  &quot;periodSeconds&quot;: 5,
+  &quot;timeoutSeconds&quot;: 1,
+  &quot;failureThreshold&quot;: 12
+ },
+ &quot;readinessProbe&quot;: {
+  &quot;httpGet&quot;: {
+   &quot;path&quot;: &quot;/ready&quot;,
+   &quot;port&quot;: 8080
+  },
+  &quot;periodSeconds&quot;: 5,
+  &quot;timeoutSeconds&quot;: 1,
+  &quot;failureThreshold&quot;: 1
+ },
+ &quot;livenessProbe&quot;: {
+  &quot;httpGet&quot;: {
+   &quot;path&quot;: &quot;/live&quot;,
+   &quot;port&quot;: 8080
+  },
+  &quot;periodSeconds&quot;: 5,
+  &quot;timeoutSeconds&quot;: 1,
+  &quot;failureThreshold&quot;: 3
+ }
+}
+首次触发 5</pre><p><strong>核对要点</strong>　连续失败与累计失败分开算</p></section></article><article id="lesson-118"><a href="../classrooms/118/index.html">← 回到第 118 课互动课堂</a><div class="eyebrow">第 118 课　副本与扩容</div><h2>流量翻倍，什么时候加副本</h2><p>算出扩容目标，逐秒追踪新副本预热时的积压，再验证缩容窗口能否挡住一次短暂回落。</p><section><h3><b>01</b>流量翻倍，应该申请几个副本？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import ceil
+old,target,peak=2,8,10
+rate=32
+wanted=ceil(rate/target)
+extra=wanted-old
+print(&quot;目标&quot;,wanted,&quot;新增&quot;,extra)
+assert old*target==16 and (wanted,extra)==(4,2)
+assert ceil(33/target)==5</pre></details><pre>目标 4 新增 2</pre><p><strong>核对要点</strong>　按目标规划容量，用峰值估算排队</p></section><section><h3><b>02</b>从处理器读数也能推到四份吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">request_m=[500,500]
+used_m=[350,450]
+usage=sum(used_m)
+base=sum(request_m)
+pct=100*usage/base
+size=ceil(old*pct/40)
+metric={&quot;type&quot;:&quot;Resource&quot;,&quot;resource&quot;:{&quot;name&quot;:&quot;cpu&quot;,
+        &quot;target&quot;:{&quot;type&quot;:&quot;Utilization&quot;,&quot;averageUtilization&quot;:40}}}
+print([100*u/r for u,r in zip(used_m,request_m)],pct,size)
+print(&quot;HPA 指标片段&quot;,metric)
+assert pct==80 and size==wanted
+assert [ceil(old*pct/x) for x in (40,50,60)]==[4,4,3]</pre></details><pre>[70.0, 90.0] 80.0 4
+HPA 指标片段 {&#x27;type&#x27;: &#x27;Resource&#x27;, &#x27;resource&#x27;: {&#x27;name&#x27;: &#x27;cpu&#x27;, &#x27;target&#x27;: {&#x27;type&#x27;: &#x27;Utilization&#x27;, &#x27;averageUtilization&#x27;: 40}}}</pre><p><strong>核对要点</strong>　利用率分母取资源请求量</p></section><section><h3><b>03</b>已经申请扩容，为什么还在排队？</h3><details><summary>查看第 3 格代码</summary><pre class="code">warm=3
+queue=0
+backlog=[]
+for sec in range(1,warm+1):
+    can=old*peak
+    queue=max(0,queue+rate-can)
+    backlog.append(queue)
+print(&quot;每秒末积压&quot;,backlog)
+assert backlog==[12,24,36]</pre></details><pre>每秒末积压 [12, 24, 36]</pre><p><strong>核对要点</strong>　新副本通过就绪检查后才算可用</p></section><section><h3><b>04</b>四份一起工作，还要等几秒？</h3><details><summary>查看第 4 格代码</summary><pre class="code">capacity=wanted*peak
+spare=capacity-rate
+def drain(q,rate_now):
+    net=capacity-rate_now
+    return 0 if not q else (ceil(q/net) if net&gt;0 else None)
+seconds=drain(backlog[-1],rate)
+left=backlog[-1]
+tail=[]
+for _ in range(seconds):
+    left=max(0,left+rate-capacity)
+    tail.append(left)
+print(&quot;净余量&quot;,spare,&quot;队列&quot;,tail,&quot;总秒数&quot;,warm+seconds)
+assert spare==8 and tail==[28,20,12,4,0] and warm+seconds==8
+assert drain(36,40) is None and drain(36,42) is None</pre></details><pre>净余量 8 队列 [28, 20, 12, 4, 0] 总秒数 8</pre><p><strong>核对要点</strong>　清旧账要用总能力减去新到达量</p></section><section><h3><b>05</b>刚少一批请求，就要关掉两份吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">raw=[4,2,4,2,2,2]
+window=3
+def stable(seq,w):
+    assert w&gt;=1
+    result=[]
+    for i in range(1,len(seq)+1):
+        recent=seq[max(0,i-w):i]
+        result.append(max(recent))
+    return result
+actual=stable(raw,window)
+print(&quot;原始&quot;,raw,&quot;窗口处理后&quot;,actual)
+assert actual==[4,4,4,4,4,2]
+assert [stable([4,2,2],w)[-1] for w in (1,2,3)]==[2,2,4]</pre></details><pre>原始 [4, 2, 4, 2, 2, 2] 窗口处理后 [4, 4, 4, 4, 4, 2]</pre><p><strong>核对要点</strong>　回看近期较高建议，避免频繁缩放</p></section></article><article id="lesson-119"><a href="../classrooms/119/index.html">← 回到第 119 课互动课堂</a><div class="eyebrow">第 119 课　灰度与回滚</div><h2>新版更快，为什么还要回滚</h2><p>用两版分类函数回放两百条咨询，分版本检查错分率和尾部耗时，再切回旧版逐条复测。</p><section><h3><b>01</b>返回合法标签就能放心吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import math
+from collections import Counter
+tests=[(&quot;预订空场&quot;,&quot;场地&quot;),(&quot;申请退费&quot;,&quot;退费&quot;),
+       (&quot;订场&quot;,&quot;场地&quot;),(&quot;水杯丢了&quot;,&quot;失物&quot;)]
+groups={&quot;场地&quot;:[&quot;预订场地&quot;,&quot;查询空场&quot;],
+        &quot;退费&quot;:[&quot;申请退款&quot;,&quot;退回费用&quot;],
+        &quot;失物&quot;:[&quot;丢了球拍&quot;,&quot;寻找水杯&quot;]}
+rows={k:Counter(&quot;&quot;.join(v)) for k,v in groups.items()}
+vocab=set().union(*rows.values())
+def classify(text):
+    # 每组两条训练句，先验相同。只对本课的已知问题做比较。
+    scores={}
+    for k,row in rows.items():
+        total=sum(row.values())+len(vocab)
+        scores[k]=sum(math.log((row[c]+1)/total) for c in text if c in vocab)
+    winners=[k for k,v in scores.items() if math.isclose(v,max(scores.values()))]
+    return winners[0] if len(winners)==1 else None
+def serve(version,text):
+    assert version in (&quot;v1&quot;,&quot;v2&quot;)
+    label=classify(text)
+    if version==&quot;v2&quot; and label==&quot;失物&quot;:
+        label=&quot;退费&quot;
+    return {&quot;model&quot;:version,&quot;label&quot;:label}
+print([serve(v,tests[-1][0]) for v in (&quot;v1&quot;,&quot;v2&quot;)])
+assert all(serve(&quot;v1&quot;,q)[&quot;label&quot;]==want for q,want in tests)
+assert serve(&quot;v2&quot;,&quot;水杯丢了&quot;)[&quot;label&quot;]==&quot;退费&quot;</pre></details><pre>[{&#x27;model&#x27;: &#x27;v1&#x27;, &#x27;label&#x27;: &#x27;失物&#x27;}, {&#x27;model&#x27;: &#x27;v2&#x27;, &#x27;label&#x27;: &#x27;退费&#x27;}]</pre><p><strong>核对要点</strong>　业务对账需要独立的预期答案</p></section><section><h3><b>02</b>怎样让两组都能遇到失物题？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def replay(per_ten,groups_count=20):
+    assert 0&lt;=per_ten&lt;=10
+    records=[]
+    for i in range(groups_count*10):
+        group,slot=divmod(i,10)
+        new=slot&lt;per_ten
+        ver=&quot;v2&quot; if new else &quot;v1&quot;
+        q,want=tests[group%len(tests)]
+        answer=serve(ver,q)
+        assert answer[&quot;model&quot;]==ver
+        ms=(30 if new else 60)+group%20
+        records.append(dict(id=i,version=answer[&quot;model&quot;],q=q,
+                            want=want,got=answer[&quot;label&quot;],ms=ms))
+    return records
+records=replay(1)
+def by_version(data,v):
+    return [r for r in data if r[&quot;version&quot;]==v]
+base=by_version(records,&quot;v1&quot;)
+trial=by_version(records,&quot;v2&quot;)
+print(len(base),len(trial),Counter(r[&quot;want&quot;] for r in trial))
+assert (len(base),len(trial))==(180,20)
+assert all(sum(r[&quot;q&quot;]==q for r in trial)==5 for q,_ in tests)
+assert sum(r[&quot;want&quot;]==&quot;失物&quot; for r in base)==45</pre></details><pre>180 20 Counter({&#x27;场地&#x27;: 10, &#x27;退费&#x27;: 5, &#x27;失物&#x27;: 5})</pre><p><strong>核对要点</strong>　检查实际命中的版本和题目分布</p></section><section><h3><b>03</b>全站只错百分之二点五，够好吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def wrong(data):
+    return [r for r in data
+            if r[&quot;want&quot;]!=r[&quot;got&quot;]]
+def error_pct(data):
+    return 100*len(wrong(data))/len(data) if data else None
+lost=[r for r in trial if r[&quot;want&quot;]==&quot;失物&quot;]
+bad_ids=[r[&quot;id&quot;] for r in wrong(records)]
+rates=[error_pct(x) for x in (records,base,trial,lost)]
+print(&quot;错单编号&quot;,bad_ids,&quot;错分率&quot;,rates)
+assert bad_ids==[30,70,110,150,190]
+assert rates==[2.5,0,25,100]</pre></details><pre>错单编号 [30, 70, 110, 150, 190] 错分率 [2.5, 0.0, 25.0, 100.0]</pre><p><strong>核对要点</strong>　同样五条错误，分母变了结论也变</p></section><section><h3><b>04</b>新版快了三十毫秒，可以放量吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def p95(data):
+    seq=sorted(r[&quot;ms&quot;] for r in data)
+    rank=math.ceil(.95*len(seq))
+    return seq[rank-1]
+def gate(data):
+    a,b=[by_version(data,v) for v in (&quot;v1&quot;,&quot;v2&quot;)]
+    if min(len(a),len(b))&lt;20:
+        return &quot;观察&quot;
+    if error_pct(a)&gt;3 or p95(a)&gt;80:
+        return &quot;检查基线&quot;
+    if error_pct(b)&gt;3 or p95(b)&gt;80:
+        return &quot;回滚&quot;
+    return &quot;下一档&quot;
+decision=gate(records)
+print(p95(base),p95(trial),gate(records[:100]),decision)
+assert (p95(base),p95(trial))==(78,48)
+assert gate(records[:100])==&quot;观察&quot; and decision==&quot;回滚&quot;
+fixed=[dict(r,got=r[&quot;want&quot;]) for r in records]
+slow=[dict(r,ms=90) if r[&quot;version&quot;]==&quot;v2&quot; else r for r in fixed]
+assert gate(fixed)==&quot;下一档&quot; and gate(slow)==&quot;回滚&quot;</pre></details><pre>78 48 观察 回滚</pre><p><strong>核对要点</strong>　样本不足先暂停，质量和延迟都要过线</p></section><section><h3><b>05</b>把新版比例调到零就结束了吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">assert decision==&quot;回滚&quot;
+after=replay(0)
+index={r[&quot;id&quot;]:r for r in after}
+again=[index[i] for i in bad_ids]
+assert len(index)==len(after)==len(records)==200
+for old in records:
+    new=index[old[&quot;id&quot;]]
+    assert (old[&quot;q&quot;],old[&quot;want&quot;])==(new[&quot;q&quot;],new[&quot;want&quot;])
+    assert new[&quot;version&quot;]==&quot;v1&quot; and new[&quot;got&quot;]==new[&quot;want&quot;]
+increase=100*(len(after)-len(base))/len(base)
+print(&quot;复查错单&quot;,[(r[&quot;id&quot;],r[&quot;got&quot;]) for r in again])
+print(&quot;新版命中&quot;,len(by_version(after,&quot;v2&quot;)),&quot;旧版负担增幅&quot;,round(increase,1),&quot;%&quot;)
+assert len(again)==5 and all(r[&quot;got&quot;]==&quot;失物&quot; for r in again)
+assert error_pct(after)==0 and p95(after)==78</pre></details><pre>复查错单 [(30, &#x27;失物&#x27;), (70, &#x27;失物&#x27;), (110, &#x27;失物&#x27;), (150, &#x27;失物&#x27;), (190, &#x27;失物&#x27;)]
+新版命中 0 旧版负担增幅 11.1 %</pre><p><strong>核对要点</strong>　复查命中版本、错单和旧版承载能力</p></section></article><article id="lesson-120"><a href="../classrooms/120/index.html">← 回到第 120 课互动课堂</a>　<a href="结课验收台.html">结课验收台 →</a><div class="eyebrow">第 120 课　第六季综合实战</div><h2>交付一套能压测能回滚的推理服务</h2><p>训练分流模型，启动本机服务，用同一批六道题对比两个版本，发现错分后回滚复测。</p><section><h3><b>01</b>先写六张独立的答案卡</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import Counter
+train={&quot;场地&quot;:[&quot;预订场地&quot;,&quot;查询空场&quot;],
+       &quot;退费&quot;:[&quot;申请退款&quot;,&quot;退回费用&quot;],
+       &quot;失物&quot;:[&quot;丢了球拍&quot;,&quot;寻找水杯&quot;]}
+cases=[(&quot;订场&quot;,&quot;场地&quot;),(&quot;空场查询&quot;,&quot;场地&quot;),
+       (&quot;退款申请&quot;,&quot;退费&quot;),(&quot;退费用&quot;,&quot;退费&quot;),
+       (&quot;球拍丢了&quot;,&quot;失物&quot;),(&quot;找水杯&quot;,&quot;失物&quot;)]
+counts=Counter(y for _,y in cases)
+print(dict(counts))
+assert counts=={&quot;场地&quot;:2,&quot;退费&quot;:2,&quot;失物&quot;:2}
+assert set(x for x,_ in cases).isdisjoint(sum(train.values(),[]))</pre></details><pre>{&#x27;场地&#x27;: 2, &#x27;退费&#x27;: 2, &#x27;失物&#x27;: 2}</pre><p><strong>核对要点</strong>　验收输入与训练原句分开</p></section><section><h3><b>02</b>模型没见过的字该怎么办？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from math import prod
+bags={k:Counter(&quot;&quot;.join(v)) for k,v in train.items()}
+vocab=set().union(*bags.values())
+assert all(len(v)==2 for v in train.values())
+assert all(sum(b.values())==8 for b in bags.values())
+def predict(text):
+    chars=[c for c in text if c in vocab]
+    score={k:prod(b[c]+1 for c in chars) for k,b in bags.items()}
+    best=[k for k,v in score.items() if v==max(score.values())]
+    return best[0] if len(best)==1 else None
+print(len(vocab),predict(&quot;球拍丢了&quot;),predict(&quot;场退&quot;))
+assert predict(&quot;天气&quot;) is None and predict(&quot;场退&quot;) is None
+assert all(predict(x)==y for x,y in cases)</pre></details><pre>22 失物 None</pre><p><strong>核对要点</strong>　没有证据或并列时先追问</p></section><section><h3><b>03</b>返回成功却把顾客带错路</h3><details><summary>查看第 3 格代码</summary><pre class="code">def route(payload,version):
+    text=payload.get(&quot;text&quot;) if isinstance(payload,dict) else None
+    if not isinstance(text,str) or not 1&lt;=len(text.strip())&lt;=64:
+        return 422,{&quot;error&quot;:&quot;bad_text&quot;}
+    label=predict(text.strip())
+    if label is None:
+        return 422,{&quot;error&quot;:&quot;clarify&quot;}
+    if version==&quot;v2&quot; and label==&quot;失物&quot;:
+        label=&quot;退费&quot;
+    return 200,{&quot;label&quot;:label,&quot;model&quot;:version}
+for v in [&quot;v1&quot;,&quot;v2&quot;]:
+    print(route({&quot;text&quot;:&quot;找水杯&quot;},v))
+assert route({&quot;text&quot;:&quot;找水杯&quot;},&quot;v2&quot;)[1][&quot;label&quot;]==&quot;退费&quot;
+assert route({&quot;text&quot;:&quot;  &quot;},&quot;v1&quot;)[0]==422</pre></details><pre>(200, {&#x27;label&#x27;: &#x27;失物&#x27;, &#x27;model&#x27;: &#x27;v1&#x27;})
+(200, {&#x27;label&#x27;: &#x27;退费&#x27;, &#x27;model&#x27;: &#x27;v2&#x27;})</pre><p><strong>核对要点</strong>　在响应里保留实际版本</p></section><section><h3><b>04</b>请求离开函数后，结果还对吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">import json
+from http.client import HTTPConnection
+from http.server import BaseHTTPRequestHandler,HTTPServer
+from threading import Thread
+def run(version,texts):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self,*args): pass
+        def do_POST(self):
+            size=int(self.headers.get(&quot;Content-Length&quot;,&quot;0&quot;))
+            if self.path!=&quot;/v1/route&quot;:
+                code,obj=404,{}
+            elif size&gt;512 or size&lt;0:
+                code,obj=413,{}
+            else:
+                try:
+                    data=json.loads(self.rfile.read(size))
+                    code,obj=route(data,version)
+                except ValueError:
+                    code,obj=400,{}
+            body=json.dumps(obj).encode()
+            self.send_response(code)
+            self.send_header(&quot;Content-Type&quot;,&quot;application/json&quot;)
+            self.send_header(&quot;Content-Length&quot;,str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+    rows=[]
+    with HTTPServer((&quot;127.0.0.1&quot;,0),Handler) as srv:
+        t=Thread(target=srv.serve_forever,args=(0.02,),daemon=True)
+        t.start()
+        try:
+            for text in texts:
+                c=HTTPConnection(*srv.server_address,timeout=5)
+                try:
+                    buf=json.dumps({&quot;text&quot;:text},ensure_ascii=False).encode()
+                    c.request(&quot;POST&quot;,&quot;/v1/route&quot;,buf,{&quot;Content-Type&quot;:&quot;application/json&quot;})
+                    r=c.getresponse()
+                    rows.append((r.status,json.loads(r.read())))
+                finally:
+                    c.close()
+        finally:
+            srv.shutdown()
+            t.join()
+    return rows
+queries=[&quot;订场&quot;,&quot;天气&quot;]
+smoke=run(&quot;v1&quot;,queries)
+print(smoke)
+assert smoke==[(200,{&quot;label&quot;:&quot;场地&quot;,&quot;model&quot;:&quot;v1&quot;}),(422,{&quot;error&quot;:&quot;clarify&quot;})]</pre></details><pre>[(200, {&#x27;label&#x27;: &#x27;场地&#x27;, &#x27;model&#x27;: &#x27;v1&#x27;}), (422, {&#x27;error&#x27;: &#x27;clarify&#x27;})]</pre><p><strong>核对要点</strong>　临时端口发请求并关闭</p></section><section><h3><b>05</b>六个二百能换来放行吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def report(version):
+    rows=run(version,[x for x,_ in cases])
+    good=sum(code==200 for code,obj in rows)
+    wrong=[x for (x,y),(code,obj) in zip(cases,rows)
+           if code!=200 or obj.get(&quot;label&quot;)!=y or obj.get(&quot;model&quot;)!=version]
+    print(version,good,len(cases)-len(wrong),wrong)
+    return good==len(cases) and not wrong
+baseline=report(&quot;v1&quot;)
+assert baseline
+candidate=report(&quot;v2&quot;)
+active=&quot;v2&quot; if candidate else &quot;v1&quot;
+retest=report(active)
+assert not candidate and active==&quot;v1&quot; and retest</pre></details><pre>v1 6 6 []
+v2 6 4 [&#x27;球拍丢了&#x27;, &#x27;找水杯&#x27;]
+v1 6 6 []</pre><p><strong>核对要点</strong>　回到旧版还要重测同一批题</p></section></article>
+<footer><a href="../index.html#season-6">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>

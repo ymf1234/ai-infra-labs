@@ -1,0 +1,224 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>把场馆分流模型装进服务 · AI Infra 第六季 第 102 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-6" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第六季 · 第 102 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-6"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../101/index.html">← 第 101 课</a><a href="../103/index.html">第 103 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第六季　/　第 102 课</div>
+    <h1>训练与加载<span class="teal">：把场馆分流模型装进服务</span></h1>
+    <p>用六句短话训练字符分类器，导出再加载，核对三种正常去向和两种需要追问的情况。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local" hidden><video></video><nav class="chapters"></nav>
+<input id="auto" type="checkbox"><button id="resume"></button><button id="jumpLab"></button></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s6-bili="102" href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=2" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 102 课，把场馆分流模型装进服务">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:45</h2>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=2&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=2&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>留出测试题</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=2&amp;t=89" target="_blank" rel="noopener noreferrer"><span>01:29</span>数出模型参数</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=2&amp;t=153" target="_blank" rel="noopener noreferrer"><span>02:33</span>给零次留位置</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=2&amp;t=214" target="_blank" rel="noopener noreferrer"><span>03:34</span>逐字累加得分</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=2&amp;t=273" target="_blank" rel="noopener noreferrer"><span>04:33</span>验证装载结果</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=2" target="_blank" rel="noopener noreferrer">第 102 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-102.srt" download="AI-Infra-102.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/102.md">图文教程</a>
+  <a href="../../season6/实验输出对照.html#lesson-102">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>按顺序运行五格代码，只用 Python 标准库。在 CPU 上统计六句话的字符频次，用 JSON 导出并重载模型。无需下载权重。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-102-Colab.ipynb" download="AI-Infra-102-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-102-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>只有六张咨询单，橘子能训练一个模型，关掉程序再把它装回来吗？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">在自己的业务里，先让其他同事独立写一组问题，别先给他们看训练语料。保留说法不同、容易混淆和超出服务范围的样本，再测正确率和追问比例。这里的六句话只用来验证训练与重载过程，把同样几个字换个顺序还远远算不上泛化。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://scikit-learn.org/stable/modules/naive_bayes.html#multinomial-naive-bayes">scikit-learn · 多项式朴素贝叶斯 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.python.org/3/library/collections.html#collections.Counter">Python · Counter 计数器 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.python.org/3/library/json.html">Python · JSON 编解码 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-6"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../101/index.html">← 第 101 课</a><a href="../103/index.html">第 103 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第六季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/102.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 102, "starts": [0.0, 31.068, 89.264, 153.076, 213.696, 272.54], "duration": 344.604, "chaps": ["今天的任务", "留出测试题", "数出模型参数", "给零次留位置", "逐字累加得分", "验证装载结果"], "pauses": [83.581, 145.764, 206.413, 265.971, 328.428], "steps": [{"name": "留出测试题", "title": "你会把小白的问题放在哪一边？", "note": "测试句子不参与训练计数", "text": "橘子把六张咨询单分给三个柜台，场地、退费、失物各拿到两张。每张单只写四个字，六张合起来二十四个字，是今天用来训练的全部材料。另外给小白留三道题，每题旁边写好预期的去向，运行前就把答案固定下来。\n\n第一格把咨询单按类别装进字典，把三道题单独放好，检查两边没有完全相同的句子。每个柜台拿到了六张里的两张，所以按训练样本的比例，没看到问题时各占三分之一。这些句子专门为教学配平。真要估计球馆的咨询分布，还得看实际客流里各类问题的比例。", "code": "import json, math\nfrom collections import Counter\ntrain={\"场地\":[\"预订场地\",\"查询空场\"],\n       \"退费\":[\"申请退款\",\"退回费用\"],\n       \"失物\":[\"丢了球拍\",\"寻找水杯\"]}\ntests={\"预订空场\":\"场地\",\"退回款项\":\"退费\",\"球拍丢了\":\"失物\"}\nall_docs=[s for group in train.values() for s in group]\nprint(len(all_docs),sum(map(len,all_docs)),list(tests))\nassert len(all_docs)==6 and all(len(s)==4 for s in all_docs)\nassert set(tests).isdisjoint(all_docs)", "quiz": ["六张单里失物有两张，按样本占比算先验是多少？", ["六分之一", "二分之一", "三分之一"], 2, "两张除以六张，得到三分之一。"], "lab": ["调整一张标签", "假设总数仍为六，按失物单数量计算。", [["一张失物", "约 16.7%", "一除以六。"], ["两张失物", "约 33.3%", "本课的均衡样本。"], ["三张失物", "50%", "正好占一半。"]]]}, {"name": "数出模型参数", "title": "二十四个字怎么只剩二十二种？", "note": "每个类别单独计数，共用一张词表", "text": "翻开那叠材料，场地的场出现了两次，退费的退也出现了两次，其余每种字都只出现了一次。因此把二十四个字摊开去重，模型认识的字总共二十二种，三个柜台共用这一份词表。再看场地单独的一栏，八个字里有两个场，这两次都要保留。\n\n第二格先拼接每个柜台的短句，再用计数器逐字统计，把结果转成普通字典。同时记录各柜台的句子数。算类别占比要数句子，算某个字符的频率要数字，两份统计别混用。这就是今天的训练过程。多项式朴素贝叶斯模型靠这些统计量给新问题打分，整个实验只用处理器就能完成。", "code": "def fit(groups):\n    counts={k:dict(Counter(\"\".join(v))) for k,v in groups.items()}\n    docs={k:len(v) for k,v in groups.items()}\n    return {\"model\":\"v1\",\"counts\":counts,\"docs\":docs}\nm=fit(train)\ntable=m[\"counts\"]\nvocab=set().union(*table.values())\ncourt=table[\"场地\"]\nprint(len(vocab),sum(court.values()),court[\"场\"])\nassert (len(vocab),sum(court.values()),court[\"场\"])==(22,8,2)", "quiz": ["记录场地柜台的字符总数时，重复的场要算几次？", ["两次", "一次", "零次"], 0, "词表里场只有一项，但它在这个类别中的计数为二。"], "lab": ["再添一句场地咨询", "已有词表二十二种，每次只添下面一句。", [["预订场地", "仍为 22 种", "四个字都见过。"], ["预订新场", "变为 23 种", "多了一个新字。"], ["新馆场地", "变为 24 种", "多了新和馆。"]]]}, {"name": "给零次留位置", "title": "没见过的字，为什么还要加一？", "note": "每个候选字都加一，分母也要增加", "text": "假如失物柜台从来没见过场，直接拿零去相乘，一句带场字的失物咨询就彻底失去了机会。做一次加一平滑，场地这一栏里，场的计数从二变成三，整栏从八变成三十。另两个柜台各自也补了二十二次，场字在那里的份额就从零变成三十分之一。\n\n第三格用场这个字验算。场地柜台得到三除以三十，也就是十分之一，另外两栏各是它的三分之一。再把每一栏里二十二种字的份额全加起来，检查总和是不是接近一。这个函数只对词表里的字使用。小白带来了完全陌生的字，我们下一格会先把它们筛出去。", "code": "def prob(row,ch,width):\n    times=row.get(ch,0)+1\n    total=sum(row.values())+width\n    return times/total\nfor label,row in table.items():\n    print(label,round(prob(row,\"场\",len(vocab)),4))\n    assert math.isclose(sum(prob(row,c,len(vocab)) for c in vocab),1.0)\nassert prob(court,\"场\",22)==0.1", "quiz": ["每种字都补一次，场地这一栏的分母是多少？", ["九", "三十", "二十四"], 1, "八个原始字符再加词表大小二十二，得到三十。"], "lab": ["改平滑次数", "词表二十二种，场地栏原有八个字符，场占两个。", [["不补", "2 / 8", "其他栏没见过场就会得零。"], ["各补一次", "3 / 30", "分子和整个词表同步增加。"], ["各补两次", "4 / 52", "八加二乘二十二得到五十二。"]]]}, {"name": "逐字累加得分", "title": "球拍丢了会倾向哪个柜台？", "note": "相同字袋得到相同分数", "text": "小白把球拍丢了四个字写上去，四个字都在我们的词表里，一个也不用扔掉。失物柜台见过每个字一次，补一后都占三十分之二，另外两栏各占三十分之一。四项都是两倍，先验又相同，所以连乘后失物的未归一化权重是每个对手的十六倍。\n\n第四格为了避免小数越乘越小，先取自然对数，再把四项加到各自的先验对数上。看输出，失物的分数虽然也小于零，在三项里却最大，选它就对了。把丢了两个字挪到句首再算，逐字计数没变。这个模型看不到语序，别把十六倍理解成正确率。", "code": "def scores(model,text):\n    rows,docs=model[\"counts\"],model[\"docs\"]\n    known=set().union(*rows.values())\n    chars=[ch for ch in text if ch in known]\n    if not chars:\n        return {}\n    out={}\n    for k,row in rows.items():\n        prior=docs[k]/sum(docs.values())\n        s=math.log(prior)\n        for ch in chars:\n            p=prob(row,ch,len(known))\n            s+=math.log(p)\n        out[k]=s\n    return out\nvalues=scores(m,\"球拍丢了\")\nprint({k:round(v,3) for k,v in values.items()})\nassert math.isclose(math.exp(values[\"失物\"]-values[\"场地\"]),16)\nassert values==scores(m,\"丢了球拍\")", "quiz": ["四个等权的两倍优势合在一起，权重比是多少？", ["八倍", "十六倍", "四倍"], 1, "两个二相乘是四，再乘两个二得到十六。"], "lab": ["把问题缩短", "只从球拍丢了中取字，比较失物对场地的权重比。", [["球", "2 倍", "一项优势。"], ["球拍", "4 倍", "两项相乘。"], ["球拍丢了", "16 倍", "四项相乘。"]]]}, {"name": "验证装载结果", "title": "重启后，还是原来的分流结果吗？", "note": "保存参数和版本，加载后重放样本", "text": "把版本、字符计数和句子数一起写成 JSON 字节串，模拟服务把第一版模型保存下来。从字节重新读出一份独立对象，让三个问题各跑一遍，对照开头固定的答案。再加两道不该硬猜的题，天气两个字都在表外，场退两个字则让两个柜台并列第一。\n\n第五格先检查版本，再计算最高分。如果没有已知字，或者有多个分数足够接近最高分，就返回空值。比较两份模型，三次分流和两次追问必须逐项相同，不能只看总共答对几道题。这里只模拟内存重载。真正换进程还要带上同版的预处理和打分代码，保留上一版供回退。", "code": "def predict(model,text):\n    sc=scores(model,text)\n    if not sc:\n        return None\n    best=max(sc.values())\n    winners=[k for k,v in sc.items() if math.isclose(v,best)]\n    return winners[0] if len(winners)==1 else None\nblob=json.dumps(m).encode(\"utf-8\")\nloaded=json.loads(blob)\nassert loaded[\"model\"]==\"v1\"\nexpected={**tests,\"天气\":None,\"场退\":None}\nfor obj in (m,loaded):\n    got={q:predict(obj,q) for q in expected}\n    assert got==expected\nprint(loaded[\"model\"],got)\nassert loaded==m and loaded is not m", "quiz": ["天气两个字都在表外，这个实现会怎么做？", ["交给场地", "按字典顺序猜", "返回空值等待追问"], 2, "没有一个字能参与评分，因此不会给出柜台名。"], "lab": ["重放边界题", "保持模型快照和打分程序不变。", [["退回款项", "退费", "表外的项被忽略，前三字提供证据。"], ["场退", "需要追问", "场地和退费并列。"], ["天气", "需要追问", "没有已知字符。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra6-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和练习记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('场字能占多大一份？','场地柜台共有 8 个字符，场出现 2 次，词表大小可以调整。平滑时给每种字都补上相同的次数。',[['词表大小',8,60,22],['每字补几次',1,8,1]],(a,b)=>{const p=(2+b)/(8+a*b);return [(100*p).toFixed(2)+'%', '分子 '+(2+b)+'，分母 '+(8+a*b)+'。其他柜台没见过场，也会分到 '+(100*b/(8+a*b)).toFixed(2)+'%。',p]})
+
+</script></body></html>

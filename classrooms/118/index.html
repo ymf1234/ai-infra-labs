@@ -1,0 +1,224 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>流量翻倍，什么时候加副本 · AI Infra 第六季 第 118 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-6" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第六季 · 第 118 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-6"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../117/index.html">← 第 117 课</a><a href="../119/index.html">第 119 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第六季　/　第 118 课</div>
+    <h1>副本与扩容<span class="teal">：流量翻倍，什么时候加副本</span></h1>
+    <p>算出扩容目标，逐秒追踪新副本预热时的积压，再验证缩容窗口能否挡住一次短暂回落。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local" hidden><video></video><nav class="chapters"></nav>
+<input id="auto" type="checkbox"><button id="resume"></button><button id="jumpLab"></button></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s6-bili="118" href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=18" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 118 课，流量翻倍，什么时候加副本">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:04</h2>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=18&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=18&amp;t=30" target="_blank" rel="noopener noreferrer"><span>00:30</span>分开目标和峰值</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=18&amp;t=93" target="_blank" rel="noopener noreferrer"><span>01:33</span>算一遍利用率</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=18&amp;t=162" target="_blank" rel="noopener noreferrer"><span>02:42</span>数清可用副本</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=18&amp;t=224" target="_blank" rel="noopener noreferrer"><span>03:44</span>估计清空时间</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=18&amp;t=288" target="_blank" rel="noopener noreferrer"><span>04:48</span>给缩容留窗口</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=18" target="_blank" rel="noopener noreferrer">第 118 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-118.srt" download="AI-Infra-118.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/118.md">图文教程</a>
+  <a href="../../season6/实验输出对照.html#lesson-118">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>按顺序运行五格代码，只用 Python 标准库。用整数秒模拟预热、积压和清空过程。笔记本只计算目标副本数与队列长度，不会创建实例。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-118-Colab.ipynb" download="AI-Infra-118-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-118-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>后台已经显示四个副本，为什么咨询的队伍还在变长？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">给自己的服务做一次流量阶跃测试，分别记下指标变化、扩容决策、实例就绪和队列清空的时刻。把请求长度也记下来，长问题和短问题不一定消耗相同。本课用整数秒和模拟数值演算，没有创建集群，实际还要核对采样周期、调度等待和资源余量。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/">Kubernetes · 水平自动扩缩容算法与稳定窗口 ↗</a></p><p><a target="_blank" rel="noopener" href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/">Kubernetes · 容器资源请求与计量 ↗</a></p><p><a target="_blank" rel="noopener" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season6/service/README.md">球馆分流实战包 · 本机回放、容器与回滚 ↗</a></p><p><a target="_blank" rel="noopener" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season6/service/实测.md">容器实测记录与验证范围 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-6"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../117/index.html">← 第 117 课</a><a href="../119/index.html">第 119 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第六季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/118.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 118, "starts": [0.0, 29.892, 92.792, 162.388, 223.512, 288.38], "duration": 364.044, "chaps": ["今天的任务", "分开目标和峰值", "算一遍利用率", "数清可用副本", "估计清空时间", "给缩容留窗口"], "pauses": [86.017, 153.717, 216.075, 281.937, 347.855], "steps": [{"name": "分开目标和峰值", "title": "流量翻倍，应该申请几个副本？", "note": "按目标规划容量，用峰值估算排队", "text": "橘子把分流程序同时开两份，每份叫一个副本。平时每秒来十六条咨询，平均每份八条。假设每份忙起来每秒能处理十条，平时只安排八条，就是要留两条余量处理突发情况。现在流量翻倍，每秒来三十二条，按八条一个副本来规划，需要把总数提到四个。\n\n第一格把每秒到达量除以目标处理量，再往上取整。四个是目标总数，已有两个，只补两个。把三十二改成三十三，多出一条就要第五个副本。否则四份平均下来都会超过目标。每秒十条是教学假设。换成真正的推理任务，要拿相近长度和批量的请求去测处理能力。", "code": "from math import ceil\nold,target,peak=2,8,10\nrate=32\nwanted=ceil(rate/target)\nextra=wanted-old\nprint(\"目标\",wanted,\"新增\",extra)\nassert old*target==16 and (wanted,extra)==(4,2)\nassert ceil(33/target)==5", "quiz": ["从两个副本扩到四个，本次要新增几个？", ["四个", "两个", "六个"], 1, "目标四个减去已运行的两个，缺口是两个。"], "lab": ["让流量跨过整数边界", "每份按每秒八条安排，目标副本数向上取整。", [["每秒 24 条", "3 个", "正好三份。"], ["每秒 25 条", "4 个", "三份还差一条目标容量。"], ["每秒 33 条", "5 个", "四份覆盖不了第三十三条。"]]]}, {"name": "算一遍利用率", "title": "从处理器读数也能推到四份吗？", "note": "利用率分母取资源请求量", "text": "换一种决策依据。假设两个副本各有一个容器，处理器资源请求量都写成五百毫核，相当于半个处理器单位。监测值分别是三百五十和四百五十毫核，除以各自的请求量，就得到百分之七十和百分之九十。平均是百分之八十，目标设成百分之四十。当前两份乘以八十除以四十，结果也是四份。\n\n第二格把请求量和观测值分开放，直接用两份总用量除以总请求量，核对这次利用率。水平自动扩缩容会参考这类指标。这里假设所有副本已就绪、数据齐全，暂时忽略容差与速率限制。两种算法这次碰巧一样。真实服务如果卡在显卡上，处理器不忙，队伍也可能一直往上长。", "code": "request_m=[500,500]\nused_m=[350,450]\nusage=sum(used_m)\nbase=sum(request_m)\npct=100*usage/base\nsize=ceil(old*pct/40)\nmetric={\"type\":\"Resource\",\"resource\":{\"name\":\"cpu\",\n        \"target\":{\"type\":\"Utilization\",\"averageUtilization\":40}}}\nprint([100*u/r for u,r in zip(used_m,request_m)],pct,size)\nprint(\"HPA 指标片段\",metric)\nassert pct==80 and size==wanted\nassert [ceil(old*pct/x) for x in (40,50,60)]==[4,4,3]", "quiz": ["这里的四百毫核平均用量应该除以什么？", ["整台机器的核数", "单份峰值十条", "单份请求量五百毫核"], 2, "示例使用相同的资源请求量，以此为基准得到百分之八十的利用率。"], "lab": ["只改利用率目标", "保持两份副本，平均利用率百分之八十，忽略控制器的其他限制。", [["目标 40%", "4 个", "两份乘以二。"], ["目标 50%", "4 个", "算到三点二，向上取整。"], ["目标 60%", "3 个", "算到约二点六七，向上取整。"]]]}, {"name": "数清可用副本", "title": "已经申请扩容，为什么还在排队？", "note": "新副本通过就绪检查后才算可用", "text": "先把扩容决定放在零秒这个起点上，橘子马上申请把副本总数提到四份。两份新程序都需要三秒预热，前三秒只有两个老副本能接单，第四秒才有四个一起工作。两份老程序每秒合计最多处理二十条，三十二条进来，每秒就多积压十二条。\n\n第三格从空队列出发，每秒把新到的单子加进来，再减去这一秒真正处理掉的数量。按顺序打印，你会看到十二、二十四、三十六。新副本刚好热起来的时候，队尾还有三十六条。这里没有算监控采样和调度等待。如果扩容决定又晚了两秒，按同样缺口就要再多压二十四条。", "code": "warm=3\nqueue=0\nbacklog=[]\nfor sec in range(1,warm+1):\n    can=old*peak\n    queue=max(0,queue+rate-can)\n    backlog.append(queue)\nprint(\"每秒末积压\",backlog)\nassert backlog==[12,24,36]", "quiz": ["前两秒净增多少条积压？", ["二十四条", "四十条", "六十四条"], 0, "两秒送来六十四条，处理四十条，剩下二十四条。"], "lab": ["拉长预热阶段", "从空队列开始，每秒多十二条，假设没有请求离开。", [["等 1 秒", "12 条", "三十二减二十。"], ["等 3 秒", "36 条", "十二乘三。"], ["等 5 秒", "60 条", "比三秒又多二十四条。"]]]}, {"name": "估计清空时间", "title": "四份一起工作，还要等几秒？", "note": "清旧账要用总能力减去新到达量", "text": "第四秒开始四个副本都能接单，按每份每秒最多十条，合起来就是每秒四十条。要是你直接拿三十六除以四十，会漏算仍在不断送来的咨询。扣掉三十二条，每秒净余量只有八条。三十六除以八得到四点五，按每秒末观察，经过五个整秒才第一次看到空队列。\n\n第四格把新到的请求也算进去，接着上一格的积压，逐秒扣减到零，不能扣成负数。看看输出，积压先降到二十八，再降到二十、十二、四，最后才清空。加上预热总共八秒。队列清空的时间描述这批积压，不能直接当成小白个人的等待时长。还得看他的排位和调度顺序。", "code": "capacity=wanted*peak\nspare=capacity-rate\ndef drain(q,rate_now):\n    net=capacity-rate_now\n    return 0 if not q else (ceil(q/net) if net>0 else None)\nseconds=drain(backlog[-1],rate)\nleft=backlog[-1]\ntail=[]\nfor _ in range(seconds):\n    left=max(0,left+rate-capacity)\n    tail.append(left)\nprint(\"净余量\",spare,\"队列\",tail,\"总秒数\",warm+seconds)\nassert spare==8 and tail==[28,20,12,4,0] and warm+seconds==8\nassert drain(36,40) is None and drain(36,42) is None", "quiz": ["每秒来四十条，总处理量也是四十条，原来的积压会怎样？", ["立刻消失", "维持原量", "每秒翻倍"], 1, "两项抵消，没有净余量清掉已有队列。"], "lab": ["换一个到达速度", "新副本就绪时已有三十六条，容量每秒四十条。", [["每秒来 28 条", "3 秒清空", "净余十二，三十六除以十二。"], ["每秒来 32 条", "5 个整秒", "净余八，向上取整。"], ["每秒来 42 条", "每秒再多 2 条", "持续超载，无法清空。"]]]}, {"name": "给缩容留窗口", "title": "刚少一批请求，就要关掉两份吗？", "note": "回看近期较高建议，避免频繁缩放", "text": "场馆里有一批人同时去换鞋，原始副本建议从四降到二，很快又回到四，马上关掉就得重新预热。这里每次都回看最近三条建议，包括当前这一条。只要窗口里还有四，就先保留四份。等连续三次都建议两份，窗口里最高的也只剩二，这时再缩回两份。\n\n第五格把原始建议和经过窗口处理的结果并排看看，留意窗口保存的是建议，不能用上次执行的结果去填。如果不断把保留的四写回窗口，旧高值就很难离开，副本可能一直降不下来。真实控制器按时间设置稳定窗口，另有最大最小副本数和变化速率等约束。本课只用三次采样做近似，没运行集群。", "code": "raw=[4,2,4,2,2,2]\nwindow=3\ndef stable(seq,w):\n    assert w>=1\n    result=[]\n    for i in range(1,len(seq)+1):\n        recent=seq[max(0,i-w):i]\n        result.append(max(recent))\n    return result\nactual=stable(raw,window)\nprint(\"原始\",raw,\"窗口处理后\",actual)\nassert actual==[4,4,4,4,4,2]\nassert [stable([4,2,2],w)[-1] for w in (1,2,3)]==[2,2,4]", "quiz": ["第三次连续建议两份时，最近三次的最大值是多少？", ["四", "三", "二"], 2, "窗口中已经没有之前的高值，三条建议都为二。"], "lab": ["换一个缩容窗口", "原始建议依次为四、二、二，观察第三次决策。", [["只看本次", "2 份", "最后一项是二。"], ["最近两次", "2 份", "两个二取最大。"], ["最近三次", "4 份", "第一条高建议还在窗口内。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra6-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和练习记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('新副本就绪后还要等多久？','初始 2 个副本，每个每秒最多处理 10 条。按每个目标 8 条扩容，假设流量不再变化，忽略决策延迟。',[['到达量（条每秒）',21,48,32],['预热时间（秒）',1,12,3]],(a,b)=>{const n=Math.ceil(a/8),q=(a-20)*b,d=10*n-a;return [Math.ceil(q/d)+' 秒','扩大到 '+n+' 个副本时已积压 '+q+' 条，每秒可净消化 '+d+' 条。',q/336]})
+
+</script></body></html>

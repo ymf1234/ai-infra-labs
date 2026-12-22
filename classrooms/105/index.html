@@ -1,0 +1,224 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>换成大模型，怎样核对接口 · AI Infra 第六季 第 105 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-6" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第六季 · 第 105 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-6"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../104/index.html">← 第 104 课</a><a href="../106/index.html">第 106 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第六季　/　第 105 课</div>
+    <h1>模型后端适配<span class="teal">：换成大模型，怎样核对接口</span></h1>
+    <p>写一个对接 vLLM 的适配器，用本机替身回放六种响应，检验模型名、标签、截断和服务不可用。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local" hidden><video></video><nav class="chapters"></nav>
+<input id="auto" type="checkbox"><button id="resume"></button><button id="jumpLab"></button></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s6-bili="105" href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=5" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 105 课，换成大模型，怎样核对接口">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:11</h2>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=5&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=5&amp;t=32" target="_blank" rel="noopener noreferrer"><span>00:32</span>固定服务别名</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=5&amp;t=95" target="_blank" rel="noopener noreferrer"><span>01:35</span>翻译咨询内容</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=5&amp;t=157" target="_blank" rel="noopener noreferrer"><span>02:37</span>核实结束原因</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=5&amp;t=226" target="_blank" rel="noopener noreferrer"><span>03:46</span>接好两次调用</a>
+    <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=5&amp;t=293" target="_blank" rel="noopener noreferrer"><span>04:53</span>运行本机替身</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1HKUUzVEAV/?p=5" target="_blank" rel="noopener noreferrer">第 105 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-105.srt" download="AI-Infra-105.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/105.md">图文教程</a>
+  <a href="../../season6/实验输出对照.html#lesson-105">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>按顺序运行五格代码，只用 Python 标准库。用本机 HTTP 服务回放预设响应。笔记本展示 vLLM 启动命令，无需运行该命令，也无需显卡。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-105-Colab.ipynb" download="AI-Infra-105-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-105-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>把柜台分流换到大模型上，前台还得跟着改一遍代码吗？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">接入真实后端时，单独记录引擎版本、权重版本、聊天模板、采样参数和服务别名。先用脱敏样本核对协议，再测语义正确率、延迟和资源消耗。本课通过真实的本机连接访问一个预设回执服务，没有启动 vLLM 或加载大模型，也没有测量显卡性能。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.vllm.ai/en/stable/serving/online_serving/">vLLM · 在线服务与聊天接口 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.vllm.ai/en/stable/cli/serve/">vLLM · 启动命令与模型别名 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.vllm.ai/en/stable/features/structured_outputs/">vLLM · 结构化输出与选项限制 ↗</a></p><p><a target="_blank" rel="noopener" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season6/qwen/README.md">Qwen 小模型 CPU 实测 · 如何检查语义错分和格式错误 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-6"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../104/index.html">← 第 104 课</a><a href="../106/index.html">第 106 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第六季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/105.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 105, "starts": [0.0, 31.548, 94.592, 157.492, 226.032, 293.204], "duration": 371.004, "chaps": ["今天的任务", "固定服务别名", "翻译咨询内容", "核实结束原因", "接好两次调用", "运行本机替身"], "pauses": [86.448, 148.892, 216.829, 283.807, 351.829], "steps": [{"name": "固定服务别名", "title": "哪个名字才能发给推理引擎？", "note": "先核对服务实际公布的模型名", "text": "前台沿用原来的分流入口，橘子在背后加一层适配器，负责把一句咨询换成对话请求。给推理引擎里的模型取一个稳定的服务别名，这样就不用把机器上的目录名交给前台。接入真实服务时，先从模型列表里核对这个别名，再把它填进对话请求。\n\n第一格打印一条示例启动命令，假设机器上已有带聊天模板的本地指令模型，路径要换成自己的。本次只把两份预设的模型清单送进检查函数，一份包含别名，一份只有旧模型。别名对上还不够。要把实际权重和模板的版本另行记录，否则沿用旧名字换了权重也看不出来。", "code": "import json\nfrom http.client import HTTPConnection\nalias=\"gym-router\"\ncatalog=\"/v1/models\"\nchat=\"/v1/chat/completions\"\n# 仅展示命令。若在独立测试机实跑，请事先配置兼容的 vLLM 环境和本地模型。\ncommand=(\"vllm serve ./local-instruct --host 127.0.0.1 \"\n         \"--port 8000 --served-model-name \"+alias)\ndef listed(obj):\n    return any(row.get(\"id\")==alias for row in obj[\"data\"])\nmenu={\"data\":[{\"id\":alias}]}\nprint(command)\nprint(listed(menu),listed({\"data\":[{\"id\":\"old\"}]}))\nassert listed(menu) and not listed({\"data\":[]})", "quiz": ["后端指定了服务别名，请求的模型字段先和什么核对？", ["显卡名称", "业务状态码", "模型列表公布的标识"], 2, "后端按请求中的模型名选模型，先用列表检查是否存在。"], "lab": ["比对模型清单", "请求模型固定为 gym-router。", [["清单只有旧版", "暂停切换", "缺少指定别名。"], ["清单包含指定别名", "继续验证", "可以开始核对对话接口。"], ["空清单", "暂停切换", "还没有匹配项。"]]]}, {"name": "翻译咨询内容", "title": "为什么给三个柜台留四个选项？", "note": "没有证据时给模型一个追问的出口", "text": "把分流任务写进系统说明，告诉模型只有三个柜台，证据不足的时候还可以选择追问。用户消息单独装小白的原话。这样即使原话里有引号，也能让编码器正确处理。本例采用引擎的结构化输出扩展，把三个柜台和追问一起放进选项列表。\n\n第二格直接构造发送给对话接口的 JSON 正文，扩展字段放在顶层，关闭流式输出。打印后先检查两条消息的角色，再数一下允许的结果，一共四个。这项扩展要核对所用引擎和版本的支持情况。就算确实限制了输出文字，模型仍然可能从四项里选错一个。", "code": "labels=[\"场地\",\"退费\",\"失物\"]\noptions=labels+[\"追问\"]\ndef payload(text):\n    messages=[\n        {\"role\":\"system\",\"content\":\"咨询分流，选场地、退费或失物。信息不足或无关时选追问。\"},\n        {\"role\":\"user\",\"content\":text}]\n    return {\"model\":alias,\"messages\":messages,\"stream\":False,\"temperature\":0,\n            \"structured_outputs\":{\n                \"choice\":options}}\nquestion=\"球拍丢了\"\nreq=payload(question)\nprint([m[\"role\"] for m in req[\"messages\"]],req[\"structured_outputs\"])\nassert req[\"messages\"][1][\"content\"]==question\nassert len(req[\"structured_outputs\"][\"choice\"])==4 and not req[\"stream\"]", "quiz": ["只能输出三个柜台时，问天气可能遇到什么问题？", ["被迫挑一个无关柜台", "自动增加正确选项", "必然得到超时"], 0, "如果约束生效且只能三选一，模型缺少表达信息不足的去向。"], "lab": ["给输出加选项", "假设引擎支持并执行选项约束。", [["只给三个柜台", "没有追问出口", "回答范围之外的问题也缺少合适标签。"], ["加入追问", "四种选择", "适配器可把追问转换为业务提示。"], ["再加入其他", "协议需要同步", "旧适配器没有处理这个新值。"]]]}, {"name": "核实结束原因", "title": "只回了一个失字，要交给前台吗？", "note": "先检查是否正常结束，再取标签", "text": "开始读回执时，先核对模型标识。本例只设置了一个服务别名，返回的名字也要对上。接着只接收一个候选，结束原因要是正常停止。遇到长度耗尽，哪怕露出了一个失字也要拒绝。再从助手消息里取出文字，三个柜台映射为成功，追问映射为四二二，陌生值报网关错误。\n\n第三格用同一份回执骨架，依次改动结束原因、名称和内容，检查每一处有没有被发现。这里对外仍用第一版的业务回执，试运行的后端身份需要单独记录，不能从业务版本倒推真实权重。限制输出只管格式，检查结果还要对照题目。哪怕错误地选成退费，这层检查也看不出来。", "code": "def sample(text,reason=\"stop\",name=alias):\n    return {\"model\":name,\"choices\":[{\"finish_reason\":reason,\n            \"message\":{\"role\":\"assistant\",\"content\":text}}]}\ndef adapt(status,doc):\n    if status==503:\n        return 503,{\"error\":\"busy\"}\n    bad=(502,{\"error\":\"upstream\"})\n    if status!=200 or type(doc)!=dict or doc.get(\"model\")!=alias:\n        return bad\n    choices=doc.get(\"choices\")\n    if type(choices)!=list or len(choices)!=1 or type(choices[0])!=dict:\n        return bad\n    c=choices[0]\n    reason=c.get(\"finish_reason\")\n    if reason!=\"stop\":\n        return bad\n    msg=c.get(\"message\")\n    if type(msg)!=dict or msg.get(\"role\")!=\"assistant\":\n        return bad\n    label=msg.get(\"content\")\n    if label==\"追问\":\n        return 422,{\"error\":\"ask\"}\n    if label not in labels:\n        return bad\n    return 200,{\"label\":label,\"model\":\"v1\"}\nexamples=[sample(\"失物\"),sample(\"失\",\"length\"),sample(\"失物\",name=\"old\"),\n          sample(\"前台\"),sample(\"追问\"),{}]\ncodes=[adapt(200,x)[0] for x in examples]\nprint(codes)\nassert codes==[200,502,502,502,422,502]", "quiz": ["如果文字刚好等于失物，但结束原因是长度耗尽呢？", ["仍然成功", "按本课约定拒绝", "重写成正常停止"], 1, "这层约定只接受正常停止，截断的候选不能自动升级为完整结果。"], "lab": ["只改一项回执", "正常样本为指定别名、一个候选、正常停止、失物。", [["换成旧别名", "502", "后端身份与预期不一致。"], ["改成追问", "422", "后端明确需要更多信息。"], ["写成退费", "200 但答错", "结构和标签合法，语义仍要另测。"]]]}, {"name": "接好两次调用", "title": "怎样把同一份客户端移到测试机？", "note": "查询模型列表，再发送非流式请求", "text": "上线前先用查询方法取回模型清单，状态和别名都通过后，才继续发送测试问题。真正向对话接口提交时，把刚才准备好的字典编码成字节，并明确标出 JSON 类型。给连接设置超时，读完后就关闭。超时代表没有拿到可靠的结果，不能擅自替用户选一个柜台。\n\n第四格把地址写成参数，先只检查请求正文往返编码有没有丢字，暂时不连任何外部服务。等有了独立的推理测试机，就可以在那台机器上指向自己的本机端口，重复这两次调用。这段示例只用于隔离的本地测试，真接入还要按服务配置处理鉴权、传输保护、总时限和异常监控。", "code": "def encode(obj):\n    return json.dumps(obj,ensure_ascii=False).encode(\"utf-8\")\ndef exchange(addr,path,obj=None):\n    c=HTTPConnection(*addr,timeout=5)\n    try:\n        if obj is None:\n            c.request(\"GET\",path)\n        else:\n            c.request(\"POST\",path,encode(obj),{\"Content-Type\":\"application/json\"})\n        r=c.getresponse()\n        data=r.read()\n        if r.status!=200:\n            return r.status,{}\n        return r.status,json.loads(data)\n    finally:\n        c.close()\ndef ready(addr):\n    code,body=exchange(addr,catalog)\n    return code==200 and listed(body)\ndef ask(addr,text):\n    try:\n        obj=payload(text)\n        result=exchange(addr,chat,obj)\n        return adapt(*result)\n    except TimeoutError:\n        return 504,{\"error\":\"timeout\"}\n    except (ValueError,OSError):\n        return 502,{\"error\":\"upstream\"}\n# 仅在隔离测试机已启动上述无鉴权本机实例后，才单独运行以下三行。\n# local=(\"127.0.0.1\",8000)\n# assert ready(local)\n# print(ask(local,\"球拍丢了\"))\nprint(json.loads(encode(req))[\"messages\"][1])\nassert json.loads(encode(req))==req", "quiz": ["为什么要把服务地址作为函数参数传入？", ["自动下载权重", "保证模型必然答对", "同一个客户端能测试不同后端"], 2, "只调整目标地址，就能复用请求和响应检查，实际引擎仍须另行实测。"], "lab": ["沿着客户端检查", "以下均为独立情况，不自动重试。", [["列表无别名", "停止", "后续对话请求不应继续。"], ["对话返回 503", "提示繁忙", "保留暂不可用状态。"], ["网络超时", "504", "本例将超时单独映射为网关超时。"]]]}, {"name": "运行本机替身", "title": "六个回放能证明哪些事情？", "note": "协议回归与模型质量分开验收", "text": "在本机启动一个替身服务器，六个问题分别对应六份提前写好的回执，它没有加载大模型。前三份分别给出场地、退费和失物，除了状态码，还要检查返回的柜台名和业务版本。后三份依次触发追问、截断和服务繁忙，看看适配器能不能保留这三种区别。\n\n第五格先访问一次模型列表，再发六份对话请求。注意这里真正走了七次网络调用。运行后看到三次二百，接着是四二二、五零二和五零三，程序还会逐一核对回执内容。这组证据能证明客户端和适配器按样本协作。要判断换模型值不值得，仍要让真引擎回答一组没有预填答案的题。", "code": "from http.server import HTTPServer,BaseHTTPRequestHandler\nfrom threading import Thread\nfixtures={\"订球场\":(200,sample(\"场地\")),\"怎么退款\":(200,sample(\"退费\")),\n          question:(200,sample(\"失物\")),\"天气\":(200,sample(\"追问\")),\n          \"捡到手表\":(200,sample(\"失\",\"length\")),\"还有空场吗\":(503,{})}\nseen=[]\nclass Fake(BaseHTTPRequestHandler):\n    def log_message(self,*args):\n        pass\n    def reply(self,status,obj):\n        data=encode(obj)\n        self.send_response(status)\n        self.send_header(\"Content-Type\",\"application/json\")\n        self.send_header(\"Content-Length\",str(len(data)))\n        self.end_headers()\n        self.wfile.write(data)\n    def do_GET(self):\n        seen.append(self.path)\n        self.reply(200,menu) if self.path==catalog else self.reply(404,{})\n    def do_POST(self):\n        seen.append(self.path)\n        size=int(self.headers.get(\"Content-Length\",0))\n        if self.path!=chat or not 0\u003csize\u003c=4096:\n            return self.reply(400,{})\n        obj=json.loads(self.rfile.read(size))\n        q=obj[\"messages\"][1][\"content\"]\n        if obj[\"model\"]!=alias or obj[\"stream\"] or obj[\"structured_outputs\"][\"choice\"]!=options:\n            return self.reply(400,{})\n        self.reply(*fixtures.get(q,(400,{})))\nwith HTTPServer((\"127.0.0.1\",0),Fake) as srv:\n    t=Thread(target=srv.serve_forever,args=(0.05,),daemon=True)\n    t.start()\n    try:\n        addr=srv.server_address\n        assert ready(addr)\n        results=[ask(addr,q)\n                 for q in fixtures]\n    finally:\n        srv.shutdown()\n        t.join()\nprint([s for s,obj in results],len(seen))\nexpected=[(200,{\"label\":k,\"model\":\"v1\"}) for k in labels]\nexpected+=[(422,{\"error\":\"ask\"}),(502,{\"error\":\"upstream\"}),(503,{\"error\":\"busy\"})]\nassert results==expected and seen==[catalog]+[chat]*6 and not t.is_alive()", "quiz": ["全部回放通过，能直接说明大模型分类准确率吗？", ["不能，使用了预设响应", "能，准确率为百分之百", "能，准确率为一半"], 0, "这些回执是预先指定的，本课实际验证了接口转换，模型表现需要独立测量。"], "lab": ["计算网络次数", "每轮只查一次清单，每题一次对话请求，不重试。", [["两题一轮", "3 次", "一次清单加两次对话。"], ["六题一轮", "7 次", "本课原例。"], ["六题两轮", "14 次", "每轮重新查询清单。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra6-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和练习记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('一轮对照要发几次请求？','每个问题都交给旧版和新版各测相同次数。每次只请求一条回复，不计重试。',[['问题数',1,100,6],['每版重复次数',1,10,2]],(a,b)=>[2*a*b+' 次','每个版本各 '+a*b+' 次，仍然只有 '+a+' 道不同的问题。',a*b/1000])
+
+</script></body></html>
