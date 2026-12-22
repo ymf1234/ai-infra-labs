@@ -1,0 +1,224 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>让每句回答都能点回原文 · AI Infra 第四季 第 73 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-4" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第四季 · 第 73 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-4"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../72/index.html">← 第 72 课</a><a href="../74/index.html">第 74 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第四季　/　第 73 课</div>
+    <h1>带引用回答<span class="teal">：让每句回答都能点回原文</span></h1>
+    <p>把每句话和对应原文绑在一起，生成能展开查看出处的回答，再用三种错引测试核对程序。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local" hidden><video></video><nav class="chapters"></nav>
+<input id="auto" type="checkbox"><button id="resume"></button><button id="jumpLab"></button></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s4-bili="73" href="https://www.bilibili.com/video/BV12SUCzBEAj/?p=13" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 73 课，让每句回答都能点回原文">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:11</h2>
+    <a href="https://www.bilibili.com/video/BV12SUCzBEAj/?p=13&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV12SUCzBEAj/?p=13&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>给原文编地址</a>
+    <a href="https://www.bilibili.com/video/BV12SUCzBEAj/?p=13&amp;t=95" target="_blank" rel="noopener noreferrer"><span>01:35</span>把事实和出处配对</a>
+    <a href="https://www.bilibili.com/video/BV12SUCzBEAj/?p=13&amp;t=162" target="_blank" rel="noopener noreferrer"><span>02:42</span>拦住三种错引</a>
+    <a href="https://www.bilibili.com/video/BV12SUCzBEAj/?p=13&amp;t=226" target="_blank" rel="noopener noreferrer"><span>03:46</span>点开核对原文</a>
+    <a href="https://www.bilibili.com/video/BV12SUCzBEAj/?p=13&amp;t=293" target="_blank" rel="noopener noreferrer"><span>04:53</span>数一数有效引用</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV12SUCzBEAj/?p=13" target="_blank" rel="noopener noreferrer">第 73 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-73.srt" download="AI-Infra-73.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/73.md">图文教程</a>
+  <a href="../../season4/实验输出对照.html#lesson-73">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>从第 1 格开始按顺序运行。只用 Python 标准库，无需下载模型。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-73-Colab.ipynb" download="AI-Infra-73-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-73-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>闭馆时间和押金都答对了，点开两条引用才发现，出处居然贴反了。</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">拿一段自己的问答记录，把里面能单独核对的事实分别圈起来。对每处引用检查三件事，能否找到当时的版本，定位的原文是否还在，原文究竟支持哪句话。这节课用原句作答，逐字比对就够做演示。允许转述之后，还要核查条件、数值、否定词和语义。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.python.org/zh-cn/3/library/html.html">Python · HTML 文本转义 ↗</a></p><p><a target="_blank" rel="noopener" href="https://ipython.readthedocs.io/en/stable/config/integrating.html">IPython · 富文本显示接口 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-4"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../72/index.html">← 第 72 课</a><a href="../74/index.html">第 74 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第四季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/73.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 73, "starts": [0.0, 31.212, 95.264, 162.1, 226.344, 293.228], "duration": 370.62, "chaps": ["今天的任务", "给原文编地址", "把事实和出处配对", "拦住三种错引", "点开核对原文", "数一数有效引用"], "pauses": [85.737, 152.689, 217.387, 284.394, 352.078], "steps": [{"name": "给原文编地址", "title": "同一份公告，两句话怎么区分？", "note": "文档、版本和句号序号共同定位", "text": "把每份模拟公告预先分成两句。先取文件名和版本，再从一开始给句子编号，把三项合成一个元组，用作字典的键。两份文件都有第二句，其中一条讲周末闭馆，另一条讲借球押金。检查四个键都不重复。版本号在这里指固定快照，若内容被修改，就应该另存新版本。", "code": "docs = {\n    (\"时间表\", 2): [\"东馆周一至周五21点闭馆。\", \"东馆周六和周日18点闭馆。\"],\n    (\"借球须知\", 1): [\"东馆借球请到服务台登记。\", \"东馆借球押金30元。\"],\n}\nsource = {}\nfor (name, ver), seq in docs.items():\n    for i, s in enumerate(seq, 1):\n        addr = (name, ver, i)\n        assert addr not in source\n        source[addr] = s\nfor addr, text in source.items():\n    print(addr, text)\nassert len(source) == 4", "quiz": ["只说「第二句」能唯一找到押金公告吗？", ["可以，两份都写押金", "可以，第二句只有一条", "还需要文档名和版本"], 2, "两份公告都有第二句，版本更新也可能改变内容，三项放在一起才能定位。"], "lab": ["按地址翻原文", "固定当前两份公告，先猜每个位置写着什么。", [["时间表第二版第一句", "工作日 21 点", "原文明确写的是周一至周五。"], ["时间表第二版第二句", "周末 18 点", "同一版本的另一句话。"], ["借球须知第一版第二句", "押金 30 元", "文档改变，第二句的含义也变了。"]]]}, {"name": "把事实和出处配对", "title": "检索的顺序能当引用顺序吗？", "note": "抽取原句时就带上它的来源地址", "text": "把检索顺序故意调成押金在前、闭馆在后，再按问题顺序分别找原句。每组关键词都要在同一句中出现，并且本例要求唯一命中。函数返回一对数据，前半是复制的原文，后半是原文地址。现在可以直接比较第一条证据与第一句回答的出处，观察按提问顺序配对和按排名贴标签的差别。", "code": "fee = (\"借球须知\", 1, 2)\nhours = (\"时间表\", 2, 2)\nhits = [fee, hours, (\"时间表\", 2, 1)]\nneeds = [(\"周日\", \"闭馆\"), (\"借球\", \"押金\")]\n\ndef extract(words):\n    matches = [a for a in hits if all(w in source[a] for w in words)]\n    assert len(matches) == 1\n    key = matches[0]\n    return source[key], key\n\npairs = [extract(words) for words in needs]\nprint(\"排名第一\", hits[0])\nfor pair in pairs:\n    print(pair)\nassert [k for _, k in pairs] == [hours, fee]", "quiz": ["把检索结果整个倒过来，只要每组关键词仍唯一命中，哪项会改变？", ["第一条检索记录", "每句的真实出处", "闭馆时间"], 0, "排名会变，查找条件和原文都没变，唯一命中的原句和地址仍然配对。"], "lab": ["换个提问次序", "每个要点都按匹配到的原句取地址。", [["只问周日闭馆", "时间表第二句", "周日与闭馆同时出现。"], ["先问押金", "借球须知在前", "先按第一个要点找原文。"], ["只查闭馆二字", "匹配两句", "在本轮结果里，两个时间段都有闭馆二字，无法唯一选定。"]]]}, {"name": "拦住三种错引", "title": "能打开的出处就一定对吗？", "note": "分别检查本轮来源、原文和要点", "text": "核验一条回答，先检查地址是否属于本轮拿到的证据，然后把这句话与该地址的原文逐字比较，最后核对问题关键词。故意构造缺失版本、贴错地址和答非所问三个失败样本。这套检查要求逐字摘录，遇到同义改写会误报，若原文含否定或例外条款，仅匹配关键词也可能漏判。", "code": "def check(pair, words):\n    claim, key = pair\n    if key not in hits:\n        return '来源缺失'\n    if source[key] != claim:\n        return '原文不符'\n    if not all(w in claim for w in words):\n        return '要点不符'\n    return '通过'\n\nweekday = (\"时间表\", 2, 1)\nsamples = [\n    (source[hours], (\"时间表\", 9, 2)),\n    (source[hours], fee),\n    (source[weekday], weekday),\n    pairs[0],\n]\nresults = [check(pair, needs[0]) for pair in samples]\nprint(results)\nassert results == [\"来源缺失\", \"原文不符\", \"要点不符\", \"通过\"]", "quiz": ["拿工作日的原话和正确地址来回答周日，哪一道会报错？", ["地址检查", "要点检查", "原文比对"], 1, "这句确实来自时间表，但没有覆盖周日，最后一道要点检查才会拦住。"], "lab": ["模拟错误来源", "问题固定为周日闭馆，按顺序看第一处失败。", [["引用不存在的版本", "来源缺失", "本轮没有第九版。"], ["引用押金原文来证明时间", "原文不符", "时间句与借球须知里的文字不一致。"], ["改答工作日并附正确出处", "要点不符", "出处真实，却没有回答周日。"]]]}, {"name": "点开核对原文", "title": "怎样把来源藏在每句旁边？", "note": "用可展开的标签展示版本和原文", "text": "用标准库的 escape 转义要显示的文本，再用 details 和 summary 做折叠区。每条原文都通过地址从 source 重新读取。最后一个表达式交给支持富文本的笔记本显示，展开即可查看来源。若运行环境只显示纯文本或禁用了折叠，可以对照同一格打印出的地址和原句。", "code": "from html import escape\n\ndef render(pair):\n    claim, key = pair\n    name, ver, i = key\n    original = escape(source[key])\n    title = f'{name} 第{ver}版 第{i}句'\n    print(claim, title, source[key])\n    return (f'\u003cp>{escape(claim)}\u003c/p>\u003cdetails>'\n            f'\u003csummary>查看出处 · {escape(title)}\u003c/summary>'\n            f'\u003cblockquote>{original}\u003c/blockquote>\u003c/details>')\n\nclass Answer:\n    def _repr_html_(self):\n        return markup\n\nassert len(pairs) == len(needs)\nassert all(check(p, w) == \"通过\" for p, w in zip(pairs, needs))\nmarkup = \"\".join(render(p) for p in pairs)\nassert markup.count(\"\u003cdetails>\") == 2 and \"30元\" in markup\nAnswer()", "quiz": ["展开后展示的原文从哪里来，才能发现引用贴错了？", ["直接重复回答", "随机取第一条", "按地址重新读取证据"], 2, "从来源地址独立取回原文，才有机会看出回答和出处之间的差异。"], "lab": ["展开来源标签", "对照模拟公告，看看点开后能查到哪句话。", [["第一句引用", "时间表第二版", "第二句提到周六和周日十八点闭馆。"], ["第二句引用", "借球须知第一版", "第二句提到借球押金三十元。"], ["纯文本运行", "核对打印内容", "没有折叠界面时，仍能看到地址和原文。"]]]}, {"name": "数一数有效引用", "title": "贴满两个标签能得满分吗？", "note": "每个应答要点都要核对引用是否有效", "text": "固定两个应答位置，每个位置可以交一组原句和出处，也可以留空。仅当本课三项检查全部通过时才计一分。标签互换得零分，缺少第二项得一分，两项都正确得两分。分母始终是要求回答的要点总数。这里的覆盖比例是教学用的规则指标，不能把它直接当成任意生成回答的可信程度。", "code": "def coverage(slots):\n    assert len(slots) == len(needs)\n    ok = 0\n    for pair, words in zip(slots, needs):\n        if pair is not None:\n            valid = check(pair, words)\n            ok += int(valid == '通过')\n    return ok, len(needs)\n\nswapped = [(source[hours], fee), (source[fee], hours)]\nscores = [coverage(s) for s in [swapped, [pairs[0], None], pairs]]\nprint(\"互换、缺一项、完整\", scores)\nassert scores == [(0, 2), (1, 2), (2, 2)]\nwrong = (source[fee].replace(\"30\", \"20\"), fee)\nassert coverage([pairs[0], wrong]) == (1, 2)", "quiz": ["要求回答四个要点，只交了三项，其中一项引用错误，有效覆盖多少？", ["四分之二", "三分之二", "四分之三"], 0, "四项要求中只有两项通过，一项引用错误，一项缺失，所以是四分之二。"], "lab": ["核对完成度", "固定四个要点，先猜正确引用覆盖了多少。", [["四项全对", "100%", "四项都有合格来源。"], ["缺一项，另三项正确", "75%", "缺失仍占一个位置。"], ["两项错引，一项缺失", "25%", "只有一项通过全部检查。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra4-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和练习记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('有效引用覆盖多少？','每个要点占一格，缺失和错引都记为未通过，两类不重复。',[['通过核对（项）',0,12,1],['缺失或错引（项）',0,12,1]],(a,b)=>{let n=a+b,p=n?a/n:0;return [n?'覆盖 '+(p*100).toFixed(1)+'%':'尚无要点',n?'共 '+n+' 个要点，'+a+' 项通过，'+b+' 项仍需核查。':'没有要点时分母为零，不计算比例。',p]})
+
+</script></body></html>

@@ -1,0 +1,1434 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第四季</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="../index.html#season-4">← 第四季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。集合的打印顺序可能不同。先对照编号和单位，再核对每个断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-61">第 61 课　证据与回答</option><option value="lesson-62">第 62 课　文档与版本</option><option value="lesson-63">第 63 课　分块与重叠</option><option value="lesson-64">第 64 课　关键词检索</option><option value="lesson-65">第 65 课　相关性排序</option><option value="lesson-66">第 66 课　向量表示</option><option value="lesson-67">第 67 课　余弦相似度</option><option value="lesson-68">第 68 课　向量检索</option><option value="lesson-69">第 69 课　混合检索</option><option value="lesson-70">第 70 课　重排与消重</option><option value="lesson-71">第 71 课　条件过滤</option><option value="lesson-72">第 72 课　上下文预算</option><option value="lesson-73">第 73 课　带引用回答</option><option value="lesson-74">第 74 课　拒答与追问</option><option value="lesson-75">第 75 课　多轮检索</option><option value="lesson-76">第 76 课　检索评测</option><option value="lesson-77">第 77 课　回答评测</option><option value="lesson-78">第 78 课　增量更新</option><option value="lesson-79">第 79 课　性能与成本</option><option value="lesson-80">第 80 课　第四季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-61"><a href="../classrooms/61/index.html">← 回到第 61 课互动课堂</a><div class="eyebrow">第 61 课　证据与回答</div><h2>球馆几点关门，模型怎么知道</h2><p>用四条模拟公告写一个问答小程序，查到时间给出处，找不到也留下一条记录。</p><section><h3><b>01</b>晚上七点，还能进去吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">docs = {
+    &quot;甲&quot;: &quot;东馆周一至周五21点闭馆。&quot;,
+    &quot;乙&quot;: &quot;东馆周六和周日18点闭馆。&quot;,
+    &quot;丙&quot;: &quot;西馆每天20点闭馆。&quot;,
+    &quot;丁&quot;: &quot;东馆借球押金30元。&quot;
+}
+for key, text in docs.items():
+    print(key, text)
+guess = 21
+arrival = 19
+print(guess - arrival, arrival - 18)
+assert len(docs) == 4 and &quot;周日18点&quot; in docs[&quot;乙&quot;]
+assert guess - arrival == 2 and arrival - 18 == 1</pre></details><pre>甲 东馆周一至周五21点闭馆。
+乙 东馆周六和周日18点闭馆。
+丙 西馆每天20点闭馆。
+丁 东馆借球押金30元。
+2 1</pre><p><strong>核对要点</strong>　工作日与周末对应两条不同的公告</p></section><section><h3><b>02</b>少一个条件，会多出哪条公告？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def retrieve(db, q):
+    if not q:
+        return []
+    return [k for k, t in db.items()
+        if all(w in t for w in q)]
+
+terms = [&quot;东馆&quot;, &quot;闭馆&quot;, &quot;周日&quot;]
+runs = []
+for i in range(1, 4):
+    hits = retrieve(docs, terms[:i])
+    print(terms[:i], hits)
+    runs.append(hits)
+assert runs == [[&quot;甲&quot;, &quot;乙&quot;, &quot;丁&quot;], [&quot;甲&quot;, &quot;乙&quot;], [&quot;乙&quot;]]
+assert retrieve(docs, [&quot;东馆&quot;, &quot;关门&quot;, &quot;周日&quot;]) == []</pre></details><pre>[&#x27;东馆&#x27;] [&#x27;甲&#x27;, &#x27;乙&#x27;, &#x27;丁&#x27;]
+[&#x27;东馆&#x27;, &#x27;闭馆&#x27;] [&#x27;甲&#x27;, &#x27;乙&#x27;]
+[&#x27;东馆&#x27;, &#x27;闭馆&#x27;, &#x27;周日&#x27;] [&#x27;乙&#x27;]</pre><p><strong>核对要点</strong>　手工圈出关键词，逐一核对原文</p></section><section><h3><b>03</b>只拿到一个编号，够用吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">question = &quot;东馆周日几点闭馆？&quot;
+keys = retrieve(docs, terms)
+rows = [(k, docs[k]) for k in keys]
+print(question)
+print(rows)
+assert rows == [(&quot;乙&quot;, &quot;东馆周六和周日18点闭馆。&quot;)]</pre></details><pre>东馆周日几点闭馆？
+[(&#x27;乙&#x27;, &#x27;东馆周六和周日18点闭馆。&#x27;)]</pre><p><strong>核对要点</strong>　把问题、证据编号和原句放在一起</p></section><section><h3><b>04</b>怎样让借球押金留在答案外？</h3><details><summary>查看第 4 格代码</summary><pre class="code">import re
+pattern = re.compile(r&quot;([0-9]+)点闭馆&quot;)
+
+def extract(records):
+    if len(records) != 1:
+        return &quot;请核对证据&quot;
+    key, text = records[0]
+    times = pattern.findall(text)
+    if len(times) != 1:
+        return &quot;未找到明确时间&quot;
+    return f&quot;{times[0]}点 [{key}]&quot;
+
+print(extract(rows))
+print(extract([(&quot;丁&quot;, docs[&quot;丁&quot;])]))
+assert extract(rows) == &quot;18点 [乙]&quot;
+assert extract([(&quot;丁&quot;, docs[&quot;丁&quot;])]) == &quot;未找到明确时间&quot;
+assert extract([(&quot;甲&quot;, docs[&quot;甲&quot;])]) == &quot;21点 [甲]&quot;</pre></details><pre>18点 [乙]
+未找到明确时间</pre><p><strong>核对要点</strong>　限制可抽取的格式，再附上来源编号</p></section><section><h3><b>05</b>没找到和找到两条，怎么回？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def ask(db, q):
+    keys = retrieve(db, q)
+    if not keys:
+        return keys, &quot;未查到依据&quot;
+    if &quot;闭馆&quot; not in q:
+        return keys, &quot;目前只回答闭馆时间&quot;
+    if set(keys) == {&quot;甲&quot;, &quot;乙&quot;}:
+        return keys, &quot;请补充日期&quot;
+    return keys, extract([(k, db[k]) for k in keys])
+
+tests = [terms, [&quot;东馆&quot;, &quot;闭馆&quot;], [&quot;东馆&quot;, &quot;停车费&quot;]]
+results = [ask(docs, q) for q in tests]
+for q, (hits, reply) in zip(tests, results):
+    print(q, hits, reply)
+assert results == [
+    ([&quot;乙&quot;], &quot;18点 [乙]&quot;),
+    ([&quot;甲&quot;, &quot;乙&quot;], &quot;请补充日期&quot;),
+    ([], &quot;未查到依据&quot;)
+]
+without_b = {k: t for k, t in docs.items() if k != &quot;乙&quot;}
+print(&quot;移除乙号&quot;, ask(without_b, terms))
+assert ask(without_b, terms) == ([], &quot;未查到依据&quot;)</pre></details><pre>[&#x27;东馆&#x27;, &#x27;闭馆&#x27;, &#x27;周日&#x27;] [&#x27;乙&#x27;] 18点 [乙]
+[&#x27;东馆&#x27;, &#x27;闭馆&#x27;] [&#x27;甲&#x27;, &#x27;乙&#x27;] 请补充日期
+[&#x27;东馆&#x27;, &#x27;停车费&#x27;] [] 未查到依据
+移除乙号 ([], &#x27;未查到依据&#x27;)</pre><p><strong>核对要点</strong>　记录每次的检索条件、候选编号和答复</p></section></article><article id="lesson-62"><a href="../classrooms/62/index.html">← 回到第 62 课互动课堂</a><div class="eyebrow">第 62 课　文档与版本</div><h2>给每条公告留一张身份证</h2><p>给公告加上编号、版本和有效期，查指定日期的原文，遇到版本冲突就停下来。</p><section><h3><b>01</b>同一份公告能有几个版本？</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows = [
+    dict(id=&quot;乙&quot;, rev=1, hall=&quot;东馆&quot;, source=&quot;东馆公告册第4页&quot;,
+         text=&quot;东馆周六和周日19点闭馆。&quot;),
+    dict(id=&quot;乙&quot;, rev=2, hall=&quot;东馆&quot;, source=&quot;东馆公告册第6页&quot;,
+         text=&quot;东馆周六和周日18点闭馆。&quot;),
+    dict(id=&quot;丙&quot;, rev=1, hall=&quot;西馆&quot;, source=&quot;西馆公告册第2页&quot;,
+         text=&quot;西馆每天20点闭馆。&quot;)
+]
+for r in rows:
+    print(r)
+ids = {r[&quot;id&quot;] for r in rows}
+print(len(ids), len(rows))
+assert ids == {&quot;乙&quot;, &quot;丙&quot;} and len(rows) == 3</pre></details><pre>{&#x27;id&#x27;: &#x27;乙&#x27;, &#x27;rev&#x27;: 1, &#x27;hall&#x27;: &#x27;东馆&#x27;, &#x27;source&#x27;: &#x27;东馆公告册第4页&#x27;, &#x27;text&#x27;: &#x27;东馆周六和周日19点闭馆。&#x27;}
+{&#x27;id&#x27;: &#x27;乙&#x27;, &#x27;rev&#x27;: 2, &#x27;hall&#x27;: &#x27;东馆&#x27;, &#x27;source&#x27;: &#x27;东馆公告册第6页&#x27;, &#x27;text&#x27;: &#x27;东馆周六和周日18点闭馆。&#x27;}
+{&#x27;id&#x27;: &#x27;丙&#x27;, &#x27;rev&#x27;: 1, &#x27;hall&#x27;: &#x27;西馆&#x27;, &#x27;source&#x27;: &#x27;西馆公告册第2页&#x27;, &#x27;text&#x27;: &#x27;西馆每天20点闭馆。&#x27;}
+2 3</pre><p><strong>核对要点</strong>　稳定编号认公告，版本号认某次修订</p></section><section><h3><b>02</b>两条乙号第二版，留哪一条？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def build(records):
+    archive = {}
+    for r in records:
+        key = (r[&quot;id&quot;], r[&quot;rev&quot;])
+        if key in archive:
+            raise ValueError(key)
+        archive[key] = r
+    return archive
+
+archive = build(rows)
+print(archive[&quot;乙&quot;, 2][&quot;text&quot;])
+other = dict(rows[1], text=&quot;东馆周六和周日17点闭馆。&quot;)
+try:
+    build(rows + [other])
+except ValueError as err:
+    print(&quot;标签冲突&quot;, err)
+    assert err.args[0] == (&quot;乙&quot;, 2)
+else:
+    raise AssertionError(&quot;漏掉重复标签&quot;)
+assert len(archive) == 3 and &quot;18点&quot; in archive[&quot;乙&quot;, 2][&quot;text&quot;]</pre></details><pre>东馆周六和周日18点闭馆。
+标签冲突 (&#x27;乙&#x27;, 2)</pre><p><strong>核对要点</strong>　用编号与版本组成一把查找钥匙</p></section><section><h3><b>03</b>交接那天应该读哪一版？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from datetime import date
+day_of = date.fromisoformat
+jan = day_of(&quot;2026-01-01&quot;)
+apr = day_of(&quot;2026-04-01&quot;)
+periods = {
+    (&quot;乙&quot;, 1): (jan, apr),
+    (&quot;乙&quot;, 2): (apr, None),
+    (&quot;丙&quot;, 1): (jan, None)
+}
+
+def active(key, day, periods):
+    start, end = periods[key]
+    return start &lt;= day and (
+        end is None or day &lt; end
+    )
+
+assert archive.keys() == periods.keys()
+for day, expected in [(day_of(&quot;2026-03-31&quot;), 1), (apr, 2)]:
+    versions = [v for doc, v in archive
+                if doc == &quot;乙&quot; and active((doc, v), day, periods)]
+    print(day, versions)
+    assert versions == [expected]</pre></details><pre>2026-03-31 [1]
+2026-04-01 [2]</pre><p><strong>核对要点</strong>　起始日算在内，截止日当天起失效</p></section><section><h3><b>04</b>怎么复原三月的周日答复？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def select(doc, day, periods):
+    matches = [k for k in archive
+               if k[0] == doc and active(k, day, periods)]
+    if len(matches) != 1:
+        return None, len(matches)
+    return matches[0], 1
+
+dates = [day_of(&quot;2026-03-29&quot;), day_of(&quot;2026-04-05&quot;)]
+for day, rev, hour, page in zip(dates, [1, 2], [19, 18], [4, 6]):
+    assert day.weekday() == 6
+    key, count = select(&quot;乙&quot;, day, periods)
+    assert key == (&quot;乙&quot;, rev) and count == 1
+    r = archive[key]
+    print(day, key, r[&quot;text&quot;], r[&quot;source&quot;])
+    assert f&quot;{hour}点&quot; in r[&quot;text&quot;] and f&quot;第{page}页&quot; in r[&quot;source&quot;]</pre></details><pre>2026-03-29 (&#x27;乙&#x27;, 1) 东馆周六和周日19点闭馆。 东馆公告册第4页
+2026-04-05 (&#x27;乙&#x27;, 2) 东馆周六和周日18点闭馆。 东馆公告册第6页</pre><p><strong>核对要点</strong>　按目标日期查有效版本，再读来源页</p></section><section><h3><b>05</b>把旧稿多留一天，会发生什么？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from datetime import timedelta
+before = apr - timedelta(days=1)
+after = apr + timedelta(days=1)
+for end, expected in [(apr, [1, 1]), (before, [0, 1]), (after, [1, 2])]:
+    test = periods.copy()
+    test[&quot;乙&quot;, 1] = (jan, end)
+    results = [select(&quot;乙&quot;, d, test) for d in (before, apr)]
+    counts = [count for key, count in results]
+    print(end, counts)
+    assert counts == expected
+    assert all((key is None) == (n != 1) for key, n in results)
+assert periods[&quot;乙&quot;, 1] == (jan, apr)</pre></details><pre>2026-04-01 [1, 1]
+2026-03-31 [0, 1]
+2026-04-02 [1, 2]</pre><p><strong>核对要点</strong>　分别记录空档和重叠，暂停自动答复</p></section></article><article id="lesson-63"><a href="../classrooms/63/index.html">← 回到第 63 课互动课堂</a><div class="eyebrow">第 63 课　分块与重叠</div><h2>怎样切公告才不丢掉答案</h2><p>用二十四个字符复现一次切断证据的故障，比较重叠切分和按句切分的效果与代价。</p><section><h3><b>01</b>哪些字要留在同一张卡上？</h3><details><summary>查看第 1 格代码</summary><pre class="code">text = &quot;请提前预约。东馆周日18点闭馆。借球押金30元。&quot;
+target = &quot;东馆周日18点闭馆。&quot;
+lo = text.index(target)
+hi = lo + len(target)
+print(list(enumerate(text)))
+print(lo, hi, text[lo:hi])
+assert (len(text), len(target), lo, hi) == (24, 10, 6, 16)
+assert text[lo:hi] == target</pre></details><pre>[(0, &#x27;请&#x27;), (1, &#x27;提&#x27;), (2, &#x27;前&#x27;), (3, &#x27;预&#x27;), (4, &#x27;约&#x27;), (5, &#x27;。&#x27;), (6, &#x27;东&#x27;), (7, &#x27;馆&#x27;), (8, &#x27;周&#x27;), (9, &#x27;日&#x27;), (10, &#x27;1&#x27;), (11, &#x27;8&#x27;), (12, &#x27;点&#x27;), (13, &#x27;闭&#x27;), (14, &#x27;馆&#x27;), (15, &#x27;。&#x27;), (16, &#x27;借&#x27;), (17, &#x27;球&#x27;), (18, &#x27;押&#x27;), (19, &#x27;金&#x27;), (20, &#x27;3&#x27;), (21, &#x27;0&#x27;), (22, &#x27;元&#x27;), (23, &#x27;。&#x27;)]
+6 16 东馆周日18点闭馆。</pre><p><strong>核对要点</strong>　先标目标句在原文中的起止位置</p></section><section><h3><b>02</b>为什么每块够长却找不到整句？</h3><details><summary>查看第 2 格代码</summary><pre class="code">size = 12
+starts = range(0, len(text), size)
+plain = [text[i:i+size]
+         for i in starts]
+hits = sum(target in part for part in plain)
+print(plain)
+print(&quot;还原原文&quot;, &quot;&quot;.join(plain) == text, &quot;完整命中块数&quot;, hits)
+assert plain == [&quot;请提前预约。东馆周日18&quot;, &quot;点闭馆。借球押金30元。&quot;]
+assert &quot;&quot;.join(plain) == text and hits == 0</pre></details><pre>[&#x27;请提前预约。东馆周日18&#x27;, &#x27;点闭馆。借球押金30元。&#x27;]
+还原原文 True 完整命中块数 0</pre><p><strong>核对要点</strong>　块长十二，分界落在数字和单位之间</p></section><section><h3><b>03</b>往回退几格能保住馆名？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def chunks(s, size, overlap):
+    if not 0 &lt;= overlap &lt; size:
+        raise ValueError(&quot;重叠量必须非负且小于块长&quot;)
+    step = size - overlap
+    out = []
+    for i in range(0, len(s), step):
+        end = min(i + size, len(s))
+        out.append((i, end, s[i:end]))
+        if end == len(s):
+            break
+    return out
+
+parts = chunks(text, 12, 6)
+for row in parts:
+    print(row)
+assert [i for i, end, s in parts] == [0, 6, 12]
+assert [i for i, end, s in parts if target in s] == [6]
+assert chunks(&quot;&quot;, 12, 6) == []</pre></details><pre>(0, 12, &#x27;请提前预约。东馆周日18&#x27;)
+(6, 18, &#x27;东馆周日18点闭馆。借球&#x27;)
+(12, 24, &#x27;点闭馆。借球押金30元。&#x27;)</pre><p><strong>核对要点</strong>　步长等于块长减去重叠量</p></section><section><h3><b>04</b>多保住一句话，要多抄多少字？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def inspect(overlap):
+    batch = chunks(text, 12, overlap)
+    total = sum(len(s) for _, _, s in batch)
+    extra = total - len(text)
+    hits = sum(target in s
+               for _, _, s in batch)
+    return len(batch), total, extra, hits
+
+for overlap in [0, 4, 6, 8]:
+    print(&quot;重叠&quot;, overlap, &quot;块数、总量、额外量、命中&quot;, inspect(overlap))
+assert inspect(0) == (2, 24, 0, 0)
+assert inspect(4) == (3, 32, 8, 0)
+assert inspect(6) == (3, 36, 12, 1)
+assert inspect(8) == (4, 48, 24, 1)</pre></details><pre>重叠 0 块数、总量、额外量、命中 (2, 24, 0, 0)
+重叠 4 块数、总量、额外量、命中 (3, 32, 8, 0)
+重叠 6 块数、总量、额外量、命中 (3, 36, 12, 1)
+重叠 8 块数、总量、额外量、命中 (4, 48, 24, 1)</pre><p><strong>核对要点</strong>　比较各块长度之和与原文长度</p></section><section><h3><b>05</b>不用多抄一个字也能保住答案吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def sentences(s):
+    out, a = [], 0
+    for b, char in enumerate(s, 1):
+        if char == &quot;。&quot;:
+            out.append((a,b,s[a:b]))
+            a = b
+    if a &lt; len(s):
+        out.append((a, len(s), s[a:]))
+    return out
+
+line_parts = sentences(text)
+print(line_parts)
+assert [len(s) for _, _, s in line_parts] == [6, 10, 8]
+assert line_parts[1] == (lo, hi, target)
+assert all(text[i:j] == s for i, j, s in line_parts)
+assert &quot;&quot;.join(s for _, _, s in line_parts) == text
+assert sentences(&quot;甲。乙&quot;)[-1] == (2, 3, &quot;乙&quot;)
+assert len(sentences(&quot;长&quot; * 13)[0][2]) &gt; size</pre></details><pre>[(0, 6, &#x27;请提前预约。&#x27;), (6, 16, &#x27;东馆周日18点闭馆。&#x27;), (16, 24, &#x27;借球押金30元。&#x27;)]</pre><p><strong>核对要点</strong>　按句切分，并保留原文起止位置</p></section></article><article id="lesson-64"><a href="../classrooms/64/index.html">← 回到第 64 课互动课堂</a><div class="eyebrow">第 64 课　关键词检索</div><h2>写一个能查球馆公告的倒排索引</h2><p>用四份公告建一个倒排索引，求出两个词共同命中的编号，再用逐篇扫描核对结果。</p><section><h3><b>01</b>程序怎么知道东馆算一个词？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import defaultdict
+notices = {
+    1: &quot;东馆 周一至周五 21点 闭馆&quot;,
+    2: &quot;东馆 周六 周日 18点 闭馆&quot;,
+    3: &quot;西馆 每天 20点 闭馆&quot;,
+    4: &quot;东馆 借球 押金 30元&quot;
+}
+
+def cut(s):
+    return s.split()
+
+docs = {k: cut(s) for k, s in notices.items()}
+for key, words in docs.items():
+    print(key, words)
+print(cut(&quot;东馆闭馆&quot;))
+assert docs[2] == [&quot;东馆&quot;, &quot;周六&quot;, &quot;周日&quot;, &quot;18点&quot;, &quot;闭馆&quot;]
+assert cut(&quot;东馆闭馆&quot;) == [&quot;东馆闭馆&quot;]
+assert sum(map(len, docs.values())) == 17</pre></details><pre>1 [&#x27;东馆&#x27;, &#x27;周一至周五&#x27;, &#x27;21点&#x27;, &#x27;闭馆&#x27;]
+2 [&#x27;东馆&#x27;, &#x27;周六&#x27;, &#x27;周日&#x27;, &#x27;18点&#x27;, &#x27;闭馆&#x27;]
+3 [&#x27;西馆&#x27;, &#x27;每天&#x27;, &#x27;20点&#x27;, &#x27;闭馆&#x27;]
+4 [&#x27;东馆&#x27;, &#x27;借球&#x27;, &#x27;押金&#x27;, &#x27;30元&#x27;]
+[&#x27;东馆闭馆&#x27;]</pre><p><strong>核对要点</strong>　手工加空格，单独观察索引怎样工作</p></section><section><h3><b>02</b>哪些公告里写了东馆？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def build(db):
+    idx = defaultdict(set)
+    for key, words in db.items():
+        for w in words:
+            idx[w].add(key)
+    return dict(idx)
+
+index = build(docs)
+for w in [&quot;东馆&quot;, &quot;闭馆&quot;, &quot;押金&quot;]:
+    print(w, sorted(index[w]))
+assert index[&quot;东馆&quot;] == {1, 2, 4}
+assert index[&quot;闭馆&quot;] == {1, 2, 3}
+assert index[&quot;押金&quot;] == {4}
+assert build({9: [&quot;闭馆&quot;, &quot;闭馆&quot;]}) == {&quot;闭馆&quot;: {9}}</pre></details><pre>东馆 [1, 2, 4]
+闭馆 [1, 2, 3]
+押金 [4]</pre><p><strong>核对要点</strong>　从按编号找词，换成按词找编号</p></section><section><h3><b>03</b>问东馆闭馆，为什么只剩两条？</h3><details><summary>查看第 3 格代码</summary><pre class="code">a = index[&quot;东馆&quot;]
+b = index[&quot;闭馆&quot;]
+both = a &amp; b
+sun = both &amp; index[&quot;周日&quot;]
+print(&quot;东馆且闭馆&quot;, sorted(both))
+print(&quot;再加周日&quot;, sorted(sun))
+for k in sorted(sun):
+    print(k, notices[k])
+assert both == {1, 2} and sun == {2}
+assert index[&quot;周日&quot;] &amp; b &amp; a == sun
+assert &quot;18点&quot; in notices[2]</pre></details><pre>东馆且闭馆 [1, 2]
+再加周日 [2]
+2 东馆 周六 周日 18点 闭馆</pre><p><strong>核对要点</strong>　交集要求每个查询词都在同一份公告中</p></section><section><h3><b>04</b>两个词只需命中一个会怎样？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def search(q, strict=True):
+    g = [index.get(w, set()) for w in cut(q)]
+    if not g:
+        return set()
+    if strict:
+        return set.intersection(*g)
+    return set.union(*g)
+
+print(&quot;并集&quot;, sorted(a | b))
+for q in [&quot;东馆 闭馆&quot;, &quot;东馆 停车费&quot;, &quot;&quot;]:
+    print(q, sorted(search(q)), sorted(search(q, False)))
+assert len(a | b) == len(a) + len(b) - len(a &amp; b) == 4
+assert search(&quot;东馆 停车费&quot;) == set()
+assert search(&quot;东馆 停车费&quot;, False) == a
+assert &quot;停车费&quot; not in index
+assert not search(&quot;&quot;) and not search(&quot;&quot;, False)</pre></details><pre>并集 [1, 2, 3, 4]
+东馆 闭馆 [1, 2] [1, 2, 3, 4]
+东馆 停车费 [] [1, 2, 4]
+ [] []</pre><p><strong>核对要点</strong>　并集扩大候选，生词对应空集合</p></section><section><h3><b>05</b>怎样知道索引没漏掉一张卡？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def scan(q, strict):
+    terms = cut(q)
+    if not terms:
+        return set()
+    rule = all if strict else any
+    return {k for k, words in docs.items()
+            if rule(w in words for w in terms)}
+
+cases = [&quot;东馆 闭馆&quot;, &quot;东馆 周日 闭馆&quot;, &quot;东馆 停车费&quot;, &quot;押金&quot;, &quot; &quot;]
+count = 0
+for q in cases:
+    for strict in (True, False):
+        assert search(q, strict) == scan(q, strict), (q, strict)
+        count += 1
+print(&quot;一致次数&quot;, count)
+broken = index[&quot;周日&quot;] - {2}
+expected = scan(&quot;周日&quot;, True)
+print(&quot;漏项&quot;, sorted(expected - broken))
+assert count == 10 and expected - broken == {2}
+assert index[&quot;周日&quot;] == {2}</pre></details><pre>一致次数 10
+漏项 [2]</pre><p><strong>核对要点</strong>　同一组查询分别走索引与原文扫描</p></section></article><article id="lesson-65"><a href="../classrooms/65/index.html">← 回到第 65 课互动课堂</a><div class="eyebrow">第 65 课　相关性排序</div><h2>为什么稀有的关键词更值钱</h2><p>亲手算出词的稀有程度、重复带来的加分和篇幅的影响，再用四条公告核对排序。</p><section><h3><b>01</b>东馆和押金，哪个更能缩小范围？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import Counter
+from math import log, isclose
+
+docs = {
+    1: &quot;东馆 周一至周五 21点 闭馆&quot;.split(),
+    2: &quot;东馆 周六 周日 18点 闭馆&quot;.split(),
+    3: &quot;西馆 每天 20点 闭馆&quot;.split(),
+    4: &quot;东馆 借球 押金 30元&quot;.split()
+}
+df = Counter()
+for words in docs.values():
+    df.update(set(words))
+n = len(docs)
+lengths = [len(d) for d in docs.values()]
+avg = sum(lengths) / n
+print(&quot;东馆&quot;, df[&quot;东馆&quot;], &quot;押金&quot;, df[&quot;押金&quot;])
+print(&quot;每篇词数&quot;, lengths, &quot;平均词数&quot;, avg)
+assert n == 4 and df[&quot;东馆&quot;] == 3 and df[&quot;押金&quot;] == 1
+assert lengths == [4, 5, 4, 4] and avg == 4.25</pre></details><pre>东馆 3 押金 1
+每篇词数 [4, 5, 4, 4] 平均词数 4.25</pre><p><strong>核对要点</strong>　文档频率按包含这个词的公告数量计算</p></section><section><h3><b>02</b>只出现一篇的词能拿多少权重？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def idf(freq):
+    ratio = (n - freq + 0.5) / (
+        freq + 0.5)
+    return log(1 + ratio)
+
+for term in [&quot;东馆&quot;, &quot;押金&quot;]:
+    print(term, round(idf(df[term]), 3))
+print(&quot;四篇都有&quot;, round(idf(4), 3))
+assert round(idf(3), 3) == 0.357
+assert round(idf(1), 3) == 1.204
+assert idf(1) &gt; idf(2) &gt; idf(3) &gt; idf(4) &gt; 0</pre></details><pre>东馆 0.357
+押金 1.204
+四篇都有 0.105</pre><p><strong>核对要点</strong>　选用加一取对数的逆文档频率公式</p></section><section><h3><b>03</b>写两遍，贡献就翻倍吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">k1 = 1.2
+def gain(f):
+    return f * (k1 + 1) / (f + k1)
+
+values = [gain(f) for f in range(5)]
+changes = [y - x for x, y in zip(values, values[1:])]
+print(&quot;出现零到四次&quot;, [round(x, 3) for x in values])
+print(&quot;逐次增量&quot;, [round(x, 3) for x in changes])
+assert values[0] == 0 and isclose(values[1], 1)
+assert isclose(values[2], 1.375)
+assert changes[0] &gt; changes[1] &gt; changes[2] &gt; changes[3] &gt; 0</pre></details><pre>出现零到四次 [0.0, 1.0, 1.375, 1.571, 1.692]
+逐次增量 [1.0, 0.375, 0.196, 0.121]</pre><p><strong>核对要点</strong>　固定篇幅，只改变目标词出现的次数</p></section><section><h3><b>04</b>短通知和长公告谁先排？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def factor(f, length, mean, b=0.75):
+    ratio = length / mean
+    norm = 1 - b + b * ratio
+    return f * (k1 + 1) / (
+        f + k1 * norm)
+
+sizes = [2, 4, 8]
+on = [factor(1, s, 4) for s in sizes]
+off = [factor(1, s, 4, b=0) for s in sizes]
+print(&quot;按长度调整&quot;, [round(x, 3) for x in on])
+print(&quot;关闭调整&quot;, off)
+assert on[0] &gt; on[1] &gt; on[2]
+assert isclose(on[1], gain(1))
+assert all(isclose(x, 1) for x in off)</pre></details><pre>按长度调整 [1.257, 1.0, 0.71]
+关闭调整 [1.0, 1.0, 1.0]</pre><p><strong>核对要点</strong>　词频不变，比较不同篇长的影响</p></section><section><h3><b>05</b>四号凭什么排到第一？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def explain(words, query):
+    tf = Counter(words)
+    gains = {}
+    for w in dict.fromkeys(query):
+        weight = idf(df[w])
+        scale = factor(tf[w], len(words), avg)
+        gains[w] = weight * scale
+    return gains
+
+query = [&quot;东馆&quot;, &quot;押金&quot;]
+pieces = {k: explain(d, query) for k, d in docs.items()}
+scores = {k: sum(v.values()) for k, v in pieces.items()}
+rank = sorted(scores, key=lambda k: (-scores[k], k))
+for k in rank:
+    print(k, {w: round(v, 3) for w, v in pieces[k].items()},
+          &quot;总分&quot;, round(scores[k], 3))
+assert rank == [4, 1, 2, 3] and scores[3] == 0
+assert round(scores[4], 3) == 1.599
+missing = explain(docs[4], [&quot;东馆&quot;, &quot;停车费&quot;])
+print(&quot;换个问题&quot;, missing)
+assert missing[&quot;停车费&quot;] == 0 &lt; missing[&quot;东馆&quot;]</pre></details><pre>4 {&#x27;东馆&#x27;: 0.365, &#x27;押金&#x27;: 1.234} 总分 1.599
+1 {&#x27;东馆&#x27;: 0.365, &#x27;押金&#x27;: 0.0} 总分 0.365
+2 {&#x27;东馆&#x27;: 0.333, &#x27;押金&#x27;: 0.0} 总分 0.333
+3 {&#x27;东馆&#x27;: 0.0, &#x27;押金&#x27;: 0.0} 总分 0.0
+换个问题 {&#x27;东馆&#x27;: 0.36546966858379704, &#x27;停车费&#x27;: 0.0}</pre><p><strong>核对要点</strong>　各查询词分别计分，再相加排序</p></section></article><article id="lesson-66"><a href="../classrooms/66/index.html">← 回到第 66 课互动课堂</a><div class="eyebrow">第 66 课　向量表示</div><h2>问打烊能找到闭馆吗</h2><p>把问题和四条公告画成五格向量，找回周末的闭馆公告，再试出它会漏掉什么。</p><section><h3><b>01</b>打烊这两个字去哪了</h3><details><summary>查看第 1 格代码</summary><pre class="code">docs = {
+    &quot;甲&quot;: &quot;东馆周一至周五21点闭馆&quot;,
+    &quot;乙&quot;: &quot;东馆周六和周日18点闭馆&quot;,
+    &quot;丙&quot;: &quot;西馆每天20点闭馆&quot;,
+    &quot;丁&quot;: &quot;东馆借球押金30元&quot;,
+}
+question = &quot;东馆周日几点打烊&quot;
+def find(word):
+    return [i for i in docs
+            if word in docs[i]]
+
+for word in [&quot;打烊&quot;, &quot;闭馆&quot;, &quot;东馆&quot;]:
+    print(word, find(word))
+assert find(&quot;打烊&quot;) == [] and find(&quot;闭馆&quot;) == [&quot;甲&quot;, &quot;乙&quot;, &quot;丙&quot;]
+assert find(&quot;东馆&quot;) == [&quot;甲&quot;, &quot;乙&quot;, &quot;丁&quot;]</pre></details><pre>打烊 []
+闭馆 [&#x27;甲&#x27;, &#x27;乙&#x27;, &#x27;丙&#x27;]
+东馆 [&#x27;甲&#x27;, &#x27;乙&#x27;, &#x27;丁&#x27;]</pre><p><strong>核对要点</strong>　逐字查找只能找出出现过的字串</p></section><section><h3><b>02</b>五个格子分别记什么</h3><details><summary>查看第 2 格代码</summary><pre class="code">axes = (&quot;东馆&quot;, &quot;西馆&quot;, &quot;周末&quot;, &quot;闭馆&quot;, &quot;押金&quot;)
+def exact(text):
+    return tuple(int(w in text)
+                 for w in axes)
+
+print(axes)
+print(question, exact(question))
+for i, doc in docs.items():
+    print(i, exact(doc))
+assert exact(question) == (1, 0, 0, 0, 0)
+assert exact(docs[&quot;乙&quot;]) == (1, 0, 0, 1, 0)
+assert exact(&quot;东馆东馆&quot;) == exact(&quot;东馆&quot;)</pre></details><pre>(&#x27;东馆&#x27;, &#x27;西馆&#x27;, &#x27;周末&#x27;, &#x27;闭馆&#x27;, &#x27;押金&#x27;)
+东馆周日几点打烊 (1, 0, 0, 0, 0)
+甲 (1, 0, 0, 1, 0)
+乙 (1, 0, 0, 1, 0)
+丙 (0, 1, 0, 1, 0)
+丁 (1, 0, 0, 0, 1)</pre><p><strong>核对要点</strong>　把特征按固定顺序排成一行</p></section><section><h3><b>03</b>让打烊和闭馆亮起同一格</h3><details><summary>查看第 3 格代码</summary><pre class="code">groups = [
+    (&quot;东馆&quot;,), (&quot;西馆&quot;,), (&quot;周末&quot;, &quot;周六&quot;, &quot;周日&quot;),
+    (&quot;闭馆&quot;, &quot;打烊&quot;, &quot;关门&quot;), (&quot;押金&quot;,),
+]
+def encode(text):
+    return tuple(
+        int(any(w in text for w in g))
+        for g in groups)
+
+q = encode(question)
+index = {i: encode(t) for i, t in docs.items()}
+print(&quot;问题&quot;, q, &quot;公告&quot;, index)
+assert q == index[&quot;乙&quot;] == (1, 0, 1, 1, 0)
+assert encode(&quot;周六和周日&quot;) == encode(&quot;周末&quot;)
+assert encode(&quot;西馆每天&quot;)[2] == 0</pre></details><pre>问题 (1, 0, 1, 1, 0) 公告 {&#x27;甲&#x27;: (1, 0, 0, 1, 0), &#x27;乙&#x27;: (1, 0, 1, 1, 0), &#x27;丙&#x27;: (0, 1, 0, 1, 0), &#x27;丁&#x27;: (1, 0, 0, 0, 1)}</pre><p><strong>核对要点</strong>　用一组触发词表示一项特征</p></section><section><h3><b>04</b>哪张公告和问题最合拍</h3><details><summary>查看第 4 格代码</summary><pre class="code">def score(v):
+    return sum(a * b
+               for a, b in zip(q, v))
+
+scores = {i: score(v) for i, v in index.items()}
+best = max(scores, key=scores.get)
+print(&quot;共同亮格&quot;, scores)
+print(&quot;原文&quot;, best, docs[best])
+assert scores == {&quot;甲&quot;: 2, &quot;乙&quot;: 3, &quot;丙&quot;: 1, &quot;丁&quot;: 1}
+assert best == &quot;乙&quot; and &quot;18点&quot; in docs[best]</pre></details><pre>共同亮格 {&#x27;甲&#x27;: 2, &#x27;乙&#x27;: 3, &#x27;丙&#x27;: 1, &#x27;丁&#x27;: 1}
+原文 乙 东馆周六和周日18点闭馆</pre><p><strong>核对要点</strong>　对应位置相乘求和，数共同的亮格</p></section><section><h3><b>05</b>写错时间的公告能拿满分吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">fake = docs[&quot;乙&quot;].replace(&quot;18&quot;, &quot;17&quot;)
+blank = encode(&quot;几点收摊&quot;)
+print(&quot;原文与错误样本&quot;, docs[&quot;乙&quot;], fake)
+print(&quot;两条得分&quot;, score(index[&quot;乙&quot;]), score(encode(fake)))
+print(&quot;空白卡&quot;, blank)
+assert fake != docs[&quot;乙&quot;] and encode(fake) == index[&quot;乙&quot;]
+assert score(encode(fake)) == 3 and not any(blank)
+assert encode(&quot;今天关门&quot;) == encode(&quot;今天不关门&quot;)</pre></details><pre>原文与错误样本 东馆周六和周日18点闭馆 东馆周六和周日17点闭馆
+两条得分 3 3
+空白卡 (0, 0, 0, 0, 0)</pre><p><strong>核对要点</strong>　相同向量可能对应不同事实</p></section></article><article id="lesson-67"><a href="../classrooms/67/index.html">← 回到第 67 课互动课堂</a><div class="eyebrow">第 67 课　余弦相似度</div><h2>怎样比较两段话的方向</h2><p>用两项词频画出向量，手算余弦相似度，检验重复文字和空白输入会怎样改变分数。</p><section><h3><b>01</b>多写几遍能抢到第一名吗</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import sqrt, isclose
+
+def counts(t):
+    return (t.count(&quot;闭馆&quot;), t.count(&quot;押金&quot;))
+
+def dot(a, b):
+    if len(a) != len(b):
+        raise ValueError(&quot;维度不一致&quot;)
+    return sum(x*y for x,y in
+               zip(a, b))
+
+q = counts(&quot;闭馆&quot;)
+a = counts(&quot;闭馆提醒&quot;)
+b = counts(&quot;闭馆&quot; * 3 + &quot;押金&quot; * 4)
+print(&quot;问题、甲、乙&quot;, q, a, b)
+print(&quot;点积&quot;, dot(q, a), dot(q, b))
+assert b == (3, 4) and dot(q, a) == 1 and dot(q, b) == 3</pre></details><pre>问题、甲、乙 (1, 0) (1, 0) (3, 4)
+点积 1 3</pre><p><strong>核对要点</strong>　先看点积如何受重复次数影响</p></section><section><h3><b>02</b>三和四为什么量出五</h3><details><summary>查看第 2 格代码</summary><pre class="code">def norm(v):
+    return sqrt(dot(v, v))
+
+print(&quot;乙的平方和&quot;, dot(b, b))
+print(&quot;三支箭头的长度&quot;, norm(q), norm(a), norm(b))
+assert norm(a) == norm(q) == 1
+assert dot(b, b) == 25 and norm(b) == 5
+assert norm((6, 8)) == 10</pre></details><pre>乙的平方和 25
+三支箭头的长度 1.0 1.0 5.0</pre><p><strong>核对要点</strong>　平方求和再开平方根</p></section><section><h3><b>03</b>三分怎么变成零点六</h3><details><summary>查看第 3 格代码</summary><pre class="code">def cosine(x, y):
+    scale = norm(x) * norm(y)
+    if scale == 0:
+        return None
+    return dot(x, y) / scale
+
+for label, v in [(&quot;甲&quot;, a), (&quot;乙&quot;, b), (&quot;只讲押金&quot;, (0, 1))]:
+    print(label, &quot;点积&quot;, dot(q, v), &quot;余弦&quot;, cosine(q, v))
+assert cosine(q, a) == 1
+assert isclose(cosine(q, b), 0.6)
+assert cosine(q, (0, 1)) == 0</pre></details><pre>甲 点积 1 余弦 1.0
+乙 点积 3 余弦 0.6
+只讲押金 点积 0 余弦 0.0</pre><p><strong>核对要点</strong>　用点积除以两支箭头的长度之积</p></section><section><h3><b>04</b>抄两遍为什么没再加分</h3><details><summary>查看第 4 格代码</summary><pre class="code">def unit(v):
+    size = norm(v)
+    if not size:
+        raise ValueError(&quot;零向量没有方向&quot;)
+    return tuple(x/size for x in v)
+
+double = (6, 8)
+for v in (b, double, (6, 4)):
+    print(v, &quot;单位坐标&quot;, unit(v), &quot;长度&quot;, norm(unit(v)), &quot;余弦&quot;, cosine(q, v))
+    assert isclose(norm(unit(v)), 1)
+    assert isclose(dot(unit(q), unit(v)), cosine(q, v))
+assert unit(b) == unit(double)
+assert cosine(q, (6, 4)) &gt; cosine(q, b)</pre></details><pre>(3, 4) 单位坐标 (0.6, 0.8) 长度 1.0 余弦 0.6
+(6, 8) 单位坐标 (0.6, 0.8) 长度 1.0 余弦 0.6
+(6, 4) 单位坐标 (0.8320502943378437, 0.5547001962252291) 长度 1.0 余弦 0.8320502943378437</pre><p><strong>核对要点</strong>　同方向缩放不改变余弦</p></section><section><h3><b>05</b>零分和没法算是一回事吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">fallback = []
+for t in [&quot;停车费&quot;, &quot;押金&quot;, &quot;闭馆&quot;]:
+    score = cosine(q, counts(t))
+    if score is None:
+        fallback.append(t)
+    print(t, score)
+print(&quot;需要换查法&quot;, fallback)
+assert fallback == [&quot;停车费&quot;]
+assert cosine(q, (0, 1)) == 0
+assert cosine(q, (-1, 0)) == -1</pre></details><pre>停车费 None
+押金 0.0
+闭馆 1.0
+需要换查法 [&#x27;停车费&#x27;]</pre><p><strong>核对要点</strong>　把没有方向的输入单独标记</p></section></article><article id="lesson-68"><a href="../classrooms/68/index.html">← 回到第 68 课互动课堂</a><div class="eyebrow">第 68 课　向量检索</div><h2>从所有公告中找出最像的三条</h2><p>给六条模拟公告逐条算余弦，处理同分和空查询，再用另一种取前三的方法交叉检查。</p><section><h3><b>01</b>六条公告要重复读几次</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import sqrt, isclose
+from heapq import nsmallest
+
+docs = {
+    &quot;A&quot;: &quot;东馆周一至周五21点闭馆&quot;,
+    &quot;B&quot;: &quot;东馆周六和周日18点闭馆&quot;,
+    &quot;C&quot;: &quot;西馆每天20点闭馆&quot;,
+    &quot;D&quot;: &quot;东馆借球押金30元&quot;,
+    &quot;E&quot;: &quot;东馆周末举行投篮比赛&quot;,
+    &quot;F&quot;: &quot;西馆周日开放看台&quot;,
+}
+groups = [(&quot;东馆&quot;,), (&quot;西馆&quot;,), (&quot;周末&quot;, &quot;周日&quot;, &quot;周六&quot;),
+          (&quot;打烊&quot;, &quot;闭馆&quot;), (&quot;押金&quot;,)]
+def encode(text):
+    return tuple(int(any(w in text for w in g)) for g in groups)
+
+bank = {i: encode(t)
+        for i, t in docs.items()}
+q = encode(&quot;东馆周日几点打烊&quot;)
+print(&quot;问题&quot;, q)
+for i, v in bank.items():
+    print(i, v, docs[i])
+assert len(bank) == 6 and q == bank[&quot;B&quot;] == (1, 0, 1, 1, 0)
+assert all(len(v) == 5 and any(v) for v in bank.values())</pre></details><pre>问题 (1, 0, 1, 1, 0)
+A (1, 0, 0, 1, 0) 东馆周一至周五21点闭馆
+B (1, 0, 1, 1, 0) 东馆周六和周日18点闭馆
+C (0, 1, 0, 1, 0) 西馆每天20点闭馆
+D (1, 0, 0, 0, 1) 东馆借球押金30元
+E (1, 0, 1, 0, 0) 东馆周末举行投篮比赛
+F (0, 1, 1, 0, 0) 西馆周日开放看台</pre><p><strong>核对要点</strong>　先给每条公告编码，查询时复用</p></section><section><h3><b>02</b>最高分和第二名相差多少</h3><details><summary>查看第 2 格代码</summary><pre class="code">def dot(x, y):
+    return sum(a*b for a, b in zip(x, y))
+
+def cosine(x, y):
+    if len(x) != len(y):
+        raise ValueError(&quot;向量维度不一致&quot;)
+    scale = sqrt(dot(x, x) * dot(y, y))
+    if not scale:
+        raise ValueError(&quot;需要非零向量&quot;)
+    return dot(x, y) / scale
+
+scores = {i: cosine(q, v)
+          for i, v in bank.items()}
+for i, s in scores.items():
+    print(i, round(s, 4))
+assert isclose(scores[&quot;B&quot;], 1)
+assert isclose(scores[&quot;A&quot;], 2 / sqrt(6))
+assert scores[&quot;A&quot;] == scores[&quot;E&quot;] and len(scores) == 6
+assert all(isclose(scores[i], 1/sqrt(6)) for i in &quot;CDF&quot;)</pre></details><pre>A 0.8165
+B 1.0
+C 0.4082
+D 0.4082
+E 0.8165
+F 0.4082</pre><p><strong>核对要点</strong>　每个非零向量都参加比较</p></section><section><h3><b>03</b>风吹乱了纸条，排名会变吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">def order(item):
+    i, s = item
+    return (-s, i)
+
+ranked = sorted(scores.items(), key=order)
+back = dict(reversed(list(scores.items())))
+def by_score(d):
+    return sorted(d, key=d.get, reverse=True)
+
+print(&quot;仅按分数&quot;, by_score(scores), by_score(back))
+print(&quot;加上编号&quot;, [i for i, s in ranked])
+assert by_score(scores)[:2] != by_score(back)[:2]
+assert ranked == sorted(back.items(), key=order)
+assert [i for i, s in ranked] == list(&quot;BAECDF&quot;)</pre></details><pre>仅按分数 [&#x27;B&#x27;, &#x27;A&#x27;, &#x27;E&#x27;, &#x27;C&#x27;, &#x27;D&#x27;, &#x27;F&#x27;] [&#x27;B&#x27;, &#x27;E&#x27;, &#x27;A&#x27;, &#x27;F&#x27;, &#x27;D&#x27;, &#x27;C&#x27;]
+加上编号 [&#x27;B&#x27;, &#x27;A&#x27;, &#x27;E&#x27;, &#x27;C&#x27;, &#x27;D&#x27;, &#x27;F&#x27;]</pre><p><strong>核对要点</strong>　先按原分降序，再按编号升序</p></section><section><h3><b>04</b>只取三条就够回答了吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">def search(text, k):
+    x = encode(text)
+    if k &lt;= 0 or not any(x):
+        return []
+    pairs = ((i, cosine(x, v)) for i, v in bank.items())
+    top = sorted(pairs, key=order)[:k]
+    return [(i, s, docs[i]) for i, s in top]
+
+question = &quot;东馆周日几点打烊&quot;
+hits = search(question, 3)
+for i, s, t in hits:
+    print(i, round(s, 4), t)
+assert [i for i, s, t in hits] == list(&quot;BAE&quot;)
+assert len(search(question, 9)) == 6 and not search(question, 0)
+assert search(&quot;停车费&quot;, 3) == []</pre></details><pre>B 1.0 东馆周六和周日18点闭馆
+A 0.8165 东馆周一至周五21点闭馆
+E 0.8165 东馆周末举行投篮比赛</pre><p><strong>核对要点</strong>　取回原文，检查截断和空查询</p></section><section><h3><b>05</b>少排一些能少算几条吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">def scan(seen):
+    for i, v in bank.items():
+        seen.append(i)
+        yield i, cosine(q, v)
+
+visited = []
+small = nsmallest(3, scan(visited), key=order)
+print(&quot;保留&quot;, [i for i, s in small], &quot;打分次数&quot;, len(visited))
+assert small == ranked[:3]
+assert visited == list(bank)
+for k in range(1, 7):
+    log = []
+    assert nsmallest(k, scan(log), key=order) == ranked[:k]
+    assert len(log) == 6
+print(&quot;六种取法全部对齐&quot;)</pre></details><pre>保留 [&#x27;B&#x27;, &#x27;A&#x27;, &#x27;E&#x27;] 打分次数 6
+六种取法全部对齐</pre><p><strong>核对要点</strong>　用堆选择前三，仍需逐条打分</p></section></article><article id="lesson-69"><a href="../classrooms/69/index.html">← 回到第 69 课互动课堂</a><div class="eyebrow">第 69 课　混合检索</div><h2>把关键词和向量的两张榜单合起来</h2><p>用两张模拟榜单手算倒数排名融合，再改动分数单位和截取深度，找出名次变化的原因。</p><section><h3><b>01</b>为什么换个单位冠军就变了</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+
+docs = {&quot;A&quot;: &quot;东馆周日投篮比赛，打烊前结束&quot;,
+        &quot;B&quot;: &quot;东馆周六和周日18点闭馆&quot;,
+        &quot;C&quot;: &quot;西馆每天20点闭馆&quot;}
+kw = {&quot;A&quot;: 9, &quot;B&quot;: 7, &quot;C&quot;: 2}
+vec = {&quot;A&quot;: 0.4, &quot;B&quot;: 0.9, &quot;C&quot;: 0.6}
+
+def rank(scores):
+    return sorted(scores, key=lambda i: (-scores[i], i))
+
+def raw(scale):
+    return {i: kw[i] + scale*vec[i]
+            for i in docs}
+
+left, right = rank(kw), rank(vec)
+print(&quot;两张榜&quot;, left, right)
+for m in [1, 10]:
+    print(&quot;倍率&quot;, m, raw(m), &quot;榜首&quot;, docs[rank(raw(m))[0]])
+assert left == list(&quot;ABC&quot;) and right == list(&quot;BCA&quot;)
+assert rank(raw(1))[0] == &quot;A&quot; and rank(raw(10))[0] == &quot;B&quot;</pre></details><pre>两张榜 [&#x27;A&#x27;, &#x27;B&#x27;, &#x27;C&#x27;] [&#x27;B&#x27;, &#x27;C&#x27;, &#x27;A&#x27;]
+倍率 1 {&#x27;A&#x27;: 9.4, &#x27;B&#x27;: 7.9, &#x27;C&#x27;: 2.6} 榜首 东馆周日投篮比赛，打烊前结束
+倍率 10 {&#x27;A&#x27;: 13.0, &#x27;B&#x27;: 16.0, &#x27;C&#x27;: 8.0} 榜首 东馆周六和周日18点闭馆</pre><p><strong>核对要点</strong>　先把两个检索器的原始分数分开看</p></section><section><h3><b>02</b>排第二名能拿到多少票</h3><details><summary>查看第 2 格代码</summary><pre class="code">def votes(ids, k=1):
+    if k &lt; 1 or len(set(ids)) != len(ids):
+        raise ValueError(&quot;常数须至少为一，榜内编号须唯一&quot;)
+    return {i: 1/(k+r)
+        for r,i in enumerate(ids,1)}
+
+l, r = votes(left), votes(right)
+print(&quot;关键词贡献&quot;, l)
+print(&quot;向量贡献&quot;, r)
+assert l == {&quot;A&quot;: 1/2, &quot;B&quot;: 1/3, &quot;C&quot;: 1/4}
+assert r[&quot;B&quot;] == 1/2 and r.get(&quot;D&quot;, 0) == 0</pre></details><pre>关键词贡献 {&#x27;A&#x27;: 0.5, &#x27;B&#x27;: 0.3333333333333333, &#x27;C&#x27;: 0.25}
+向量贡献 {&#x27;B&#x27;: 0.5, &#x27;C&#x27;: 0.3333333333333333, &#x27;A&#x27;: 0.25}</pre><p><strong>核对要点</strong>　名次从一开始，先加常数再取倒数</p></section><section><h3><b>03</b>两张榜的票怎么相加</h3><details><summary>查看第 3 格代码</summary><pre class="code">def fuse(lists, k=1):
+    total = {i: 0 for ids in lists for i in ids}
+    for ids in lists:
+        table = votes(ids, k)
+        for i, v in table.items():
+            total[i] += v
+    return total
+
+scores = fuse([left, right])
+for i in rank(scores):
+    print(i, round(scores[i], 4), docs[i])
+assert rank(scores) == list(&quot;BAC&quot;)
+assert isclose(scores[&quot;B&quot;], 5/6) and isclose(scores[&quot;A&quot;], 3/4)
+assert isclose(scores[&quot;C&quot;], 7/12)
+assert fuse([left, []]) == l</pre></details><pre>B 0.8333 东馆周六和周日18点闭馆
+A 0.75 东馆周日投篮比赛，打烊前结束
+C 0.5833 西馆每天20点闭馆</pre><p><strong>核对要点</strong>　同一编号跨榜相加，榜内只算一次</p></section><section><h3><b>04</b>为什么常数越大票越接近</h3><details><summary>查看第 4 格代码</summary><pre class="code">ratios = []
+for k in [1, 10, 60]:
+    v = votes(left, k)
+    ratio = v[&quot;A&quot;] / v[&quot;C&quot;]
+    ratios.append(ratio)
+    result = rank(fuse([left, right], k))
+    print(&quot;常数&quot;, k, &quot;头名对第三名&quot;, round(ratio, 4), result)
+    assert result == list(&quot;BAC&quot;)
+assert ratios[0] &gt; ratios[1] &gt; ratios[2] &gt; 1
+assert isclose(ratios[2], 63/61)</pre></details><pre>常数 1 头名对第三名 2.0 [&#x27;B&#x27;, &#x27;A&#x27;, &#x27;C&#x27;]
+常数 10 头名对第三名 1.1818 [&#x27;B&#x27;, &#x27;A&#x27;, &#x27;C&#x27;]
+常数 60 头名对第三名 1.0328 [&#x27;B&#x27;, &#x27;A&#x27;, &#x27;C&#x27;]</pre><p><strong>核对要点</strong>　观察第一名和第三名的相对差距</p></section><section><h3><b>05</b>每路只送一条够不够</h3><details><summary>查看第 5 格代码</summary><pre class="code">winners = []
+for n in (1, 2, 3):
+    cuts = [left[:n], right[:n]]
+    merged = fuse(cuts)
+    winner = rank(merged)[0]
+    winners.append(winner)
+    print(&quot;每路&quot;, n, &quot;总分&quot;, merged, &quot;最终第一&quot;, winner)
+assert winners == list(&quot;ABB&quot;)
+scaled = rank({i: 10*v for i, v in vec.items()})
+assert scaled == right and fuse([left, scaled]) == scores
+assert &quot;B&quot; not in fuse([[&quot;A&quot;], [&quot;C&quot;]])</pre></details><pre>每路 1 总分 {&#x27;A&#x27;: 0.5, &#x27;B&#x27;: 0.5} 最终第一 A
+每路 2 总分 {&#x27;A&#x27;: 0.5, &#x27;B&#x27;: 0.8333333333333333, &#x27;C&#x27;: 0.3333333333333333} 最终第一 B
+每路 3 总分 {&#x27;A&#x27;: 0.75, &#x27;B&#x27;: 0.8333333333333333, &#x27;C&#x27;: 0.5833333333333333} 最终第一 B</pre><p><strong>核对要点</strong>　区分每路保留条数与最终返回条数</p></section></article><article id="lesson-70"><a href="../classrooms/70/index.html">← 回到第 70 课互动课堂</a><div class="eyebrow">第 70 课　重排与消重</div><h2>把真正能回答问题的证据排在前面</h2><p>把五条候选按问题重新打分，合并同源副本，检查最后两条证据能否分别支持两个答案。</p><section><h3><b>01</b>两张纸能答出两个问题吗</h3><details><summary>查看第 1 格代码</summary><pre class="code">import re
+
+question = &quot;东馆周日几点闭馆，借球押金多少元？&quot;
+needs = {&quot;闭馆&quot;, &quot;押金&quot;}
+docs = {
+    &quot;A&quot;: (&quot;问询&quot;, 1, &quot;东馆周日借球，请留意闭馆时间和押金&quot;),
+    &quot;B&quot;: (&quot;时间表&quot;, 2, &quot;东馆周六和周日18点闭馆&quot;),
+    &quot;C&quot;: (&quot;时间表&quot;, 2, &quot; 东馆周六和周日18点闭馆 &quot;),
+    &quot;D&quot;: (&quot;借球须知&quot;, 1, &quot;东馆借球押金30元&quot;),
+    &quot;E&quot;: (&quot;西馆通知&quot;, 1, &quot;西馆每天20点闭馆&quot;),
+}
+print(question)
+for i in docs:
+    print(i, *docs[i])
+assert len(docs) == 5
+assert len(needs) == 2 and docs[&quot;B&quot;][:2] == docs[&quot;C&quot;][:2]</pre></details><pre>东馆周日几点闭馆，借球押金多少元？
+A 问询 1 东馆周日借球，请留意闭馆时间和押金
+B 时间表 2 东馆周六和周日18点闭馆
+C 时间表 2  东馆周六和周日18点闭馆&#32;
+D 借球须知 1 东馆借球押金30元
+E 西馆通知 1 西馆每天20点闭馆</pre><p><strong>核对要点</strong>　先明确两项需要证据的事实</p></section><section><h3><b>02</b>提到闭馆就能得高分吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">def facts(t):
+    if &quot;东馆&quot; not in t:
+        return {}
+    out = {}
+    hour = re.search(r&quot;([0-9]+点)闭馆&quot;, t)
+    fee = re.search(r&quot;借球押金([0-9]+元)&quot;, t)
+    if &quot;周日&quot; in t and hour:
+        out[&quot;闭馆&quot;] = hour[1]
+    if fee:
+        out[&quot;押金&quot;] = fee[1]
+    return out
+
+def score(t):
+    got = facts(t)
+    return int(&quot;东馆&quot; in t) + 3*(&quot;闭馆&quot; in got) + 2*(&quot;押金&quot; in got)
+
+scores = {i: score(row[2]) for i, row in docs.items()}
+for i, s in scores.items():
+    print(i, s, facts(docs[i][2]))
+assert scores == {&quot;A&quot;: 1, &quot;B&quot;: 4, &quot;C&quot;: 4, &quot;D&quot;: 3, &quot;E&quot;: 0}
+assert facts(docs[&quot;D&quot;][2]) == {&quot;押金&quot;: &quot;30元&quot;}</pre></details><pre>A 1 {}
+B 4 {&#x27;闭馆&#x27;: &#x27;18点&#x27;}
+C 4 {&#x27;闭馆&#x27;: &#x27;18点&#x27;}
+D 3 {&#x27;押金&#x27;: &#x27;30元&#x27;}
+E 0 {}</pre><p><strong>核对要点</strong>　按地点、日期和具体数字核对</p></section><section><h3><b>03</b>分数最高的两条为什么不够</h3><details><summary>查看第 3 格代码</summary><pre class="code">def key(i):
+    return (-scores[i], i)
+
+def covered(ids):
+    return {field for i in ids for field in facts(docs[i][2])}
+
+ranked = sorted(docs, key=key)
+top = ranked[:2]
+missing = needs - covered(top)
+print(&quot;重排&quot;, ranked, &quot;已找到&quot;, covered(top), &quot;还缺&quot;, missing)
+assert ranked == list(&quot;BCDAE&quot;)
+assert missing == {&quot;押金&quot;}
+assert covered(ranked[:3]) == needs</pre></details><pre>重排 [&#x27;B&#x27;, &#x27;C&#x27;, &#x27;D&#x27;, &#x27;A&#x27;, &#x27;E&#x27;] 已找到 {&#x27;闭馆&#x27;} 还缺 {&#x27;押金&#x27;}</pre><p><strong>核对要点</strong>　重排后还要查证据覆盖情况</p></section><section><h3><b>04</b>怎样把空位交给下一条</h3><details><summary>查看第 4 格代码</summary><pre class="code">def merge(ids):
+    groups = {}
+    for i in ids:
+        src, version, text = docs[i]
+        k = (src, version, text.strip())
+        group = groups.setdefault(k, [])
+        group.append(i)
+    return list(groups.values())
+
+groups = merge(ranked)
+chosen = [g[0] for g in groups[:2]]
+print(&quot;分组&quot;, groups, &quot;选出&quot;, chosen)
+print(&quot;若先截断&quot;, merge(ranked[:2]))
+assert groups[0] == [&quot;B&quot;, &quot;C&quot;]
+assert chosen == [&quot;B&quot;, &quot;D&quot;] and covered(chosen) == needs
+assert len(merge(ranked[:2])) == 1</pre></details><pre>分组 [[&#x27;B&#x27;, &#x27;C&#x27;], [&#x27;D&#x27;], [&#x27;A&#x27;], [&#x27;E&#x27;]] 选出 [&#x27;B&#x27;, &#x27;D&#x27;]
+若先截断 [[&#x27;B&#x27;, &#x27;C&#x27;]]</pre><p><strong>核对要点</strong>　先按来源、版本和正文去重，再截断</p></section><section><h3><b>05</b>拿走押金公告还能过关吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">def evidence(ids):
+    result = {}
+    for i in ids:
+        row = facts(docs[i][2])
+        for k, v in row.items():
+            if k in result and result[k][0] != v:
+                raise ValueError(&quot;证据冲突&quot;)
+            result[k] = (v, i)
+    return result
+
+ok = evidence(chosen)
+rest = [i for i in ranked if i != &quot;D&quot;]
+partial = evidence([g[0] for g in merge(rest)[:2]])
+print(&quot;完整记录&quot;, ok)
+print(&quot;抽走借球须知&quot;, partial, &quot;缺少&quot;, needs - partial.keys())
+assert ok == {&quot;闭馆&quot;: (&quot;18点&quot;, &quot;B&quot;), &quot;押金&quot;: (&quot;30元&quot;, &quot;D&quot;)}
+assert needs - partial.keys() == {&quot;押金&quot;}</pre></details><pre>完整记录 {&#x27;闭馆&#x27;: (&#x27;18点&#x27;, &#x27;B&#x27;), &#x27;押金&#x27;: (&#x27;30元&#x27;, &#x27;D&#x27;)}
+抽走借球须知 {&#x27;闭馆&#x27;: (&#x27;18点&#x27;, &#x27;B&#x27;)} 缺少 {&#x27;押金&#x27;}</pre><p><strong>核对要点</strong>　保留来源，分别核对数值和缺口</p></section></article><article id="lesson-71"><a href="../classrooms/71/index.html">← 回到第 71 课互动课堂</a><div class="eyebrow">第 71 课　条件过滤</div><h2>别把隔壁球馆的时间答给我</h2><p>给五张模拟公告加上适用条件，比较先截取和先过滤的差别，亲手找回被挤掉的证据。</p><section><h3><b>01</b>排第一的时间能直接抄吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import namedtuple
+Doc = namedtuple(&quot;Doc&quot;, &quot;id hall days topic active text score&quot;)
+daily = range(1, 8)
+weekend = (6, 7)
+docs = [
+    Doc(&quot;甲&quot;, &quot;西馆&quot;, daily, &quot;闭馆&quot;, True, &quot;西馆每天20点闭馆。&quot;, 98),
+    Doc(&quot;乙&quot;, &quot;东馆&quot;, weekend, &quot;闭馆&quot;, False, &quot;东馆周六和周日19点闭馆。&quot;, 94),
+    Doc(&quot;丙&quot;, &quot;东馆&quot;, range(1, 6), &quot;闭馆&quot;, True, &quot;东馆周一至周五21点闭馆。&quot;, 92),
+    Doc(&quot;丁&quot;, &quot;东馆&quot;, daily, &quot;押金&quot;, True, &quot;东馆借球押金30元。&quot;, 81),
+    Doc(&quot;戊&quot;, &quot;东馆&quot;, weekend, &quot;闭馆&quot;, True, &quot;东馆周六和周日18点闭馆。&quot;, 72),
+]
+def rank(rows):
+    return sorted(rows,
+        key=lambda r: -r.score)
+board = rank(docs)
+for row in board:
+    print(row.id, row.score, row.text, &quot;生效&quot; if row.active else &quot;失效&quot;)
+assert board[0].hall == &quot;西馆&quot; and board[-1].id == &quot;戊&quot;</pre></details><pre>甲 98 西馆每天20点闭馆。 生效
+乙 94 东馆周六和周日19点闭馆。 失效
+丙 92 东馆周一至周五21点闭馆。 生效
+丁 81 东馆借球押金30元。 生效
+戊 72 东馆周六和周日18点闭馆。 生效</pre><p><strong>核对要点</strong>　相关分数高，适用条件仍可能不符</p></section><section><h3><b>02</b>一张公告要过哪四道检查？</h3><details><summary>查看第 2 格代码</summary><pre class="code">query = (&quot;东馆&quot;, 7, &quot;闭馆&quot;)
+def checks(r, q):
+    hall, day, topic = q
+    return (r.hall == hall,
+            day in r.days,
+            r.topic == topic,
+            r.active)
+
+for r in docs:
+    print(r.id, checks(r, query))
+passed = [r.id for r in docs if all(checks(r, query))]
+print(&quot;全部符合&quot;, passed)
+assert passed == [&quot;戊&quot;]
+assert checks(docs[1], query) == (True, True, True, False)</pre></details><pre>甲 (False, True, True, True)
+乙 (True, True, True, False)
+丙 (True, False, True, True)
+丁 (True, True, False, True)
+戊 (True, True, True, True)
+全部符合 [&#x27;戊&#x27;]</pre><p><strong>核对要点</strong>　场馆、星期、主题和生效状态缺一不可</p></section><section><h3><b>03</b>库里有答案，怎么一条都没捞到？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def after(k):
+    cut = board[:k]
+    return [r.id for r in cut
+        if all(checks(r, query))]
+
+for k in (3, 4, 5):
+    print(&quot;先取&quot;, k, &quot;条，筛完剩&quot;, after(k))
+assert after(3) == after(4) == []
+assert after(5) == [&quot;戊&quot;]</pre></details><pre>先取 3 条，筛完剩 []
+先取 4 条，筛完剩 []
+先取 5 条，筛完剩 [&#x27;戊&#x27;]</pre><p><strong>核对要点</strong>　先截前三名会提前丢掉第五名</p></section><section><h3><b>04</b>只给一个名额也能找回戊吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def search(q, k=1):
+    pool = [r for r in docs
+            if all(checks(r, q))]
+    return rank(pool)[:k]
+
+sun = search(query)
+mon = search((&quot;东馆&quot;, 1, &quot;闭馆&quot;))
+print(&quot;先取一条再筛&quot;, after(1))
+print(&quot;先筛再取一条&quot;, sun[0].text)
+print(&quot;换成周一&quot;, mon[0].text)
+assert after(1) == [] and sun[0].id == &quot;戊&quot;
+assert mon[0].id == &quot;丙&quot;</pre></details><pre>先取一条再筛 []
+先筛再取一条 东馆周六和周日18点闭馆。
+换成周一 东馆周一至周五21点闭馆。</pre><p><strong>核对要点</strong>　先确定允许的范围，再在范围内排名</p></section><section><h3><b>05</b>问停车费，能借用押金的数字吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">tests = [
+    (query, [&quot;戊&quot;]),
+    ((&quot;西馆&quot;, 7, &quot;闭馆&quot;), [&quot;甲&quot;]),
+    ((&quot;东馆&quot;, 7, &quot;押金&quot;), [&quot;丁&quot;]),
+    ((&quot;东馆&quot;, 7, &quot;停车费&quot;), []),
+]
+for q, expected in tests:
+    found = search(q)
+    ids = [r.id for r in found]
+    answer = found[0].text if found else &quot;本批公告未提及&quot;
+    print(q, ids, answer)
+    assert ids == expected</pre></details><pre>(&#x27;东馆&#x27;, 7, &#x27;闭馆&#x27;) [&#x27;戊&#x27;] 东馆周六和周日18点闭馆。
+(&#x27;西馆&#x27;, 7, &#x27;闭馆&#x27;) [&#x27;甲&#x27;] 西馆每天20点闭馆。
+(&#x27;东馆&#x27;, 7, &#x27;押金&#x27;) [&#x27;丁&#x27;] 东馆借球押金30元。
+(&#x27;东馆&#x27;, 7, &#x27;停车费&#x27;) [] 本批公告未提及</pre><p><strong>核对要点</strong>　区分条件不符、资料缺失和过早截断</p></section></article><article id="lesson-72"><a href="../classrooms/72/index.html">← 回到第 72 课互动课堂</a><div class="eyebrow">第 72 课　上下文预算</div><h2>只剩一百个字，先放哪条证据</h2><p>用字符模拟上下文预算，算上编号和换行，写一个能优先保留完整证据的装配函数。</p><section><h3><b>01</b>一百个字符的额度从哪来？</h3><details><summary>查看第 1 格代码</summary><pre class="code">prefix = &#x27;只根据公告回答，附上编号。\n东馆周日几点闭馆，借球押金多少？\n&#x27;
+limit, reserve = 160, 29
+fixed = len(prefix)
+budget = limit - fixed - reserve
+print(repr(prefix))
+print(fixed, budget)
+assert (fixed, budget) == (31, 100)</pre></details><pre>&#x27;只根据公告回答，附上编号。\n东馆周日几点闭馆，借球押金多少？\n&#x27;
+31 100</pre><p><strong>核对要点</strong>　先给指令、问题和回答预留位置</p></section><section><h3><b>02</b>十个字符的押金公告占几格？</h3><details><summary>查看第 2 格代码</summary><pre class="code">docs = {
+    &quot;甲&quot;: &quot;东馆周日借球说明。周日同样开放借球服务，办理借球手续请先到服务台登记，领取球具时请仔细检查球面是否完好，离馆之前记得先把球归还到原来的服务台。请留好回执，切勿随意丢弃。&quot;,
+    &quot;乙&quot;: &quot;东馆周六和周日18点闭馆。&quot;,
+    &quot;丙&quot;: &quot;东馆借球押金30元。&quot;,
+}
+lines = {k: f&quot;[{k}]{v}\n&quot; for k, v in docs.items()}
+def cost(key):
+    return len(lines[key])
+sizes = [cost(k) for k in docs]
+print(&quot;正文&quot;, [len(v) for v in docs.values()])
+print(&quot;含编号和换行&quot;, sizes, sum(sizes))
+assert sizes == [88, 17, 14] and sum(sizes) == 119</pre></details><pre>正文 [84, 13, 10]
+含编号和换行 [88, 17, 14] 119</pre><p><strong>核对要点</strong>　先加来源编号和换行，再数实际长度</p></section><section><h3><b>03</b>抄满整张纸能留下几个答案？</h3><details><summary>查看第 3 格代码</summary><pre class="code">joined = &#x27;&#x27;.join(lines.values())
+cut = joined[:budget]
+print(repr(cut[-12:]))
+facts = (&quot;18点&quot;, &quot;30元&quot;)
+print(&quot;完整数字&quot;, [f for f in facts if f in cut])
+assert len(cut) == 100 and cut.endswith(&quot;18&quot;)
+assert not any(f in cut for f in facts)</pre></details><pre>&#x27;[乙]东馆周六和周日18&#x27;
+完整数字 []</pre><p><strong>核对要点</strong>　只保留前一百个字符会截断关键事实</p></section><section><h3><b>04</b>怎样把两个要点都留下？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def pack(left):
+    need = {&quot;闭馆&quot;, &quot;押金&quot;}
+    kept = []
+    for k, text in docs.items():
+        hit = {word for word in need if word in text}
+        if hit and cost(k) &lt;= left:
+            kept.append(k)
+            left -= cost(k)
+            need -= hit
+    return kept, left, need
+
+keys, remaining, missing = pack(budget)
+print(keys, remaining, sorted(missing))
+assert (keys, remaining, missing) == ([&quot;乙&quot;, &quot;丙&quot;], 69, set())</pre></details><pre>[&#x27;乙&#x27;, &#x27;丙&#x27;] 69 []</pre><p><strong>核对要点</strong>　先看新覆盖的要点，再检查整段能否放下</p></section><section><h3><b>05</b>少一个字符，哪项会掉出去？</h3><details><summary>查看第 5 格代码</summary><pre class="code">for n in (0, 14, 30, 31, 100):
+    kept, left, todo = pack(n)
+    body = &#x27;&#x27;.join(lines[k]
+                   for k in kept)
+    print(n, kept, &quot;剩余&quot;, left, &quot;缺项&quot;, sorted(todo))
+    assert len(body) + left == n
+    assert left &gt;= 0
+assert pack(30)[2] == {&quot;押金&quot;}
+assert pack(31)[1:] == (0, set())
+request = prefix + body
+print(request, &quot;含预留&quot;, len(request) + reserve)
+assert len(request) + reserve == 91 &lt;= limit
+assert all(f in body for f in facts)</pre></details><pre>0 [] 剩余 0 缺项 [&#x27;押金&#x27;, &#x27;闭馆&#x27;]
+14 [&#x27;丙&#x27;] 剩余 0 缺项 [&#x27;闭馆&#x27;]
+30 [&#x27;乙&#x27;] 剩余 13 缺项 [&#x27;押金&#x27;]
+31 [&#x27;乙&#x27;, &#x27;丙&#x27;] 剩余 0 缺项 []
+100 [&#x27;乙&#x27;, &#x27;丙&#x27;] 剩余 69 缺项 []
+只根据公告回答，附上编号。
+东馆周日几点闭馆，借球押金多少？
+[乙]东馆周六和周日18点闭馆。
+[丙]东馆借球押金30元。
+ 含预留 91</pre><p><strong>核对要点</strong>　同时核对总长、未覆盖项和事实内容</p></section></article><article id="lesson-73"><a href="../classrooms/73/index.html">← 回到第 73 课互动课堂</a><div class="eyebrow">第 73 课　带引用回答</div><h2>让每句回答都能点回原文</h2><p>把每句话和对应原文绑在一起，生成能展开查看出处的回答，再用三种错引测试核对程序。</p><section><h3><b>01</b>同一份公告，两句话怎么区分？</h3><details><summary>查看第 1 格代码</summary><pre class="code">docs = {
+    (&quot;时间表&quot;, 2): [&quot;东馆周一至周五21点闭馆。&quot;, &quot;东馆周六和周日18点闭馆。&quot;],
+    (&quot;借球须知&quot;, 1): [&quot;东馆借球请到服务台登记。&quot;, &quot;东馆借球押金30元。&quot;],
+}
+source = {}
+for (name, ver), seq in docs.items():
+    for i, s in enumerate(seq, 1):
+        addr = (name, ver, i)
+        assert addr not in source
+        source[addr] = s
+for addr, text in source.items():
+    print(addr, text)
+assert len(source) == 4</pre></details><pre>(&#x27;时间表&#x27;, 2, 1) 东馆周一至周五21点闭馆。
+(&#x27;时间表&#x27;, 2, 2) 东馆周六和周日18点闭馆。
+(&#x27;借球须知&#x27;, 1, 1) 东馆借球请到服务台登记。
+(&#x27;借球须知&#x27;, 1, 2) 东馆借球押金30元。</pre><p><strong>核对要点</strong>　文档、版本和句号序号共同定位</p></section><section><h3><b>02</b>检索的顺序能当引用顺序吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">fee = (&quot;借球须知&quot;, 1, 2)
+hours = (&quot;时间表&quot;, 2, 2)
+hits = [fee, hours, (&quot;时间表&quot;, 2, 1)]
+needs = [(&quot;周日&quot;, &quot;闭馆&quot;), (&quot;借球&quot;, &quot;押金&quot;)]
+
+def extract(words):
+    matches = [a for a in hits if all(w in source[a] for w in words)]
+    assert len(matches) == 1
+    key = matches[0]
+    return source[key], key
+
+pairs = [extract(words) for words in needs]
+print(&quot;排名第一&quot;, hits[0])
+for pair in pairs:
+    print(pair)
+assert [k for _, k in pairs] == [hours, fee]</pre></details><pre>排名第一 (&#x27;借球须知&#x27;, 1, 2)
+(&#x27;东馆周六和周日18点闭馆。&#x27;, (&#x27;时间表&#x27;, 2, 2))
+(&#x27;东馆借球押金30元。&#x27;, (&#x27;借球须知&#x27;, 1, 2))</pre><p><strong>核对要点</strong>　抽取原句时就带上它的来源地址</p></section><section><h3><b>03</b>能打开的出处就一定对吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def check(pair, words):
+    claim, key = pair
+    if key not in hits:
+        return &#x27;来源缺失&#x27;
+    if source[key] != claim:
+        return &#x27;原文不符&#x27;
+    if not all(w in claim for w in words):
+        return &#x27;要点不符&#x27;
+    return &#x27;通过&#x27;
+
+weekday = (&quot;时间表&quot;, 2, 1)
+samples = [
+    (source[hours], (&quot;时间表&quot;, 9, 2)),
+    (source[hours], fee),
+    (source[weekday], weekday),
+    pairs[0],
+]
+results = [check(pair, needs[0]) for pair in samples]
+print(results)
+assert results == [&quot;来源缺失&quot;, &quot;原文不符&quot;, &quot;要点不符&quot;, &quot;通过&quot;]</pre></details><pre>[&#x27;来源缺失&#x27;, &#x27;原文不符&#x27;, &#x27;要点不符&#x27;, &#x27;通过&#x27;]</pre><p><strong>核对要点</strong>　分别检查本轮来源、原文和要点</p></section><section><h3><b>04</b>怎样把来源藏在每句旁边？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from html import escape
+
+def render(pair):
+    claim, key = pair
+    name, ver, i = key
+    original = escape(source[key])
+    title = f&#x27;{name} 第{ver}版 第{i}句&#x27;
+    print(claim, title, source[key])
+    return (f&#x27;&lt;p&gt;{escape(claim)}&lt;/p&gt;&lt;details&gt;&#x27;
+            f&#x27;&lt;summary&gt;查看出处 · {escape(title)}&lt;/summary&gt;&#x27;
+            f&#x27;&lt;blockquote&gt;{original}&lt;/blockquote&gt;&lt;/details&gt;&#x27;)
+
+class Answer:
+    def _repr_html_(self):
+        return markup
+
+assert len(pairs) == len(needs)
+assert all(check(p, w) == &quot;通过&quot; for p, w in zip(pairs, needs))
+markup = &quot;&quot;.join(render(p) for p in pairs)
+assert markup.count(&quot;&lt;details&gt;&quot;) == 2 and &quot;30元&quot; in markup
+Answer()</pre></details><pre>东馆周六和周日18点闭馆。 时间表 第2版 第2句 东馆周六和周日18点闭馆。
+东馆借球押金30元。 借球须知 第1版 第2句 东馆借球押金30元。
+&lt;__main__.Answer at 0x105bbba40&gt;</pre><p><strong>核对要点</strong>　用可展开的标签展示版本和原文</p></section><section><h3><b>05</b>贴满两个标签能得满分吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def coverage(slots):
+    assert len(slots) == len(needs)
+    ok = 0
+    for pair, words in zip(slots, needs):
+        if pair is not None:
+            valid = check(pair, words)
+            ok += int(valid == &#x27;通过&#x27;)
+    return ok, len(needs)
+
+swapped = [(source[hours], fee), (source[fee], hours)]
+scores = [coverage(s) for s in [swapped, [pairs[0], None], pairs]]
+print(&quot;互换、缺一项、完整&quot;, scores)
+assert scores == [(0, 2), (1, 2), (2, 2)]
+wrong = (source[fee].replace(&quot;30&quot;, &quot;20&quot;), fee)
+assert coverage([pairs[0], wrong]) == (1, 2)</pre></details><pre>互换、缺一项、完整 [(0, 2), (1, 2), (2, 2)]</pre><p><strong>核对要点</strong>　每个应答要点都要核对引用是否有效</p></section></article><article id="lesson-74"><a href="../classrooms/74/index.html">← 回到第 74 课互动课堂</a><div class="eyebrow">第 74 课　拒答与追问</div><h2>公告没写，怎样让系统别乱猜</h2><p>给问答机写四条处理分支，分清条件不全、资料缺失、证据冲突和可以回答的情况。</p><section><h3><b>01</b>缺的是问题条件，还是公告内容？</h3><details><summary>查看第 1 格代码</summary><pre class="code">required = {
+    &quot;闭馆&quot;: [&quot;hall&quot;, &quot;day&quot;],
+    &quot;押金&quot;: [&quot;hall&quot;],
+    &quot;停车费&quot;: [&quot;hall&quot;],
+}
+def missing(q):
+    fields = required[q[&#x27;topic&#x27;]]
+    return [k for k in fields
+            if q.get(k) is None]
+
+first = dict(topic=&quot;闭馆&quot;, day=7)
+second = dict(topic=&quot;停车费&quot;, hall=&quot;东馆&quot;)
+deposit = dict(topic=&quot;押金&quot;, hall=&quot;东馆&quot;)
+print(&quot;三次缺项&quot;, missing(first), missing(second), missing(deposit))
+assert missing(first) == [&quot;hall&quot;]
+assert missing(second) == missing(deposit) == []</pre></details><pre>三次缺项 [&#x27;hall&#x27;] [] []</pre><p><strong>核对要点</strong>　先按主题约定最少需要哪些条件</p></section><section><h3><b>02</b>怎样让对方只补一句话？</h3><details><summary>查看第 2 格代码</summary><pre class="code">prompts = {&quot;hall&quot;: &quot;你想查哪座球馆？&quot;, &quot;day&quot;: &quot;你想查星期几？&quot;}
+def clarify(q):
+    lost = missing(q)
+    if lost:
+        return prompts[lost[0]]
+    return None
+
+ready = dict(first, hall=&quot;东馆&quot;)
+print(first, clarify(first))
+print(ready, clarify(ready))
+print(&quot;停车留言&quot;, clarify(second))
+assert ready[&quot;day&quot;] == 7 and &quot;hall&quot; not in first
+assert clarify(dict(topic=&quot;闭馆&quot;)) == prompts[&quot;hall&quot;]
+assert clarify(dict(topic=&quot;闭馆&quot;, hall=&quot;东馆&quot;)) == prompts[&quot;day&quot;]
+assert clarify(ready) is None and clarify(second) is None</pre></details><pre>{&#x27;topic&#x27;: &#x27;闭馆&#x27;, &#x27;day&#x27;: 7} 你想查哪座球馆？
+{&#x27;topic&#x27;: &#x27;闭馆&#x27;, &#x27;day&#x27;: 7, &#x27;hall&#x27;: &#x27;东馆&#x27;} None
+停车留言 None</pre><p><strong>核对要点</strong>　保留已知信息，每次只问一个条件</p></section><section><h3><b>03</b>有个三十元，能拿来答停车费吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">notices = [
+    (&quot;甲&quot;, &quot;东馆&quot;, &quot;闭馆&quot;, range(1, 6), &quot;21点&quot;),
+    (&quot;乙&quot;, &quot;东馆&quot;, &quot;闭馆&quot;, (6, 7), &quot;18点&quot;),
+    (&quot;丙&quot;, &quot;西馆&quot;, &quot;闭馆&quot;, range(1, 8), &quot;20点&quot;),
+    (&quot;丁&quot;, &quot;东馆&quot;, &quot;押金&quot;, None, &quot;30元&quot;),
+]
+def lookup(q, rows):
+    found = []
+    for key, hall, topic, days, value in rows:
+        if (hall, topic) != (q[&quot;hall&quot;], q[&quot;topic&quot;]):
+            continue
+        if days is not None:
+            if q[&#x27;day&#x27;] not in days:
+                continue
+        found.append((key, value))
+    return found
+
+for q in [ready, second, deposit]:
+    print(q, lookup(q, notices))
+assert lookup(ready, notices) == [(&quot;乙&quot;, &quot;18点&quot;)]
+assert lookup(second, notices) == []
+assert lookup(deposit, notices) == [(&quot;丁&quot;, &quot;30元&quot;)]</pre></details><pre>{&#x27;topic&#x27;: &#x27;闭馆&#x27;, &#x27;day&#x27;: 7, &#x27;hall&#x27;: &#x27;东馆&#x27;} [(&#x27;乙&#x27;, &#x27;18点&#x27;)]
+{&#x27;topic&#x27;: &#x27;停车费&#x27;, &#x27;hall&#x27;: &#x27;东馆&#x27;} []
+{&#x27;topic&#x27;: &#x27;押金&#x27;, &#x27;hall&#x27;: &#x27;东馆&#x27;} [(&#x27;丁&#x27;, &#x27;30元&#x27;)]</pre><p><strong>核对要点</strong>　场馆和主题都匹配才允许提取数字</p></section><section><h3><b>04</b>两张公告，意味着两个答案吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def respond(q, rows):
+    prompt = clarify(q)
+    if prompt:
+        return &quot;追问&quot;, prompt, []
+    found = lookup(q, rows)
+    ids = [k for k, v in found]
+    values = {v for k, v in found}
+    if not values:
+        return &#x27;缺资料&#x27;, &#x27;现有公告未提及&#x27;, ids
+    if len(values) &gt; 1:
+        return &quot;冲突&quot;, &quot;时间或金额有分歧，请向值班台核实&quot;, ids
+    return &quot;回答&quot;, next(iter(values)), ids
+
+copy = notices + [(&quot;戊&quot;, &quot;东馆&quot;, &quot;闭馆&quot;, (6, 7), &quot;18点&quot;)]
+clash = notices + [(&quot;己&quot;, &quot;东馆&quot;, &quot;闭馆&quot;, (6, 7), &quot;19点&quot;)]
+for rows in [notices, copy, clash]:
+    print(respond(ready, rows))
+assert respond(ready, copy) == (&quot;回答&quot;, &quot;18点&quot;, [&quot;乙&quot;, &quot;戊&quot;])
+assert respond(ready, clash)[::2] == (&quot;冲突&quot;, [&quot;乙&quot;, &quot;己&quot;])</pre></details><pre>(&#x27;回答&#x27;, &#x27;18点&#x27;, [&#x27;乙&#x27;])
+(&#x27;回答&#x27;, &#x27;18点&#x27;, [&#x27;乙&#x27;, &#x27;戊&#x27;])
+(&#x27;冲突&#x27;, &#x27;时间或金额有分歧，请向值班台核实&#x27;, [&#x27;乙&#x27;, &#x27;己&#x27;])</pre><p><strong>核对要点</strong>　先看不同取值有几个，再决定如何回答</p></section><section><h3><b>05</b>一律说不知道，能通过几题？</h3><details><summary>查看第 5 格代码</summary><pre class="code">tests = [
+    (first, notices, &quot;追问&quot;, None),
+    (second, notices, &quot;缺资料&quot;, None),
+    (ready, notices, &quot;回答&quot;, &quot;18点&quot;),
+    (dict(ready, hall=&quot;西馆&quot;), notices, &quot;回答&quot;, &quot;20点&quot;),
+    (deposit, notices, &quot;回答&quot;, &quot;30元&quot;),
+    (ready, clash, &quot;冲突&quot;, None),
+]
+over = missed = 0
+for q, db, want, number in tests:
+    act, value, ids = respond(q, db)
+    print(want, act, value, ids)
+    over += act == &quot;回答&quot; and want != &quot;回答&quot;
+    missed += act != &quot;回答&quot; and want == &quot;回答&quot;
+    assert act == want
+    if number is not None:
+        assert value == number
+print(&quot;不当直答&quot;, over, &quot;漏答&quot;, missed)
+assert over == missed == 0
+assert sum(t[2] == &quot;缺资料&quot; for t in tests) == 1</pre></details><pre>追问 追问 你想查哪座球馆？ []
+缺资料 缺资料 现有公告未提及 []
+回答 回答 18点 [&#x27;乙&#x27;]
+回答 回答 20点 [&#x27;丙&#x27;]
+回答 回答 30元 [&#x27;丁&#x27;]
+冲突 冲突 时间或金额有分歧，请向值班台核实 [&#x27;乙&#x27;, &#x27;己&#x27;]
+不当直答 0 漏答 0</pre><p><strong>核对要点</strong>　错误作答和遗漏可答问题要分开检查</p></section></article><article id="lesson-75"><a href="../classrooms/75/index.html">← 回到第 75 课互动课堂</a><div class="eyebrow">第 75 课　多轮检索</div><h2>再问一句周日呢，系统还记得哪座馆吗</h2><p>把三轮短对话改写成完整查询，验证换日期、换场馆和重开会话时都能重新查到合适的证据。</p><section><h3><b>01</b>一句「周日呢」究竟提供了什么？</h3><details><summary>查看第 1 格代码</summary><pre class="code">chat = [&quot;东馆周一几点闭馆？&quot;, &quot;周日呢？&quot;, &quot;西馆呢？&quot;]
+phrases = {
+    chat[0]: dict(hall=&quot;东馆&quot;, day=&quot;周一&quot;, topic=&quot;闭馆&quot;),
+    chat[1]: dict(day=&quot;周日&quot;),
+    chat[2]: dict(hall=&quot;西馆&quot;),
+    &quot;周一呢？&quot;: dict(day=&quot;周一&quot;),
+    &quot;东馆呢？&quot;: dict(hall=&quot;东馆&quot;),
+    &quot;借球押金呢？&quot;: dict(topic=&quot;借球押金&quot;),
+    &quot;停车费呢？&quot;: dict(topic=&quot;停车费&quot;),
+}
+def parse(line):
+    return phrases.get(line)
+
+turns = [parse(t) for t in chat]
+for line, delta in zip(chat, turns):
+    print(line, delta)
+assert [len(t) for t in turns] == [3, 1, 1]
+assert parse(&quot;那里呢？&quot;) is None</pre></details><pre>东馆周一几点闭馆？ {&#x27;hall&#x27;: &#x27;东馆&#x27;, &#x27;day&#x27;: &#x27;周一&#x27;, &#x27;topic&#x27;: &#x27;闭馆&#x27;}
+周日呢？ {&#x27;day&#x27;: &#x27;周日&#x27;}
+西馆呢？ {&#x27;hall&#x27;: &#x27;西馆&#x27;}</pre><p><strong>核对要点</strong>　只提取本轮说出的条件，暂时不补全</p></section><section><h3><b>02</b>把周一换成周日，要保留哪两项？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def merge(previous, delta):
+    current = previous.copy()
+    current.update(delta)
+    return current
+
+state = {}
+history = []
+for delta in turns:
+    state = merge(state, delta)
+    history.append(state)
+print(*history, sep=&quot; / &quot;)
+assert history[0][&quot;day&quot;] == &quot;周一&quot;
+assert history[1] == dict(hall=&quot;东馆&quot;, day=&quot;周日&quot;, topic=&quot;闭馆&quot;)
+assert history[2] == dict(hall=&quot;西馆&quot;, day=&quot;周日&quot;, topic=&quot;闭馆&quot;)
+assert history[0] is not history[1]</pre></details><pre>{&#x27;hall&#x27;: &#x27;东馆&#x27;, &#x27;day&#x27;: &#x27;周一&#x27;, &#x27;topic&#x27;: &#x27;闭馆&#x27;} / {&#x27;hall&#x27;: &#x27;东馆&#x27;, &#x27;day&#x27;: &#x27;周日&#x27;, &#x27;topic&#x27;: &#x27;闭馆&#x27;} / {&#x27;hall&#x27;: &#x27;西馆&#x27;, &#x27;day&#x27;: &#x27;周日&#x27;, &#x27;topic&#x27;: &#x27;闭馆&#x27;}</pre><p><strong>核对要点</strong>　复制旧条件，再用本轮字段覆盖同名项</p></section><section><h3><b>03</b>为什么第二轮不能沿用二十一点？</h3><details><summary>查看第 3 格代码</summary><pre class="code">east_week = (&quot;甲&quot;, &quot;东馆周一至周五21点闭馆。&quot;)
+east_end = (&quot;乙&quot;, &quot;东馆周六和周日18点闭馆。&quot;)
+west = (&quot;丙&quot;, &quot;西馆每天20点闭馆。&quot;)
+timetable = {
+    (&quot;东馆&quot;, &quot;周一&quot;): east_week, (&quot;东馆&quot;, &quot;周日&quot;): east_end,
+    (&quot;西馆&quot;, &quot;周一&quot;): west, (&quot;西馆&quot;, &quot;周日&quot;): west,
+}
+def retrieve(s):
+    assert s[&quot;topic&quot;] == &quot;闭馆&quot;
+    key = (s[&#x27;hall&#x27;], s[&#x27;day&#x27;])
+    return timetable.get(key)
+
+def rewrite(s):
+    return s[&quot;hall&quot;] + s[&quot;day&quot;] + &quot;几点闭馆？&quot;
+
+for s in history:
+    print(rewrite(s), retrieve(s))
+assert [retrieve(s)[0] for s in history] == [&quot;甲&quot;, &quot;乙&quot;, &quot;丙&quot;]
+assert rewrite(history[1]) == &quot;东馆周日几点闭馆？&quot;</pre></details><pre>东馆周一几点闭馆？ (&#x27;甲&#x27;, &#x27;东馆周一至周五21点闭馆。&#x27;)
+东馆周日几点闭馆？ (&#x27;乙&#x27;, &#x27;东馆周六和周日18点闭馆。&#x27;)
+西馆周日几点闭馆？ (&#x27;丙&#x27;, &#x27;西馆每天20点闭馆。&#x27;)</pre><p><strong>核对要点</strong>　复用已知条件，每轮重新检索原文</p></section><section><h3><b>04</b>问借球押金还需要带着周日吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">fields = {
+    &quot;闭馆&quot;: (&quot;topic&quot;, &quot;hall&quot;, &quot;day&quot;),
+    &quot;借球押金&quot;: (&quot;topic&quot;, &quot;hall&quot;),
+    &quot;停车费&quot;: (&quot;topic&quot;, &quot;hall&quot;),
+}
+def switch(prev, delta):
+    merged = merge(prev, delta)
+    keep = fields[merged[&#x27;topic&#x27;]]
+    return {k: merged[k]
+       for k in keep if k in merged}
+
+fees = {(&quot;东馆&quot;, &quot;借球押金&quot;): (&quot;丁&quot;, &quot;东馆借球押金30元。&quot;)}
+def find_fee(s):
+    return fees.get((s[&quot;hall&quot;], s[&quot;topic&quot;]))
+
+ask = parse(&quot;借球押金呢？&quot;)
+east_q = switch(history[1], ask)
+west_q = switch(history[2], ask)
+print(east_q, find_fee(east_q))
+print(west_q, find_fee(west_q))
+assert &quot;day&quot; not in east_q and find_fee(east_q)[0] == &quot;丁&quot;
+assert find_fee(west_q) is None</pre></details><pre>{&#x27;topic&#x27;: &#x27;借球押金&#x27;, &#x27;hall&#x27;: &#x27;东馆&#x27;} (&#x27;丁&#x27;, &#x27;东馆借球押金30元。&#x27;)
+{&#x27;topic&#x27;: &#x27;借球押金&#x27;, &#x27;hall&#x27;: &#x27;西馆&#x27;} None</pre><p><strong>核对要点</strong>　换主题后只保留明确允许沿用的条件</p></section><section><h3><b>05</b>新对话里说周日呢，能直接答吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">sessions = {}
+def reply(sid, line):
+    prev = sessions.get(sid, {})
+    delta = parse(line)
+    if delta is None:
+        return &quot;请换个说法&quot;
+    topic = delta.get(&#x27;topic&#x27;,
+            prev.get(&#x27;topic&#x27;))
+    if topic is None:
+        return &quot;请说完整问题，包含场馆和主题&quot;
+    if &quot;day&quot; in delta and topic != &quot;闭馆&quot;:
+        return &quot;请说完整问题，说明日期适用于什么&quot;
+    current = switch(prev, delta)
+    if any(k not in current for k in fields[topic]):
+        return &quot;请说完整问题，补全必要条件&quot;
+    sessions[sid] = current
+    hit = retrieve(current) if topic == &quot;闭馆&quot; else find_fee(current)
+    return hit if hit else &quot;现有公告未提及&quot;
+
+for line in chat:
+    print(&quot;甲窗口&quot;, line, reply(&quot;甲&quot;, line))
+print(&quot;乙窗口&quot;, reply(&quot;乙&quot;, &quot;周日呢？&quot;))
+assert &quot;乙&quot; not in sessions
+assert reply(&quot;甲&quot;, &quot;周日呢？&quot;) == west
+assert reply(&quot;甲&quot;, &quot;那里呢？&quot;) == &quot;请换个说法&quot;
+assert reply(&quot;甲&quot;, &quot;停车费呢？&quot;) == &quot;现有公告未提及&quot;
+del sessions[&quot;甲&quot;]
+print(&quot;清空甲窗口后&quot;, reply(&quot;甲&quot;, &quot;周日呢？&quot;))
+assert reply(&quot;甲&quot;, &quot;周日呢？&quot;).startswith(&quot;请说完整问题&quot;)</pre></details><pre>甲窗口 东馆周一几点闭馆？ (&#x27;甲&#x27;, &#x27;东馆周一至周五21点闭馆。&#x27;)
+甲窗口 周日呢？ (&#x27;乙&#x27;, &#x27;东馆周六和周日18点闭馆。&#x27;)
+甲窗口 西馆呢？ (&#x27;丙&#x27;, &#x27;西馆每天20点闭馆。&#x27;)
+乙窗口 请说完整问题，包含场馆和主题
+清空甲窗口后 请说完整问题，包含场馆和主题</pre><p><strong>核对要点</strong>　会话分开保存，条件不足先澄清</p></section></article><article id="lesson-76"><a href="../classrooms/76/index.html">← 回到第 76 课互动课堂</a><div class="eyebrow">第 76 课　检索评测</div><h2>找到了几条，正确证据排第几</h2><p>给同一份检索结果算两笔账，看看第一条证据来得快不快，整套证据找得全不全。</p><section><h3><b>01</b>有几份公告才算答全？</h3><details><summary>查看第 1 格代码</summary><pre class="code">gold = [{&quot;乙&quot;}, {&quot;乙&quot;, &quot;丙&quot;}]
+ranks = [[&quot;甲&quot;,&quot;乙&quot;], [&quot;乙&quot;,&quot;丁&quot;,&quot;丙&quot;]]
+k = 2
+print([len(g) for g in gold], ranks)
+assert list(map(len,gold)) == [1,2]</pre></details><pre>[1, 2] [[&#x27;甲&#x27;, &#x27;乙&#x27;], [&#x27;乙&#x27;, &#x27;丁&#x27;, &#x27;丙&#x27;]]</pre><p><strong>核对要点</strong>　先标证据，再看排序</p></section><section><h3><b>02</b>第三名的丙，能算进前两名吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def recall(g, xs, k):
+    hits = g.intersection(xs[:k])
+    return len(hits) / len(g)
+curve = [recall(gold[1],ranks[1],i) for i in (1,2,3)]
+print(curve)
+assert curve == [0.5,0.5,1.0]
+assert recall(gold[1],[&quot;乙&quot;,&quot;乙&quot;],2) == 0.5</pre></details><pre>[0.5, 0.5, 1.0]</pre><p><strong>核对要点</strong>　每条相关证据只计一次</p></section><section><h3><b>03</b>同样都能找到，谁先看到答案？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def rr(g, xs, k):
+    for i, doc in enumerate(xs[:k], 1):
+        if doc in g:
+            return 1 / i
+    return 0
+scores = [rr(g,xs,k) for g,xs in zip(gold,ranks)]
+print(scores)
+assert scores == [0.5,1.0] and rr({&quot;乙&quot;},[&quot;甲&quot;,&quot;丁&quot;,&quot;乙&quot;],2)==0</pre></details><pre>[0.5, 1.0]</pre><p><strong>核对要点</strong>　第一条相关结果的名次从一开始</p></section><section><h3><b>04</b>两项都得七成五，错在同一题吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from statistics import mean
+def report(rs):
+    assert len(rs)==len(gold)
+    rec = [recall(g,x,k) for g,x in zip(gold,rs)]
+    first = [rr(g,x,k) for g,x in zip(gold,rs)]
+    print(list(zip(rec,first)))
+    return mean(rec), mean(first)
+print(report(ranks))
+assert report(ranks)==(0.75,0.75)</pre></details><pre>[(1.0, 0.5), (0.5, 1.0)]
+(0.75, 0.75)
+[(1.0, 0.5), (0.5, 1.0)]</pre><p><strong>核对要点</strong>　每道题权重相同，保留明细</p></section><section><h3><b>05</b>首条变好了，证据就齐了吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">first_fix = [[&quot;乙&quot;,&quot;甲&quot;],ranks[1]]
+both_fix = [first_fix[0],[&quot;乙&quot;,&quot;丙&quot;]]
+print(report(first_fix), report(both_fix))
+assert report(first_fix)==(0.75,1.0)
+assert report(both_fix)==(1.0,1.0)</pre></details><pre>[(1.0, 1.0), (0.5, 1.0)]
+[(1.0, 1.0), (1.0, 1.0)]
+(0.75, 1.0) (1.0, 1.0)
+[(1.0, 1.0), (0.5, 1.0)]
+[(1.0, 1.0), (1.0, 1.0)]</pre><p><strong>核对要点</strong>　换排序时保持题目和窗口一致</p></section></article><article id="lesson-77"><a href="../classrooms/77/index.html">← 回到第 77 课互动课堂</a><div class="eyebrow">第 77 课　回答评测</div><h2>答对了，引用也对了吗</h2><p>拆开核对答案值、引用依据和拒答行为，让三种不同的错误各有记录。</p><section><h3><b>01</b>先把问题、答案和出处对齐</h3><details><summary>查看第 1 格代码</summary><pre class="code">docs = {&quot;乙&quot;: (&quot;东馆周日&quot;,18), &quot;丙&quot;: (&quot;西馆&quot;,20)}
+rows = [(&quot;东馆周日&quot;,18,&quot;乙&quot;),
+        (&quot;东馆周日&quot;,18,&quot;丙&quot;),
+        (&quot;西馆&quot;,21,&quot;丙&quot;),
+        (&quot;停车费&quot;,None,None)]
+print(rows)
+assert len(rows)==4</pre></details><pre>[(&#x27;东馆周日&#x27;, 18, &#x27;乙&#x27;), (&#x27;东馆周日&#x27;, 18, &#x27;丙&#x27;), (&#x27;西馆&#x27;, 21, &#x27;丙&#x27;), (&#x27;停车费&#x27;, None, None)]</pre><p><strong>核对要点</strong>　一次请求对应一行记录</p></section><section><h3><b>02</b>只看答出来的三个数字</h3><details><summary>查看第 2 格代码</summary><pre class="code">truth = {&quot;东馆周日&quot;:18,&quot;西馆&quot;:20}
+known = [r for r in rows if r[0] in truth]
+ok = [v==truth[q] for q,v,c in known]
+print(ok, sum(ok)/len(known))
+assert ok == [True,True,False]</pre></details><pre>[True, True, False] 0.6666666666666666</pre><p><strong>核对要点</strong>　可回答题与无答案题分开统计</p></section><section><h3><b>03</b>编号存在就算引用合格吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def supported(q,v,c):
+    return docs.get(c) == (q,v)
+support = [supported(*r) for r in known]
+print(support)
+assert support == [True,False,False]
+assert not supported(&quot;东馆周日&quot;,18,&quot;无&quot;)</pre></details><pre>[True, False, False]</pre><p><strong>核对要点</strong>　适用条件和答案需要同时一致</p></section><section><h3><b>04</b>没写停车费，能答免费吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def abstained(v,c):
+    return v is None and c is None
+unknown = [r for r in rows if r[0] not in truth]
+refused = [abstained(v,c) for _,v,c in unknown]
+print(refused,abstained(0,None))
+assert refused==[True] and not abstained(30,&quot;丁&quot;)
+assert not abstained(0,None)</pre></details><pre>[True] False</pre><p><strong>核对要点</strong>　未知与明确为零是两回事</p></section><section><h3><b>05</b>哪些题交给检索，哪些题查回答？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def audit(q,v,c):
+    if q not in truth:
+        return [] if abstained(v,c) else [&quot;应拒答&quot;]
+    errors = []
+    if v != truth[q]:
+        errors.append(&quot;答案错&quot;)
+    if not supported(q,v,c):
+        errors.append(&quot;依据不足&quot;)
+    return errors
+bad = {i:audit(*r) for i,r in enumerate(rows,1) if audit(*r)}
+print(bad)
+assert bad=={2:[&quot;依据不足&quot;],3:[&quot;答案错&quot;,&quot;依据不足&quot;]}</pre></details><pre>{2: [&#x27;依据不足&#x27;], 3: [&#x27;答案错&#x27;, &#x27;依据不足&#x27;]}</pre><p><strong>核对要点</strong>　留下请求序号和失败原因</p></section></article><article id="lesson-78"><a href="../classrooms/78/index.html">← 回到第 78 课互动课堂</a><div class="eyebrow">第 78 课　增量更新</div><h2>公告改了，怎么让旧答案失效</h2><p>让一条改期、一条撤回、一条新增同时生效，复测旧答案和未改的公告。</p><section><h3><b>01</b>先证明旧答案是怎么留下来的</h3><details><summary>查看第 1 格代码</summary><pre class="code">old = {&quot;乙&quot;:(&quot;东馆周末&quot;,18),&quot;丙&quot;:(&quot;西馆&quot;,20),&quot;丁&quot;:(&quot;借球押金&quot;,30)}
+index = {q:(i,v) for i,(q,v) in old.items()}
+q = &quot;东馆周末&quot;
+cache = {q:index[q]}
+print(index,cache)
+assert cache[q] == (&quot;乙&quot;,18)</pre></details><pre>{&#x27;东馆周末&#x27;: (&#x27;乙&#x27;, 18), &#x27;西馆&#x27;: (&#x27;丙&#x27;, 20), &#x27;借球押金&#x27;: (&#x27;丁&#x27;, 30)} {&#x27;东馆周末&#x27;: (&#x27;乙&#x27;, 18)}</pre><p><strong>核对要点</strong>　索引和答案缓存是两份副本</p></section><section><h3><b>02</b>要删的、要改的、要加的各是谁？</h3><details><summary>查看第 2 格代码</summary><pre class="code">new = {&quot;乙&quot;:(q,19),&quot;丙&quot;:(&quot;西馆&quot;,20),&quot;戊&quot;:(&quot;借拍押金&quot;,40)}
+added = new.keys() - old.keys()
+gone = old.keys() - new.keys()
+same = new.keys() &amp; old.keys()
+changed = {i for i in same if new[i]!=old[i]}
+print(added,gone,changed)
+assert (added,gone,changed)==({&quot;戊&quot;},{&quot;丁&quot;},{&quot;乙&quot;})</pre></details><pre>{&#x27;戊&#x27;} {&#x27;丁&#x27;} {&#x27;乙&#x27;}</pre><p><strong>核对要点</strong>　只有完整快照才能按缺席判删除</p></section><section><h3><b>03</b>先拿掉旧主题，再写新内容</h3><details><summary>查看第 3 格代码</summary><pre class="code">fresh = index.copy()
+for i in gone | changed:
+    fresh.pop(old[i][0])
+for i in added | changed:
+    topic,value = new[i]
+    fresh[topic]=(i,value)
+print(fresh)
+assert len(fresh)==len(new)
+assert fresh=={t:(i,v) for i,(t,v) in new.items()}</pre></details><pre>{&#x27;西馆&#x27;: (&#x27;丙&#x27;, 20), &#x27;东馆周末&#x27;: (&#x27;乙&#x27;, 19), &#x27;借拍押金&#x27;: (&#x27;戊&#x27;, 40)}</pre><p><strong>核对要点</strong>　在副本上完成校验后再切换</p></section><section><h3><b>04</b>怎样避开昨天存下来的十八点？</h3><details><summary>查看第 4 格代码</summary><pre class="code">saved = {(1,q):cache[q]}
+def ask(snapshot, topic):
+    ver, data = snapshot
+    key = (ver,topic)
+    if key not in saved:
+        saved[key] = data.get(topic)
+    return saved[key]
+print(cache[q],ask((2,fresh),q),saved)
+assert cache[q]!=ask((2,fresh),q)==(&quot;乙&quot;,19)</pre></details><pre>(&#x27;乙&#x27;, 18) (&#x27;乙&#x27;, 19) {(1, &#x27;东馆周末&#x27;): (&#x27;乙&#x27;, 18), (2, &#x27;东馆周末&#x27;): (&#x27;乙&#x27;, 19)}</pre><p><strong>核对要点</strong>　问题相同，版本不同，键也不同</p></section><section><h3><b>05</b>新时间答对就可以收工了吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">expected = {q:(&quot;乙&quot;,19),&quot;西馆&quot;:(&quot;丙&quot;,20),&quot;借球押金&quot;:None,&quot;借拍押金&quot;:(&quot;戊&quot;,40)}
+current = (2,fresh)
+got = {t:ask(current,t) for t in expected}
+print(got)
+assert got==expected
+assert sum(ask((1,index),t)==v for t,v in expected.items())==1
+saved.clear()
+assert all(ask(current,t)==v for t,v in expected.items())</pre></details><pre>{&#x27;东馆周末&#x27;: (&#x27;乙&#x27;, 19), &#x27;西馆&#x27;: (&#x27;丙&#x27;, 20), &#x27;借球押金&#x27;: None, &#x27;借拍押金&#x27;: (&#x27;戊&#x27;, 40)}</pre><p><strong>核对要点</strong>　新增、变更、撤回和保留都要测</p></section></article><article id="lesson-79"><a href="../classrooms/79/index.html">← 回到第 79 课互动课堂</a><div class="eyebrow">第 79 课　性能与成本</div><h2>追踪一次问答的耗时和开销</h2><p>用二十条模拟请求算出端到端延迟、尾部耗时和一份能复算的费用清单。</p><section><h3><b>01</b>等候也算进用户看到的耗时吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows = [(20,80,200)] * 18
+rows += [(620,80,200),(920,80,200)]
+print(len(rows),rows[-1])
+assert len(rows)==20 and sum(rows[0])==300</pre></details><pre>20 (920, 80, 200)</pre><p><strong>核对要点</strong>　按顺序记录三段模拟耗时</p></section><section><h3><b>02</b>平均数藏起了哪两个人？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from statistics import mean
+times = [sum(row) for row in rows]
+slow = [x for x in times if x&gt;500]
+print(mean(times),slow)
+assert mean(times)==375 and slow==[900,1200]</pre></details><pre>375 [900, 1200]</pre><p><strong>核对要点</strong>　先逐条求和，再汇总</p></section><section><h3><b>03</b>百分之九十五的位置在哪里？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from math import ceil
+def quantile(xs,p):
+    assert xs and 0 &lt; p &lt;= 1
+    i = ceil(len(xs)*p)
+    return sorted(xs)[i-1]
+values = [quantile(times,p) for p in (0.9,0.95,1)]
+print(values)
+assert values==[300,900,1200]</pre></details><pre>[300, 900, 1200]</pre><p><strong>核对要点</strong>　本课采用向上取整的名次法</p></section><section><h3><b>04</b>输入和输出为什么要分两行算？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def cost(n,a,b):
+    return n*(a*2+b*6)/1000
+print(cost(20,600,100),cost(20,300,100))
+assert cost(20,600,100)==36 and cost(20,300,100)==24</pre></details><pre>36.0 24.0</pre><p><strong>核对要点</strong>　模拟报价以每千词元计价</p></section><section><h3><b>05</b>少生成还是先治排队？</h3><details><summary>查看第 5 格代码</summary><pre class="code">short = [q+r+g-100 for q,r,g in rows]
+queue = [min(q,100)+r+g for q,r,g in rows]
+p95 = [quantile(x,0.95) for x in [times,short,queue]]
+print(p95)
+assert p95==[900,800,380]</pre></details><pre>[900, 800, 380]</pre><p><strong>核对要点</strong>　性能改动必须复测回答质量</p></section></article><article id="lesson-80"><a href="../classrooms/80/index.html">← 回到第 80 课互动课堂</a>　<a href="结课验收台.html">结课验收台 →</a><div class="eyebrow">第 80 课　第四季综合实战</div><h2>交付一台会查公告的球馆问答机</h2><p>用四份模拟公告搭一台离线问答机，跑六道验收题，再改公告做一次回归。</p><section><h3><b>01</b>同样是时间，哪一条管周日？</h3><details><summary>查看第 1 格代码</summary><pre class="code">docs = {
+ &quot;甲&quot;:(&quot;东馆&quot;,&quot;闭馆&quot;,&quot;工作日&quot;,&quot;21点&quot;,&quot;东馆工作日21点闭馆&quot;),
+ &quot;乙&quot;:(&quot;东馆&quot;,&quot;闭馆&quot;,&quot;周末&quot;,&quot;18点&quot;,&quot;东馆周末18点闭馆&quot;),
+ &quot;丙&quot;:(&quot;西馆&quot;,&quot;闭馆&quot;,&quot;每天&quot;,&quot;20点&quot;,&quot;西馆每天20点闭馆&quot;),
+ &quot;丁&quot;:(&quot;东馆&quot;,&quot;借球&quot;,&quot;每天&quot;,&quot;30元&quot;,&quot;东馆借球押金30元&quot;)}
+for i,(_,_,_,value,text) in docs.items():
+    print(i,text)
+    assert value in text</pre></details><pre>甲 东馆工作日21点闭馆
+乙 东馆周末18点闭馆
+丙 西馆每天20点闭馆
+丁 东馆借球押金30元</pre><p><strong>核对要点</strong>　保留编号、适用条件和原文</p></section><section><h3><b>02</b>打烊和闭馆怎样查到同一条？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def parse(q):
+    site = next((s for s in (&quot;东馆&quot;,&quot;西馆&quot;) if s in q),None)
+    q = q.replace(&quot;打烊&quot;,&quot;闭馆&quot;)
+    keys = (&quot;闭馆&quot;,&quot;借球&quot;,&quot;停车费&quot;)
+    topic = next((s for s in keys if s in q),None)
+    day = next((d for d in &quot;一二三四五六日&quot; if &quot;周&quot;+d in q),None)
+    period = (&quot;周末&quot; if day in &quot;六日&quot; else &quot;工作日&quot;) if day else None
+    return site,topic,period
+question = &quot;东馆周日几点打烊&quot;
+print(parse(question))
+assert parse(question)==(&quot;东馆&quot;,&quot;闭馆&quot;,&quot;周末&quot;)</pre></details><pre>(&#x27;东馆&#x27;, &#x27;闭馆&#x27;, &#x27;周末&#x27;)</pre><p><strong>核对要点</strong>　小词表只覆盖约定的单一意图</p></section><section><h3><b>03</b>什么时候得到两条，什么时候一条也没有？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def find(db,fields):
+    site,topic,day=fields
+    hits=[]
+    for i,(s,t,d,v,text) in db.items():
+        if (s,t)!=(site,topic):
+            continue
+        if day is None or d in (&quot;每天&quot;,day):
+            hits.append(i)
+    return hits
+tests = [question,&quot;东馆几点闭馆&quot;,&quot;东馆停车费&quot;]
+lists = [find(docs,parse(q)) for q in tests]
+print(lists)
+assert lists==[[&quot;乙&quot;],[&quot;甲&quot;,&quot;乙&quot;],[]]</pre></details><pre>[[&#x27;乙&#x27;], [&#x27;甲&#x27;, &#x27;乙&#x27;], []]</pre><p><strong>核对要点</strong>　逐项比对，不替用户猜日期</p></section><section><h3><b>04</b>回答、追问和拒答怎么分？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def ask(db,q):
+    fields=parse(q)
+    if not fields[0]:
+        return &quot;追问&quot;,&quot;哪座馆&quot;,None
+    hits=find(db,fields)
+    if not hits:
+        return &quot;拒答&quot;,&quot;暂无依据&quot;,None
+    if len(hits)&gt;1:
+        return &quot;追问&quot;,&quot;哪一天&quot;,None
+    i=hits[0]
+    return &quot;答复&quot;,db[i][3],i
+print([ask(docs,q) for q in tests])
+assert ask(docs,question)==(&quot;答复&quot;,&quot;18点&quot;,&quot;乙&quot;)</pre></details><pre>[(&#x27;答复&#x27;, &#x27;18点&#x27;, &#x27;乙&#x27;), (&#x27;追问&#x27;, &#x27;哪一天&#x27;, None), (&#x27;拒答&#x27;, &#x27;暂无依据&#x27;, None)]</pre><p><strong>核对要点</strong>　单条可用才摘录，没依据就停</p></section><section><h3><b>05</b>六道题全过，公告改了怎么办？</h3><details><summary>查看第 5 格代码</summary><pre class="code">cases = [
+    (question,(&quot;答复&quot;,&quot;18点&quot;,&quot;乙&quot;)),
+    (&quot;西馆周一几点闭馆&quot;,(&quot;答复&quot;,&quot;20点&quot;,&quot;丙&quot;)),
+    (&quot;东馆借球押金&quot;,(&quot;答复&quot;,&quot;30元&quot;,&quot;丁&quot;)),
+    (&quot;东馆几点闭馆&quot;,(&quot;追问&quot;,&quot;哪一天&quot;,None)),
+    (&quot;周日几点闭馆&quot;,(&quot;追问&quot;,&quot;哪座馆&quot;,None)),
+    (&quot;东馆停车费&quot;,(&quot;拒答&quot;,&quot;暂无依据&quot;,None))]
+before = [ask(docs,q) for q,_ in cases]
+assert before == [v for q,v in cases]
+new = dict(docs)
+new[&quot;乙&quot;]=(&quot;东馆&quot;,&quot;闭馆&quot;,&quot;周末&quot;,&quot;19点&quot;,&quot;东馆周末19点闭馆&quot;)
+after = [ask(new,q) for q,_ in cases]
+changes = [i for i,(a,b) in enumerate(zip(before,after),1) if a!=b]
+print(&quot;通过&quot;,len(cases),&quot;变动&quot;,changes,after[0])
+assert changes==[1] and after[0]==(&quot;答复&quot;,&quot;19点&quot;,&quot;乙&quot;)
+assert all(v in t for _,_,_,v,t in new.values())</pre></details><pre>通过 6 变动 [1] (&#x27;答复&#x27;, &#x27;19点&#x27;, &#x27;乙&#x27;)</pre><p><strong>核对要点</strong>　比较动作、内容、编号三项</p></section></article>
+<footer><a href="../index.html#season-4">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>

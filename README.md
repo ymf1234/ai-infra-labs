@@ -1,12 +1,13 @@
-# AI Infra · 大模型推理、训练与工程实战 60 课
+# AI Infra · 大模型推理、训练、检索与工程实战 80 课
 
-**[全部 60 课](https://ymf1234.github.io/ai-infra-labs/)　｜　[第一季 · 推理入门 01–20](https://ymf1234.github.io/ai-infra-labs/#season-1)　｜　[第二季 · 工程实战 21–40](https://ymf1234.github.io/ai-infra-labs/#season-2)　｜　[第三季 · 训练与交付 41–60](https://ymf1234.github.io/ai-infra-labs/#season-3)**
+**[全部 80 课](https://ymf1234.github.io/ai-infra-labs/)　｜　[第一季 · 推理入门 01–20](https://ymf1234.github.io/ai-infra-labs/#season-1)　｜　[第二季 · 工程实战 21–40](https://ymf1234.github.io/ai-infra-labs/#season-2)　｜　[第三季 · 训练与交付 41–60](https://ymf1234.github.io/ai-infra-labs/#season-3)　｜　[第四季 · 从检索到问答 61–80](https://ymf1234.github.io/ai-infra-labs/#season-4)**
 
-三季共用一个课程目录。点课名进入互动课堂，点视频列的分 P 直达 B 站对应课程。每季视频从 P1 开始，第 21 课和第 41 课分别对应第二季和第三季的 P1。
+四季共用一个课程目录。点课名进入互动课堂，点视频列的分 P 直达 B 站对应课程。每季视频从 P1 开始，依次对应第 1 课、第 21 课、第 41 课、第 61 课。
 
 - **第一季**　从显存和注意力开始，学到单卡部署与并发压测。[在 B 站看第一季全集 ↗](https://www.bilibili.com/video/BV1fmUWzMEub/)
 - **第二季**　从 PyTorch 张量开始，手写注意力和生成器，最后做推理优化实验。[在 B 站看第二季全集 ↗](https://www.bilibili.com/video/BV1NpU6z8Ei2/)
 - **第三季**　用二十个小实验做一台球馆播报员，配有逐课图文、代码和实跑输出。[在 B 站看第三季全集 ↗](https://www.bilibili.com/video/BV1v3UyzWE7c/)
+- **第四季**　用 Python 练习检索增强生成（RAG），给回答标出处，让问答机在条件不全时追问、缺少依据时拒答。[在 B 站看第四季全集 ↗](https://www.bilibili.com/video/BV12SUCzBEAj/)
 
 <a id="season-1"></a>
 
@@ -135,6 +136,51 @@
 
 在 [第 60 课图文](articles/60.md) 对照五条预期，自己训练、导出、重载权重，再向本机端口发送五条请求。四条合法输入应该答对目标字，未见过的末字「跑」应该返回 400。打开[结课验收台](https://ymf1234.github.io/ai-infra-labs/season3/结课验收台.html)，导入自己的 `results.json`，或先试用[示例记录](season3/验收示例/results.json)。五条都通过，只能说明这五条约定成立。
 
+<a id="season-4"></a>
+
+## 第四季 · 从检索到问答，做一台会查公告的球馆问答机
+
+东馆周日几点打烊？答出 18 点，却引用了西馆的公告，算答对了吗？这一季跟着橘子拆开检索增强生成（RAG）的几个环节。从四条模拟公告出发，先看系统找到了哪条原文，再核对这条原文能不能支持回答。
+
+**[进入第四季课堂](https://ymf1234.github.io/ai-infra-labs/#season-4)**　·　[分单元学习](https://ymf1234.github.io/ai-infra-labs/season4/)　·　[看 20 集视频](https://www.bilibili.com/video/BV12SUCzBEAj/)　·　[对照实验输出](https://ymf1234.github.io/ai-infra-labs/season4/实验输出对照.html)　·　[下载完整配套资料](https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip)
+
+### 先花 10 分钟
+
+1. 读 [第 61 课图文](articles/61.md) 里的四条公告。小白周日 19 点到东馆，按工作日的时间算还能打两小时。哪几个字说明他已经晚了一小时？
+2. 打开[第 61 课互动课堂](https://ymf1234.github.io/ai-infra-labs/classrooms/61/)，在「把问题拆开」里选「东馆、闭馆」。先猜会留下几条公告，再想想加上「周日」能排除哪一条。
+3. 在 [第 61 课 Colab](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-61-Colab.ipynb) 中依次运行五格代码。看最后一格移除乙号公告前后的输出，检查回答有没有从 `18点 [乙]` 变成「未查到依据」。
+
+### 按课练习
+
+第 61–65 课给公告标版本、分块、建倒排索引，手算 BM25。第 66–70 课比较向量相似度，合并两张榜单，再重排去重。第 71–75 课练习过滤、引用、追问与拒答。第 76–80 课分别评测检索和回答，更新公告后复测。
+
+| 课号 | 互动课堂 | 自己试试 | 视频 | Colab | 文件 |
+|---|---|---|---|---|---|
+| 61 | [球馆几点关门，模型怎么知道](https://ymf1234.github.io/ai-infra-labs/classrooms/61/) | 从四条公告中移除乙号，再问一次东馆周日几点闭馆。 | [P1](https://www.bilibili.com/video/BV12SUCzBEAj/?p=1) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-61-Colab.ipynb) | [图文](articles/61.md) · [笔记本](labs/AI-Infra-61-Colab.ipynb) · [字幕](subtitles/AI-Infra-61.srt) |
+| 62 | [给每条公告留一张身份证](https://ymf1234.github.io/ai-infra-labs/classrooms/62/) | 按指定日期挑出有效版本，试着让两个版本同时生效。 | [P2](https://www.bilibili.com/video/BV12SUCzBEAj/?p=2) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-62-Colab.ipynb) | [图文](articles/62.md) · [笔记本](labs/AI-Infra-62-Colab.ipynb) · [字幕](subtitles/AI-Infra-62.srt) |
+| 63 | [怎样切公告才不丢掉答案](https://ymf1234.github.io/ai-infra-labs/classrooms/63/) | 在 24 个字符里切断一条证据，再用重叠和按句切分找回它。 | [P3](https://www.bilibili.com/video/BV12SUCzBEAj/?p=3) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-63-Colab.ipynb) | [图文](articles/63.md) · [笔记本](labs/AI-Infra-63-Colab.ipynb) · [字幕](subtitles/AI-Infra-63.srt) |
+| 64 | [写一个能查球馆公告的倒排索引](https://ymf1234.github.io/ai-infra-labs/classrooms/64/) | 为四条公告建倒排索引，和逐篇查找的结果比一比。 | [P4](https://www.bilibili.com/video/BV12SUCzBEAj/?p=4) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-64-Colab.ipynb) | [图文](articles/64.md) · [笔记本](labs/AI-Infra-64-Colab.ipynb) · [字幕](subtitles/AI-Infra-64.srt) |
+| 65 | [为什么稀有的关键词更值钱](https://ymf1234.github.io/ai-infra-labs/classrooms/65/) | 改变词频和公告长度，手算 BM25 排序。 | [P5](https://www.bilibili.com/video/BV12SUCzBEAj/?p=5) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-65-Colab.ipynb) | [图文](articles/65.md) · [笔记本](labs/AI-Infra-65-Colab.ipynb) · [字幕](subtitles/AI-Infra-65.srt) |
+| 66 | [问打烊能找到闭馆吗](https://ymf1234.github.io/ai-infra-labs/classrooms/66/) | 让「打烊」和「闭馆」点亮同一格，再看错误时间能否拿满分。 | [P6](https://www.bilibili.com/video/BV12SUCzBEAj/?p=6) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-66-Colab.ipynb) | [图文](articles/66.md) · [笔记本](labs/AI-Infra-66-Colab.ipynb) · [字幕](subtitles/AI-Infra-66.srt) |
+| 67 | [怎样比较两段话的方向](https://ymf1234.github.io/ai-infra-labs/classrooms/67/) | 把整段话抄两遍，比较点积和余弦怎样变化。 | [P7](https://www.bilibili.com/video/BV12SUCzBEAj/?p=7) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-67-Colab.ipynb) | [图文](articles/67.md) · [笔记本](labs/AI-Infra-67-Colab.ipynb) · [字幕](subtitles/AI-Infra-67.srt) |
+| 68 | [从所有公告中找出最像的三条](https://ymf1234.github.io/ai-infra-labs/classrooms/68/) | 给六条公告打分，倒转输入顺序，检查前三名是否相同。 | [P8](https://www.bilibili.com/video/BV12SUCzBEAj/?p=8) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-68-Colab.ipynb) | [图文](articles/68.md) · [笔记本](labs/AI-Infra-68-Colab.ipynb) · [字幕](subtitles/AI-Infra-68.srt) |
+| 69 | [把关键词和向量的两张榜单合起来](https://ymf1234.github.io/ai-infra-labs/classrooms/69/) | 把向量分数放大十倍，比较直接相加和按名次融合的榜首。 | [P9](https://www.bilibili.com/video/BV12SUCzBEAj/?p=9) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-69-Colab.ipynb) | [图文](articles/69.md) · [笔记本](labs/AI-Infra-69-Colab.ipynb) · [字幕](subtitles/AI-Infra-69.srt) |
+| 70 | [把真正能回答问题的证据排在前面](https://ymf1234.github.io/ai-infra-labs/classrooms/70/) | 只留两个位置，试试先去重能否同时查到时间和押金。 | [P10](https://www.bilibili.com/video/BV12SUCzBEAj/?p=10) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-70-Colab.ipynb) | [图文](articles/70.md) · [笔记本](labs/AI-Infra-70-Colab.ipynb) · [字幕](subtitles/AI-Infra-70.srt) |
+| 71 | [别把隔壁球馆的时间答给我](https://ymf1234.github.io/ai-infra-labs/classrooms/71/) | 交换过滤和截取的顺序，找回被挤掉的东馆公告。 | [P11](https://www.bilibili.com/video/BV12SUCzBEAj/?p=11) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-71-Colab.ipynb) | [图文](articles/71.md) · [笔记本](labs/AI-Infra-71-Colab.ipynb) · [字幕](subtitles/AI-Infra-71.srt) |
+| 72 | [只剩一百个字，先放哪条证据](https://ymf1234.github.io/ai-infra-labs/classrooms/72/) | 把编号和换行也算进预算，检查能放下几条完整证据。 | [P12](https://www.bilibili.com/video/BV12SUCzBEAj/?p=12) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-72-Colab.ipynb) | [图文](articles/72.md) · [笔记本](labs/AI-Infra-72-Colab.ipynb) · [字幕](subtitles/AI-Infra-72.srt) |
+| 73 | [让每句回答都能点回原文](https://ymf1234.github.io/ai-infra-labs/classrooms/73/) | 给每句话附上原文，看看程序能抓住哪三种错引。 | [P13](https://www.bilibili.com/video/BV12SUCzBEAj/?p=13) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-73-Colab.ipynb) | [图文](articles/73.md) · [笔记本](labs/AI-Infra-73-Colab.ipynb) · [字幕](subtitles/AI-Infra-73.srt) |
+| 74 | [公告没写，怎样让系统别乱猜](https://ymf1234.github.io/ai-infra-labs/classrooms/74/) | 给出缺条件、缺资料和证据冲突的例子，比较处理结果。 | [P14](https://www.bilibili.com/video/BV12SUCzBEAj/?p=14) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-74-Colab.ipynb) | [图文](articles/74.md) · [笔记本](labs/AI-Infra-74-Colab.ipynb) · [字幕](subtitles/AI-Infra-74.srt) |
+| 75 | [再问一句周日呢，系统还记得哪座馆吗](https://ymf1234.github.io/ai-infra-labs/classrooms/75/) | 只说「周日呢」，再换场馆，核对每轮查询继承了哪些条件。 | [P15](https://www.bilibili.com/video/BV12SUCzBEAj/?p=15) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-75-Colab.ipynb) | [图文](articles/75.md) · [笔记本](labs/AI-Infra-75-Colab.ipynb) · [字幕](subtitles/AI-Infra-75.srt) |
+| 76 | [找到了几条，正确证据排第几](https://ymf1234.github.io/ai-infra-labs/classrooms/76/) | 把第一条正确证据提到榜首，看看召回率是否也会提高。 | [P16](https://www.bilibili.com/video/BV12SUCzBEAj/?p=16) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-76-Colab.ipynb) | [图文](articles/76.md) · [笔记本](labs/AI-Infra-76-Colab.ipynb) · [字幕](subtitles/AI-Infra-76.srt) |
+| 77 | [答对了，引用也对了吗](https://ymf1234.github.io/ai-infra-labs/classrooms/77/) | 保留正确答案，换掉引用，检查哪一项评测能发现问题。 | [P17](https://www.bilibili.com/video/BV12SUCzBEAj/?p=17) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-77-Colab.ipynb) | [图文](articles/77.md) · [笔记本](labs/AI-Infra-77-Colab.ipynb) · [字幕](subtitles/AI-Infra-77.srt) |
+| 78 | [公告改了，怎么让旧答案失效](https://ymf1234.github.io/ai-infra-labs/classrooms/78/) | 同时改期、撤回和新增公告，验证旧答案是否失效。 | [P18](https://www.bilibili.com/video/BV12SUCzBEAj/?p=18) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-78-Colab.ipynb) | [图文](articles/78.md) · [笔记本](labs/AI-Infra-78-Colab.ipynb) · [字幕](subtitles/AI-Infra-78.srt) |
+| 79 | [追踪一次问答的耗时和开销](https://ymf1234.github.io/ai-infra-labs/classrooms/79/) | 用 20 条模拟请求计算 P95 延迟，再把每次输入减半算费用。 | [P19](https://www.bilibili.com/video/BV12SUCzBEAj/?p=19) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-79-Colab.ipynb) | [图文](articles/79.md) · [笔记本](labs/AI-Infra-79-Colab.ipynb) · [字幕](subtitles/AI-Infra-79.srt) |
+| 80 | [交付一台会查公告的球馆问答机](https://ymf1234.github.io/ai-infra-labs/classrooms/80/) | 运行六道验收题，把东馆周末闭馆时间延后一小时再测。 | [P20](https://www.bilibili.com/video/BV12SUCzBEAj/?p=20) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-80-Colab.ipynb) | [图文](articles/80.md) · [笔记本](labs/AI-Infra-80-Colab.ipynb) · [字幕](subtitles/AI-Infra-80.srt) |
+
+### 最后交付什么
+
+在[第 80 课笔记本](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-80-Colab.ipynb)中跑六道题，核对三次答复、两次追问和一次拒答。打开[结课验收台](https://ymf1234.github.io/ai-infra-labs/season4/结课验收台.html)，点「延长一小时」，再点「重跑两个版本」。只有第 1 题的时间应从 18 点变成 19 点，出处仍是乙号公告。其余五题的动作、内容和出处都应保持不变。
+
 ## 实验环境与注意事项
 
 - **01–16** 都不用下载大模型。第 02、14 课若想做 GPU 对照，需要 Colab 分配到相应的 GPU，Flash 内核还取决于硬件、数据类型和运行环境。第 15、16 课用单机模拟分工。
@@ -143,12 +189,13 @@
 - **21–40** 不用下载模型，也不用自备 GPU。CPU 可以跑通核心步骤，真实 CUDA 耗时和显存峰值需要在目标显卡上复测。
 - **第 40 课** 使用教学模拟数据。打开[可调报告](https://ymf1234.github.io/ai-infra-labs/season2/example/report.html)，试着导入 [逐条记录](season2/example/results.json)，再和[参考报告](season2/example/report.md)对照。也可以导入自己的 `results.json`。
 - **41–60** 每节课的五格代码在同一个运行时内依次执行，每课可独立从头运行。CPU 即可完成，免费 GPU 可用时可以选用。第 56、60 课的 HTTP 实验只在本机运行，第 58、59 课的排队与灰度数据来自教学模拟。
+- **61–80** 每课都能单独练习，课内五格代码请按顺序运行。实验只用 Python 标准库，无需 GPU、模型权重或 API 密钥。向量实验用手工特征，问答实验用规则从模拟公告中取值，未调用语言模型。第 72 课按字符估算篇幅，第 79 课使用模拟耗时与单价。
 - 点击 Colab 无法载入时，下载笔记本，在 [Google Colab](https://colab.research.google.com/) 选择「文件 → 上传笔记本」。只运行你已检查、信任的代码。请勿把密钥或私人数据写入公开笔记本。
 
 ## 离线使用
 
-下载并完整解压 ZIP，打开根目录的 `index.html`，可切换「全部」「第一季」「第二季」「第三季」。课堂插图和随堂练习可以本地使用。视频、云端实验和外部参考资料需要联网。初学者也可以直接运行 [第 1 课 Python 脚本](labs/lab.py)。
+下载并完整解压 ZIP，打开根目录的 `index.html`，可切换「全部」「第一季」「第二季」「第三季」「第四季」。课堂插图和随堂练习可以本地使用。视频、云端实验和外部参考资料需要联网。初学者也可以直接运行 [第 1 课 Python 脚本](labs/lab.py)。
 
 ## 来源
 
-课程编排参考 [caomaolufei/AIInfraGuide](https://github.com/caomaolufei/AIInfraGuide) 的 [AI Infra 学习路线](https://caomaolufei.github.io/AIInfraGuide/guides/ai-infra学习路线/)。本系列围绕推理、训练与交付，课序与实验为独立编排。制作过程使用了 AI 辅助和合成配音。模型与第三方库请遵循各自的许可和使用说明。
+课程编排参考 [caomaolufei/AIInfraGuide](https://github.com/caomaolufei/AIInfraGuide) 的 [AI Infra 学习路线](https://caomaolufei.github.io/AIInfraGuide/guides/ai-infra学习路线/)。本系列围绕推理、训练、交付与检索问答，课序与实验为独立编排。制作过程使用了 AI 辅助和合成配音。模型与第三方库请遵循各自的许可和使用说明。
