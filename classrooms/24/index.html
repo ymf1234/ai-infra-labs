@@ -1,0 +1,142 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>混合精度实战：FP32、FP16 和 BF16 有什么区别？ · AI Infra 第二季 第 24 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style></head><body class="online"><main>
+<header><div class="brand"><svg viewBox="0 0 52 46" role="img" aria-label="小猫橘子"><path d="M5 21L4 4Q5 1 8 3L19 10Q26 7 33 10L45 3Q48 2 48 6L47 21C57 51 -6 51 5 21Z" fill="#ffb75c" stroke="#183843" stroke-width="2.5"/><path d="M18 11l3 5m5-7v6m8-4-3 5" stroke="#a75222" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="26" cy="32" rx="14" ry="8.5" fill="#fff5d6"/><path d="M13 25q3-5 6 0m14 0q3-5 6 0M20 31q3 5 6-1 3 6 6 1" stroke="#163640" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>AI Infra<span>第二季 · 工程实战</span></div><div class="index">第 24 课　 /　 本季 4 · 20</div></header>
+<h1>混合精度实战：FP32、FP16 和 BF16 有什么区别？</h1><p class="lead">比较三种格式的字节数、溢出和舍入，再给同一段矩阵乘法做一次精度与耗时核验。</p>
+<div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　07:23</h2></nav></div>
+<div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
+<div class="panel" id="remote"><p class="tag">在线自学　 /　 五步实验</p><h2>两种格式都能把表缩小一半，为什么其中一种却把一分的领先抹掉了？</h2><p>先尝试下面的互动题，再打开 Colab 核对输出。每个步骤都可展开讲解和代码。</p><a href="../../season2/index.html">返回第二季目录</a></div>
+<div class="actions"><a class="btn primary" href="../../labs/AI-Infra-24-Colab.ipynb" download="AI-Infra-24-Colab.ipynb">下载 Colab 实验 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-24-Colab.ipynb" target="_blank" rel="noopener">打开 Google Colab ↗</a><a class="btn" href="../../subtitles/AI-Infra-24.srt" download="第二十四课.srt">下载字幕 ↓</a></div>
+<p class="guide">点「打开 Google Colab」可直接载入本课笔记本。 从第 1 格开始运行。没有分配到免费 GPU 时，使用 CPU 也能完成。</p>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>跟橘子做五步实验</h2><span id="meter"></span></div>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">下次想给推理服务换精度，先留一组有代表性的输入，特别是分数接近、数值很大和很小的样本。用相同权重和输入做对照，给任务质量设一道通过线。过线的候选，才值得继续比较真实峰值显存和端到端延迟。某种格式赢了这次小测试，还要回到真实任务再验证。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/type_info.html">PyTorch 浮点类型与数值范围 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/amp.html">自动混合精度与算子清单 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/notes/cuda.html#asynchronous-execution">CUDA 异步执行和计时 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.cuda.is_bf16_supported.html">检查 BF16 支持 ↗</a></p></details></section>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二季　｜　进度仅保存在本浏览器</span><button id="reset" class="linebtn">重置本课进度</button></div></footer>
+</main><script>
+'use strict';
+const data={"n": 24, "starts": [0.0, 35.724, 113.024, 187.108, 266.064, 348.884], "duration": 442.572, "chaps": ["今天的任务", "先算存储量", "挑战大数值", "放大一分差", "让算子选精度", "一起看快和准"], "pauses": [101.33, 175.102, 254.068, 337.491, 422.42], "steps": [{"name": "先算存储量", "title": "同样一张表，能省多少空间？", "note": "先算数据本身，再看整段程序的峰值", "text": "把上一课的方阵换三种格式保存。先用 numel() 数元素，再用 element_size() 看每个元素需要几字节。三次都装 1,048,576 个数。FP32 用 4 MiB，FP16 和 BF16 各用 2 MiB。这里每张表单独计数，程序里还有临时结果和其他分配。要确认整段推理的显存峰值，还得按上一课的办法测。", "code": "import torch\nfrom statistics import median\nfrom time import perf_counter\n\ndevice = torch.device(\"cuda:0\" if torch.cuda.is_available() else \"cpu\")\ngpu = device.type == \"cuda\"\nprint(\"设备\", device, torch.cuda.get_device_name(device) if gpu else \"GPU 未测\")\nformats = {\"FP32\": torch.float32, \"FP16\": torch.float16, \"BF16\": torch.bfloat16}\nsizes = {}\nfor name, dtype in formats.items():\n    t = torch.empty((1024, 1024), dtype=dtype, device=device)\n    n = t.numel()\n    size = t.element_size()\n    mib = n * size / (1024 ** 2)\n    sizes[name] = mib\n    print(name, n, \"个数，每个\", size, \"字节，合\", mib, \"MiB\")\n    del t\nassert list(sizes.values()) == [4, 2, 2]\n", "quiz": ["同一张完整的 FP32 表占 12 MiB，改存为 BF16，表内数据量是多少？", ["3 MiB", "6 MiB", "12 MiB"], 1, "浮点格式从 32 位换到 16 位，每个元素需要的字节减半。这里没计算工作区和缓存。"], "lab": ["给记分牌选容量", "每格放一个数。选一种形状，比较单张表的存储量。", [["512 × 512", "1 → 0.5 MiB", "元素数是大表的四分之一，换成任一种十六位格式都再减半。"], ["1024 × 1024", "4 → 2 MiB", "1,048,576 个数，每个数从 4 字节变成 2 字节。"], ["2048 × 1024", "8 → 4 MiB", "只把第一维加倍，三种格式各自的数据量都会加倍。"]]]}, {"name": "挑战大数值", "title": "七万分，记分牌装得下吗？", "note": "能存多大的数，取决于格式的数值范围", "text": "两种 16 位格式分配位数的方法不同。BF16 给表示数量级的指数留了更多位，因此能覆盖更大的范围。运行第二格，检查 70,000 这一项。转成 FP16 出现了 inf，转成 BF16 读回 70,144。用 isfinite 检查，可以拦住无穷和非数值，但有限数仍可能经过舍入。请同时看读回的数字。", "code": "# 统一在 CPU 上演示格式转换，避免把格式范围与显卡支持混在一起\nscores = torch.tensor([1000., 65504., 70000.], dtype=torch.float32)\nbig = {}\nfor name, dtype in formats.items():\n    limit = torch.finfo(dtype).max\n    back = scores.to(dtype).float()\n    flag = torch.isfinite(back)\n    print(name, \"最大有限数\", limit)\n    print(\"读回\", back.tolist(), \"有限吗\", flag.tolist())\n    big[name] = back[-1].item()\nassert big[\"FP32\"] == 70000 and big[\"FP16\"] == float(\"inf\")\nassert big[\"BF16\"] == 70144\n", "quiz": ["转成 BF16 后，七万通过了有限数检查。这能说明什么？", ["数值完全没变", "一定比 FP16 快", "没有变成无穷或非数值"], 2, "这次读回的是 70,144，比七万多 144。检查有限性和核对误差是两件事。"], "lab": ["切换赛季总分", "按 FP32、FP16、BF16 的顺序，比较同一个成绩读回来的数。", [["1,000", "1000 / 1000 / 1000", "一千在三种格式下都能准确表示。"], ["65,504", "65504 / 65504 / 65536", "FP16 的最大有限数仍可保存，BF16 在附近的间隔更大。"], ["70,000", "70000 / inf / 70144", "FP16 溢出，BF16 仍有限，但多了 144 分。"]]]}, {"name": "放大一分差", "title": "为什么换了格式就变成平局？", "note": "转回高精度，找不回已经丢掉的细节", "text": "在 256 上方，BF16 下一格就到了 258。257 卡在两个刻度中间，按这次舍入规则落到 256。FP16 在这里刻度更密，能记下 257。第三格先存再读，最后用 FP32 做减法，让你看清分差在存储时就已经丢了。试改下面的 RIGHT，比较 257 和 258。前两格若都只看数据量，很容易漏掉这件事。", "code": "pair = torch.tensor([256., 257.])\ngaps = {}\nfor name, dtype in formats.items():\n    saved = pair.to(dtype)\n    read = saved.float()\n    gap = read[1] - read[0]\n    gaps[name] = gap.item()\n    print(name, \"读回\", read.tolist(), \"分差\", gap.item())\nassert list(gaps.values()) == [1., 1., 0.]\n\nRIGHT = 258  # 也试试 257 或 259\ntest = torch.tensor([256., float(RIGHT)])\nprint(\"加练，BF16 读回\", test.bfloat16().float().tolist())\n", "quiz": ["两个分数转成 BF16 时都变成了 256，再转回 FP32 相减会怎样？", ["差 0 分", "差 1 分", "差 2 分"], 0, "转回 FP32 时手里只有两个 256，原始的 257 已经无法从这两个读数中恢复。"], "lab": ["一分能决定名次吗", "左边固定为 256，先猜 BF16 中右边会落在哪一个刻度。", [["右边 257", "差 0 分", "相邻可表示值是 256 和 258。中点 257 这次舍入到 256。"], ["右边 258", "差 2 分", "258 本身就在刻度上，可直接存下。"], ["右边 259", "差 4 分", "259 在 258 和 260 之间，舍入到 260，分差被放大了。"]]]}, {"name": "让算子选精度", "title": "给一次矩阵乘法打开自动混合精度", "note": "看输入、输出和答案，分别核对", "text": "把 [256, 257] 乘上一列权重 [-1, 1]，就能读出分差。第四格保留 FP32 原件，只在指定区域为矩阵乘法打开自动混合精度。请分别读输入类型、输出类型和分差。显卡不支持原生 BF16 时跳过该项。CPU 分支仅模拟输入舍入对答案的影响，不能据此推断显卡上的累加精度或速度。", "code": "A = pair.reshape(1, 2).to(device)\nB = A.new_tensor([[-1.], [1.]])\ndef product(a, b, d):\n    if d == torch.float32:\n        return a @ b\n    if gpu:\n        with torch.autocast('cuda',dtype=d):\n            z = a @ b\n            return z\n    return a.to(d).float() @ b.to(d).float()\n\navailable = list(formats)\nif gpu:\n    try:\n        native = torch.cuda.is_bf16_supported(including_emulation=False)\n    except TypeError:  # 兼容不接受此参数的版本\n        native = torch.cuda.is_bf16_supported() and torch.cuda.get_device_capability()[0] >= 8\n    if not native:\n        available.remove(\"BF16\")\n        print(\"此 GPU 未报告原生 BF16 支持，跳过 BF16 运算\")\nelse:\n    print(\"CPU 仅模拟先舍入输入再用 FP32 相乘，不是 GPU 实测\")\nfor name in available:\n    d = formats[name]\n    out = product(A, B, d)\n    print(name, \"原输入\", A.dtype, \"结果\", out.dtype, \"分差\", out.item())\n    assert A.dtype == torch.float32 and out.shape == (1, 1)\n    assert out.item() == gaps[name]\n    if gpu:\n        assert out.dtype == d\n", "quiz": ["显卡上打开 FP16 自动混合精度后，怎样判断这次矩阵乘法输出的类型？", ["只看显卡名称", "检查 out.dtype", "只看 A 的形状"], 1, "输入可以保持 FP32。区域里的不同算子可能采用不同类型，直接检查目标输出。"], "lab": ["预测矩阵乘法", "固定输入为 256 与 257，权重为负一与正一。以下只推演输入舍入。", [["原始输入", "分差 1", "负 256 加 257，得到 1。"], ["先存 FP16", "分差 1", "这两个整数和权重都没变。"], ["先存 BF16", "分差 0", "两个输入都成了 256。精确相减也只得到零。"]]]}, {"name": "一起看快和准", "title": "同一份输入，先查误差再比耗时", "note": "没有可用显卡就保留未测标记", "text": "第五格的参照是本机默认设置下的 FP32 结果，也有舍入误差。测量包含每次进入自动混合精度区域的成本，输入事先就位。记录设备、最大绝对误差、每次耗时。CPU 路线只计 FP32。想做加练，可以把边长从 512 改成 128，观察排序会不会改变。做正式决策时，再用真实任务的质量指标把关。", "code": "N = 512  # 加练可改为 128\nrng = torch.Generator().manual_seed(24)\nleft = torch.randn((N, N), generator=rng).to(device) / 16\nright = torch.randn((N, N), generator=rng).to(device) / 16\nref = left @ right\ndef wait():\n    if gpu:\n        torch.cuda.synchronize(device)\n\ndef bench(d):\n    for _ in range(3):\n        result = product(left, right, d)\n    samples = []\n    for _ in range(5):\n        wait()\n        start = perf_counter()\n        for _ in range(10):\n            result = product(left, right, d)\n        wait()\n        elapsed = perf_counter() - start\n        samples.append(elapsed * 1000 / 10)\n    return median(samples)\n\nfor name in available:\n    d = formats[name]\n    value = product(left, right, d)\n    err = (value.float() - ref).abs()\n    worst = err.max().item()\n    assert torch.isfinite(value).all().item()\n    print(name, \"最大绝对误差\", worst)\n    if gpu or name == \"FP32\":\n        print(device, \"毫秒/次\", round(bench(d), 6))\n    else:\n        print(\"仅模拟输入舍入，GPU 耗时未测\")\n", "quiz": ["假设某方案耗时减半，却把必须分出胜负的样例判成平局，你会怎么办？", ["直接上线", "只测一次速度", "先查精度，复测任务质量"], 2, "先保住计分正确性。可让敏感运算使用更高精度，再对完整流程重新测试。"], "lab": ["读一份假设计时单", "以下为教学数字。验收条件是分差正确且每次最多 2 毫秒。", [["甲 3 毫秒", "正确但超时", "分差为 1，仍超过两毫秒上限。"], ["乙 1 毫秒", "快但未通过", "分差为 0，已经把胜负判成平局。"], ["丙 2 毫秒", "两项均通过", "分差为 1，耗时刚好达标。还要扩大样本复测。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra2-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和播放记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('257 能保住领先吗？','用同一个整数做往返转换。范围限定在 256 到 512，BF16 相邻刻度间隔为 2。',[['原始整数',256,512,257]],a=>{let b=a%2?a+(a%4===3?1:-1):a;return ['BF16 读回 '+b,'FP32 和 FP16 都能保留 '+a+'。BF16 的偏差是 '+(b-a)+'，正好在两格之间时，保留末位为偶数的刻度。上方用满格表示偏差 1。',Math.abs(b-a)]})
+
+</script></body></html>

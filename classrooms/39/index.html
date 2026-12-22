@@ -1,0 +1,142 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>压测回放：为什么吞吐上去了，用户却等得更久？ · AI Infra 第二季 第 39 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style></head><body class="online"><main>
+<header><div class="brand"><svg viewBox="0 0 52 46" role="img" aria-label="小猫橘子"><path d="M5 21L4 4Q5 1 8 3L19 10Q26 7 33 10L45 3Q48 2 48 6L47 21C57 51 -6 51 5 21Z" fill="#ffb75c" stroke="#183843" stroke-width="2.5"/><path d="M18 11l3 5m5-7v6m8-4-3 5" stroke="#a75222" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="26" cy="32" rx="14" ry="8.5" fill="#fff5d6"/><path d="M13 25q3-5 6 0m14 0q3-5 6 0M20 31q3 5 6-1 3 6 6 1" stroke="#163640" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>AI Infra<span>第二季 · 工程实战</span></div><div class="index">第 39 课　 /　 本季 19 · 20</div></header>
+<h1>压测回放：为什么吞吐上去了，用户却等得更久？</h1><p class="lead">重放同样的九十六个输出词元，比较并发、吞吐和单条请求的尾部延迟。</p>
+<div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　07:22</h2></nav></div>
+<div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
+<div class="panel" id="remote"><p class="tag">在线自学　 /　 五步实验</p><h2>每秒送出的词更多了，怎么观众却说收到一句话要等更久？</h2><p>先尝试下面的互动题，再打开 Colab 核对输出。每个步骤都可展开讲解和代码。</p><a href="../../season2/index.html">返回第二季目录</a></div>
+<div class="actions"><a class="btn primary" href="../../labs/AI-Infra-39-Colab.ipynb" download="AI-Infra-39-Colab.ipynb">下载 Colab 实验 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-39-Colab.ipynb" target="_blank" rel="noopener">打开 Google Colab ↗</a><a class="btn" href="../../subtitles/AI-Infra-39.srt" download="第三十九课.srt">下载字幕 ↓</a></div>
+<p class="guide">点「打开 Google Colab」可直接载入本课笔记本。 从第 1 格开始运行。没有分配到免费 GPU 时，使用 CPU 也能完成。</p>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>跟橘子做五步实验</h2><span id="meter"></span></div>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">画两张并排的图。横轴都写并发，一张看每秒交付，另一张看单条请求的尾部等待。把用户能接受的上限画在第二张图里。下次有人说「并发再加一倍看看」，先在图上找出哪些点值得复测，再拿真实流量和设备验证。不要把这个小模型的毫秒数搬到采购表里。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/perf_analyzer/docs/inference_load_modes.html">NVIDIA 请求负载模式 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.nvidia.com/nim/benchmarking/llm/metrics">NVIDIA 推理指标 ↗</a></p></details></section>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二季　｜　进度仅保存在本浏览器</span><button id="reset" class="linebtn">重置本课进度</button></div></footer>
+</main><script>
+'use strict';
+const data={"n": 39, "starts": [0.0, 31.836, 110.24, 190.564, 269.784, 350.156], "duration": 441.804, "chaps": ["今天的任务", "固定回放负载", "记录每次到达", "把分母选对", "扫过四档并发", "注入一次停顿"], "pauses": [102.429, 181.836, 262.355, 342.018, 423.418], "steps": [{"name": "固定回放负载", "title": "先把两支秒表的起点说清楚", "note": "控制工作量，区分整场用时和个人等待", "text": "给二十四条等长请求分别分配一个编号，每条都生成四个词元。闭环回放只在空出位置后才发送下一条，个人时钟从那时开始。若把所有请求都放在零时刻到达，排队也要算进个人等待，结果就会不同。本实验对每轮耗时采用明确写出的模拟规则，不连接网络，也不需要显卡。", "code": "from math import ceil, isclose\nfrom statistics import mean\nrequests, tokens = 24, 4\ndef step_ms(active):\n    return 4 + 2*active\n\nprint(\"全场输出\", requests * tokens, \"个词元\")\nfor n in [1, 2, 4, 8]:\n    print(\"同轮请求数\", n, \"模拟每轮\", step_ms(n), \"毫秒\")\nassert requests * tokens == 96\nassert step_ms(1) == 6 and step_ms(4) == 12", "quiz": ["第九条请求在八十毫秒时发出，一百六十毫秒时收到末词，个人用时多少？", ["一百六十毫秒", "八十毫秒", "九十六毫秒"], 1, "从这条请求实际发出时刻开始，差值是八十毫秒。"], "lab": ["拨动在场人数", "模拟器每轮固定成本四毫秒，每加一条请求再用两毫秒。", [["1 条", "6 毫秒出 1 词", "只有一条请求分摊固定成本。"], ["4 条", "12 毫秒出 4 词", "单轮时间增加，单位时间交出的词更多。"], ["8 条", "20 毫秒出 8 词", "按每秒一千毫秒换算，理想状态每秒四百词。"]]]}, {"name": "记录每次到达", "title": "用一份流水账重放整场请求", "note": "每条留下发送、首词和末词时刻", "text": "从零时刻开始，让模拟时钟按处理轮次前进。每批记下发送时刻，并依次保存四个词元的到达时刻。一次可以交付多个请求的输出，因此同一批内的时间戳相同。每条请求仍有自己的编号。这里先假设所有请求都成功返回四个词元。若真实日志中有失败和取消，记得单独统计。", "code": "def replay(cap, stall=None):\n    assert type(cap) is int and cap > 0\n    clock, rows = 0, []\n    for batch, offset in enumerate(range(0, requests, cap)):\n        active = min(cap, requests-offset)\n        start = clock\n        arrivals = []\n        for k in range(tokens):\n            clock += step_ms(active)\n            if batch == stall and k == 2:\n                clock += 40\n            arrivals.append(clock)\n        for j in range(active):\n            rows.append((offset+j, start, tuple(arrivals)))\n    return rows\n\nlog = replay(4)\nprint(\"编号、发送、各词到达（毫秒）\", log[0], log[-1])\nassert log[0] == (0, 0, (12, 24, 36, 48))\nassert log[-1] == (23, 240, (252, 264, 276, 288))\nassert len({r[0] for r in log}) == 24", "quiz": ["并发为四时，最后一批在哪个时刻发出？", ["零毫秒", "二百八十八毫秒", "二百四十毫秒"], 2, "前五批每批用四十八毫秒，第六批在二百四十毫秒开始。"], "lab": ["翻开一条请求记录", "并发四条，按接收顺序查看自己的时钟。", [["第一批", "0 到 48 毫秒", "首词在第十二毫秒到达。"], ["第二批", "48 到 96 毫秒", "首词在第六十毫秒到达，个人首词等待仍为十二毫秒。"], ["最后一批", "240 到 288 毫秒", "个人等待四十八毫秒，整场用时二百八十八毫秒。"]]]}, {"name": "把分母选对", "title": "四个人一起等，不能算成四场", "note": "吞吐用整段墙钟时间，尾延迟按请求排序", "text": "统计吞吐时先确认分子。这里数输出词元，不是请求条数。分母用最早发送到最晚收到末词的跨度，单位换成秒。再给每条请求单独算完成延迟。本课的 P95 用最近秩，先排序，再读向上取整后的排名。写报告时把口径也留下，避免用另一种插值算法重算时产生误会。", "code": "def p95(xs):\n    if not xs:\n        raise ValueError(\"没有样本\")\n    rank = ceil(len(xs) * 95 / 100)\n    return sorted(xs)[rank-1]\n\ndef metrics(rows):\n    assert rows and all(t and s \u003c= t[0] and list(t) == sorted(t)\n                        for _, s, t in rows)\n    span = max(t[-1] for _,s,t in rows) - min(s for _,s,t in rows)\n    words = sum(len(t) for _,s,t in rows)\n    rate = words * 1000 / span\n    waits = [t[-1]-s for _,s,t in rows]\n    first = [t[0]-s for _,s,t in rows]\n    return dict(ms=span, rate=rate, avg=mean(waits),\n                tail=p95(waits), first=p95(first))\n\nm = metrics(log)\nprint(\"模拟指标\", m)\nassert p95(list(range(1,25))) == 23\nassert isclose(m[\"rate\"], 96 / 0.288)\nassert m[\"tail\"] == 48 and m[\"first\"] == 12", "quiz": ["四人同时各等四十八毫秒，这一批的整场时间是多少？", ["四十八毫秒", "一百九十二毫秒", "十二毫秒"], 0, "四份等待完全重叠，不能相加作吞吐的分母。"], "lab": ["看不同的分母", "同一份并发四的记录，比较三种写法。", [["按整场秒数", "约 333.3 词每秒", "九十六个词除以零点二八八秒。"], ["按所有人等待之和", "约 83.3，口径错", "把同时发生的等待重复算了四次。"], ["按请求条数除以整场", "约 83.3 条每秒", "数值碰巧与上一项相同，单位却是请求每秒。"]]]}, {"name": "扫过四档并发", "title": "一边交得更多，一边等得更久", "note": "先给用户等待设限，再比较合格点的吞吐", "text": "控制输出总数和到达方式，逐档提高在场人数。吞吐增加，单条请求却花更长时间，因为模型假设同轮参与的请求越多，一轮需要的毫秒数越多。先在表格里找出尾延迟不超过六十毫秒的候选，再对它们比较吞吐。若一档都不合格，就如实返回空结果，不能偷偷放宽条件。", "code": "table = {}\nfor c in [1, 2, 4, 8]:\n    table[c] = metrics(replay(c))\nprint(\"并发 整场毫秒 词每秒 完成P95毫秒\")\nfor c, row in table.items():\n    print(c, row[\"ms\"], round(row[\"rate\"], 2), row[\"tail\"])\n\ndef best(limit):\n    ok = [c for c in table if table[c][\"tail\"] \u003c= limit]\n    return max(ok, key=lambda c: table[c][\"rate\"], default=None)\n\nlimit = 60\nprint(\"约束下的候选\", best(limit))\nassert [best(x) for x in [20,30,40,60,80]] == [None,1,2,4,8]\nassert table[8][\"ms\"] == 240 and table[8][\"rate\"] == 400", "quiz": ["尾延迟限六十毫秒，四档中应选哪一个来最大化吞吐？", ["并发八", "并发四", "并发一"], 1, "并发八超出上限。并发四的吞吐在合格点里最高。"], "lab": ["移动等待上限", "每次只改完成延迟 P95 上限，目标仍是吞吐最大。", [["20 毫秒", "无合格点", "最低一档也要二十四毫秒。"], ["40 毫秒", "并发 2", "并发二等三十二毫秒，并发四超出限制。"], ["60 毫秒", "并发 4", "四十八毫秒合格，八十毫秒超限。"], ["80 毫秒", "并发 8", "规则允许等于上限。"]]]}, {"name": "注入一次停顿", "title": "平均数看起来正常，谁被漏掉了？", "note": "查同批请求的词间隔，辨认集中停顿", "text": "设置一次已知的慢事件，再检查指标能否把它找出来。把第三批的第三轮延长四十毫秒，四个请求同时受影响。整体平均仍低于六十毫秒，P95 却变成八十八毫秒。单看首词也会漏掉这个问题。先从超时请求找到共同的批次和位置，再决定下一次应该在哪里加日志。", "code": "changed = replay(4, stall=2)\nafter = metrics(changed)\nprint(after)\nslow_ids = [i for i,s,t in changed if t[-1]-s > limit]\nt = changed[8][2]\ngaps = [b-a for a,b in zip(t, t[1:])]\nprint(\"超限编号\", slow_ids, \"间隔\", gaps)\nassert slow_ids == [8,9,10,11] and gaps == [12,52,12]\nassert after[\"avg\"] \u003c 60 \u003c after[\"tail\"] == 88\nassert after[\"first\"] == 12 and after[\"ms\"] == 328\nassert isclose(after[\"rate\"], 96 / 0.328)\nprint(\"全部为模拟回放，不代表实际服务性能。\")", "quiz": ["第三个词之前停顿四十毫秒，最可能保持不变的是哪个指标？", ["整场用时", "完成延迟 P95", "个人首词等待"], 2, "这次停顿发生在首词已交付之后，后续批次按闭环方式晚发。"], "lab": ["寻找受影响的数字", "只改一次中途停顿，比较原记录与回放记录。", [["首词等待", "12 到 12 毫秒", "停顿出现在第三个词前。"], ["完成 P95", "48 到 88 毫秒", "四人都变慢，排序第二十三位已经落在慢请求里。"], ["整场用时", "288 到 328 毫秒", "四人共同经历同一段四十毫秒，全场只加一次。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra2-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和播放记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('吞吐量能和单轮耗时一起涨吗？','模拟满载的生成阶段，每轮固定用 4 毫秒，每条请求再用 2 毫秒。',[['同时生成的请求数',1,24,4]],n=>{let ms=4+2*n;return [(1000*n/ms).toFixed(1)+' 词元 / 秒','每位用户要等 '+ms+' 毫秒才拿到下一个词元。色条表示每轮耗时占 52 毫秒的比例，仅作模型推演。',ms/52]})
+
+</script></body></html>

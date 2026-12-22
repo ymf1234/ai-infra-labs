@@ -1,0 +1,142 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GPU 计时：怎样测出可信的延迟？ · AI Infra 第二季 第 27 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style></head><body class="online"><main>
+<header><div class="brand"><svg viewBox="0 0 52 46" role="img" aria-label="小猫橘子"><path d="M5 21L4 4Q5 1 8 3L19 10Q26 7 33 10L45 3Q48 2 48 6L47 21C57 51 -6 51 5 21Z" fill="#ffb75c" stroke="#183843" stroke-width="2.5"/><path d="M18 11l3 5m5-7v6m8-4-3 5" stroke="#a75222" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="26" cy="32" rx="14" ry="8.5" fill="#fff5d6"/><path d="M13 25q3-5 6 0m14 0q3-5 6 0M20 31q3 5 6-1 3 6 6 1" stroke="#163640" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>AI Infra<span>第二季 · 工程实战</span></div><div class="index">第 27 课　 /　 本季 7 · 20</div></header>
+<h1>GPU 计时：怎样测出可信的延迟？</h1><p class="lead">亲手比较提交时间、同步后的墙钟时间和设备事件时间，写清一次测量的边界。</p>
+<div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　07:34</h2></nav></div>
+<div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
+<div class="panel" id="remote"><p class="tag">在线自学　 /　 五步实验</p><h2>同样一段乘法，改了停表的位置，为什么看起来突然慢了许多？</h2><p>先尝试下面的互动题，再打开 Colab 核对输出。每个步骤都可展开讲解和代码。</p><a href="../../season2/index.html">返回第二季目录</a></div>
+<div class="actions"><a class="btn primary" href="../../labs/AI-Infra-27-Colab.ipynb" download="AI-Infra-27-Colab.ipynb">下载 Colab 实验 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-27-Colab.ipynb" target="_blank" rel="noopener">打开 Google Colab ↗</a><a class="btn" href="../../subtitles/AI-Infra-27.srt" download="第二十七课.srt">下载字幕 ↓</a></div>
+<p class="guide">点「打开 Google Colab」可直接载入本课笔记本。 从第 1 格开始运行。没有分配到免费 GPU 时，使用 CPU 也能完成。</p>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>跟橘子做五步实验</h2><span id="meter"></span></div>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">把秒表移到自己的服务里时，先写一句话说明计时从哪里开始、在哪里结束。若想回答用户等了多久，就把排队和必要的传输也算进去。若要研究某一段设备工作，就用同一条流里的事件。比较两份结果时，先核对任务、输入与边界。它们一致，速度差异才有解释价值。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/notes/cuda.html#asynchronous-execution">PyTorch 异步执行与计时 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.cuda.synchronize.html">CUDA 同步 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.cuda.Event.html">CUDA 事件 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/benchmark_utils.html">PyTorch 基准测试工具 ↗</a></p></details></section>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二季　｜　进度仅保存在本浏览器</span><button id="reset" class="linebtn">重置本课进度</button></div></footer>
+</main><script>
+'use strict';
+const data={"n": 27, "starts": [0.0, 31.404, 111.056, 194.092, 274.44, 357.572], "duration": 453.948, "chaps": ["今天的任务", "固定一份工作", "找对停表点", "把标记放进队列", "预热再重复", "写可复测报告"], "pauses": [100.721, 182.73, 266.131, 346.726, 434.181], "steps": [{"name": "固定一份工作", "title": "把准备工作和待测任务分开", "note": "先约定测量边界，再看计时数字", "text": "先规定一轮固定做 10 次矩阵乘法。两张输入表都是 512 乘 512 的 FP32 方阵，提前放到同一设备。第一格运行一次作正确性检查，不把创建输入、搬入输入和打印结果计入后面的秒表。重复做十次但只留最后一个输出，避免把保存历史结果也当成待测工作。请记录当前设备和 PyTorch 版本，方便复测。", "code": "import torch\nfrom time import perf_counter\nfrom statistics import median\n\ndevice = torch.device(\"cuda:0\" if torch.cuda.is_available() else \"cpu\")\ngpu = device.type == \"cuda\"\nN, REPS = 512, 10\nrng = torch.Generator().manual_seed(27)\nA = torch.randn((N, N), generator=rng).to(device)\nB = torch.randn((N, N), generator=rng).to(device)\ndef work(count):\n    for _ in range(count):\n        out = A @ B\n    return out\n\ntest = work(1)\nprint(\"版本\", torch.__version__, \"设备\", device, \"输入类型\", A.dtype)\nprint(\"设备信息\", torch.cuda.get_device_name(device) if gpu else \"CPU 线程数 \" + str(torch.get_num_threads()))\nprint(\"输出形状\", tuple(test.shape), \"结果位于\", test.device)\nassert test.shape == (N, N) and test.device == device\nassert torch.isfinite(test).all().item()\n", "quiz": ["想测已经放在设备上的矩阵相乘，用哪种边界最合适？", ["从登录 Colab 开始", "从生成随机输入开始", "输入就位后开始，到计算完成结束"], 2, "先写清问题。待测工作从输入已经可用开始，这次不包含准备输入的过程。"], "lab": ["换一只秒表", "假设准备 8 毫秒、计算 12 毫秒、回传 3 毫秒，三段依次执行且不重叠。", [["只看计算", "12 毫秒", "输入已在目标设备，不计准备和回传。"], ["准备加计算", "20 毫秒", "把准备的 8 毫秒也算进来，得到 8 加 12。"], ["一直等到拿到结果", "23 毫秒", "再算上回传的 3 毫秒。这组数只说明计时边界。"]]]}, {"name": "找对停表点", "title": "同一轮工作，按两次秒表", "note": "先排除旧任务，最后等本轮真正结束", "text": "第二格用同一个起点观察两个终点。第一次在 work 返回时读钟，第二次在等待设备完成后读钟。两段时间都从起点开始，所以别把它们相加。两次读数的差值包含尾部等待和计时开销，设备可能早在主机提交期间就开始工作。CPU 分支跳过显卡同步。显卡上其他流的任务也可能拖慢整设备同步。", "code": "def wait():\n    if gpu:\n        torch.cuda.synchronize(device)\n\nwait()\nt0 = perf_counter()\noutput = work(REPS)\nreturned = perf_counter()\nwait()\nfinished = perf_counter()\ncall_ms = 1000 * (returned - t0)\ndone_ms = 1000 * (finished - t0)\nprint(\"本轮主机调用返回\", round(call_ms, 5), \"毫秒\")\nprint(\"本轮等到完成\", round(done_ms, 5), \"毫秒\")\nprint(\"末段差值\", round(done_ms - call_ms, 5), \"毫秒\")\nif not gpu:\n    print(\"CPU 路线无显卡提交队列，以上不是 CUDA 测量\")\nassert 0 \u003c= call_ms \u003c= done_ms and output.shape == test.shape\n", "quiz": ["从共同起点算，主机返回时过了 2 毫秒，等到完成时过了 7 毫秒。墙钟总时间是多少？", ["7 毫秒", "9 毫秒", "5 毫秒"], 0, "两个数覆盖了重叠区间。7 毫秒已经包含前 2 毫秒，5 毫秒只表示之后又等的部分。"], "lab": ["回放照片订单", "教学时间轴在第 0 毫秒开始，第 2 毫秒下单返回，第 7 毫秒确认完成。", [["下单就停表", "2 毫秒", "只等到调用返回，可能低估完整的等待。"], ["等到完成", "7 毫秒", "从零到七，已经覆盖了最开始的提交。"], ["只看末段", "5 毫秒", "七减二得到五。前两毫秒中打印机可能已经在工作。"]]]}, {"name": "把标记放进队列", "title": "用两个 CUDA 事件圈出设备区间", "note": "同一条流中记录两端，等终点完成再读", "text": "第三格把起点事件、十次乘法和终点事件放进同一条 CUDA 流，等待终点再用 elapsed_time 读毫秒。不要再乘一千。它描述这条流上两次记录之间的间隔，可能包含空闲或竞争。墙钟时间则由主机的起止点决定。这里两次测量分开运行，不能把一轮减去另一轮，宣称差值就是某项固定开销。", "code": "if gpu:\n    start = torch.cuda.Event(enable_timing=True)\n    end = torch.cuda.Event(enable_timing=True)\n    wait()\n    start.record()\n    last = work(REPS)\n    end.record()\n    end.synchronize()\n    event_ms = start.elapsed_time(end)\n    print(\"本轮设备事件间隔\", event_ms, \"毫秒\")\n    print(\"平均每次\", event_ms / REPS, \"毫秒\")\n    assert event_ms >= 0 and last.device == device\nelse:\n    print(\"没有 CUDA 设备，事件时间未测。下面只做假设数据的单位练习。\")\n    example = [5., 25.]  # 假设设备时间卡，单位毫秒\n    each = (example[1] - example[0]) / REPS\n    print(\"教学示意，十次平均\", each, \"毫秒/次\")\n    assert each == 2\n", "quiz": ["两张 CUDA 时间卡之间是 20 毫秒，共做 10 次乘法，平均每次是多少？", ["2000 毫秒", "2 毫秒", "0.002 毫秒"], 1, "接口给出的已经是毫秒，20 除以 10 就是每次 2 毫秒。"], "lab": ["移动时间卡", "每项都是假设的设备事件读数。比较总间隔和每次平均值。", [["5 到 25，十次", "2 毫秒/次", "区间 20 毫秒，均摊给 10 次。"], ["5 到 25，五次", "4 毫秒/次", "同一段时间只做 5 次，每次均摊 4 毫秒。"], ["5 到 35，十次", "3 毫秒/次", "额外空等也会落进区间。测到 30 毫秒不能直接归因于核函数变慢。"]]]}, {"name": "预热再重复", "title": "一次读数，容易被什么带偏？", "note": "保留原始样本，按大小排序后取中间值", "text": "想量第一次响应，就在定义好的初始条件下单独测量。第四格只看重复工作的表现，先预热 5 次，再测 7 轮。每轮同步后开始，计算 10 次，结束同步后停表。报告每轮平均耗时的中位数，同时打印所有样本。它和单次请求的延迟分布有区别，不能拿七个均值里的最大值当作用户请求的第九十九百分位。", "code": "example_ms = [2, 2, 3, 2, 2, 2, 20]\nprint(\"教学样本，平均值\", sum(example_ms) / len(example_ms), \"中位数\", median(example_ms))\nassert median(example_ms) == 2\n\ndef one_round():\n    wait()\n    begin = perf_counter()\n    result = work(REPS)\n    wait()\n    finish = perf_counter()\n    return 1000 * (finish - begin) / REPS\n\nwork(5)\nsamples = [one_round()\n           for _ in range(7)]\nmiddle = median(samples)\nprint(\"实际设备\", device, \"每轮的毫秒/次\", [round(v, 6) for v in samples])\nprint(\"中位数\", middle, \"最慢一轮的均值\", max(samples))\nassert len(samples) == 7 and all(v > 0 for v in samples)\nassert middle == sorted(samples)[3]\n", "quiz": ["七个平均耗时按从小到大排序，中位数取哪个位置？", ["第一个", "最后一个", "第四个"], 2, "七个数排好顺序，第四个数左右各有三个样本。原来采集时的第四个未必就是它。"], "lab": ["观察离群样本", "以下都是毫秒。对三组不同样本，比较平均值和中位数。", [["2、2、2", "平均 2，中位 2", "所有读数相同。"], ["2、2、20", "平均 8，中位 2", "有一轮特别慢。中位数不变也要查原因。"], ["2、20、20", "平均 14，中位 20", "大部分轮次都变慢，中位数也明显升高。"]]]}, {"name": "写可复测报告", "title": "批内均摊和单次等待，分开测", "note": "别把连续十次的均摊耗时当作单次延迟", "text": "第五格把两种计时边界写到报告里。单次等待从发起一次调用算到完成。连续均摊把十次工作完成的总时间除以十，可能摊薄固定开销。两种测法交替进行，各保留七个数字。比较时先看哪一列能回答你的问题。若输入还在主机、输出还得传回去，另开一组计时，把这些成本也包括进来。", "code": "def timed(count):\n    wait()\n    begin = perf_counter()\n    result = work(count)\n    wait()\n    return 1000 * (perf_counter() - begin) / count\n\ncounts = (1, REPS)\nruns = {c: [] for c in counts}\nwork(5)\nfor r in range(7):\n    order = counts if r % 2 == 0 else counts[::-1]\n    for count in order:\n        ms = timed(count)\n        runs[count].append(ms)\nprint(\"复测记录\", torch.__version__, device, A.dtype, tuple(A.shape), \"预热 5 次\")\nprint(\"墙钟计时，输入已在设备，等待输出完成，不含结果回传\")\nfor c in counts:\n    print(\"每轮次数\", c, \"原始样本\", runs[c])\n    print(\"中位数\", median(runs[c]), \"毫秒/次\")\n    assert len(runs[c]) == 7 and min(runs[c]) > 0\nassert work(1).shape == test.shape\n", "quiz": ["某次连续计算十次共 20 毫秒。要量单独发起一次到完成的等待，应该怎么办？", ["用 20 除以 10 就够了", "改成每次只做一次并等待完成，重复测", "把 20 毫秒当单次延迟"], 1, "连续均摊不能替代单次等待。两者可能承担不同的固定开销，需要分开测。"], "lab": ["换口径写结论", "假设单独一次需 3 毫秒，连续做十次共 20 毫秒，输入已就位。", [["单次等多久", "3 毫秒", "一次调用后立刻等完成，读单独测得的时间。"], ["连续工作均摊", "2 毫秒/次", "总间隔除以十，不代表每次单独提交都要两毫秒。"], ["用户等多久", "现有信息不足", "还缺排队、处理输入、回传等时间，且真实请求可能有多次乘法。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra2-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和播放记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('你把秒表按在了哪里？','假定准备、计算和取回结果依次发生，准备固定占 8 毫秒。',[['计算（毫秒）',1,40,12],['取回（毫秒）',0,20,3]],(a,b)=>['全程 '+(8+a+b)+' 毫秒','只量计算为 '+a+' 毫秒，少看了 '+(8+b)+' 毫秒。色条表示计算占全程的比例。',a/(8+a+b)])
+
+</script></body></html>

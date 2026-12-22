@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>矩阵乘法：为什么 GPU 特别适合大模型？ · AI Infra 第二季 第 22 课</title>
+<style>
+:root{--paper:#f8f6ef;--ink:#122b39;--teal:#006b60;--mint:#dff2e9;--orange:#df5836;--brick:#af381a;--gray:#536771;--line:#d9ded8;--white:#fffefa;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer}
+button{border:0;background:transparent;padding:0}
+button,input,select{border-radius:8px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #eb8a54;outline-offset:3px}
+input,select{display:block;background:white;border:1px solid #bacbc7;padding:9px 10px;width:100%;line-height:1.4}
+input{font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+.wrap{width:min(1110px,92%);margin:0 auto}
+.mono,code{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.teal{color:var(--teal)}
+.orange{color:var(--brick)}
+.small{font-size:14px;color:var(--gray)}
+.top{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding:17px 0}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:750;font-size:17px;letter-spacing:1.2px}
+.brand svg{width:30px;height:30px}
+.book{font-size:14px;color:var(--gray);padding-left:17px;border-left:1px solid #bfcac6}
+.progress{display:flex;gap:10px;margin-left:auto;align-items:center;white-space:nowrap;font-size:13px;color:var(--teal);font-weight:650}
+.track{display:flex;gap:3px}
+.track i{width:16px;height:6px;background:#d7dfd9;border-radius:2px}
+.track i.done{background:var(--teal)}
+.reset{display:flex;align-items:center;gap:4px;padding:3px 6px;font-size:13px;color:var(--gray)}
+.reset:hover{color:var(--ink);background:#e5ebe4}
+.banner{position:relative;padding:29px 0 26px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:2.5px;color:var(--teal);display:flex;gap:9px;align-items:center}
+.eyebrow:before{content:"";width:20px;height:2px;background:var(--orange)}
+h1{font-size:clamp(30px,3.8vw,47px);font-weight:760;line-height:1.32;letter-spacing:-1.6px;margin:8px 0}
+h1 span{white-space:nowrap}
+.banner p{font-size:15px;color:var(--gray)}
+.hero{flex:none;width:25%;max-width:257px;height:auto}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid #c9d3cf;margin-bottom:22px;gap:6px}
+nav button{position:relative;display:flex;justify-content:center;align-items:center;gap:11px;color:var(--gray);padding:12px 4px 15px;font-weight:600;border-radius:7px 7px 0 0;font-size:16px}
+nav button[aria-current]{color:var(--teal);background:#e5efe9}
+nav button:hover{background:#e5efe9}
+nav button[aria-current]:after{content:"";position:absolute;inset:auto 0 -1px;background:var(--teal);height:3px}
+.num{font:600 13px/26px var(--mono);width:26px;height:26px;background:#e7ebe5;border-radius:50%;color:var(--gray)}
+[aria-current] .num,.passed .num{background:var(--teal);color:white}
+.step{display:grid;grid-template-columns:minmax(0,1.87fr) minmax(310px,1fr);gap:20px;align-items:start;scroll-margin-top:18px}
+.lab,aside{border:1px solid var(--line);border-radius:17px;background:var(--white);padding:clamp(21px,2.5vw,32px);min-width:0}
+h2{font-size:clamp(23px,2vw,28px);letter-spacing:-.6px;line-height:1.38;margin-bottom:9px}
+h3{font-size:21px;line-height:1.48;margin:11px 0 16px}
+.lead{color:#415764;line-height:1.75;font-size:15px}
+.lab strong{color:var(--teal)}
+.note{font-size:14px;line-height:1.7;color:var(--gray);margin-top:16px}
+.box{background:#edf6f0;border-radius:10px;padding:14px 17px;font-size:15px;line-height:1.8;color:#204843;margin-top:18px}
+.kicker{display:flex;align-items:center;gap:9px;color:var(--brick);font-size:13px;letter-spacing:1px;font-weight:670}
+.kicker:before{content:"";background:var(--orange);height:8px;width:8px;border-radius:50%}
+aside{background:#fffdf8;box-shadow:0 3px 8px #183c3705}
+.choices{display:grid;gap:9px}
+.choices button{display:flex;align-items:center;gap:14px;border:1px solid #ccd8d5;background:#fff;padding:11px 15px;text-align:left;font:600 16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.choices button span{font:500 13px var(--mono);color:var(--gray);border-right:1px solid var(--line);padding-right:13px}
+.choices button:hover{border-color:var(--teal)}
+.choices button.correct{background:var(--mint);border-color:var(--teal);color:var(--teal)}
+.choices button.wrong{background:#fff2e8;border-color:var(--orange);color:var(--brick)}
+.feedback{font-size:14px;line-height:1.75;color:var(--gray);margin-top:17px;padding-top:15px;border-top:1px solid var(--line)}
+.feedback.ok{color:var(--teal)}
+.feedback.bad{color:var(--brick)}
+.primary{width:100%;padding:11px 16px;font-weight:650;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;gap:15px;margin-top:15px}
+.primary:hover{background:#00574f}
+.advance{justify-content:space-between;background:var(--ink)}
+.advance:after{content:"→";font-size:21px;line-height:1.2}
+.footer{display:flex;justify-content:space-between;margin:21px 0 33px;color:var(--gray);font-size:13px;gap:12px}
+footer button{padding:5px 0;color:var(--teal);font-weight:620}
+footer button:hover{text-decoration:underline}
+
+
+
+
+
+
+
+
+.controlrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:8px 0 24px}
+.controlrow label{display:flex;gap:7px;align-items:center;cursor:pointer;color:#194d48;font-weight:600}
+.controlrow input{accent-color:#006b60;width:17px;height:17px;margin:0}
+.controlrow a,.guide a{color:var(--teal);text-underline-offset:3px}
+.watchlink{font-size:14px;color:var(--teal);margin-top:12px;text-decoration:underline;text-underline-offset:4px}
+.controlrow button{font-size:14px;color:#fff;background:var(--teal);padding:7px 14px;font-weight:650}
+.controlrow a{font-size:14px}
+
+.guide{margin-bottom:34px;padding:13px 0 0}
+.guide summary{font-size:17px}
+.guide li{margin:.75rem 0;font-size:15px}
+.guide p{font-size:14px;color:var(--gray)}
+nav{scroll-margin-top:13px}
+
+@media(max-width:850px){
+
+
+
+
+
+.controlrow{margin-bottom:12px}
+}
+@media(max-width:540px){
+
+
+
+
+.controlrow label{width:100%}
+}
+a{color:var(--teal);text-underline-offset:3px;text-decoration-thickness:1px}
+a:focus-visible,summary:focus-visible{outline:3px solid #eb8a54;outline-offset:4px}
+kbd{font:600 14px var(--mono);color:var(--teal)}
+summary{cursor:pointer}
+h2:focus,#summary:focus{outline:none}
+button:disabled{opacity:.55;cursor:default}
+input:invalid{border-color:#af381a}
+[aria-current] .num,.passed .num{background:var(--teal);color:#fff}
+
+
+.controlrow{margin:12px 0 18px;gap:9px}
+.controlrow label{font-size:14px}
+.controlrow button:hover,.button:hover{background:#07574f}
+.setup{background:#e7f3ea;border:1px solid #c2dfd2;border-radius:14px;margin-bottom:19px;padding:17px 21px;scroll-margin:20px}
+.setupTop,.actions,.minibar,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.setupTop h2{font-size:19px;font-weight:720;color:#104639;letter-spacing:0;margin-bottom:3px}
+.setupTop p{font-size:14px;color:#33574f}
+.setupTop>div:first-child{flex:1 0 400px}
+.actions{gap:10px}
+.setup details{padding-top:10px}
+.setup summary{font-size:14px;font-weight:650;color:var(--teal)}
+.setup ol{margin:12px 0 8px;padding-left:1.45em}
+.setup li{padding-bottom:7px;font-size:15px;line-height:1.65}
+.setup li::marker{font-weight:700;color:var(--teal)}
+code{overflow-wrap:anywhere}
+.button{display:inline-flex;justify-content:center;gap:9px;align-items:center;text-decoration:none;font-weight:650;border-radius:8px;font-size:14px;line-height:1.5;color:#fff;background:var(--teal);border:1px solid var(--teal);padding:10px 16px;text-align:center}
+.secondary{color:#114e44;border:1px solid #77a89b;background:var(--white)}
+.secondary:hover{background:#f3fffc;color:var(--teal)}
+.button svg{width:17px;height:17px}
+.titleLine{border-top:1px solid var(--line);margin-top:19px;padding-top:15px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--gray);font-size:14px}
+.titleLine strong{color:var(--ink)}
+.picks{margin:16px 0 12px;display:flex;align-items:stretch;gap:6px;border-radius:10px;padding:4px;background:#eff1ec}
+.picks button{padding:9px 8px;flex:1;font-size:15px;font-weight:620;color:var(--gray)}
+.picks button:hover{background:#dee8e3}
+.picks button[aria-pressed="true"]{background:var(--teal);color:#fff;box-shadow:0 1px 3px #15392c18}
+.choices button span{flex:none}
+.choices button{padding:11px 12px}
+.inline{color:var(--teal);font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#summary{background:#e3f3ea;border:1px solid #a3cfbb;border-radius:14px;padding:23px;line-height:1.75;margin-top:20px}
+#summary p{font-size:15px}
+#summary .button{margin-top:14px}
+#summary h2{font-size:21px}
+.guide{border-top:1px solid var(--line);color:#214d48}
+.guide summary{font-weight:650}
+.guide p{margin-top:12px}
+@media(max-width:850px){
+.wrap{max-width:710px}
+.banner{padding:22px 0}
+.hero{width:22%}
+
+nav button{font-size:15px;gap:5px;padding:9px 1px 11px}
+.step{grid-template-columns:1fr;gap:14px}
+.lab,aside{padding:23px}
+.setupTop>div:first-child{flex:1 0 100%}
+.setupTop .actions{gap:8px}
+}
+@media(max-width:580px){
+.wrap{width:91%}
+.top{padding:12px 0;gap:8px}
+.track,.book{display:none}
+.brand{gap:6px;font-size:14px}
+.brand svg{width:25px;height:25px}
+.banner{display:block;padding:20px 0 15px}
+h1{font-size:clamp(24px,7.35vw,33px);line-height:1.36;letter-spacing:-.5px}
+h1 span{display:block}
+h2{font-size:21px}
+h3{font-size:19px}
+.hero{position:absolute;top:21px;right:0;width:31%}
+.banner p{font-size:14px}
+
+
+.controlrow{gap:10px;margin-bottom:14px}
+.setup{padding:15px}
+.setup .button,.minibar .button{font-size:14px;padding:9px 11px;gap:6px}
+.setup .actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+.setup h2{font-size:18px}
+.setup li{font-size:14px}
+.setup .actions a{font-size:14px;padding:8px 5px}
+.setup ol{padding-left:1.2em}
+nav{gap:3px;margin-bottom:14px}
+nav button{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.num{font:600 12px/23px var(--mono);width:23px;height:23px}
+.lab,aside{padding:17px;border-radius:14px}
+.picks button{font-size:14px;padding:8px 4px}
+.box{padding:12px;font-size:14px}
+.footer{font-size:12px}
+}
+@media(max-width:350px){
+.setup .button svg{display:none}
+
+nav button{font-size:13px}
+.choices button{font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+h2,h3{text-wrap:balance}
+h1{font-size:clamp(25px,3.43vw,44px)}
+h1 i{font-style:normal}
+h1 .teal{font-size:.91em}
+h1 span{display:inline-block}
+.hero{width:22%}
+.resources{display:flex;gap:10px 21px;flex-wrap:wrap;padding-bottom:20px;font-size:14px;color:var(--gray)}
+.resources span{margin-left:auto}
+.guide{margin-top:0}
+.inspect{font-size:14px;color:var(--teal);margin-top:17px}
+.inspect summary{font-weight:650}
+.inspect p{margin-top:10px;color:var(--gray);line-height:1.8}
+.source,.result{display:grid;gap:17px;align-items:center;margin:20px 0}
+.source{grid-template-columns:1.4fr 22px 1fr}
+.result{grid-template-columns:1fr 1.27fr;gap:26px;padding:16px 0 0;border-top:1px solid var(--line)}
+.at{font:600 22px var(--mono);color:var(--gray);text-align:center}
+.tableTitle{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;color:var(--gray);font-size:13px;margin-bottom:7px}
+.tableTitle b{font-size:15px;color:var(--ink)}
+.matrix{display:grid;grid-template-columns:auto repeat(var(--n),minmax(0,1fr));gap:5px;align-items:center;text-align:center}
+.matrix span{font-size:13px;color:#52696f}
+.matrix .row{padding-right:5px;white-space:nowrap}
+.square{line-height:40px;border-radius:7px;font-size:18px;color:var(--gray);font-family:var(--mono);background:#edf0ec;font-weight:600;font-variant-numeric:tabular-nums}
+#xMat .lit{background:#cdeee2;color:#005b52}
+#wMat .lit,#trial .lit{background:#ffe2d2;color:#a93810}
+#output .square{background:#fff9ed;border:1px solid #cbcbc0;line-height:45px;box-shadow:0 2px 1px #20353721;color:#163d45}
+#output .square:hover{border-color:#007063}
+#output .square[aria-pressed=true]{color:white;background:var(--teal);border-color:var(--teal);box-shadow:none}
+.traces{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;text-align:center}
+.traces>div{background:#f1f3ea;border-radius:8px;padding:4px}
+.traces span,.traces small,.traces strong{display:block}
+.traces span{font-size:14px;white-space:nowrap}
+.traces b{color:#00665b}
+.traces em{color:#ac401f;font-weight:650;font-style:normal}
+.traces small{font-size:12px;color:var(--gray)}
+.traces strong{font:650 18px/1.5 var(--mono);color:var(--ink)}
+#formula{font:650 17px/1.55 var(--mono);margin-top:7px;text-align:center;background:#123940;color:#fdde9a;padding:6px;border-radius:7px}
+.adjust{margin:18px 0}
+.adjust .picks{margin:0;gap:3px}
+#ops button{font-family:var(--mono);white-space:nowrap;font-size:14px}
+.compare,.tileHelp,.timeline{background:#edf6f0;color:#214741;border-radius:11px;padding:16px;font-size:15px;overflow-wrap:anywhere;line-height:1.8}
+#operation{font-size:16px;font-weight:650;text-align:center}
+.compare .matrix{max-width:345px;margin:10px auto}
+.compare .square{background:var(--white);color:var(--ink)}
+#opHint,.tileHelp p{margin-top:6px}
+.tiled{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:13px;align-items:center;text-align:center;font-size:14px;margin:18px auto;color:#32545a}
+.tilegroup,.tilegroup>*{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.tilegroup{margin-top:9px}
+.tilegroup>*{padding:4px;border-radius:8px;gap:3px;background:#eaf0eb;border:2px solid transparent}
+.tilegroup i{background:#d4ddd5;aspect-ratio:1.15;border-radius:3px}
+#tileC button{border-color:#abc2b9;background:#fffef8}
+#tileC button:hover{border-color:#006b60}
+#tileC [aria-pressed=true]{border-color:#0b4344;box-shadow:0 0 0 2px #0b434421}
+#tileC .half i{background:linear-gradient(90deg,#19647b 50%,#dbe8ec 50%)}
+#tileC .solid i,.tilegroup .team0 i{background:#19647b}
+.tilegroup .selA i,.tilegroup .row0 i{background:#007969}
+.tilegroup .selB i,.tilegroup .col0 i{background:#e66d3b}
+.tilegroup .row1 i{background:#52b398}.tilegroup .col1 i{background:#ffb373}
+.tilegroup .team1 i{background:#157d63}.tilegroup .team2 i{background:#9365ac}.tilegroup .team3 i{background:#cf6229}
+.tileHelp b{color:var(--teal)}
+#clockline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#546969;font-size:12px}
+#clockline b{background:var(--white);color:var(--ink);font-size:14px;padding:4px 8px;border-radius:5px}
+#clockline .ok{color:#005049;background:#b7e4d6}
+#clockline .bad,.box.miss{color:var(--brick);background:#ffe5d3}
+#syncHint{margin-top:10px}
+.note.short{margin-top:4px}
+.measure{display:grid;gap:6px 10px;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);margin:18px 0 7px;align-items:center;font-size:15px;color:#1a4648}
+.measure input{font:16px/1.6 var(--mono);padding:7px 10px}
+.measure b{font-variant-numeric:tabular-nums}
+.measure p{grid-column:1/-1;font-size:14px;margin-bottom:8px;color:#056458}
+.measure [aria-invalid=true]{border-color:var(--brick)}
+.measure [aria-invalid=true]~p:first-of-type,.measure #gpu1024[aria-invalid=true]+p,.measure #cpu1024[aria-invalid=true]~p{color:var(--brick)}
+.inline{margin-top:14px}
+#summary .picks{max-width:420px;background:#d1e7dc}
+#summary h3{font-size:19px;margin:12px 0 5px}
+#summary p+p{margin-top:8px}
+@media(max-width:1020px) and (min-width:851px){
+  .result{gap:12px}
+  .source,.tiled{gap:7px}
+  .traces span{font-size:13px}
+  .lab{padding:20px}
+}
+@media(max-width:850px){
+  h1{font-size:clamp(25px,3.7vw,31px)}
+  .resources span{margin-left:0}
+}
+@media(max-width:580px){
+  h1{font-size:clamp(23px,7vw,33px)}
+  h1 span{display:block}
+  h1 i{display:none}
+  h1 .teal{font-size:clamp(19px,6.3vw,31px)}
+  .hero{width:27%;top:12px}
+  .source{grid-template-columns:1.2fr 13px 1fr;gap:5px;margin:16px 0}
+  .at{font-size:15px}
+  .tableTitle,.matrix span{font-size:12px}
+  .tableTitle b{font-size:14px}
+  .matrix{gap:4px}
+  .matrix .row{padding-right:1px}
+  .square{line-height:33px;font-size:15px}
+  .result{grid-template-columns:1fr;gap:16px;padding-top:13px;margin:12px 0}
+  .result .square{font-size:17px}
+  .traces span{font-size:15px}
+  .source .tableTitle{gap:2px;font-size:11px}
+  .tiled{gap:5px;font-size:13px}
+  .tilegroup,.tilegroup>*{gap:2px}
+  .tilegroup>*{padding:2px;border-radius:5px}
+  .tilegroup i{aspect-ratio:1;border-radius:2px}
+  .timeline,.compare,.tileHelp{padding:12px;font-size:14px}
+  #clockline{gap:3px}
+  #clockline b{padding:3px 5px;font-size:12px}
+  #operation{font-size:14px}
+  #ops{gap:2px;padding:3px}
+  #ops button{font-size:13px;padding:9px 2px}
+  .measure{gap:6px}
+  .measure input{padding:7px}
+  .resources{font-size:13px;gap:5px 16px}
+}
+@media(max-width:360px){
+  .matrix .row,.matrix .col{font-size:11px}
+  .source{gap:3px}
+  .source .tableTitle{font-size:10px}
+  .source .tableTitle b{font-size:13px}
+  .tiled{gap:2px}
+  .tilegroup>*{padding:1px}
+  #ops button{font-size:12px}
+  .picks button{font-size:13px}
+  .compare{padding:10px}
+  #operation{font-size:13px}
+}
+
+h3:focus{outline:none}
+@media(max-width:850px){
+
+
+}
+@media(max-width:580px){
+  .tilegroup button{min-height:37px}
+  .tilegroup i{aspect-ratio:1/1}
+}
+
+.readbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;margin:0 0 16px}
+.readbar a,.readbar button,.readings button{font-size:14px;color:var(--teal);font-weight:650;text-underline-offset:4px}
+.readbar button,.readings button{padding:8px 12px;border:1px solid #afcfc3;background:#fffef8}
+.readbar #doNow{color:white;background:var(--teal);border-color:var(--teal);margin-left:auto}
+.readbar button:hover,.readings button:hover{box-shadow:0 0 0 2px #b7dbc9}
+.readings{background:#fffef8;border-radius:12px;margin-bottom:18px;padding:4px 18px;border:1px solid #c8dcd2}
+.readings details{scroll-margin-top:12px}
+.readings details+details{border-top:1px solid var(--line)}
+.readings summary{cursor:pointer;font-size:16px;font-weight:620;color:var(--teal);padding:12px 0}
+.readings p{max-width:44em;margin:0 auto 14px;font-size:16px;line-height:1.9;overflow-wrap:anywhere}
+.readings button{display:block;margin:12px auto}
+@media(max-width:570px){.readbar{gap:8px 12px}.readbar button,.readbar a{font-size:13px}.readbar button{padding:7px 8px}.readings{padding:4px 14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI Infra
+  </div>
+  <span class="book">第二季 · 工程实战</span>
+  <div class="progress"><span class="track" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="progress" aria-live="polite">已答对 0 / 4</span></div>
+  <button class="reset" id="reset" type="button" aria-label="清空全部答案并回到第一步"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二季　/　第 22 课</div>
+    <h1><span>矩阵乘法<i>：</i></span><span class="teal">为什么 GPU 特别适合大模型？</span></h1>
+    <p>橘子有两天的得分，教练想看两套成绩。点一格算清楚，再看看显卡怎样分工。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <rect x="68" y="16" width="62" height="11" rx="4" fill="#fff9dc"/><path d="M75 21.5h9m6 0h18m6 0h9" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M7 8h40q5 0 5 5v18q0 5-5 5h-5l2 9-12-9H7q-5 0-5-5V13q0-5 5-5Z" fill="#e1f5ea" stroke="#123744" stroke-width="2.2"/><g stroke="#006b60" stroke-width="3" stroke-linecap="round"><path d="M14 17h3m8 0h3m8 0h3M14 26h3m8 0h3"/><path d="M36 26h3" stroke="#df5836"/></g><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+
+<div class="readbar">
+<a href="../../season2/index.html">← 返回第二季目录</a>
+<button id="showNotes" type="button" aria-controls="notes" aria-expanded="false">分章讲解 ↓</button>
+<button id="doNow" type="button">开始练习 ↓</button>
+</div>
+<section class="readings" id="notes" aria-label="本课文字讲解" hidden>
+<details><summary>01　两套计分规则</summary>
+<p>欢迎来到 AI Infra 第二季。第 22 课，矩阵乘法。为什么 GPU 特别适合大模型？小猫橘子说，我只有六个分数，用显卡算，肯定快吧？</p>
+<p>先别替它打包票。今天咱们拿一支笔，算四个格子。再把四个格子扩大到一百多万个，看看显卡能怎么分工。还记得橘子的接球比赛吗？第一天早中晚，得了十、二十和三十分。</p>
+<p>第二天每场都多了五分。我们把两天的成绩排成两行，叫它 X。原来的玩法，每一分都算一分。教练拿出三个一，竖着排成一列。现在加个玩法。晚场难度高，晚场一分算两分，早场和午场保持原样。</p>
+<p>把一、一、二写在旁边。右手这张表叫 W，每一列是一套计分规则。先想想。两天，每天按两套规则各算一次，最后要填几个格子？答案是四格。竖着看，两天就占两行。横着看，两套规则就占两列。</p>
+<p>不过，左边明明是两行三列，右边却是三行两列。它们为什么能相乘？把早、中、晚这三个分数，分别对上早、中、晚这三个权重。左边有几列，右边就要有几行。这里的两个三，正好对上了。</p>
+<p>两张二维表相乘，先检查中间的数能否配对，再读两头。结果是两行两列。</p>
+<button type="button" data-step="0">去做第 1 步练习 ↓</button></details>
+<details><summary>02　算出四格</summary>
+<p>现在试着只算左上角。手指从左往右划过第一天，再从上往下划过普通这一列。早场十分，乘一，得到十。把这个十先记下来。午场二十分，也乘一。现在手里有三十分。</p>
+<p>晚场三十分，还是乘一。三个乘积相加，得六十分，填进左上角。一个格子的算法，就这么两步。取一行和一列，对应相乘，再把乘积加起来。接着往右挪一格。还是第一天，所以左边这一行不用动。</p>
+<p>右边换到第二列。前三个位置依次是，一、一、二。前两场还是十加二十。最后一项变成三十乘二，得六十。一共九十分。比普通玩法多了三十，正好多算了一次晚场。</p>
+<p>如果你算出一百二十分，可能是把一整天都翻倍了。检查一下，二到底对着谁？打开互动课堂，下载第 22 课的笔记本，在 Google Colab 里点文件，上传笔记本。在运行时里选可用的免费显卡。暂时分不到，就用 CPU 跟着做。</p>
+<p>第 1 格会选设备，建好两张表。先认一认，哪张装分数，哪张装权重。看第 2 格，X 和 W 中间的这个符号，读作 at。这里表示两个矩阵相乘。先别运行。第二天的普通总分是七十五。晚场三十五分，如果再算一次呢？</p>
+<p>在纸上填好右下角。等你选好答案，再运行第 2 格核对。</p>
+<button type="button" data-step="0">去做第 1 步练习 ↓</button></details>
+<details><summary>03　分清两种乘法</summary>
+<p>第二天，十五加二十五，再加两个三十五。右下角是一百一十分。看看输出，六十和九十在第一行，七十五和一百一十在第二行。再竖着看。左列是原来的总分，右列是晚场双倍。换个方向，就能检查两天是不是用了同一套规则。</p>
+<p>最后看结果张量的设备。分数相同，并不能告诉你哪台设备做了乘法。橘子在键盘上找到了星号。平常做乘法都敲它，这里也行吗？在 PyTorch 里，星号把对应位置的数相乘。第一步，要看形状能不能对齐。</p>
+<p>本例末尾的三和二不同，也都不是一，无法广播，所以直接写会报错。把权重表的行和列交换，叫做转置。这回两张表都是两行三列，星号可以算了。看结果，第二行最后是七十。它只做了三十五乘二，根本没把前两场加进来。</p>
+<p>想把每一天和每一套规则全都配一次，就回到矩阵乘法。两个符号，问题不同。这次换你做裁判。把第 4 格的倍率设成三。先复制一份权重表。还记得下标从零数吗？晚场在第三行，第二套规则在第二列。</p>
+<p>所以只改下标二和一的这一格，把二换成三。原表留着，方便比较。第一天晚场多计一份三十分。右上角从九十，变成一百二十。现在轮到你。左边那列会不会变？右下角是在一百一十上再加多少？</p>
+<button type="button" data-step="1">去做第 2 步练习 ↓</button></details>
+<details><summary>04　GPU 如何分工</summary>
+<p>普通那一列没变。第二天再加三十五，得到一百四十五分。切回原来的双倍规则。刚才我们先算左上，再算右上，最后才轮到下面。可如果先算右下角，你需要知道左上角的答案吗？</p>
+<p>完全用不着。一行分数和一列权重拿到手，就可以开工。这些格子可以同时算。现在把输出放大到一千零二十四行，一千零二十四列。一百多万个位置，都有类似的工作。GPU 里能同时安排很多组计算。把输出大表切成小块，是一种常见做法。</p>
+<p>看高亮的小块。负责它的一组线程，需要左边几行的分数，和右边几列的权重。每次先拿其中一小段，算出一部分，记在手上。再往前挪一段，接着累加。走完要配对的所有位置，才把这块答案写回去。</p>
+<p>旁边几组也能同时算它们的块。图里故意画得很小，实际一组怎么分工，取决于实现。再看第一天的晚场三十分。算普通总分要用它，算双倍总分也要用它。反过来，晚场双倍的这个二，第一天和第二天都能用。</p>
+<p>所以在一个块里，取来一小片数据，放到芯片上更近的地方，就有机会反复使用。这样可以少跑几趟显存。输入越能复用，同样搬一次数据，就能做更多计算。有些显卡还带有专门做小块矩阵乘加的单元，比如 Tensor Core。</p>
+<p>能否用到它，要看硬件、数据类型和计算库。看到一个乘法符号，可不能直接下结论。回到橘子最初的问题。只算四个格子，显卡一定更快吗？启动一次计算就要花时间。如果还要把表从主机搬到显卡，又要多等一段。</p>
+<p>四个格子很快就做完了。能分出去的活太少，启动的开销就显得很大。CPU 也能并行计算，小任务完全可能先交卷。在动手计时前，想想看。大矩阵除了能分给很多组同时算，还能怎样减少数据搬运？</p>
+<button type="button" data-step="2">去做第 3 步练习 ↓</button></details>
+<details><summary>05　动手测耗时</summary>
+<p>答案是把数据分块，拿到手后尽量多用几次。现在来试试规模的影响。运行第 5 格。先让两个三十二行、三十二列的方阵相乘，再把边长换成一千零二十四。边长扩大三十二倍。光是输出格子的数量，就扩大了一千零二十四倍。</p>
+<p>每一格里要配对的数字也多了。咱们先把输入放在要测的设备上，只看这段乘法耗时。有可用显卡就测两边。只有 CPU 也能观察规模变化，显卡这一栏留着以后再测。想象你按下打印键，电脑马上又能打字了。可最后一页纸，可能还没出来。</p>
+<p>显卡执行任务也常常是异步的。程序往前走了，显卡可能还在忙。所以先预热三次。正式计时前，等前面的活结束。这一步叫同步。开始计时，连续做多次矩阵乘法。最后一次提交之后，再同步一次，才按停秒表。</p>
+<p>把这一轮的总时间除以次数，得到每次的平均耗时。这样测五轮，取排在中间的那个数。拿到结果，先圈出同一个尺寸。每次用的毫秒数越小，在这个测试里就越快。小矩阵和大矩阵，哪台设备领先？两次的领先者有变化吗？按你实际跑出的数字回答。</p>
+<p>如果只测了 CPU，就记录两种大小各用了多久。不能凭这一列猜显卡成绩。这次没有把数据搬运算进去，也没测完整模型。换一台机器，结果可能就会变。最后检查一下。假如提交完就停表，漏掉了后面那次同步，你可能少算了哪段时间？</p>
+<button type="button" data-step="3">去做第 4 步练习 ↓</button></details>
+<details><summary>06　回到大模型</summary>
+<p>你可能漏掉了显卡还在执行的那段时间。现在，把我们的表换个名字。假设有两个词元，每个词元用三个数字描述。每一行从一天的成绩，变成一个词元的特征。规则这边也换一下。训练让模型学出权重，权重的每一列都能把输入组合成一个新特征。</p>
+<p>今天先忽略偏置。两个词元，各生成两个新特征。这就是一个小小的线性层在做的计算。比如在注意力里，生成查询向量就可以用这样的变换。真实模型里的表往往宽得多。最后一道题。输入有三个词元，每个词元五个特征。权重有五行四列，输出多大？</p>
+<p>看中间，五和五对上了。看外面，三行四列。每个词元各有四个新特征。再想深一步。一次处理很多词元，同一份权重可以给许多行共用。如果一次只给一条请求生成一个新词元，这一层用到的输入行就少了，读权重的时间可能很显眼。</p>
+<p>下次听见显卡快，先问任务有多大，数据能复用几次，计时又包含了什么。我是橘子。现在去互动课堂，点开一个答案，亲自找出给它供数的那一行和那一列吧。</p>
+<button type="button" data-step="3">去做第 4 步练习 ↓</button></details>
+</section>
+<section class="setup" id="setup" aria-labelledby="setupTitle">
+  <div class="setupTop">
+    <div>
+      <h2 id="setupTitle">用 Google Colab 做云端实验</h2>
+      <p>不用下载模型。上传笔记本后，试试免费的 GPU。没分到 GPU 时，5 个代码格用 CPU 也能运行。</p>
+    </div>
+    <div class="actions">
+      <a class="button" href="../../labs/AI-Infra-22-Colab.ipynb" download="AI-Infra-22-Colab.ipynb" data-offline="data:application/octet-stream;base64,ewogImNlbGxzIjogWwogIHsKICAgImNlbGxfdHlwZSI6ICJtYXJrZG93biIsCiAgICJpZCI6ICJpbnRybyIsCiAgICJtZXRhZGF0YSI6IHsKICAgICJpZCI6ICJpbnRybyIKICAgfSwKICAgInNvdXJjZSI6IFsKICAgICIjIEFJIEluZnJhIOesrCAyMiDor74g772cIOefqemYteS5mOazle+8muS4uuS7gOS5iCBHUFUg54m55Yir6YCC5ZCI5aSn5qih5Z6L77yfXG4iLAogICAgIlxuIiwKICAgICIqKuesrOS6jOWtoyDCtyDlt6XnqIvlrp7miJjjgIDvvZzjgIA1IOagvOWunumqjOOAgO+9nOOAgOe6piAxMiDliIbpkp8qKlxuIiwKICAgICJcbiIsCiAgICAi5bCP54yr5qmY5a2Q5Y+I5bim5p2l5LqG5LiK6IqC6K++55qE5o6l55CD5oiQ57up44CC5pWZ57uD6ZyA6KaB5LiA5byg5pmu6YCa5oC75YiG5qac77yM5qmY5a2Q6L+Y5oOz6KaB5LiA5byg5pma5Zy65Y+M5YCN55qE5oC75YiG5qac44CCKirog73kuI3og73nlKjkuIDooYzku6PnoIHvvIzkuIDmrKHnrpflrozkuKTlpKnjgIHkuKTnp43op4TliJnnmoTlm5vkuKrliIbmlbDvvJ8qKlxuIiwKICAgICJcbiIsCiAgICAifCBBSSBJbmZyYSAyMiDCtyDmjqXnkIPlvpfliIYgfCDml6kgfCDkuK0gfCDmmZogfFxuIiwKICAgICJ8Oi0tLXwtLS06fC0tLTp8LS0tOnxcbiIsCiAgICAifCDnrKzkuIDlpKkgfCAxMCB8IDIwIHwgMzAgfFxuIiwKICAgICJ8IOesrOS6jOWkqSB8IDE1IHwgMjUgfCAzNSB8XG4iLAogICAgIlxuIiwKICAgICIqKuWFiOWHhuWkh++8jOWGjeWKqOaJiyoqXG4iLAogICAgIlxuIiwKICAgICIxLiDmiZPlvIAgW0dvb2dsZSBDb2xhYl0oaHR0cHM6Ly9jb2xhYi5yZXNlYXJjaC5nb29nbGUuY29tLynvvIzlnKjjgIzmlofku7Yg4oaSIOS4iuS8oOeslOiusOacrOOAjemAieaLqSBgQUktSW5mcmEtMjItQ29sYWIuaXB5bmJg44CC5pys6K++5Y+q55SoIFB5VG9yY2gg5ZKMIFB5dGhvbiDmoIflh4blupPvvIzml6DpnIDkuIvovb3mqKHlnovjgIHnlLPor7flr4bpkqXmiJboh6rlpIfmnI3liqHlmajjgIJcbiIsCiAgICAiMi4g5oOz5L2T6aqMIEdQVe+8jOWcqOOAjOi/kOihjOaXtiDihpIg5pu05pS56L+Q6KGM5pe257G75Z6L44CN6YCJ5oup5Y+v55So55qE5YWN6LS5IEdQVe+8jOS/neWtmOW5tui/nuaOpeOAglvlhY3otLkgR1BVIOeahOS+m+W6lOWSjOmineW6puS8muWPmOWMll0oaHR0cHM6Ly9yZXNlYXJjaC5nb29nbGUuY29tL2NvbGFib3JhdG9yeS9mYXEuaHRtbD9obD16aC1DTinjgILlpoLmnpzlj6rmnIkgQ1BV77yM5LqU5qC85Lmf6YO96IO96L+Q6KGM77yM56ysIDUg5qC85Lya6Lez6L+HIEdQVSDlr7nmr5TjgILmjaLorr7lpIflkI7ku47nrKwgMSDmoLzph43ot5HjgIJcbiIsCiAgICAiMy4g5oyJ6aG65bqP54K55q+P5q615Luj56CB5bem5L6n55qEIOKWtu+8jOetieS4iuS4gOagvOWujOaIkOWGjee7p+e7reOAguWJjSAzIOagvOS4jeeUqOaUueS7o+egge+8jOesrCA0IOagvOWPquaUueS4gOS4quaVsOWtl++8jOesrCA1IOagvOivu+iuoeaXtue7k+aenOOAglxuIiwKICAgICJcbiIsCiAgICAiKirlhYjnjJzkuIDnjJwqKuOAgOesrOS4gOWkqeaZmuWcuuWPjOWAjeS8muW+l+WkmuWwkeWIhu+8n+WmguaenOS4pOWkqemDveaMiei/meS4quinhOWImeeul++8jOesrOS6jOWkqeS8muWkmuW+l+WHoOWIhu+8nyIKICAgXQogIH0sCiAgewogICAiY2VsbF90eXBlIjogIm1hcmtkb3duIiwKICAgImlkIjogInRhYmxlcy1ndWlkZSIsCiAgICJtZXRhZGF0YSI6IHsKICAgICJpZCI6ICJ0YWJsZXMtZ3VpZGUiCiAgIH0sCiAgICJzb3VyY2UiOiBbCiAgICAiIyMgMDEg772cIOaKiuaIkOe7qeWSjOinhOWImeWIhuWIq+aOkuaIkOihqFxuIiwKICAgICJcbiIsCiAgICAi55+p6Zi15Y+v5Lul55CG6Kej5oiQ5LiA5byg5pyJ6KGM5pyJ5YiX55qE5pWw5a2X6KGo44CC5q+P5Liq5pWw5pS+5Zyo5ZOq6YeM77yM6YO95pyJ5YW35L2T5ZCr5LmJ44CCXG4iLAogICAgIlxuIiwKICAgICItICoq5oiQ57up6KGoKiogYFhgIOavj+ihjOS7o+ihqOS4gOWkqe+8jOavj+WIl+S7o+ihqOS4gOS4quaXtuauteOAglxuIiwKICAgICItICoq6KeE5YiZ6KGoKiogYFdgIOavj+ihjOS7o+ihqOS4gOS4quaXtuaute+8jOavj+WIl+aYr+S4gOenjeWujOaVtOeahOiuoeWIhuinhOWImeOAgjEg6KGo56S654Wn5bi46K6h5YiG77yMMiDooajnpLrov5nkuIDlnLrnmoTlvpfliIbnrpfkuKTmrKHjgIJcbiIsCiAgICAiXG4iLAogICAgInwgQUkgSW5mcmEgMjIgwrcg6KeE5YiZ6KGoIFcgfCDmma7pgJrmgLvliIYgfCDmmZrlnLrlj4zlgI0gfFxuIiwKICAgICJ8Oi0tLXwtLS06fC0tLTp8XG4iLAogICAgInwg5pepIHwgMSB8IDEgfFxuIiwKICAgICJ8IOS4rSB8IDEgfCAxIHxcbiIsCiAgICAifCDmmZogfCAxIHwgMiB8XG4iLAogICAgIlxuIiwKICAgICLmsr/nnYDnrKzkuozliJfku47kuIrlvoDkuIvor7vvvIzkvaDkvJrnnIvliLAgYDHjgIEx44CBMmDjgILmiorkuKTlvKDooajmlL7lnKjlkIzkuIDorr7lpIfkuIrvvIznu5/kuIDkvb/nlKggYGZsb2F0MzJg44CC6L+Q6KGM5ZCO77yM5om+5Ye65Lik5byg6KGo5ZCE6Ieq55qE5b2i54q25ZKM5L2N572u44CCIgogICBdCiAgfSwKICB7CiAgICJjZWxsX3R5cGUiOiAiY29kZSIsCiAgICJleGVjdXRpb25fY291bnQiOiBudWxsLAogICAiaWQiOiAidGFibGVzIiwKICAgIm1ldGFkYXRhIjogewogICAgImlkIjogInRhYmxlcyIKICAgfSwKICAgIm91dHB1dHMiOiBbXSwKICAgInNvdXJjZSI6IFsKICAgICIjIOesrCAxIOagvCDvvZwg6YCJ6K6+5aSH77yM5Yib5bu65Lik5byg6KGoXG4iLAogICAgImltcG9ydCB0b3JjaFxuIiwKICAgICJcbiIsCiAgICAiZGV2aWNlID0gdG9yY2guZGV2aWNlKFwiY3VkYTowXCIgaWYgdG9yY2guY3VkYS5pc19hdmFpbGFibGUoKSBlbHNlIFwiY3B1XCIpXG4iLAogICAgInByaW50KFwiUHlUb3JjaFwiLCB0b3JjaC5fX3ZlcnNpb25fXywgXCLjgIDnm67moIforr7lpIdcIiwgZGV2aWNlKVxuIiwKICAgICJpZiBkZXZpY2UudHlwZSA9PSBcImN1ZGFcIjpcbiIsCiAgICAiICAgIHByaW50KFwi5pi+5Y2h5ZCN56ewXCIsIHRvcmNoLmN1ZGEuZ2V0X2RldmljZV9uYW1lKGRldmljZSkpXG4iLAogICAgImVsc2U6XG4iLAogICAgIiAgICBwcmludChcIuacrOasoeeUqCBDUFXjgILnrKwgNSDmoLzlj6rmmL7npLogQ1BVIOWunua1i+aVsOaNruOAglwiKVxuIiwKICAgICJcbiIsCiAgICAiWCA9IHRvcmNoLnRlbnNvcihbWzEwLCAyMCwgMzBdLFxuIiwKICAgICIgICAgICAgICAgICAgICAgICBbMTUsIDI1LCAzNV1dLCBkdHlwZT10b3JjaC5mbG9hdDMyLCBkZXZpY2U9ZGV2aWNlKVxuIiwKICAgICJXID0gdG9yY2gudGVuc29yKFtbMSwgMV0sXG4iLAogICAgIiAgICAgICAgICAgICAgICAgIFsxLCAxXSxcbiIsCiAgICAiICAgICAgICAgICAgICAgICAgWzEsIDJdXSwgZHR5cGU9dG9yY2guZmxvYXQzMiwgZGV2aWNlPWRldmljZSlcbiIsCiAgICAicHJpbnQoXCLmiJDnu6nooaggWFwiLCB0dXBsZShYLnNoYXBlKSwgWC5kdHlwZSwgWC5kZXZpY2UpXG4iLAogICAgInByaW50KFgpXG4iLAogICAgInByaW50KFwi6KeE5YiZ6KGoIFdcIiwgdHVwbGUoVy5zaGFwZSksIFcuZHR5cGUsIFcuZGV2aWNlKVxuIiwKICAgICJwcmludChXKVxuIiwKICAgICJcbiIsCiAgICAiYXNzZXJ0IFguc2hhcGUgPT0gKDIsIDMpIGFuZCBXLnNoYXBlID09ICgzLCAyKVxuIiwKICAgICJhc3NlcnQgWC5kZXZpY2UgPT0gVy5kZXZpY2UgPT0gZGV2aWNlIGFuZCBYLmR0eXBlID09IFcuZHR5cGUgPT0gdG9yY2guZmxvYXQzMiIKICAgXQogIH0sCiAgewogICAiY2VsbF90eXBlIjogIm1hcmtkb3duIiwKICAgImlkIjogIm11bHRpcGx5LWd1aWRlIiwKICAgIm1ldGFkYXRhIjogewogICAgImlkIjogIm11bHRpcGx5LWd1aWRlIgogICB9LAogICAic291cmNlIjogWwogICAgIiMjIDAyIO+9nCDnlKjkuIDooYzlkozkuIDliJfvvIznrpflh7rkuIDkuKrmlbBcbiIsCiAgICAiXG4iLAogICAgIuWFiOaJi+eul+OAjOesrOS4gOWkqeOAgeaZmuWcuuWPjOWAjeOAjei/meS4gOagvOOAguWPliBgWGAg55qE56ys5LiA6KGM5ZKMIGBXYCDnmoTnrKzkuozliJfvvIzlkIzkuIDml7bmrrXlr7npvZDvvIznm7jkuZjlho3liqDotbfmnaXjgIJcbiIsCiAgICAiXG4iLAogICAgInwgQUkgSW5mcmEgMjIgwrcg56ys5LiA5aSpIHwg5pepIHwg5LitIHwg5pmaIHxcbiIsCiAgICAifDotLS18LS0tOnwtLS06fC0tLTp8XG4iLAogICAgInwg5oiQ57upIHwgMTAgfCAyMCB8IDMwIHxcbiIsCiAgICAifCDlgI3njocgfCAxIHwgMSB8IDIgfFxuIiwKICAgICJ8IOiuoeWFpeaAu+WIhiB8IDEwIHwgMjAgfCA2MCB8XG4iLAogICAgIlxuIiwKICAgICLnrKzkuIDlpKnlvpfliLAgKioxMCArIDIwICsgNjAgPSA5MCDliIYqKuOAguaNouaIkOesrOS6jOWkqe+8jOaZmuWcuuS7jiAzNSDlj5jmiJAgNzDvvIzmgLvliIbmr5Tmma7pgJrop4TliJnlpJogMzUg5YiG44CCXG4iLAogICAgIlxuIiwKICAgICIqKuaAjuagt+aPkOWJjeefpemBk+e7k+aenOacieWkmuWkp++8nyoqIGBYYCDnmoQgMyDliJfopoHlr7nkuIogYFdgIOeahCAzIOihjO+8jOmDveaMieaXqeOAgeS4reOAgeaZmuaOkuWIl+OAguacgOWQjuS/neeVmSAyIOWkqeWSjCAyIOenjeinhOWIme+8jOe7k+aenOaciSAyIOihjOOAgTIg5YiX44CC5Y2z5L2/5b2i54q25q2j56Gu77yM5Lmf6KaB5qOA5p+l5pe25q616aG65bqP5piv5ZCm5LiA6Ie044CCXG4iLAogICAgIlxuIiwKICAgICLnlKggYEBgIOWBmuefqemYteS5mOazleOAguivu+e7k+aenOaXtu+8jOWFiOmAieWTquS4gOWkqe+8jOWGjemAieWTquadoeinhOWImeOAguS4i+agh+S7jiAwIOW8gOWni++8jOWImueul+eahCA5MCDliIblupTor6XlnKggYFlbMCwgMV1g44CCIgogICBdCiAgfSwKICB7CiAgICJjZWxsX3R5cGUiOiAiY29kZSIsCiAgICJleGVjdXRpb25fY291bnQiOiBudWxsLAogICAiaWQiOiAibXVsdGlwbHkiLAogICAibWV0YWRhdGEiOiB7CiAgICAiaWQiOiAibXVsdGlwbHkiCiAgIH0sCiAgICJvdXRwdXRzIjogW10sCiAgICJzb3VyY2UiOiBbCiAgICAiIyDnrKwgMiDmoLwg772cIOS4gOasoeW+l+WIsOWbm+S4quaAu+WIhlxuIiwKICAgICJZID0gWCBAIFdcbiIsCiAgICAicHJpbnQoXCLnu5PmnpzooaggWeOAgOavj+ihjOaYr+S4gOWkqe+8jOW3puWIl+aZrumAmu+8jOWPs+WIl+aZmuWcuuWPjOWAjVwiKVxuIiwKICAgICJwcmludChZKVxuIiwKICAgICJwcmludChcIuW9oueKtlwiLCB0dXBsZShZLnNoYXBlKSwgXCLjgIDorqHnrpfnu5PmnpzlnKhcIiwgWS5kZXZpY2UpXG4iLAogICAgInByaW50KFwi56ys5LiA5aSp5pma5Zy65Y+M5YCNXCIsIFlbMCwgMV0uaXRlbSgpLCBcIuWIhlwiKVxuIiwKICAgICJcbiIsCiAgICAiYXNzZXJ0IFguc2hhcGVbMV0gPT0gVy5zaGFwZVswXVxuIiwKICAgICJhc3NlcnQgWS5zaGFwZSA9PSAoMiwgMikgYW5kIFkuZGV2aWNlID09IGRldmljZVxuIiwKICAgICJhc3NlcnQgWS5jcHUoKS50b2xpc3QoKSA9PSBbWzYwLCA5MF0sIFs3NSwgMTEwXV1cbiIsCiAgICAiYXNzZXJ0IHRvcmNoLmVxdWFsKFksIHRvcmNoLm1hdG11bChYLCBXKSlcbiIsCiAgICAicHJpbnQoXCLlm5vkuKrmgLvliIbpg73lr7nvvIxAIOWSjCB0b3JjaC5tYXRtdWwg5b6X5Yiw55u45ZCM57uT5p6c44CCXCIpIgogICBdCiAgfSwKICB7CiAgICJjZWxsX3R5cGUiOiAibWFya2Rvd24iLAogICAiaWQiOiAic3Rhci1ndWlkZSIsCiAgICJtZXRhZGF0YSI6IHsKICAgICJpZCI6ICJzdGFyLWd1aWRlIgogICB9LAogICAic291cmNlIjogWwogICAgIiMjIDAzIO+9nCDmioogQCDmjaLmiJDmmJ/lj7fvvIzkvJrlj5HnlJ/ku4DkuYjvvJ9cbiIsCiAgICAiXG4iLAogICAgImAqYCDlgZrpgJDlhYPntKDkuZjms5XvvIzlhYjlsJ3or5XmiorkuKTkuKrlvKDph4/nmoTlvaLnirbmjInlub/mkq3op4TliJnlr7npvZDvvIzlho3pgJDkuKrkvY3nva7nm7jkuZjjgILmnKzkvovnmoQgYCgyLCAzKWAg5LiOIGAoMywgMilgIOaXoOazlei/meagt+Wvuem9kOOAgueoi+W6j+S8muaOpeS9j+i/measoemihOacn+eahOaKpemUme+8jOS9oOWPr+S7pee7p+e7reW+gOS4i+i/kOihjOOAglxuIiwKICAgICJcbiIsCiAgICAiYFcuVGAg5oqK6KGM5ZKM5YiX5LqS5o2i77yM5Y+Y5oiQIGAoMiwgMylg44CC6L+Z5LiLIGBYICogVy5UYCDog73nrpfvvIzkvYbnrKzkuIDlpKnlj6rlpZfnlKjkuobmma7pgJrop4TliJnvvIznrKzkuozlpKnlj6rlpZfnlKjkuoblj4zlgI3op4TliJnvvIzmr4/lnLrnmoTliIbmlbDkuZ/msqHmnInnm7jliqDjgILmg7Pmg7PnnIvvvIzlk6rkuKTku73miJDnu6nljZXmsqHmnInnrpfvvJ8iCiAgIF0KICB9LAogIHsKICAgImNlbGxfdHlwZSI6ICJjb2RlIiwKICAgImV4ZWN1dGlvbl9jb3VudCI6IG51bGwsCiAgICJpZCI6ICJzdGFyIiwKICAgIm1ldGFkYXRhIjogewogICAgImlkIjogInN0YXIiCiAgIH0sCiAgICJvdXRwdXRzIjogW10sCiAgICJzb3VyY2UiOiBbCiAgICAiIyDnrKwgMyDmoLwg772cIOinguWvn+S4pOenjeS5mOazleeahOWQq+S5iVxuIiwKICAgICJ0cnk6XG4iLAogICAgIiAgICBYICogV1xuIiwKICAgICJleGNlcHQgUnVudGltZUVycm9yOlxuIiwKICAgICIgICAgcHJpbnQoXCLpooTmnJ/lhoXnmoTlvaLnirbplJnor6/jgIJYIOaYryAyIOihjCAzIOWIl++8jFcg5pivIDMg6KGMIDIg5YiX77yM5peg5rOV6YCQ5YWD57Sg55u45LmY44CCXCIpXG4iLAogICAgImVsc2U6XG4iLAogICAgIiAgICByYWlzZSBBc3NlcnRpb25FcnJvcihcIuivt+aBouWkjeesrCAxIOagvOeahOS4pOW8oOihqOOAglwiKVxuIiwKICAgICJcbiIsCiAgICAicG9pbnR3aXNlID0gWCAqIFcuVFxuIiwKICAgICJwcmludChcIlggKiBXLlTjgIDlvaLnirZcIiwgdHVwbGUocG9pbnR3aXNlLnNoYXBlKSwgXCLjgIDmr4/kuKrml7bmrrXliIblvIDkv53nlZlcIilcbiIsCiAgICAicHJpbnQocG9pbnR3aXNlKVxuIiwKICAgICJwcmludChcIlggQCBXICAgIOW9oueKtlwiLCB0dXBsZShZLnNoYXBlKSwgXCLjgIDmr4/kuIDlpKnpg73mnInkuKTkuKrmgLvliIZcIilcbiIsCiAgICAicHJpbnQoWSlcbiIsCiAgICAiXG4iLAogICAgImFzc2VydCBwb2ludHdpc2Uuc2hhcGUgPT0gKDIsIDMpIGFuZCBwb2ludHdpc2UuZGV2aWNlID09IGRldmljZVxuIiwKICAgICJhc3NlcnQgcG9pbnR3aXNlLmNwdSgpLnRvbGlzdCgpID09IFtbMTAsIDIwLCAzMF0sIFsxNSwgMjUsIDcwXV0iCiAgIF0KICB9LAogIHsKICAgImNlbGxfdHlwZSI6ICJtYXJrZG93biIsCiAgICJpZCI6ICJjaGFuZ2UtZ3VpZGUiLAogICAibWV0YWRhdGEiOiB7CiAgICAiaWQiOiAiY2hhbmdlLWd1aWRlIgogICB9LAogICAic291cmNlIjogWwogICAgIumAkOWFg+e0oOebuOS5mOeahOi/meW8oOihqOe8uuWwkeesrOS4gOWkqeeahOWPjOWAjeinhOWImeWSjOesrOS6jOWkqeeahOaZrumAmuinhOWImeOAguebtOaOpeaKiuavj+ihjOebuOWKoO+8jOS5n+WPquiDveeul+WHuiA2MCDlkowgMTEwIOS4pOS4quaAu+WIhuOAglxuIiwKICAgICJcbiIsCiAgICAiIyMgMDQg772cIOapmOWtkOimgeaxguaZmuWcuuS4ieWAje+8jOWFiOmihOa1i+WGjei/kOihjFxuIiwKICAgICJcbiIsCiAgICAiYFcyID0gVy5jbG9uZSgpYCDlpI3liLbop4TliJnooajvvIzkv53nlZnljp/ooajjgILmmZrlnLrlnKjnrKwgMyDooYzvvIznrKzkuoznp43op4TliJnlnKjnrKwgMiDliJfvvIzmiYDku6Xlj6rmlLkgYFcyWzIsIDFdYOOAgioq5ZOq5LiA5YiX5LiN5Y+Y77yf5Y+m5LiA5YiX55qE5Lik5aSp5ZCE5aKe5Yqg5Yeg5YiG77yfKipcbiIsCiAgICAiXG4iLAogICAgIuWFiOaMiem7mOiupOeahCBgSyA9IDNgIOi/kOihjOOAguWGjeaKiiBgS2Ag5pS55Li6IDDvvIzlj6rph43ot5Hov5nkuIDmoLzjgILop4Llr5/nrKzkuIDliJflkozkuKTlpKnnmoTmlrDmgLvliIbjgIIiCiAgIF0KICB9LAogIHsKICAgImNlbGxfdHlwZSI6ICJjb2RlIiwKICAgImV4ZWN1dGlvbl9jb3VudCI6IG51bGwsCiAgICJpZCI6ICJjaGFuZ2UiLAogICAibWV0YWRhdGEiOiB7CiAgICAiaWQiOiAiY2hhbmdlIgogICB9LAogICAib3V0cHV0cyI6IFtdLAogICAic291cmNlIjogWwogICAgIiMg56ysIDQg5qC8IO+9nCDmr4/mrKHlj6rmlLkgS++8jOWGjei/kOihjOacrOagvFxuIiwKICAgICJLID0gMyAgIyDnrKzkuoznp43op4TliJnnmoTmmZrlnLrlgI3njofvvIzlj6/loasgMCDliLAgNSDnmoTmlbTmlbBcbiIsCiAgICAiYXNzZXJ0IHR5cGUoSykgaXMgaW50IGFuZCAwIDw9IEsgPD0gNSwgXCLor7fmioogSyDorr7kuLogMCDliLAgNSDnmoTmlbTmlbBcIlxuIiwKICAgICJcbiIsCiAgICAiVzIgPSBXLmNsb25lKClcbiIsCiAgICAiVzJbMiwgMV0gPSBLXG4iLAogICAgIlkyID0gWCBAIFcyXG4iLAogICAgInByaW50KFwi5pma5Zy65YCN546HXCIsIEssIFwi44CA5paw57uT5p6c5ZyoXCIsIFkyLmRldmljZSlcbiIsCiAgICAicHJpbnQoWTIpXG4iLAogICAgInByaW50KFwi5Y+z5YiX55u45a+55Y+M5YCN6KeE5YiZ55qE5YiG5pWw5Y+Y5YyWXCIsIChZMls6LCAxXSAtIFlbOiwgMV0pLmNwdSgpLnRvbGlzdCgpKVxuIiwKICAgICJwcmludChcIuWOn+adpeeahOWAjeeOh+S7jeaYr1wiLCBXWzIsIDFdLml0ZW0oKSlcbiIsCiAgICAiXG4iLAogICAgImFzc2VydCBZMi5kZXZpY2UgPT0gVzIuZGV2aWNlID09IGRldmljZVxuIiwKICAgICJhc3NlcnQgdG9yY2guZXF1YWwoWTJbOiwgMF0sIFlbOiwgMF0pXG4iLAogICAgImFzc2VydCBZMi5jcHUoKS50b2xpc3QoKSA9PSBbWzYwLCAzMCArIDMwKktdLCBbNzUsIDQwICsgMzUqS11dXG4iLAogICAgImFzc2VydCBXLmNwdSgpLnRvbGlzdCgpID09IFtbMSwgMV0sIFsxLCAxXSwgWzEsIDJdXVxuIiwKICAgICJhc3NlcnQgWS5jcHUoKS50b2xpc3QoKSA9PSBbWzYwLCA5MF0sIFs3NSwgMTEwXV1cbiIsCiAgICAicHJpbnQoXCLmoLjlr7npgJrov4fjgILmma7pgJrmgLvliIbmsqHmnInlj5jvvIzljp/op4TliJnkuZ/kv53nlZnkuobjgIJcIikiCiAgIF0KICB9LAogIHsKICAgImNlbGxfdHlwZSI6ICJtYXJrZG93biIsCiAgICJpZCI6ICJ0aW1pbmctZ3VpZGUiLAogICAibWV0YWRhdGEiOiB7CiAgICAiaWQiOiAidGltaW5nLWd1aWRlIgogICB9LAogICAic291cmNlIjogWwogICAgIioq5a+5562U5qGIKirjgIDmmZrlnLrku47lj4zlgI3mlLnkuLrkuInlgI3vvIzlj7PliJfliIbliKvlop7liqAgMzAg5YiG5ZKMIDM1IOWIhu+8jOWPmOaIkCAxMjAg5ZKMIDE0NSDliIbjgILmlLnkuLogMCDml7bvvIzlj7PliJflj6rlianml6njgIHkuK3kuKTlnLrvvIzlvpfliLAgMzAg5ZKMIDQwIOWIhuOAglxuIiwKICAgICJcbiIsCiAgICAiIyMgMDUg772cIOS7juWbm+S4quWIhuaVsOWIsOS4gOeZvuWkmuS4h+S4que7k+aenFxuIiwKICAgICJcbiIsCiAgICAi5Zub5Liq5oC75YiG6YeM77yM6K6h566X56ys5LiA5aSp55qE5pmu6YCa5oC75YiG77yM5peg6ZyA562J5b6F56ys5LqM5aSp55qE5Y+M5YCN5oC75YiG44CC5oqK6Zeu6aKY5pS+5aSn77yM5q+P5Liq6L6T5Ye65L2N572u5L6d54S26IO95LuO6L6T5YWl54us56uL566X5Ye644CCR1BVIOWPr+S7peaKiue7k+aenOihqOWIhuaIkOiuuOWkmuWwj+Wdl+W5tuihjOWkhOeQhu+8jOi/mOiDveiuqeS4gOWdl+mHjOeahOWkmuasoeiuoeeul+WkjeeUqOWQjOS4gOaJuei+k+WFpeaVsOaNruOAglxuIiwKICAgICJcbiIsCiAgICAi5YWI6K+V5Lik5LiqIDMyIOihjCAzMiDliJfnmoTmlrnpmLXvvIzlho3or5XkuKTkuKogMTAyNCDooYwgMTAyNCDliJfnmoTmlrnpmLXjgILlkI7kuIDnu4TopoHloasgKioxLDA0OCw1NzYg5Liq6L6T5Ye65L2N572uKirvvIzmr4/kuKrkvY3nva7pg73opoHlkIjlubYgMTAyNCDlr7nmlbDnmoTkuZjnp6/jgILnn6npmLXotorlsI/vvIzlkK/liqjlkozosIPluqborqHnrpfnmoTlvIDplIDotorlrrnmmJPnm5bov4flubbooYznmoTmlLbnm4rjgIJcbiIsCiAgICAiXG4iLAogICAgIioq5YWI55yL6L6T5Ye65Y2z5Y+vKirjgIDkuIvpnaLku6PnoIHlt7Lnu4/lhpnlpb3vvIzngrkg4pa2IOi/kOihjOOAguaJvuWHuuS4pOenjeWwuuWvuOWvueW6lOeahOOAjOavq+enki/mrKHjgI3jgILmlbDlrZfotorlsI/vvIzooajnpLrov5nmrKHmtYvor5Xph4zlubPlnYflrozmiJDkuIDmrKHkuZjms5XnmoTml7bpl7Totornn63jgIJcbiIsCiAgICAiXG4iLAogICAgIi0g5q+P57uE5YWI6aKE54OtIDMg5qyh44CC5q2j5byP5rWLIDUg6L2u77yM5bCP5pa56Zi15q+P6L2u5YGaIDEwMCDmrKHvvIzlpKfmlrnpmLXmr4/ova7lgZogNSDmrKHjgILmiormr4/ova7mgLvml7bpl7TpmaTku6XmrKHmlbDvvIzlho3lj5YgNSDkuKrlubPlnYflgLzkuK3pl7TnmoTpgqPkuKrmlbDjgIJcbiIsCiAgICAiLSDmnIkgR1BVIOaXtu+8jOS4pOWPsOiuvuWkh+S9v+eUqOebuOWQjOeahOi+k+WFpeaVsOaNruOAgui+k+WFpeWIm+W7uuOAgeS8oOi+k+WSjOajgOafpeetlOahiOmDveaUvuWcqOiuoeaXtuWMuumXtOS5i+WkluOAgkdQVSDmjqXliLDku7vliqHlkI7lj6/ku6XorqkgUHl0aG9uIOWFiOW+gOS4i+i1sO+8jOaJgOS7peavj+i9ruiuoeaXtuWJjeWQjumDveeUqCBgc3luY2hyb25pemVgIOetieWug+WBmuWujOOAglxuIiwKICAgICItIOi/meaYr+i/nue7reaJp+ihjOeahOW5s+Wdh+eUqOaXtu+8jOWMheWQq+W+queOr+OAgeWPkei1t+iuoeeul+WSjOetieW+heWujOaIkOeahOW8gOmUgOOAguiLpeWPqueUqCBDUFXvvIzorrDlvZXkuKTnp43lsLrlr7jnmoQgQ1BVIOaXtumXtOWNs+WPr+OAgiIKICAgXQogIH0sCiAgewogICAiY2VsbF90eXBlIjogImNvZGUiLAogICAiZXhlY3V0aW9uX2NvdW50IjogbnVsbCwKICAgImlkIjogInRpbWluZyIsCiAgICJtZXRhZGF0YSI6IHsKICAgICJpZCI6ICJ0aW1pbmciCiAgIH0sCiAgICJvdXRwdXRzIjogW10sCiAgICJzb3VyY2UiOiBbCiAgICAiIyDnrKwgNSDmoLwg772cIOebtOaOpei/kOihjO+8jOWFiOeci+e7k+aenO+8jOWGjeivu+S7o+eggVxuIiwKICAgICJmcm9tIHRpbWUgaW1wb3J0IHBlcmZfY291bnRlclxuIiwKICAgICJmcm9tIHN0YXRpc3RpY3MgaW1wb3J0IG1lZGlhblxuIiwKICAgICJcbiIsCiAgICAiZGVmIG1lYXN1cmUoQSwgQiwgcmVwZWF0cyk6XG4iLAogICAgIiAgICBncHUgPSBBLmlzX2N1ZGFcbiIsCiAgICAiICAgIGZvciBfIGluIHJhbmdlKDMpOiAgIyDpooTng63vvIzkuI3orqHml7ZcbiIsCiAgICAiICAgICAgICBDID0gQSBAIEJcbiIsCiAgICAiXG4iLAogICAgIiAgICBzYW1wbGVzID0gW11cbiIsCiAgICAiICAgIGZvciBfIGluIHJhbmdlKDUpOlxuIiwKICAgICIgICAgICAgIGlmIGdwdTpcbiIsCiAgICAiICAgICAgICAgICAgdG9yY2guY3VkYS5zeW5jaHJvbml6ZShBLmRldmljZSlcbiIsCiAgICAiICAgICAgICBzdGFydCA9IHBlcmZfY291bnRlcigpXG4iLAogICAgIiAgICAgICAgZm9yIF8gaW4gcmFuZ2UocmVwZWF0cyk6XG4iLAogICAgIiAgICAgICAgICAgIEMgPSBBIEAgQlxuIiwKICAgICIgICAgICAgIGlmIGdwdTpcbiIsCiAgICAiICAgICAgICAgICAgdG9yY2guY3VkYS5zeW5jaHJvbml6ZShBLmRldmljZSlcbiIsCiAgICAiICAgICAgICBlbGFwc2VkID0gcGVyZl9jb3VudGVyKCkgLSBzdGFydFxuIiwKICAgICIgICAgICAgIHNhbXBsZXMuYXBwZW5kKGVsYXBzZWQgKiAxMDAwIC8gcmVwZWF0cylcbiIsCiAgICAiICAgIHJldHVybiBzYW1wbGVzLCBDXG4iLAogICAgIlxuIiwKICAgICJkZXZpY2VzID0gW3RvcmNoLmRldmljZShcImNwdVwiKV1cbiIsCiAgICAiaWYgZGV2aWNlLnR5cGUgPT0gXCJjdWRhXCI6XG4iLAogICAgIiAgICBkZXZpY2VzLmFwcGVuZChkZXZpY2UpXG4iLAogICAgImVsc2U6XG4iLAogICAgIiAgICBwcmludChcIuacrOasoeacqua1iyBHUFXvvIzml6Dms5Xmr5TovoMgQ1BVIOS4jiBHUFUg55qE6YCf5bqm44CCXCIpXG4iLAogICAgIlxuIiwKICAgICJybmcgPSB0b3JjaC5HZW5lcmF0b3IoZGV2aWNlPVwiY3B1XCIpLm1hbnVhbF9zZWVkKDIyKVxuIiwKICAgICJyZXN1bHRzID0ge31cbiIsCiAgICAicHJpbnQoXCJDUFUg57q/56iL5pWwXCIsIHRvcmNoLmdldF9udW1fdGhyZWFkcygpLCBcIuOAgOi+k+WFpeexu+WeiyBmbG9hdDMyXCIpXG4iLAogICAgInByaW50KFwi5pa56Zi16L656ZW/44CAIOiuvuWkh+OAgCDmr4/ova7mrKHmlbDjgIAgNSDova7kuK3kvY3mlbDvvIjmr6vnp5Iv5qyh77yJXCIpXG4iLAogICAgImZvciBuLCByZXBlYXRzIGluIFsoMzIsIDEwMCksICgxMDI0LCA1KV06XG4iLAogICAgIiAgICAjIOeUqOebuOWQjOeahOS4pOW8oOihqO+8jOW+hei+k+WFpeWwseS9jeWQjuWGjeiuoeaXtlxuIiwKICAgICIgICAgQTAgPSB0b3JjaC5yYW5kaW50KC0yLCAzLCAobiwgbiksIGR0eXBlPXRvcmNoLmZsb2F0MzIsIGRldmljZT1cImNwdVwiLCBnZW5lcmF0b3I9cm5nKVxuIiwKICAgICIgICAgQjAgPSB0b3JjaC5yYW5kaW50KC0yLCAzLCAobiwgbiksIGR0eXBlPXRvcmNoLmZsb2F0MzIsIGRldmljZT1cImNwdVwiLCBnZW5lcmF0b3I9cm5nKVxuIiwKICAgICIgICAgZXhwZWN0ZWQgPSAoQTBbMCwgOl0gKiBCMFs6LCAwXSkuc3VtKCkuaXRlbSgpICAjIOWNleeLrOaguOWvueW3puS4iuinklxuIiwKICAgICIgICAgZm9yIGQgaW4gZGV2aWNlczpcbiIsCiAgICAiICAgICAgICBBLCBCID0gQTAudG8oZCksIEIwLnRvKGQpXG4iLAogICAgIiAgICAgICAgc2FtcGxlcywgQyA9IG1lYXN1cmUoQSwgQiwgcmVwZWF0cylcbiIsCiAgICAiICAgICAgICBhc3NlcnQgQy5kZXZpY2UgPT0gZCBhbmQgQy5zaGFwZSA9PSAobiwgbilcbiIsCiAgICAiICAgICAgICBhc3NlcnQgQ1swLCAwXS5pdGVtKCkgPT0gZXhwZWN0ZWRcbiIsCiAgICAiICAgICAgICByZXN1bHRzW24sIHN0cihkKV0gPSBtZWRpYW4oc2FtcGxlcylcbiIsCiAgICAiICAgICAgICBwcmludChmXCJ7bjo+Nn0gICAge3N0cihkKTo8N30gICB7cmVwZWF0czo+M30gICAgICAgICB7bWVkaWFuKHNhbXBsZXMpOi42Zn1cIilcbiIsCiAgICAiXG4iLAogICAgInByaW50KFwi5a6M5oiQ44CC5q+P57uE6YO95bey5oq95p+l5bem5LiK6KeS55qE562U5qGI44CCXCIpIgogICBdCiAgfSwKICB7CiAgICJjZWxsX3R5cGUiOiAibWFya2Rvd24iLAogICAiaWQiOiAicmV2aWV3IiwKICAgIm1ldGFkYXRhIjogewogICAgImlkIjogInJldmlldyIKICAgfSwKICAgInNvdXJjZSI6IFsKICAgICIjIyMg5oCO5LmI6K+76L+Z5byg6KGoXG4iLAogICAgIlxuIiwKICAgICItICoq5pyJIEdQVSoq44CA5YWI5Y+q55yL6L656ZW/IDMyIOeahOS4pOihjO+8jOaJvuWHuueUqOaXtuabtOefreeahOiuvuWkh+OAguWGjeeci+i+uemVvyAxMDI077yM57uT5p6c5LiA5qC35ZCX77yf5q+U6L6D6K6+5aSH5pe26KaB5Zyo5ZCM5LiA5bC65a+45YaF5q+U6L6D44CC5aSa6LeR5Lik5qyh77yM55yL55yL5beu5Yir5piv5ZCm5aSn6L+H5Yeg5qyh6L+Q6KGM5LmL6Ze055qE5rOi5Yqo44CCXG4iLAogICAgIi0gKirlj6rmnIkgQ1BVKirjgIDlj6/ku6Xop4Llr5/lt6XkvZzph4/lj5jlpKflkI7ml7bpl7TmgI7moLflj5jljJbjgILnm7TmjqXorrDkuIvjgIxHUFUg5pyq5rWL44CN77yM562J5YiG5Yiw5Y+v55SoIEdQVSDlkI7lho3ku47lpLTov5DooYzjgILkuI3opoHmi7/liKvkurrnmoQgR1BVIOe7k+aenOaLvOaIkOiHquW3seeahOWKoOmAn+avlOOAglxuIiwKICAgICItICoq5rKh5pyJ5Zu65a6a6LWi5a62KirjgIBDUFUg5Lmf6IO95bm26KGM44CC56Gs5Lu244CB57q/56iL5pWw44CB5pWw5a2m57K+5bqm6K6+572u44CB5ZCO5Y+w6LSf6L295Y+K55+p6Zi15b2i54q26YO96IO95b2x5ZON57uT5p6c44CC6L+Z6YeM5LuF5q+U6L6D5pys5qyh546v5aKD5LiL6L+e57ut55+p6Zi15LmY5rOV55qE55So5pe244CC5a6e6ZmF5qih5Z6L6L+Y6KaB6K+75Y+W5p2D6YeN44CB56e75Yqo5pWw5o2u44CB5omn6KGM5YW25LuW5pON5L2c77yM5LiN6IO955So6L+Z5byg6KGo5o6o5pat5pW05q615Zue562U5Lya5b+r5aSa5bCR44CCXG4iLAogICAgIlxuIiwKICAgICIjIyMg5oqK5qmY5a2Q55qE5oiQ57up6KGo5o2i5oiQ5aSn5qih5Z6L55qE6L6T5YWlXG4iLAogICAgIlxuIiwKICAgICLmiorkuIDlpKnmjaLmiJDkuIDkuKror43lhYPvvIzmiorml6njgIHkuK3jgIHmmZrmjaLmiJDov5nkuKror43lhYPnmoTkuInpobnnibnlvoHjgILmr4/liJforqHliIbop4TliJnlr7nlupTkuIDnu4Tku47orq3nu4PkuK3lrabliLDnmoTmnYPph43jgILkuIDkuKrnroDljJbnmoTnur/mgKflsYLlsLHog73miormr4/ooYznmoTkuInpobnnibnlvoHlj5jmiJDkuKTpobnmlrDnibnlvoHjgILorrjlpJror43lhYPlhbHnlKjlkIzkuIDlvKDmnYPph43ooajvvIzlj6/ku6XkuIDotbfnrpfjgILkuIDmrKHlj6rlpITnkIbkuIDkuKror43lhYPml7bvvIzog73lubbooYzlpITnkIbnmoTooYzlsJHkuobvvIzor7vlj5bmnYPph43nmoTml7bpl7TlsLHlj6/og73nibnliKvmmL7nnLzjgIJcbiIsCiAgICAiXG4iLAogICAgIioq5o2i5LiA5byg6KGo6K+V6K+VKirjgIDlgYforr7ovpPlhaXmnIkgMyDkuKror43lhYPvvIzmr4/kuKror43lhYMgNSDpobnnibnlvoHvvIzmg7PlvpfliLDmr4/kuKror43lhYPnmoQgNCDpobnmlrDnibnlvoHjgILmjInmnKzor74gYFggQCBXYCDnmoTlhpnms5XvvIxgV2Ag5ZKM6L6T5Ye65YiG5Yir5piv5LuA5LmI5b2i54q277yfXG4iLAogICAgIlxuIiwKICAgICIqKuaguOWvuSoq44CAYFdgIOaciSA1IOihjOOAgTQg5YiX44CC6L6T5YWl55qEIDUg5YiX5a+55LiK5p2D6YeN55qEIDUg6KGM77yM55WZ5LiLIDMg5Liq6K+N5YWD5ZKMIDQg6aG55paw54m55b6B77yM6L6T5Ye65b2i54q25pivIGAoMywgNClg44CC5Lul5ZCO55yLIFB5VG9yY2gg55qEIGBubi5MaW5lYXJgIOaXtu+8jOS8muWPkeeOsOWug+Wwhuadg+mHjeaNouS6huS4quaWueWQkeWtmOaUvu+8jOiuoeeul+aXtuWGjei9rOe9ru+8jOi/mOWPr+S7peWKoOS4iuWBj+e9ruOAglxuIiwKICAgICJcbiIsCiAgICAiIyMjIOWGmeS4gOWPpeiHquW3seeahOWunumqjOe7k+iuulxuIiwKICAgICJcbiIsCiAgICAi44CM56ys5LiA5aSp5pma5Zy65Y+M5YCN5YWxIF9fXyDliIbjgILmmZrlnLrmlLnkuLrkuInlgI3lkI7vvIzmma7pgJrmgLvliIYgX19f77yM56ys5LiA5aSp5oyJ5paw6KeE5YiZ5q+U5Y+M5YCN5pe25aSaIF9fXyDliIbjgILmiJHlnKggX19fIOiuvuWkh+S4iuWBmuS6huiuoeaXtu+8jOi+uemVvyAxMDI0IOeahOe7k+aenOaYryBfX18g5q+r56eSL+asoeOAguOAjVxuIiwKICAgICJcbiIsCiAgICAiKirljaHkvY/ml7YqKuOAgOmBh+WIsCBgTmFtZUVycm9yYO+8jOivt+S7juesrCAxIOagvOS+neasoeaJp+ihjOOAguefqemYteS5mOazleaKpeW9oueKtumUmeivr+aXtu+8jOWFiOeci+W3puihqOWIl+aVsOWSjOWPs+ihqOihjOaVsOOAguWPquaDs+aBouWkjem7mOiupOinhOWIme+8jOaKiuesrCA0IOagvOaUueWbniBgSyA9IDNgIOWGjei/kOihjOOAguesrCAzIOagvOS8muS4u+WKqOaOpeS9j+W9oueKtumUmeivr++8jOeci+WIsOaPkOekuuWPr+S7pee7p+e7reOAglxuIiwKICAgICJcbiIsCiAgICAiKirlu7bkvLjpmIXor7sqKuOAgFtQeVRvcmNoIOefqemYteS5mOazlV0oaHR0cHM6Ly9kb2NzLnB5dG9yY2gub3JnL2RvY3Mvc3RhYmxlL2dlbmVyYXRlZC90b3JjaC5tYXRtdWwuaHRtbCkgwrcgW+mAkOWFg+e0oOS5mOazlV0oaHR0cHM6Ly9kb2NzLnB5dG9yY2gub3JnL2RvY3Mvc3RhYmxlL2dlbmVyYXRlZC90b3JjaC5tdWwuaHRtbCkgwrcgW+e6v+aAp+Wxgl0oaHR0cHM6Ly9kb2NzLnB5dG9yY2gub3JnL2RvY3Mvc3RhYmxlL2dlbmVyYXRlZC90b3JjaC5ubi5MaW5lYXIuaHRtbCkgwrcgW0dQVSDlkIzmraVdKGh0dHBzOi8vZG9jcy5weXRvcmNoLm9yZy9kb2NzL3N0YWJsZS9nZW5lcmF0ZWQvdG9yY2guY3VkYS5zeW5jaHJvbml6ZS5odG1sKSDCtyBb6K6h5pe25pWZ56iLXShodHRwczovL2RvY3MucHl0b3JjaC5vcmcvdHV0b3JpYWxzL3JlY2lwZXMvcmVjaXBlcy9iZW5jaG1hcmsuaHRtbCkgwrcgW05WSURJQSDnn6npmLXkuZjms5XkuI7liIblnZddKGh0dHBzOi8vZG9jcy5udmlkaWEuY29tL2RlZXBsZWFybmluZy9wZXJmb3JtYW5jZS9kbC1wZXJmb3JtYW5jZS1tYXRyaXgtbXVsdGlwbGljYXRpb24vaW5kZXguaHRtbCkiCiAgIF0KICB9CiBdLAogIm1ldGFkYXRhIjogewogICJjb2xhYiI6IHsKICAgIm5hbWUiOiAiQUktSW5mcmEtMjItQ29sYWIuaXB5bmIiLAogICAicHJvdmVuYW5jZSI6IFtdCiAgfSwKICAia2VybmVsc3BlYyI6IHsKICAgImRpc3BsYXlfbmFtZSI6ICJQeXRob24gMyIsCiAgICJsYW5ndWFnZSI6ICJweXRob24iLAogICAibmFtZSI6ICJweXRob24zIgogIH0sCiAgImxhbmd1YWdlX2luZm8iOiB7CiAgICJuYW1lIjogInB5dGhvbiIKICB9CiB9LAogIm5iZm9ybWF0IjogNCwKICJuYmZvcm1hdF9taW5vciI6IDUKfQo=">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        下载笔记本</a>
+      <a class="button secondary" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-22-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a>
+    </div>
+  </div>
+  <details id="guide">
+    <summary>第一次用 Colab？展开看完整步骤</summary>
+    <ol>
+      <li>联网后点击「打开 Colab」，登录 Google 账号。需要保存修改时，先在自己的云端硬盘中保存副本。</li>
+      <li>如果直达链接打不开，点「下载笔记本」，再到 <a href="https://colab.research.google.com/" target="_blank" rel="noopener noreferrer">Colab 首页</a>，选择「文件 → 上传笔记本」，选中 <code>AI-Infra-22-Colab.ipynb</code>。</li>
+      <li>在「运行时 → 更改运行时类型」中选可用的 GPU。暂时没有免费额度时，CPU 也能完成实验。切换设备后，从头再跑一遍。</li>
+      <li>从上往下点击代码格左侧的 ▶。第 1 格选设备、建表。第 2 格核对 <code>X @ W</code> 的四个结果。第 3 格比较 <code>*</code> 和 <code>@</code>。</li>
+      <li>第 4 格先运行默认的 <code>K = 3</code>，再改成别的整数试试。回到下方「换运算」，调整到同一倍率检查答案。</li>
+      <li>第 5 格测两种尺寸的耗时。数据已在运算设备上。把每次乘法的毫秒数填进「测耗时」，只比较同一尺寸。结束后断开闲置会话。</li>
+    </ol>
+    <p class="small">本页是可离线操作的教学演示。请用笔记本运行 PyTorch、测量实际耗时。免费资源随时可能变化，详见 <a href="https://research.google.com/colaboratory/faq.html?hl=zh-CN" target="_blank" rel="noopener noreferrer">Colab 常见问题</a>。</p>
+  </details>
+</section>
+<nav aria-label="选择练习步骤">
+  <button aria-current="step"><span class="num">01</span>算一格</button>
+  <button><span class="num">02</span>换运算</button>
+  <button><span class="num">03</span>看并行</button>
+  <button><span class="num">04</span>测耗时</button>
+</nav>
+<main>
+<section class="step" aria-labelledby="s1">
+<div class="lab">
+  <h2 id="s1" tabindex="-1">一行配一列，填好一格</h2>
+  <p class="lead">点选 <strong>Y 的任意一格</strong>，在 X 找到那一天，在 W 找到那套规则。按早、午、晚的顺序配对。</p>
+  <div class="source">
+    <div><div class="tableTitle"><b>X　接球得分</b>2 × 3</div><div class="matrix" id="xMat"></div></div>
+    <div class="at" aria-hidden="true">@</div>
+    <div><div class="tableTitle"><b>W　规则</b>3 × 2</div><div class="matrix" id="wMat"></div></div>
+  </div>
+  <div class="result">
+    <div><div class="tableTitle"><b>Y　总分</b>2 × 2</div><div id="output" role="group" class="matrix" aria-label="选择一天和一种计分方式"></div></div>
+    <div class="accum">
+      <div class="tableTitle"><b id="picked"></b><code id="location"></code></div>
+      <div class="traces" id="terms"></div>
+      <div id="formula" role="status"></div>
+    </div>
+  </div>
+  <p class="box">得分有 <strong>3 个时段</strong>，每套规则也有 <strong>3 个倍率</strong>。两边的 3 对上了，最后留下 2 天和 2 套规则，得到 2 × 2 的总分表。</p>
+</div>
+<aside><div class="kicker">随堂题 01 · 行与列</div>
+  <h3>第二天晚场双倍，橘子一共得几分？</h3>
+  <div class="choices"><button><span>1</span>75 分</button><button><span>2</span>110 分</button><button><span>3</span>150 分</button></div>
+  <p class="feedback" role="status">只给晚场加倍。选中右下角，看看三个乘积。</p>
+</aside></section>
+
+<section class="step" aria-labelledby="s2" hidden>
+<div class="lab">
+  <h2 id="s2" tabindex="-1">晚场改成三倍，会动哪几格？</h2>
+  <p class="lead">在 <code>W2 = W.clone()</code> 的副本上，把第 3 行、第 2 列改成 K。切换下面的算式，看看每次输出几个数。</p>
+  <div class="adjust">
+    <div class="tableTitle"><b>晚场倍率 K</b><code>W2[2, 1] = <strong id="literal">3</strong></code></div>
+    <div class="picks" role="group" aria-label="选择晚场倍率，默认三倍" id="factor"><button>0</button><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button></div>
+  </div>
+  <div class="picks" role="group" aria-label="尝试三种写法" id="ops"><button>X @ W2</button><button>X * W2</button><button>X * W2.T</button></div>
+  <div class="compare" aria-live="polite">
+    <div id="operation"></div>
+    <div class="matrix" id="trial"></div>
+    <p id="opHint"></p>
+  </div>
+  <p class="note">对照原表，<code>X @ W</code> 一直是第一天 60、90，第二天 75、110。试试 K 选 2，回到上一步的规则。</p>
+</div>
+<aside><div class="kicker">随堂题 02 · 改动权重</div>
+  <h3>晚场从 2 倍调成 3 倍，<code>X @ W2</code> 和原来的总分表相比，哪里变了？</h3>
+  <div class="choices"><button><span>1</span>只有第二天的总分</button><button><span>2</span>两天的两种总分都变了</button><button><span>3</span>只有第二列，变成 120、145</button></div>
+  <p class="feedback" role="status">第一列始终是三个 1。两天都会用到第二列的倍率。</p>
+</aside></section>
+
+<section class="step" aria-labelledby="s3" hidden>
+<div class="lab">
+  <h2 id="s3" tabindex="-1">一小块数据，能用几次？</h2>
+  <p class="lead">换两张 4 × 4 的表，把输出划成 4 块。<strong>点选右边的一个色块</strong>，看它需要哪些输入。每个小格代表一个数。</p>
+  <div class="picks" role="group" aria-label="切换分块进度" id="phase"><button>先算前半</button><button>累加后半</button><button>同时分工</button></div>
+  <div class="tiled">
+    <div><b>左表</b><div class="tilegroup" id="tileA" aria-hidden="true"></div></div><b>@</b>
+    <div><b>右表</b><div class="tilegroup" id="tileB" aria-hidden="true"></div></div><b>=</b>
+    <div><b>输出</b><div class="tilegroup" id="tileC" role="group" aria-label="选择一个输出块"></div></div>
+  </div>
+  <div class="tileHelp" role="status"><b id="tileLabel"></b><p id="blockHint"></p></div>
+  <details class="inspect"><summary>为什么小块里的数可以重复用？</summary>
+    <p>先看一个输出块，它有两行、两列。算前半时，同一行的两个结果都要用左表这一行的前两个数。同一列的两个结果也都要用右表这一列的前两个数。把这两小块数据取来放在芯片附近，就可以在计算中重复使用，减少反复读显存。</p>
+  </details>
+  <p class="note">这是分工示意。真实的分块大小、并行数由硬件和程序决定。任务太小，光是启动工作就可能抵消节省的时间。</p>
+</div>
+<aside><div class="kicker">随堂题 03 · GPU 分工</div>
+  <h3>矩阵很大时，哪种安排利用了 GPU 的特点？</h3>
+  <div class="choices"><button><span>1</span>各组并行算不同块，组内复用输入</button><button><span>2</span>等每一格算完才算下一格</button><button><span>3</span>每算一个乘积就从 CPU 搬一次数据</button></div>
+  <p class="feedback" role="status">不同输出块可以各自开工。再看看同一块内部，相邻的格子共用了什么。</p>
+</aside></section>
+
+<section class="step" aria-labelledby="s4" hidden>
+<div class="lab">
+  <h2 id="s4" tabindex="-1">秒表停下时，GPU 做完了吗？</h2>
+  <p class="lead">第 5 格先准备数据、预热，再测 5 轮取中位数。切换计时方式，检查用电脑上的秒表测 CUDA 时会不会漏算。</p>
+  <div class="picks" role="group" id="sync" aria-label="选择计时方式"><button>提交后就停表</button><button>前后都同步</button></div>
+  <div class="timeline" id="timing" aria-live="polite"><div id="clockline"></div><p id="syncHint"></p></div>
+  <div class="titleLine"><strong>填入自己的测量值</strong><span>毫秒 / 次</span></div>
+  <p class="note short">同一行填同尺寸的两次测量。没分到 GPU 就只填 CPU。</p>
+  <div class="measure">
+    <b>方阵边长</b><b>CPU</b><b>GPU</b>
+    <b>32</b><input aria-label="32 阶方阵 CPU 毫秒" inputmode="decimal" id="cpu32" placeholder="未填"><input aria-label="32 阶方阵 GPU 毫秒" inputmode="decimal" id="gpu32" placeholder="未测">
+    <p role="status" id="rate32"></p>
+    <b>1024</b><input aria-label="1024 阶方阵 CPU 毫秒" inputmode="decimal" id="cpu1024" placeholder="未填"><input aria-label="1024 阶方阵 GPU 毫秒" inputmode="decimal" id="gpu1024" placeholder="未测">
+    <p role="status" id="rate1024"></p>
+  </div>
+  <p class="note">只比较本次环境中、数据已就位时的一次乘法，不包含 CPU 与 GPU 间的搬运。小幅差异建议多测几次。切勿直接推算整个模型的速度。</p>
+  <button class="inline" data-setup>打开 Colab 实验指引 ↑</button>
+</div>
+<aside><div class="kicker">随堂题 04 · 可靠计时</div>
+  <h3>用 CPU 端的秒表测一组 CUDA 运算，怎么避免等错任务或过早停表？</h3>
+  <div class="choices"><button><span>1</span>只要预热，运算一提交就停表</button><button><span>2</span>开始前同步，最后等这组运算完成再停表</button><button><span>3</span>记录张量移到 GPU 前的时间就够了</button></div>
+  <p class="feedback" role="status">提交 GPU 任务和完成 GPU 任务，可能发生在不同时刻。</p>
+</aside></section>
+<div id="summary" hidden tabindex="-1">
+  <h2>大模型挑战 · 这一层会输出多大的表？</h2>
+  <p>把前面的「天」换成词元。3 个词元各有 5 个特征，组成 3 × 5 的输入。现在给它右乘一张 5 × 4 的权重表，结果的形状是？</p>
+  <div class="picks" id="finish" role="group" aria-label="选择输出形状"><button>5 × 5</button><button>4 × 3</button><button>3 × 4</button></div>
+  <p id="tip" class="box" role="status">先找中间能对齐的两个数，再看两端。</p>
+  <div id="endcard" hidden>
+    <h3>第 22 课完成 · 从计分表到模型</h3>
+    <p>输入的 3 行还在，权重的 4 列决定了输出有 4 个特征。每个词元用同一套权重。这就是模型中常见的线性变换，这里省略了偏置。</p>
+    <p>如果只剩一个词元，输出只需填 1 × 4 个格子，能同时做的工作就少了。前面学过的批处理，可以把更多行放在一起算。</p>
+  </div>
+  <button class="button" data-setup>打开实验指引 ↑</button>
+</div>
+</main>
+<footer class="footer"><button id="prev" hidden>← 上一步</button><span id="storage" style="margin:auto 0">答题进度保存在本机</span><button id="next">先看下一步 →</button></footer>
+<div class="resources">
+<a href="../../subtitles/AI-Infra-22.srt" download="AI-Infra-22.srt" data-offline="data:application/octet-stream;base64,77u/MQowMDowMDowMCwwMDAgLS0+IDAwOjAwOjA2LDc3MQrmrKLov47mnaXliLAgQUkgSW5mcmEg56ys5LqM5a2j44CC56ysIDIyIOivvu+8jOefqemYteS5mOazleOAggoKMgowMDowMDowNiw3NzEgLS0+IDAwOjAwOjEwLDU3MwrkuLrku4DkuYggR1BVIOeJueWIq+mAguWQiOWkp+aooeWei++8nwoKMwowMDowMDoxMCw1NzMgLS0+IDAwOjAwOjE1LDg1OQrlsI/njKvmqZjlrZDor7TvvIzmiJHlj6rmnInlha3kuKrliIbmlbDvvIznlKjmmL7ljaHnrpfvvIzogq/lrprlv6vlkKfvvJ8KCjQKMDA6MDA6MTUsODU5IC0tPiAwMDowMDoyMSw2MTUK5YWI5Yir5pu/5a6D5omT5YyF56Wo44CC5LuK5aSp5ZKx5Lus5ou/5LiA5pSv56yU77yM566X5Zub5Liq5qC85a2Q44CCCgo1CjAwOjAwOjIxLDYxNSAtLT4gMDA6MDA6MjcsMjE2CuWGjeaKiuWbm+S4quagvOWtkOaJqeWkp+WIsOS4gOeZvuWkmuS4h+S4qu+8jOeci+eci+aYvuWNoeiDveaAjuS5iOWIhuW3peOAggoKNgowMDowMDoyNyw5MTcgLS0+IDAwOjAwOjM0LDkwOQrov5jorrDlvpfmqZjlrZDnmoTmjqXnkIPmr5TotZvlkJfvvJ/nrKzkuIDlpKnml6nkuK3mmZrvvIzlvpfkuobljYHjgIHkuozljYHlkozkuInljYHliIbjgIIKCjcKMDA6MDA6MzQsOTA5IC0tPiAwMDowMDo0MiwyMjcK56ys5LqM5aSp5q+P5Zy66YO95aSa5LqG5LqU5YiG44CC5oiR5Lus5oqK5Lik5aSp55qE5oiQ57up5o6S5oiQ5Lik6KGM77yM5Y+r5a6DIFjjgIIKCjgKMDA6MDA6NDIsMjI3IC0tPiAwMDowMDo0OCw3ODkK5Y6f5p2l55qE546p5rOV77yM5q+P5LiA5YiG6YO9566X5LiA5YiG44CC5pWZ57uD5ou/5Ye65LiJ5Liq5LiA77yM56uW552A5o6S5oiQ5LiA5YiX44CCCgo5CjAwOjAwOjQ4LDc4OSAtLT4gMDA6MDA6NTYsNDA2CueOsOWcqOWKoOS4queOqeazleOAguaZmuWcuumavuW6pumrmO+8jOaZmuWcuuS4gOWIhueul+S4pOWIhu+8jOaXqeWcuuWSjOWNiOWcuuS/neaMgeWOn+agt+OAggoKMTAKMDA6MDA6NTYsNDA2IC0tPiAwMDowMTowNCw2NzQK5oqK5LiA44CB5LiA44CB5LqM5YaZ5Zyo5peB6L6544CC5Y+z5omL6L+Z5byg6KGo5Y+rIFfvvIzmr4/kuIDliJfmmK/kuIDlpZforqHliIbop4TliJnjgIIKCjExCjAwOjAxOjA0LDY3NCAtLT4gMDA6MDE6MTEsNzQxCuWFiOaDs+aDs+OAguS4pOWkqe+8jOavj+WkqeaMieS4pOWll+inhOWImeWQhOeul+S4gOasoe+8jOacgOWQjuimgeWhq+WHoOS4quagvOWtkO+8nwoKMTIKMDA6MDE6MTIsNDE3IC0tPiAwMDowMToyMCw3NzYK562U5qGI5piv5Zub5qC844CC56uW552A55yL77yM5Lik5aSp5bCx5Y2g5Lik6KGM44CC5qiq552A55yL77yM5Lik5aWX6KeE5YiZ5bCx5Y2g5Lik5YiX44CCCgoxMwowMDowMToyMCw3NzYgLS0+IDAwOjAxOjI4LDEwNwrkuI3ov4fvvIzlt6bovrnmmI7mmI7mmK/kuKTooYzkuInliJfvvIzlj7PovrnljbTmmK/kuInooYzkuKTliJfjgILlroPku6zkuLrku4DkuYjog73nm7jkuZjvvJ8KCjE0CjAwOjAxOjI4LDEwNyAtLT4gMDA6MDE6MzQsNzA4CuaKiuaXqeOAgeS4reOAgeaZmui/meS4ieS4quWIhuaVsO+8jOWIhuWIq+WvueS4iuaXqeOAgeS4reOAgeaZmui/meS4ieS4quadg+mHjeOAggoKMTUKMDA6MDE6MzQsNzA4IC0tPiAwMDowMTo0MCw5NzEK5bem6L655pyJ5Yeg5YiX77yM5Y+z6L655bCx6KaB5pyJ5Yeg6KGM44CC6L+Z6YeM55qE5Lik5Liq5LiJ77yM5q2j5aW95a+55LiK5LqG44CCCgoxNgowMDowMTo0MCw5NzEgLS0+IDAwOjAxOjQ5LDMwNQrkuKTlvKDkuoznu7Tooajnm7jkuZjvvIzlhYjmo4Dmn6XkuK3pl7TnmoTmlbDog73lkKbphY3lr7nvvIzlho3or7vkuKTlpLTjgILnu5PmnpzmmK/kuKTooYzkuKTliJfjgIIKCjE3CjAwOjAxOjUwLDAwMCAtLT4gMDA6MDE6NTgsODE1CueOsOWcqOivleedgOWPqueul+W3puS4iuinkuOAguaJi+aMh+S7juW3puW+gOWPs+WIkui/h+esrOS4gOWkqe+8jOWGjeS7juS4iuW+gOS4i+WIkui/h+aZrumAmui/meS4gOWIl+OAggoKMTgKMDA6MDE6NTgsODE1IC0tPiAwMDowMjowNCwyODQK5pep5Zy65Y2B5YiG77yM5LmY5LiA77yM5b6X5Yiw5Y2B44CC5oqK6L+Z5Liq5Y2B5YWI6K6w5LiL5p2l44CCCgoxOQowMDowMjowNCwyODQgLS0+IDAwOjAyOjA5LDM2MgrljYjlnLrkuozljYHliIbvvIzkuZ/kuZjkuIDjgILnjrDlnKjmiYvph4zmnInkuInljYHliIbjgIIKCjIwCjAwOjAyOjA5LDM2MiAtLT4gMDA6MDI6MTYsNDMyCuaZmuWcuuS4ieWNgeWIhu+8jOi/mOaYr+S5mOS4gOOAguS4ieS4quS5mOenr+ebuOWKoO+8jOW+l+WFreWNgeWIhu+8jOWhq+i/m+W3puS4iuinkuOAggoKMjEKMDA6MDI6MTYsNDMyIC0tPiAwMDowMjoyNCwxNzYK5LiA5Liq5qC85a2Q55qE566X5rOV77yM5bCx6L+Z5LmI5Lik5q2l44CC5Y+W5LiA6KGM5ZKM5LiA5YiX77yM5a+55bqU55u45LmY77yM5YaN5oqK5LmY56ev5Yqg6LW35p2l44CCCgoyMgowMDowMjoyNCw4MzMgLS0+IDAwOjAyOjMwLDk5MgrmjqXnnYDlvoDlj7PmjKrkuIDmoLzjgILov5jmmK/nrKzkuIDlpKnvvIzmiYDku6Xlt6bovrnov5nkuIDooYzkuI3nlKjliqjjgIIKCjIzCjAwOjAyOjMwLDk5MiAtLT4gMDA6MDI6MzYsODI2CuWPs+i+ueaNouWIsOesrOS6jOWIl+OAguWJjeS4ieS4quS9jee9ruS+neasoeaYr++8jOS4gOOAgeS4gOOAgeS6jOOAggoKMjQKMDA6MDI6MzYsODI2IC0tPiAwMDowMjo0MywxODAK5YmN5Lik5Zy66L+Y5piv5Y2B5Yqg5LqM5Y2B44CC5pyA5ZCO5LiA6aG55Y+Y5oiQ5LiJ5Y2B5LmY5LqM77yM5b6X5YWt5Y2B44CCCgoyNQowMDowMjo0MywxODAgLS0+IDAwOjAyOjQ5LDI5OQrkuIDlhbHkuZ3ljYHliIbjgILmr5Tmma7pgJrnjqnms5XlpJrkuobkuInljYHvvIzmraPlpb3lpJrnrpfkuobkuIDmrKHmmZrlnLrjgIIKCjI2CjAwOjAyOjQ5LDI5OSAtLT4gMDA6MDI6NTYsODk3CuWmguaenOS9oOeul+WHuuS4gOeZvuS6jOWNgeWIhu+8jOWPr+iDveaYr+aKiuS4gOaVtOWkqemDvee/u+WAjeS6huOAguajgOafpeS4gOS4i++8jOS6jOWIsOW6leWvueedgOiwge+8nwoKMjcKMDA6MDI6NTcsNTgzIC0tPiAwMDowMzowNSw4MzkK5omT5byA5LqS5Yqo6K++5aCC77yM5LiL6L2956ysIDIyIOivvueahOeslOiusOacrO+8jArlnKggR29vZ2xlIENvbGFiIOmHjOeCueaWh+S7tu+8jOS4iuS8oOeslOiusOacrOOAggoKMjgKMDA6MDM6MDUsODM5IC0tPiAwMDowMzoxMyw1NzMK5Zyo6L+Q6KGM5pe26YeM6YCJ5Y+v55So55qE5YWN6LS55pi+5Y2h44CC5pqC5pe25YiG5LiN5Yiw77yM5bCx55SoIENQVSDot5/nnYDlgZrjgIIKCjI5CjAwOjAzOjEzLDU3MyAtLT4gMDA6MDM6MjEsMjQyCuesrCAxIOagvOS8mumAieiuvuWkh++8jOW7uuWlveS4pOW8oOihqOOAguWFiOiupOS4gOiupO+8jOWTquW8oOijheWIhuaVsO+8jOWTquW8oOijheadg+mHjeOAggoKMzAKMDA6MDM6MjEsMjQyIC0tPiAwMDowMzozMCw3MDgK55yL56ysIDIg5qC877yMWCDlkowgVyDkuK3pl7TnmoTov5nkuKrnrKblj7fvvIzor7vkvZwgYXTjgILov5nph4zooajnpLrkuKTkuKrnn6npmLXnm7jkuZjjgIIKCjMxCjAwOjAzOjMwLDcwOCAtLT4gMDA6MDM6MzgsODU5CuWFiOWIq+i/kOihjOOAguesrOS6jOWkqeeahOaZrumAmuaAu+WIhuaYr+S4g+WNgeS6lOOAguaZmuWcuuS4ieWNgeS6lOWIhu+8jOWmguaenOWGjeeul+S4gOasoeWRou+8nwoKMzIKMDA6MDM6MzgsODU5IC0tPiAwMDowMzo0NSwwMzEK5Zyo57q45LiK5aGr5aW95Y+z5LiL6KeS44CC562J5L2g6YCJ5aW9562U5qGI77yM5YaN6L+Q6KGM56ysIDIg5qC85qC45a+544CCCgozMwowMDowMzo0Niw1ODMgLS0+IDAwOjAzOjUzLDM1NArnrKzkuozlpKnvvIzljYHkupTliqDkuozljYHkupTvvIzlho3liqDkuKTkuKrkuInljYHkupTjgILlj7PkuIvop5LmmK/kuIDnmb7kuIDljYHliIbjgIIKCjM0CjAwOjAzOjUzLDM1NCAtLT4gMDA6MDM6NTksNDc0Cueci+eci+i+k+WHuu+8jOWFreWNgeWSjOS5neWNgeWcqOesrOS4gOihjO+8jOS4g+WNgeS6lOWSjOS4gOeZvuS4gOWNgeWcqOesrOS6jOihjOOAggoKMzUKMDA6MDM6NTksNDc0IC0tPiAwMDowNDowOSw3NjAK5YaN56uW552A55yL44CC5bem5YiX5piv5Y6f5p2l55qE5oC75YiG77yM5Y+z5YiX5piv5pma5Zy65Y+M5YCN44CCCuaNouS4quaWueWQke+8jOWwseiDveajgOafpeS4pOWkqeaYr+S4jeaYr+eUqOS6huWQjOS4gOWll+inhOWImeOAggoKMzYKMDA6MDQ6MDksNzYwIC0tPiAwMDowNDoxNyw0MjMK5pyA5ZCO55yL57uT5p6c5byg6YeP55qE6K6+5aSH44CC5YiG5pWw55u45ZCM77yM5bm25LiN6IO95ZGK6K+J5L2g5ZOq5Y+w6K6+5aSH5YGa5LqG5LmY5rOV44CCCgozNwowMDowNDoxOCwwODMgLS0+IDAwOjA0OjI0LDU2OArmqZjlrZDlnKjplK7nm5jkuIrmib7liLDkuobmmJ/lj7fjgILlubPluLjlgZrkuZjms5Xpg73mlbLlroPvvIzov5nph4zkuZ/ooYzlkJfvvJ8KCjM4CjAwOjA0OjI0LDU2OCAtLT4gMDA6MDQ6MzMsMTQ4CuWcqCBQeVRvcmNoIOmHjO+8jOaYn+WPt+aKiuWvueW6lOS9jee9rueahOaVsOebuOS5mOOAguesrOS4gOatpe+8jOimgeeci+W9oueKtuiDveS4jeiDveWvuem9kOOAggoKMzkKMDA6MDQ6MzMsMTQ4IC0tPiAwMDowNDozOSw3MjQK5pys5L6L5pyr5bC+55qE5LiJ5ZKM5LqM5LiN5ZCM77yM5Lmf6YO95LiN5piv5LiA77yM5peg5rOV5bm/5pKt77yM5omA5Lul55u05o6l5YaZ5Lya5oql6ZSZ44CCCgo0MAowMDowNDozOSw3MjQgLS0+IDAwOjA0OjQ3LDk2NgrmiormnYPph43ooajnmoTooYzlkozliJfkuqTmjaLvvIzlj6vlgZrovaznva7jgILov5nlm57kuKTlvKDooajpg73mmK/kuKTooYzkuInliJfvvIzmmJ/lj7flj6/ku6XnrpfkuobjgIIKCjQxCjAwOjA0OjQ3LDk2NiAtLT4gMDA6MDQ6NTUsODA1Cueci+e7k+aenO+8jOesrOS6jOihjOacgOWQjuaYr+S4g+WNgeOAguWug+WPquWBmuS6huS4ieWNgeS6lOS5mOS6jO+8jOagueacrOayoeaKiuWJjeS4pOWcuuWKoOi/m+adpeOAggoKNDIKMDA6MDQ6NTUsODA1IC0tPiAwMDowNTowMyw5NDcK5oOz5oqK5q+P5LiA5aSp5ZKM5q+P5LiA5aWX6KeE5YiZ5YWo6YO96YWN5LiA5qyh77yM5bCx5Zue5Yiw55+p6Zi15LmY5rOV44CC5Lik5Liq56ym5Y+377yM6Zeu6aKY5LiN5ZCM44CCCgo0MwowMDowNTowNCw2NjcgLS0+IDAwOjA1OjA5LDUxMArov5nmrKHmjaLkvaDlgZroo4HliKTjgILmiornrKwgNCDmoLznmoTlgI3njoforr7miJDkuInjgIIKCjQ0CjAwOjA1OjA5LDUxMCAtLT4gMDA6MDU6MTgsNDU2CuWFiOWkjeWItuS4gOS7veadg+mHjeihqOOAgui/mOiusOW+l+S4i+agh+S7jumbtuaVsOWQl++8n+aZmuWcuuWcqOesrOS4ieihjO+8jOesrOS6jOWll+inhOWImeWcqOesrOS6jOWIl+OAggoKNDUKMDA6MDU6MTgsNDU2IC0tPiAwMDowNToyNSw3OTkK5omA5Lul5Y+q5pS55LiL5qCH5LqM5ZKM5LiA55qE6L+Z5LiA5qC877yM5oqK5LqM5o2i5oiQ5LiJ44CC5Y6f6KGo55WZ552A77yM5pa55L6/5q+U6L6D44CCCgo0NgowMDowNToyNSw3OTkgLS0+IDAwOjA1OjMyLDMxMArnrKzkuIDlpKnmmZrlnLrlpJrorqHkuIDku73kuInljYHliIbjgILlj7PkuIrop5Lku47kuZ3ljYHvvIzlj5jmiJDkuIDnmb7kuozljYHjgIIKCjQ3CjAwOjA1OjMyLDMxMCAtLT4gMDA6MDU6NDAsMDkxCueOsOWcqOi9ruWIsOS9oOOAguW3pui+uemCo+WIl+S8muS4jeS8muWPmO+8n+WPs+S4i+inkuaYr+WcqOS4gOeZvuS4gOWNgeS4iuWGjeWKoOWkmuWwke+8nwoKNDgKMDA6MDU6NDEsNjY3IC0tPiAwMDowNTo0Nyw3ODYK5pmu6YCa6YKj5LiA5YiX5rKh5Y+Y44CC56ys5LqM5aSp5YaN5Yqg5LiJ5Y2B5LqU77yM5b6X5Yiw5LiA55m+5Zub5Y2B5LqU5YiG44CCCgo0OQowMDowNTo0Nyw3ODYgLS0+IDAwOjA1OjU1LDM1MgrliIflm57ljp/mnaXnmoTlj4zlgI3op4TliJnjgILliJrmiY3miJHku6zlhYjnrpflt6bkuIrvvIzlho3nrpflj7PkuIrvvIzmnIDlkI7miY3ova7liLDkuIvpnaLjgIIKCjUwCjAwOjA1OjU1LDM1MiAtLT4gMDA6MDU6NTksODA1CuWPr+WmguaenOWFiOeul+WPs+S4i+inku+8jOS9oOmcgOimgeefpemBk+W3puS4iuinkueahOetlOahiOWQl++8nwoKNTEKMDA6MDU6NTksODA1IC0tPiAwMDowNjowOCw1MDMK5a6M5YWo55So5LiN552A44CC5LiA6KGM5YiG5pWw5ZKM5LiA5YiX5p2D6YeN5ou/5Yiw5omL77yM5bCx5Y+v5Lul5byA5bel44CC6L+Z5Lqb5qC85a2Q5Y+v5Lul5ZCM5pe2566X44CCCgo1MgowMDowNjowOCw1MDMgLS0+IDAwOjA2OjE3LDQwMwrnjrDlnKjmiorovpPlh7rmlL7lpKfliLDkuIDljYPpm7bkuozljYHlm5vooYzvvIwK5LiA5Y2D6Zu25LqM5Y2B5Zub5YiX44CC5LiA55m+5aSa5LiH5Liq5L2N572u77yM6YO95pyJ57G75Ly855qE5bel5L2c44CCCgo1MwowMDowNjoxOCwyNTAgLS0+IDAwOjA2OjI2LDE0MQpHUFUg6YeM6IO95ZCM5pe25a6J5o6S5b6I5aSa57uE6K6h566X44CC5oqK6L6T5Ye65aSn6KGo5YiH5oiQ5bCP5Z2X77yM5piv5LiA56eN5bi46KeB5YGa5rOV44CCCgo1NAowMDowNjoyNiwxNDEgLS0+IDAwOjA2OjM0LDEwOQrnnIvpq5jkuq7nmoTlsI/lnZfjgILotJ/otKPlroPnmoTkuIDnu4Tnur/nqIvvvIzpnIDopoHlt6bovrnlh6DooYznmoTliIbmlbDvvIzlkozlj7Povrnlh6DliJfnmoTmnYPph43jgIIKCjU1CjAwOjA2OjM0LDEwOSAtLT4gMDA6MDY6NDEsODMxCuavj+asoeWFiOaLv+WFtuS4reS4gOWwj+aute+8jOeul+WHuuS4gOmDqOWIhu+8jOiusOWcqOaJi+S4iuOAguWGjeW+gOWJjeaMquS4gOaute+8jOaOpeedgOe0r+WKoOOAggoKNTYKMDA6MDY6NDEsODMxIC0tPiAwMDowNjo0NiwzMjMK6LWw5a6M6KaB6YWN5a+555qE5omA5pyJ5L2N572u77yM5omN5oqK6L+Z5Z2X562U5qGI5YaZ5Zue5Y6744CCCgo1NwowMDowNjo0NiwzMjMgLS0+IDAwOjA2OjU1LDAxOArml4Hovrnlh6Dnu4TkuZ/og73lkIzml7bnrpflroPku6znmoTlnZfjgILlm77ph4zmlYXmhI/nlLvlvpflvojlsI/vvIwK5a6e6ZmF5LiA57uE5oCO5LmI5YiG5bel77yM5Y+W5Yaz5LqO5a6e546w44CCCgo1OAowMDowNjo1NSw3NTAgLS0+IDAwOjA3OjAzLDE5OArlho3nnIvnrKzkuIDlpKnnmoTmmZrlnLrkuInljYHliIbjgILnrpfmma7pgJrmgLvliIbopoHnlKjlroPvvIznrpflj4zlgI3mgLvliIbkuZ/opoHnlKjlroPjgIIKCjU5CjAwOjA3OjAzLDE5OCAtLT4gMDA6MDc6MDgsNDMyCuWPjei/h+adpe+8jOaZmuWcuuWPjOWAjeeahOi/meS4quS6jO+8jOesrOS4gOWkqeWSjOesrOS6jOWkqemDveiDveeUqOOAggoKNjAKMDA6MDc6MDgsNDMyIC0tPiAwMDowNzoxNiwxNDEK5omA5Lul5Zyo5LiA5Liq5Z2X6YeM77yM5Y+W5p2l5LiA5bCP54mH5pWw5o2u77yM5pS+5Yiw6Iqv54mH5LiK5pu06L+R55qE5Zyw5pa577yM5bCx5pyJ5py65Lya5Y+N5aSN5L2/55So44CCCgo2MQowMDowNzoxNiwxNDEgLS0+IDAwOjA3OjIzLDc4NArov5nmoLflj6/ku6XlsJHot5Hlh6Dotp/mmL7lrZjjgILovpPlhaXotorog73lpI3nlKjvvIzlkIzmoLfmkKzkuIDmrKHmlbDmja7vvIzlsLHog73lgZrmm7TlpJrorqHnrpfjgIIKCjYyCjAwOjA3OjIzLDc4NCAtLT4gMDA6MDc6MzAsMTEyCuacieS6m+aYvuWNoei/mOW4puacieS4k+mXqOWBmuWwj+Wdl+efqemYteS5mOWKoOeahOWNleWFg++8jOavlOWmgiBUZW5zb3IgQ29yZeOAggoKNjMKMDA6MDc6MzAsMTEyIC0tPiAwMDowNzozOSwwNDYK6IO95ZCm55So5Yiw5a6D77yM6KaB55yL56Gs5Lu244CB5pWw5o2u57G75Z6L5ZKM6K6h566X5bqT44CCCueci+WIsOS4gOS4quS5mOazleespuWPt++8jOWPr+S4jeiDveebtOaOpeS4i+e7k+iuuuOAggoKNjQKMDA6MDc6MzksNzUwIC0tPiAwMDowNzo0NSw2ODgK5Zue5Yiw5qmY5a2Q5pyA5Yid55qE6Zeu6aKY44CC5Y+q566X5Zub5Liq5qC85a2Q77yM5pi+5Y2h5LiA5a6a5pu05b+r5ZCX77yfCgo2NQowMDowNzo0NSw2ODggLS0+IDAwOjA3OjUzLDIxNArlkK/liqjkuIDmrKHorqHnrpflsLHopoHoirHml7bpl7TjgILlpoLmnpzov5jopoHmiorooajku47kuLvmnLrmkKzliLDmmL7ljaHvvIzlj4jopoHlpJrnrYnkuIDmrrXjgIIKCjY2CjAwOjA3OjUzLDIxNCAtLT4gMDA6MDg6MDAsNjIyCuWbm+S4quagvOWtkOW+iOW/q+WwseWBmuWujOS6huOAguiDveWIhuWHuuWOu+eahOa0u+WkquWwke+8jOWQr+WKqOeahOW8gOmUgOWwseaYvuW+l+W+iOWkp+OAggoKNjcKMDA6MDg6MDAsNjIyIC0tPiAwMDowODowNSw3MjcKQ1BVIOS5n+iDveW5tuihjOiuoeeul++8jOWwj+S7u+WKoeWujOWFqOWPr+iDveWFiOS6pOWNt+OAggoKNjgKMDA6MDg6MDUsNzI3IC0tPiAwMDowODoxNCwyMzgK5Zyo5Yqo5omL6K6h5pe25YmN77yM5oOz5oOz55yL44CC5aSn55+p6Zi16Zmk5LqG6IO95YiGCue7meW+iOWkmue7hOWQjOaXtueul++8jOi/mOiDveaAjuagt+WHj+WwkeaVsOaNruaQrOi/kO+8nwoKNjkKMDA6MDg6MTUsNzUwIC0tPiAwMDowODoyMywyNTAK562U5qGI5piv5oqK5pWw5o2u5YiG5Z2X77yM5ou/5Yiw5omL5ZCO5bC96YeP5aSa55So5Yeg5qyh44CC546w5Zyo5p2l6K+V6K+V6KeE5qih55qE5b2x5ZON44CCCgo3MAowMDowODoyMywyNTAgLS0+IDAwOjA4OjMyLDEwNArov5DooYznrKwgNSDmoLzjgILlhYjorqnkuKTkuKrkuInljYHkuozooYzjgIEK5LiJ5Y2B5LqM5YiX55qE5pa56Zi155u45LmY77yM5YaN5oqK6L656ZW/5o2i5oiQ5LiA5Y2D6Zu25LqM5Y2B5Zub44CCCgo3MQowMDowODozMiwxMDQgLS0+IDAwOjA4OjM5LDI1Mwrovrnplb/mianlpKfkuInljYHkuozlgI3jgILlhYnmmK/ovpPlh7rmoLzlrZDnmoTmlbDph4/vvIzlsLHmianlpKfkuobkuIDljYPpm7bkuozljYHlm5vlgI3jgIIKCjcyCjAwOjA4OjM5LDI1MyAtLT4gMDA6MDg6NDcsNzAzCuavj+S4gOagvOmHjOimgemFjeWvueeahOaVsOWtl+S5n+WkmuS6huOAggrlkrHku6zlhYjmiorovpPlhaXmlL7lnKjopoHmtYvnmoTorr7lpIfkuIrvvIzlj6rnnIvov5nmrrXkuZjms5XogJfml7bjgIIKCjczCjAwOjA4OjQ3LDcwMyAtLT4gMDA6MDg6NTcsMTAyCuacieWPr+eUqOaYvuWNoeWwsea1i+S4pOi+ueOAguWPquaciSBDUFUg5Lmf6IO96KeC5a+f6KeE5qih5Y+Y5YyW77yM5pi+5Y2h6L+Z5LiA5qCP55WZ552A5Lul5ZCO5YaN5rWL44CCCgo3NAowMDowODo1Nyw4MzMgLS0+IDAwOjA5OjA1LDQyNArmg7PosaHkvaDmjInkuIvmiZPljbDplK7vvIznlLXohJHpqazkuIrlj4jog73miZPlrZfkuobjgILlj6/mnIDlkI7kuIDpobXnurjvvIzlj6/og73ov5jmsqHlh7rmnaXjgIIKCjc1CjAwOjA5OjA1LDQyNCAtLT4gMDA6MDk6MTIsNTIxCuaYvuWNoeaJp+ihjOS7u+WKoeS5n+W4uOW4uOaYr+W8guatpeeahOOAgueoi+W6j+W+gOWJjei1sOS6hu+8jOaYvuWNoeWPr+iDvei/mOWcqOW/meOAggoKNzYKMDA6MDk6MTIsNTIxIC0tPiAwMDowOToxOSw5ODIK5omA5Lul5YWI6aKE54Ot5LiJ5qyh44CC5q2j5byP6K6h5pe25YmN77yM562J5YmN6Z2i55qE5rS757uT5p2f44CC6L+Z5LiA5q2l5Y+r5ZCM5q2l44CCCgo3NwowMDowOToxOSw5ODIgLS0+IDAwOjA5OjI4LDIzNwrlvIDlp4vorqHml7bvvIzov57nu63lgZrlpJrmrKHnn6npmLXkuZjms5XjgILmnIDlkI7kuIDmrKHmj5DkuqTkuYvlkI7vvIzlho3lkIzmraXkuIDmrKHvvIzmiY3mjInlgZznp5LooajjgIIKCjc4CjAwOjA5OjI4LDIzNyAtLT4gMDA6MDk6MzYsODMzCuaKiui/meS4gOi9rueahOaAu+aXtumXtOmZpOS7peasoeaVsO+8jOW+l+WIsOavj+asoeeahOW5s+Wdh+iAl+aXtuOAggrov5nmoLfmtYvkupTova7vvIzlj5bmjpLlnKjkuK3pl7TnmoTpgqPkuKrmlbDjgIIKCjc5CjAwOjA5OjM3LDUwMCAtLT4gMDA6MDk6NDUsNzI5CuaLv+WIsOe7k+aenO+8jOWFiOWciOWHuuWQjOS4gOS4quWwuuWvuOOAguavj+asoeeUqOeahOavq+enkuaVsOi2iuWwj++8jOWcqOi/meS4qua1i+ivlemHjOWwsei2iuW/q+OAggoKODAKMDA6MDk6NDUsNzI5IC0tPiAwMDowOTo1NSwwMDAK5bCP55+p6Zi15ZKM5aSn55+p6Zi177yM5ZOq5Y+w6K6+5aSH6aKG5YWI77yfCuS4pOasoeeahOmihuWFiOiAheacieWPmOWMluWQl++8n+aMieS9oOWunumZhei3keWHuueahOaVsOWtl+WbnuetlOOAggoKODEKMDA6MDk6NTUsMDAwIC0tPiAwMDoxMDowMywyOTQK5aaC5p6c5Y+q5rWL5LqGIENQVe+8jOWwseiusOW9leS4pOenjeWkp+Wwj+WQhOeUqOS6huWkmuS5heOAguS4jeiDveWHrei/meS4gOWIl+eMnOaYvuWNoeaIkOe7qeOAggoKODIKMDA6MTA6MDMsMjk0IC0tPiAwMDoxMDoxMSwxODUK6L+Z5qyh5rKh5pyJ5oqK5pWw5o2u5pCs6L+Q566X6L+b5Y6777yM5Lmf5rKh5rWL5a6M5pW05qih5Z6L44CC5o2i5LiA5Y+w5py65Zmo77yM57uT5p6c5Y+v6IO95bCx5Lya5Y+Y44CCCgo4MwowMDoxMDoxMSwxODUgLS0+IDAwOjEwOjE5LDQyOArmnIDlkI7mo4Dmn6XkuIDkuIvjgILlgYflpoLmj5DkuqTlrozlsLHlgZzooajvvIwK5ryP5o6J5LqG5ZCO6Z2i6YKj5qyh5ZCM5q2l77yM5L2g5Y+v6IO95bCR566X5LqG5ZOq5q615pe26Ze077yfCgo4NAowMDoxMDoyMSwwMDAgLS0+IDAwOjEwOjI3LDk0MArkvaDlj6/og73mvI/mjonkuobmmL7ljaHov5jlnKjmiafooYznmoTpgqPmrrXml7bpl7TjgILnjrDlnKjvvIzmiormiJHku6znmoTooajmjaLkuKrlkI3lrZfjgIIKCjg1CjAwOjEwOjI3LDk0MCAtLT4gMDA6MTA6MzYsOTM4CuWBh+iuvuacieS4pOS4quivjeWFg++8jOavj+S4quivjeWFg+eUqOS4ieS4quaVsOWtl+aPj+i/sOOAggrmr4/kuIDooYzku47kuIDlpKnnmoTmiJDnu6nvvIzlj5jmiJDkuIDkuKror43lhYPnmoTnibnlvoHjgIIKCjg2CjAwOjEwOjM2LDkzOCAtLT4gMDA6MTA6NDUsNzkyCuinhOWImei/mei+ueS5n+aNouS4gOS4i+OAguiuree7g+iuqeaooeWei+WtpuWHuuadg+mHje+8jArmnYPph43nmoTmr4/kuIDliJfpg73og73miorovpPlhaXnu4TlkIjmiJDkuIDkuKrmlrDnibnlvoHjgIIKCjg3CjAwOjEwOjQ1LDc5MiAtLT4gMDA6MTA6NTUsMDg5CuS7iuWkqeWFiOW/veeVpeWBj+e9ruOAguS4pOS4quivjeWFg++8jOWQhOeUn+aIkOS4pOS4quaWsOeJueW+geOAggrov5nlsLHmmK/kuIDkuKrlsI/lsI/nmoTnur/mgKflsYLlnKjlgZrnmoTorqHnrpfjgIIKCjg4CjAwOjEwOjU1LDA4OSAtLT4gMDA6MTE6MDMsNDMyCuavlOWmguWcqOazqOaEj+WKm+mHjO+8jOeUn+aIkOafpeivouWQkemHj+WwseWPr+S7peeUqOi/meagt+eahOWPmOaNouOAggrnnJ/lrp7mqKHlnovph4znmoTooajlvoDlvoDlrr3lvpflpJrjgIIKCjg5CjAwOjExOjA0LDA4MyAtLT4gMDA6MTE6MTIsNzAzCuacgOWQjuS4gOmBk+mimOOAgui+k+WFpeacieS4ieS4quivjeWFg++8jOavj+S4quivjeWFg+S6lOS4queJueW+geOAguadg+mHjeacieS6lOihjOWbm+WIl++8jOi+k+WHuuWkmuWkp++8nwoKOTAKMDA6MTE6MTIsNzAzIC0tPiAwMDoxMToyMCw4ODAK55yL5Lit6Ze077yM5LqU5ZKM5LqU5a+55LiK5LqG44CC55yL5aSW6Z2i77yM5LiJ6KGM5Zub5YiX44CC5q+P5Liq6K+N5YWD5ZCE5pyJ5Zub5Liq5paw54m55b6B44CCCgo5MQowMDoxMToyMCw4ODAgLS0+IDAwOjExOjI3LDY1MQrlho3mg7Pmt7HkuIDmraXjgILkuIDmrKHlpITnkIblvojlpJror43lhYPvvIzlkIzkuIDku73mnYPph43lj6/ku6Xnu5norrjlpJrooYzlhbHnlKjjgIIKCjkyCjAwOjExOjI3LDY1MSAtLT4gMDA6MTE6MzYsODk2CuWmguaenOS4gOasoeWPque7meS4gOadoeivt+axgueUn+aIkOS4gOS4quaWsOivjeWFg++8jArov5nkuIDlsYLnlKjliLDnmoTovpPlhaXooYzlsLHlsJHkuobvvIzor7vmnYPph43nmoTml7bpl7Tlj6/og73lvojmmL7nnLzjgIIKCjkzCjAwOjExOjM2LDg5NiAtLT4gMDA6MTE6NDQsMjAxCuS4i+asoeWQrOingeaYvuWNoeW/q++8jOWFiOmXruS7u+WKoeacieWkmuWkp++8jOaVsOaNruiDveWkjeeUqOWHoOasoe+8jOiuoeaXtuWPiOWMheWQq+S6huS7gOS5iOOAggoKOTQKMDA6MTE6NDQsMjAxIC0tPiAwMDoxMTo1Miw2MzUK5oiR5piv5qmY5a2Q44CC546w5Zyo5Y675LqS5Yqo6K++5aCC77yM54K55byA5LiA5Liq562U5qGI77yMCuS6suiHquaJvuWHuue7meWug+S+m+aVsOeahOmCo+S4gOihjOWSjOmCo+S4gOWIl+WQp+OAggo=">下载 SRT 字幕 ↓</a>
+<a href="../../season2/index.html">返回第二季目录</a>
+<span>四步练习和文字讲解可离线使用</span></div>
+<details class="guide"><summary>实验排查与参考资料</summary>
+  <p>提示变量未定义，请从第 1 格开始，逐格确认运行成功。形状报错时，先用 <code>print(X.shape, W.shape)</code> 看 X 的列数能否对上 W 的行数。再核对 <code>X.device</code> 和 <code>W.device</code>。</p>
+  <p>延伸阅读　<a href="https://docs.pytorch.org/docs/stable/generated/torch.matmul.html" target="_blank" rel="noopener noreferrer">PyTorch 矩阵乘法</a>　<a href="https://docs.pytorch.org/docs/stable/generated/torch.mul.html" target="_blank" rel="noopener noreferrer">逐元素乘法</a>　<a href="https://docs.pytorch.org/docs/stable/generated/torch.cuda.synchronize.html" target="_blank" rel="noopener noreferrer">同步 CUDA</a>　<a href="https://docs.nvidia.com/deeplearning/performance/dl-performance-matrix-multiplication/index.html" target="_blank" rel="noopener noreferrer">NVIDIA 矩阵分块示意</a></p>
+</details></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s));
+
+const tabs=all('nav button'), sections=all('.step');
+const feedback=all('.feedback'), initialHints=feedback.map(p=>p.textContent);
+const done=[false,false,false,false];
+let active=0;
+const correct=[1,2,0,1];
+const answers=[
+ ['75 是原来的总分。把晚场的 35 再加一次。','答对了！15 + 25 + 35 × 2 = 110。用第二行配第二列。','只把 35 翻倍，15 和 25 仍按原分计算。'],
+ ['W2 的第二列是两天共用的，第一天的加权分也会变。','普通规则的权重还是三个 1，普通总分保持 60、75。','答对了！第一天多一个 30，第二天多一个 35。只有加权分这一列发生变化。'],
+ ['答对了！每块可以独立计算，块内还能共用读来的数据。','每一格只用输入数据，不依赖前一格的结果。','反复在两台设备间传数据会增加开销。试试让同一小块数据留在芯片里多用几次。'],
+ ['预热减少第一次运行的影响，但提交后还有工作没完成。','答对了！开始前排空旧任务，最后等本轮结束。再除以本轮乘法次数，就能算出每次平均耗时。','这会混入数据搬运时间，也无法保证测到最后一次运算完成。']
+];
+const el=id=>document.getElementById(id), set=(id,value)=>el(id).textContent=value;
+const bind=(id,fn)=>all('#'+id+' button').forEach((b,i)=>b.onclick=()=>fn(i));
+const pressed=(id,n)=>all('#'+id+' button').forEach((b,i)=>b.setAttribute('aria-pressed',String(n===i)));
+const X=[[10,20,30],[15,25,35]], day=['第 1 天','第 2 天'],slot=['早','午','晚'];
+function product(r,c,k){return X[r].map((x,i)=>x*(c===1&&i===2?k:1))}
+function sum(r,c,k){return product(r,c,k).reduce((total,x)=>total+x,0)}
+function table(id,rows,cols,numbers,buttons=false){
+  const target=el(id);
+  target.style.setProperty('--n',cols.length);
+  target.replaceChildren();
+  function cell(tag,n,cl){
+    const obj=document.createElement(tag);obj.className=cl;obj.textContent=n;target.append(obj);return obj;
+  }
+  cell('span','','');
+  cols.forEach(t=>cell('span',t,'col'));
+  rows.forEach((r,i)=>{
+    cell('span',r,'row');
+    cols.forEach((c,j)=>{
+      const n=numbers[i][j], b=cell(buttons?'button':'b',n,'square');
+      b.setAttribute('aria-label',r+' '+c+' '+n);
+      if(buttons)b.title=r+' '+c;
+    });
+  });
+}
+table('xMat',day,slot,X);
+table('wMat',slot,['普通','加权'],[[1,1],[1,1],[1,2]]);
+table('output',day,['普通','加权'],X.map((r,i)=>[sum(i,0,2),sum(i,1,2)]),true);
+function select(n){
+  const i=Math.floor(n/2),j=n%2;
+  pressed('output',n);
+  all('#xMat .square').forEach((b,index)=>b.classList.toggle('lit',Math.floor(index/3)===i));
+  all('#wMat .square').forEach((b,index)=>b.classList.toggle('lit',index%2===j));
+  set('picked',day[i]+' · '+['普通','晚场双倍'][j]);set('location','Y['+i+', '+j+']');
+  const prods=product(i,j,2);
+  el('terms').innerHTML=prods.map((p,t)=>'<div><small>'+slot[t]+'</small><span><b>'+X[i][t]+'</b> × <em>'+(j&&t===2?2:1)+'</em></span><strong>'+p+'</strong></div>').join('');
+  set('formula',prods.join(' + ')+' = '+sum(i,j,2));
+}
+function coverAnswer(on){
+  const b=all('#output button')[3],s='第 2 天 加权 '+(on?'点此揭晓':'110');
+  b.textContent=on?'?':'110';b.title=s;b.setAttribute('aria-label',s);
+}
+function prepare(i){
+  if(i===0){select(1);coverAnswer(true)}
+  if(i===1){factor=2;op=0;compare()}
+  if(i===2){tile=phase=0;blocks()}
+  if(i===3)timing(0);
+}
+bind('output',n=>{if(n===3)coverAnswer(false);select(n)});
+let factor=3,op=0;
+function compare(){
+  set('literal',factor);
+  pressed('factor',factor);pressed('ops',op);
+  el('operation').className=op===1?'orange':'teal';
+  el('trial').hidden=op===1;el('trial').replaceChildren();
+  if(op===0){
+    set('operation','2 × 3　@　3 × 2　→　2 × 2');
+    table('trial',day,['普通','晚场 × '+factor],X.map((r,i)=>[sum(i,0,factor),sum(i,1,factor)]));
+    all('#trial .square').forEach((b,i)=>b.classList.toggle('lit',factor!==2&&i%2===1));
+    set('opHint','第二天加权分为 15 + 25 + 35 × '+factor+' = '+sum(1,1,factor)+'。'+(factor===2?'这时副本和原表完全一样。':factor===1?'此时两列都按原分计算。':factor===0?'倍率为 0 时，晚场不计入加权分。':'只有加权这一列随倍率变化。'));
+  }else if(op===1){
+    set('operation','2 × 3　*　3 × 2　→　尺寸不匹配');
+    set('opHint','星号要把相应位置的数一对一相乘。这里从右往左看，3 列对不上 2 列，且都不是 1，无法通过广播对齐。试试最后一种写法。');
+  }else{
+    set('operation','2 × 3　*　2 × 3　→　2 × 3');
+    table('trial',day,slot,[X[0],product(1,1,factor)]);
+    all('#trial .square')[5].classList.add('lit');
+    set('opHint','转置 .T 把行列交换，刚好能逐个乘。第一天只配普通规则，第二天只配加权规则。得到 6 个乘积，没有求和，也没给每一天都算两套结果。');
+  }
+}
+bind('factor',i=>{factor=i;compare()});
+bind('ops',i=>{op=i;compare()});
+
+const positions=['左上','右上','左下','右下'];
+let tile=0,phase=0;
+for(const id of ['tileA','tileB','tileC']){
+  positions.forEach((s,i)=>{
+    const t=document.createElement(id==='tileC'?'button':'span');
+    t.innerHTML='<i></i><i></i><i></i><i></i>';
+    if(id==='tileC'){t.setAttribute('aria-label',s+'输出块');t.title=s+'输出块'}
+    el(id).append(t);
+  });
+}
+function blocks(){
+  pressed('phase',phase);pressed('tileC',tile);
+  const a=2*Math.floor(tile/2),b=tile%2,p=phase===2?0:phase;
+  all('#tileA span').forEach((c,i)=>c.className=phase===2?'row'+Math.floor(i/2):i===a+p?'selA':'');
+  all('#tileB span').forEach((c,i)=>c.className=phase===2?'col'+(i%2):i===b+p*2?'selB':'');
+  all('#tileC button').forEach((c,i)=>c.className=phase===2?'team'+i:i===tile?(phase?'solid':'half'):'');
+  set('tileLabel',phase===2?'4 组可以同时开工':positions[tile]+'输出块　·　左表'+positions[a+p]+' 配右表'+positions[b+p*2]);
+  set('blockHint',[
+    '先配对 4 个位置中的前 2 个。每个输出小格得到两个乘积的和，暂时存下这个小计。',
+    '沿同一行和同一列，取另外两个位置。把新算的两个乘积加到小计里，这个块的 4 个数就齐了。',
+    '拿'+positions[tile]+'块来说，它用左表的'+(a?'下':'上')+'两行，配右表的'+(b?'右':'左')+'两列。它可以边算边累加，无需等其他三个输出块。'
+  ][phase]);
+}
+bind('tileC',i=>{tile=i;blocks()});
+bind('phase',i=>{phase=i;blocks()});
+function timing(n){
+  pressed('sync',n);
+  const labels=n?['等旧任务','开始','提交运算','等完成','停表']:['开始','提交运算','停表','仍可能在算'];
+  el('clockline').innerHTML=labels.map((s,i)=>'<b class="'+((n&&(i===0||i===3))?'ok':(!n&&i===3?'bad':''))+'">'+s+'</b>').join('<span>→</span>');
+  set('syncHint',n?'用 torch.cuda.synchronize() 等待。计时前先清空旧工作，提交整组乘法后再等它们完成，随后停表。':'GPU 可以在后台继续算。如果现在停表，可能只量到提交任务的时间。');
+}
+bind('sync',timing);
+const fmt=n=>Number(n.toPrecision(4)).toString();
+for(const size of [32,1024]){
+  const cpu=el('cpu'+size),gpu=el('gpu'+size);
+  function measure(){
+    const inputs=[cpu,gpu].map(e=>e.value.trim());
+    const [c,g]=inputs.map(Number);
+    let text;
+    const invalid=inputs.map((s,i)=>!!s&&(!/^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s)||Number(s)<=0||!Number.isFinite(Number(s))));
+    [cpu,gpu].forEach((e,i)=>e.setAttribute('aria-invalid',String(invalid[i])));
+    if(invalid.some(Boolean))text='请填大于 0 的毫秒数，不带单位。';
+    else if(!c&&!g)text='等待本行数据。';
+    else if(!c||!g)text='只有 '+(c?'CPU':'GPU')+' 的记录，暂时不能比较。';
+    else if(c===g)text='这次两者耗时相同。';
+    else if(!Number.isFinite(c/g)||c/g===0)text='比值超出范围，请核对数字和单位。';
+    else text='CPU 耗时 ÷ GPU 耗时 ≈ '+fmt(c/g)+'。这次 '+(c>g?'GPU':'CPU')+' 用时较短。';
+    set('rate'+size,text);
+  }
+  cpu.oninput=gpu.oninput=measure;
+}
+
+const hint=$('#tip').textContent;
+bind('finish',i=>{
+ pressed('finish',i);$('#endcard').hidden=i!==2;
+ $('#tip').classList.toggle('miss',i!==2);
+ set('tip',['中间的两个 5 负责对齐。请保留最左边的行数和最右边的列数。','行和列反了。先写词元数，再写输出特征数。','正确！每个词元得到 4 个新特征，共 3 行、4 列。'][i]);
+ saveProgress()
+});
+function resetLab(){
+ coverAnswer(false);select(1);factor=3;op=0;compare();tile=phase=0;blocks();timing(0);
+ all('.measure input').forEach(e=>{e.value='';e.oninput()});
+ pressed('finish',-1);$('#endcard').hidden=true;
+ set('tip',hint);$('#tip').classList.remove('miss')
+}
+const storageKey='ai-infra.lesson22.v1';
+let readingProgress=false;
+function saveProgress(){
+ if(readingProgress)return;
+ try{localStorage.setItem(storageKey,JSON.stringify({done,bonus:!$('#endcard').hidden&&done.every(Boolean)}))}
+ catch{set('storage','进度仅在本页保留')}
+}
+function restoreProgress(){
+ try{
+  const s=JSON.parse(localStorage.getItem(storageKey)||'null');
+  if(!s||!Array.isArray(s.done)||s.done.length!==4)return;
+  readingProgress=true;
+  s.done.forEach((ok,i)=>{if(ok===true)all('.choices')[i].querySelectorAll('button')[correct[i]].click()});
+  if(done.every(Boolean)&&s.bonus===true)all('#finish button')[2].click();
+  if(done.includes(true))go(done.every(Boolean)?3:done.indexOf(false),false)
+ }catch{set('storage','进度仅在本页保留')}
+ finally{readingProgress=false}
+}
+
+function mark(){
+  const count=done.filter(Boolean).length;
+  $('#progress').textContent='已答对 '+count+' / 4';
+  tabs.forEach((tab,i)=>{
+    tab.classList.toggle('passed',done[i]);
+    tab.querySelector('.num').textContent=done[i]?'✓':'0'+(i+1);
+    all('.track i')[i].classList.toggle('done',done[i]);
+    all('.advance')[i].hidden=!done[i];
+  });
+  all('.advance')[3].textContent=count===4?'试试大模型挑战':'返回未完成的题';
+  if(count<4)$('#summary').hidden=true;
+  $('#next').hidden=active===3||done[active];
+}
+function go(i,focus=true){
+
+  active=i;
+  sections.forEach((el,j)=>{
+    el.hidden=i!==j;
+    if(i===j)tabs[j].setAttribute('aria-current','step');else tabs[j].removeAttribute('aria-current');
+  });
+  $('#prev').hidden=i===0;$('#summary').hidden=true;
+  mark();
+  if(focus){
+    const heading=sections[i].querySelector('h2');
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+    $('nav').scrollIntoView({block:'start'});
+  }
+}
+
+const readings=$('.readings'), units=all('.readings details');
+function openReading(k){
+ readings.hidden=false;
+ $('#showNotes').setAttribute('aria-expanded','true');
+ $('#showNotes').textContent='收起讲解 ↑';
+ units.forEach((unit,j)=>{unit.open=j===k});
+ units[k].querySelector('summary').focus({preventScroll:true});
+ units[k].scrollIntoView({block:'start'});
+}
+function closeReading(){
+ readings.hidden=true;
+ $('#showNotes').setAttribute('aria-expanded','false');
+ $('#showNotes').textContent='分章讲解 ↓';
+}
+$('#showNotes').onclick=()=>readings.hidden?openReading(0):closeReading();
+all('.readings button').forEach(b=>b.onclick=()=>{closeReading();go(+b.dataset.step)});
+$('#doNow').onclick=()=>{closeReading();go(active)};
+if(location.protocol==='file:'){
+ all('a[data-offline]').forEach(a=>{a.href=a.dataset.offline});
+}
+tabs.forEach((button,i)=>button.onclick=()=>{go(i)});
+$('#prev').onclick=()=>go(Math.max(0,active-1));
+$('#next').onclick=()=>go(Math.min(3,active+1));
+
+all('aside').forEach((panel,i)=>{
+  const advance=document.createElement('button'),review=document.createElement('button');
+  advance.className='primary advance';review.className='watchlink';
+  advance.textContent=['下一步 · 换运算','下一步 · 看并行','下一步 · 测耗时','试试大模型挑战'][i];
+  review.textContent='阅读这一步的讲解 ↑';
+  review.onclick=()=>openReading([1, 2, 3, 4][i]);
+  advance.onclick=()=>{
+    if(i<3)return go(i+1);
+    const pending=done.indexOf(false);
+    if(pending!==-1)return go(pending);
+    $('#summary').hidden=false;$('#summary').focus({preventScroll:true});$('#summary').scrollIntoView({block:'nearest'});
+  };
+  panel.append(advance,review);
+  const choices=Array.from(panel.querySelectorAll('.choices button'));
+  choices.forEach((button,k)=>button.onclick=()=>{
+    const ok=k===correct[i];done[i]=ok;
+    if(i===0)coverAnswer(false);
+    choices.forEach((b,j)=>{b.className='';b.setAttribute('aria-pressed',String(j===k))});
+    button.className=ok?'correct':'wrong';
+    feedback[i].textContent=answers[i][k];feedback[i].className='feedback '+(ok?'ok':'bad');
+    saveProgress();
+    mark();
+  });
+});
+all('[data-setup]').forEach(button=>button.onclick=()=>{
+  $('#guide').open=true;$('#setup').scrollIntoView({block:'start'});$('#guide summary').focus({preventScroll:true});
+});
+function reset(focus){
+  closeReading();done.fill(false);
+  all('.choices button').forEach(b=>{b.className='';b.removeAttribute('aria-pressed')});
+  feedback.forEach((p,i)=>{p.className='feedback';p.textContent=initialHints[i]});
+  all('details').forEach(el=>el.open=false);
+  resetLab();go(0,focus);
+}
+$('#reset').onclick=()=>{reset(true);saveProgress()};
+reset(false);
+restoreProgress();
+</script>
+</body>
+</html>

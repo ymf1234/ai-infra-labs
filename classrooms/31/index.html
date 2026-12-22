@@ -1,0 +1,142 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>因果掩码：怎样让模型看不到未来？ · AI Infra 第二季 第 31 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style></head><body class="online"><main>
+<header><div class="brand"><svg viewBox="0 0 52 46" role="img" aria-label="小猫橘子"><path d="M5 21L4 4Q5 1 8 3L19 10Q26 7 33 10L45 3Q48 2 48 6L47 21C57 51 -6 51 5 21Z" fill="#ffb75c" stroke="#183843" stroke-width="2.5"/><path d="M18 11l3 5m5-7v6m8-4-3 5" stroke="#a75222" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="26" cy="32" rx="14" ry="8.5" fill="#fff5d6"/><path d="M13 25q3-5 6 0m14 0q3-5 6 0M20 31q3 5 6-1 3 6 6 1" stroke="#163640" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>AI Infra<span>第二季 · 工程实战</span></div><div class="index">第 31 课　 /　 本季 11 · 20</div></header>
+<h1>因果掩码：怎样让模型看不到未来？</h1><p class="lead">画出因果掩码，屏蔽未来位置，再通过改动最后一词检验前面的输出。</p>
+<div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　06:40</h2></nav></div>
+<div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
+<div class="panel" id="remote"><p class="tag">在线自学　 /　 五步实验</p><h2>还没宣布最后一个词，橘子怎么已经猜中了？做一次不许偷看的测试。</h2><p>先尝试下面的互动题，再打开 Colab 核对输出。每个步骤都可展开讲解和代码。</p><a href="../../season2/index.html">返回第二季目录</a></div>
+<div class="actions"><a class="btn primary" href="../../labs/AI-Infra-31-Colab.ipynb" download="AI-Infra-31-Colab.ipynb">下载 Colab 实验 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-31-Colab.ipynb" target="_blank" rel="noopener">打开 Google Colab ↗</a><a class="btn" href="../../subtitles/AI-Infra-31.srt" download="第三十一课.srt">下载字幕 ↓</a></div>
+<p class="guide">点「打开 Google Colab」可直接载入本课笔记本。 从第 1 格开始运行。没有分配到免费 GPU 时，使用 CPU 也能完成。</p>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>跟橘子做五步实验</h2><span id="meter"></span></div>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">在真正的自回归模型里，能否看到未来涉及每一层，也涉及输入与目标怎么错开。今天只验证一个注意力层的读取边界。以后排查程序时，可以先固定前缀，再换后面的词，比对前缀输出。训练中的随机因素要先关掉，比较浮点结果时也记得留一点误差空间。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html">PyTorch缩放点积注意力 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.tril.html">PyTorch下三角矩阵 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.MultiheadAttention.html">PyTorch多头注意力 ↗</a></p></details></section>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二季　｜　进度仅保存在本浏览器</span><button id="reset" class="linebtn">重置本课进度</button></div></footer>
+</main><script>
+'use strict';
+const data={"n": 31, "starts": [0.0, 31.284, 104.936, 171.988, 244.392, 315.788], "duration": 399.804, "chaps": ["今天的任务", "先抓一次偷看", "画张通行表", "遮住再分配", "测试前缀稳定", "对照内置接口"], "pauses": [95.445, 164.058, 234.73, 306.014, 379.09], "steps": [{"name": "先抓一次偷看", "title": "换掉最后一个词，前面受影响吗", "note": "预测下一个词时，不能先读到它。", "text": "准备两张三行两列的小表，前两行逐项相等，只有最后一行的第一项从 1 改成了负 1。把两张表分别送进没有遮挡的注意力，比较第二个位置。你会看到第一项从约 0.599 变为负 0.203。给定同一段前文，如果还没生成的词就能改变当前输出，这个位置就拿到了不该提前出现的信息。", "quiz": ["要判断接有没有偷看球，应该固定什么，改变什么？", ["固定前两词，只换最后一词", "三个词全换", "只换第一个词"], 0, "固定前缀，单独改动未来的内容，才方便判断变化是否从未来传来。"], "lab": ["换一张答案卡", "不加掩码，只看第二个位置输出的第一项。", [["结尾是球", "约 0.599", "最后一个向量的第一项是一。"], ["结尾是水", "约 -0.203", "最后一个向量的第一项是负一。"], ["把末项改成零", "约 0.198", "最后一个向量设成零和一，只剩橘子贡献第一项。"]]], "code": "import math\nimport torch\nimport torch.nn.functional as F\ndevice = torch.device(\"cuda:0\" if torch.cuda.is_available() else \"cpu\")\nprint(\"设备\", device)\nA = torch.tensor([[1, 0], [0, 1], [1, 1]], dtype=torch.float32, device=device)\nB = A.clone()\nB[2, 0] = -1\ndef score(x):\n    return x @ x.T / math.sqrt(x.size(-1))\ndef free(x):\n    return score(x).softmax(-1) @ x\nprint(free(A)[1], free(B)[1])\nassert torch.equal(A[:2], B[:2])\nassert not torch.allclose(free(A)[1], free(B)[1])"}, {"name": "画张通行表", "title": "从左上往右下，画一条界线", "note": "当前词能看自己，也能看更早的位置。", "text": "把提问的位置排在竖向，可供读取的位置排在横向。编号从零开始，第二个位置的编号是 1，允许读取第 0 列和第 1 列。运行第二格，检查三排的放行数量是不是 1、2、3。数一数总共有六格开放，另外三格正好落在对角线右上方。这里约定 True 表示可以读取。", "quiz": ["三张通行证加起来，一共有几个可读位置组合？", ["三个", "六个", "九个"], 1, "三排分别放行一格、两格、三格，加起来是六格。"], "lab": ["移动提问位置", "选择一个词，按从左到右的顺序读通行证，一代表允许。", [["橘子", "1、0、0", "后面两个位置都属于未来。"], ["接", "1、1、0", "当前词和前面的橘子已经读过。"], ["球", "1、1、1", "最后一个位置前面和自己都可见。"]]], "code": "n = A.size(0)\nsquare = torch.ones((n, n), dtype=torch.bool, device=device)\nallowed = square.tril()\nprint(allowed.int())\nprint(allowed.sum(-1))\nassert allowed.sum(-1).tolist() == [1, 2, 3]\nassert allowed[1].tolist() == [True, True, False]"}, {"name": "遮住再分配", "title": "未来的格子直接填零，行吗？", "note": "在归一化之前处理禁止读取的位置。", "text": "留意代码里通行表前面的波浪号。我们把允许表取反，选中禁止的位置，交给填充函数处理。在第二排，填零之后，三个分数为 0、约 0.707、0，最后一项仍能拿到约 24.8%。改填负无穷，归一化后它的权重才是零。接着检查所有被禁止的位置，并确认每个查询至少留有一个可读位置。", "quiz": ["为什么给未来位置的分数填零，仍可能泄露信息？", ["零会改变词表", "零会扩大向量宽度", "零取指数后仍为正数"], 2, "零取指数等于一，它仍会参加归一化，所以未来的位置还能贡献内容。"], "lab": ["选择遮挡时机", "看第二排第三项的权重，再核对整排总和。", [["分数填零", "约 0.248", "总和是一，但未来仍能贡献。"], ["分数填负无穷", "零", "未来被排除，剩下两项合计为一。"], ["分配后直接擦掉", "零", "原本约 0.401 的权重被擦除，剩下的两项合计约 0.599。"]]], "code": "s = score(A)\nblocked = ~allowed\nlow = float(\"-inf\")\ngood = s.masked_fill(blocked, low)\nbad_w = s.masked_fill(blocked, 0.).softmax(-1)\nw = good.softmax(-1)\nprint(\"填零\", bad_w[1])\nprint(\"填负无穷\", w[1])\nassert allowed.any(-1).all()\nassert bad_w[1, 2].item() > .24\nassert torch.all(w[blocked] == 0)\nassert torch.allclose(w.sum(-1), torch.ones(n, device=device))"}, {"name": "测试前缀稳定", "title": "换掉未来，已经读过的部分不动", "note": "数值校验要选对比较范围。", "text": "现在检查两件事。第一，换掉最后一个词，前两排输出应保持一致。第二，只给前两个词，重新创建两乘二的因果掩码，结果也应等于长句的前两排。两次都用允许少量浮点误差的比较。别误把「前缀稳定」理解成整张输出表相同，最后一排已经看到了不同的输入。", "quiz": ["把球换成水，使用因果掩码后，哪些位置应该保持不变？", ["前两个位置", "只有最后一个位置", "全部位置"], 0, "前两个位置没读到被改动的词，它们的输入也没变，所以输出应该相同。"], "lab": ["逐个核对输出", "把球换成水后，选一个位置检查两次输出。", [["最前面", "都为 [1, 0]", "只能读到橘子自己。"], ["中间", "都约为 [0.330, 0.670]", "前两个值的混合比例不受第三个位置影响。"], ["最后面", "允许不同", "查询和值都可能变，本例最后的输出确实不同。"]]], "code": "def causal(x):\n    t = x.size(0)\n    keep = torch.ones((t, t), dtype=torch.bool, device=x.device).tril()\n    return score(x).masked_fill(~keep, low).softmax(-1) @ x\nout_a = causal(A)\nout_b = causal(B)\nshort = causal(A[:2])\nprint(out_a, out_b)\nprint(\"真正只给前两个词\", short)\nassert torch.allclose(out_a[:2], out_b[:2], atol=1e-5)\nassert torch.allclose(out_a[:2], short, atol=1e-5)\nassert not torch.allclose(out_a[-1], out_b[-1])"}, {"name": "对照内置接口", "title": "同一张布尔表，先问真代表什么", "note": "把手算输出留作接口测试的标准答案。", "text": "本例的查询和键一样长，因果开关与显式下三角表应该产生同样的结果。第五格分别调用两次内置函数，并与手写版比较。传表时不再开启因果开关。更换接口要核对文档，缩放点积注意力的布尔表里 True 表示允许，另一种 nn.MultiheadAttention 模块的布尔注意力掩码里 True 却表示禁止。", "quiz": ["想确认换了接口后遮挡方向还正确，哪项检查最有用？", ["只看输出大小", "比较手算结果并换尾词复测", "只看有没有显卡"], 1, "形状相同仍可能读错方向。用手算结果和换尾词测试，能检查真正的数据依赖。"], "lab": ["切换调用方式", "只讨论这里的等长输入，找出正确的约定。", [["打开因果开关", "标准下三角", "对角线包含在内，查询可以读取当前位置。"], ["显式传入允许表", "真表示允许", "缩放点积接口接受这张表，关闭因果开关即可。"], ["换多头模块", "先取反", "多头模块的布尔注意力掩码里真表示禁止，还需核对投影层设置。"]]], "code": "attend = F.scaled_dot_product_attention\nz = A[None, None]\nprint(z.shape)\ndef check(x, ref):\n    z = x[None, None]\n    auto = attend(z, z, z, is_causal=True, dropout_p=0.)\n    manual = attend(z, z, z, attn_mask=allowed, dropout_p=0.)\n    print(\"最大误差\", (auto[0, 0] - ref).abs().max().item())\n    assert torch.allclose(auto[0, 0], ref, atol=1e-5)\n    assert torch.allclose(manual[0, 0], ref, atol=1e-5)\ncheck(A, out_a)\ncheck(B, out_b)\nprint(\"两段输入都通过\")"}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra2-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和播放记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('这行能看到谁？','有八个词元，相同位置可以看自己，位置编号从 1 开始。',[['当前查询的位置',1,8,2]],i=>['放行 '+i+' 格','可见范围是第 1 至 '+i+' 格，屏蔽未来 '+(8-i)+' 格。色条代表这一行的可见比例。',i/8])
+
+</script></body></html>

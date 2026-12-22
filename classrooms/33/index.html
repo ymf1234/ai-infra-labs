@@ -1,0 +1,142 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生成下一词：温度和 Top-k 怎样影响选择？ · AI Infra 第二季 第 33 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style></head><body class="online"><main>
+<header><div class="brand"><svg viewBox="0 0 52 46" role="img" aria-label="小猫橘子"><path d="M5 21L4 4Q5 1 8 3L19 10Q26 7 33 10L45 3Q48 2 48 6L47 21C57 51 -6 51 5 21Z" fill="#ffb75c" stroke="#183843" stroke-width="2.5"/><path d="M18 11l3 5m5-7v6m8-4-3 5" stroke="#a75222" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="26" cy="32" rx="14" ry="8.5" fill="#fff5d6"/><path d="M13 25q3-5 6 0m14 0q3-5 6 0M20 31q3 5 6-1 3 6 6 1" stroke="#163640" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>AI Infra<span>第二季 · 工程实战</span></div><div class="index">第 33 课　 /　 本季 13 · 20</div></header>
+<h1>生成下一词：温度和 Top-k 怎样影响选择？</h1><p class="lead">用三张词卡计算温度和候选数量对概率的影响，再用重复抽样核对分布。</p>
+<div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　07:01</h2></nav></div>
+<div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
+<div class="panel" id="remote"><p class="tag">在线自学　 /　 五步实验</p><h2>同样是「橘子接」，为什么有时接球，有时接水？怎样让它更稳定？</h2><p>先尝试下面的互动题，再打开 Colab 核对输出。每个步骤都可展开讲解和代码。</p><a href="../../season2/index.html">返回第二季目录</a></div>
+<div class="actions"><a class="btn primary" href="../../labs/AI-Infra-33-Colab.ipynb" download="AI-Infra-33-Colab.ipynb">下载 Colab 实验 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-33-Colab.ipynb" target="_blank" rel="noopener">打开 Google Colab ↗</a><a class="btn" href="../../subtitles/AI-Infra-33.srt" download="第三十三课.srt">下载字幕 ↓</a></div>
+<p class="guide">点「打开 Google Colab」可直接载入本课笔记本。 从第 1 格开始运行。没有分配到免费 GPU 时，使用 CPU 也能完成。</p>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>跟橘子做五步实验</h2><span id="meter"></span></div>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">试着给球馆做两套字幕配置。记分屏要方便核对，可以选最高分。给孩子讲故事时，如果允许球和水都出场，就把候选数调到二，再试不同温度。记得保存候选分数和抽样设置。同一组分数可以产生不同文字，想查清原因，先分开看模型打分和程序选词这两步。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://huggingface.co/docs/transformers/main_classes/text_generation">生成参数说明 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Softmax.html">PyTorch归一化 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.topk.html">PyTorch前几名 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.multinomial.html">PyTorch按权重抽样 ↗</a></p></details></section>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二季　｜　进度仅保存在本浏览器</span><button id="reset" class="linebtn">重置本课进度</button></div></footer>
+</main><script>
+'use strict';
+const data={"n": 33, "starts": [0.0, 32.484, 106.736, 180.172, 257.232, 332.228], "duration": 420.54, "chaps": ["今天的任务", "取出最高分", "给分数调温", "缩短候选表", "抽一整袋球", "重放同一轮"], "pauses": [97.426, 172.134, 246.729, 323.242, 400.451], "steps": [{"name": "取出最高分", "title": "词表的第三张卡得了几分？", "note": "词元编号和分数是两件事。", "text": "把小词表按水、停、球的顺序放好，对应编号 0、1、2。我们手写一排原始分数，英文常叫 logits。用 argmax 找到最大分数的位置，再回到词表里查词。先跑一遍，球恰好得 2 分，编号也是 2。把所有分数一起减 5 后，最大值变成负 3，编号仍然为 2。这个小改动能帮你分清值和位置。", "quiz": ["水、停、球依次得负四、负五、负三分，贪心选择返回哪个编号？", ["负三", "二", "零"], 1, "负三在这三个分数中最高，球排在第三张，从零数对应编号二。"], "lab": ["换一组打分", "词卡顺序固定为水、停、球，先猜编号再查看。", [["1，0，2", "球，编号 2", "两分最高，出现在第三格。"], ["−4，−5，−3", "球，编号 2", "整体平移保留相对排行。"], ["3，0，2", "水，编号 0", "第一张卡反超了第三张。"]]], "code": "import torch\ndevice = torch.device(\"cuda:0\" if torch.cuda.is_available() else \"cpu\")\nwords = [\"水\", \"停\", \"球\"]\nscores = torch.tensor([1., 0., 2.], device=device)\nidx = scores.argmax().item()\nprint(\"计算设备\", device)\nprint(idx, words[idx])\nshifted = scores - 5\nprint(\"平移后最高分和编号\", shifted.max().item(), shifted.argmax().item())\nassert idx == shifted.argmax().item() == 2 and shifted.max().item() == -3"}, {"name": "给分数调温", "title": "怎样把分数变成抽中的概率", "note": "温度越低，领先优势越明显。", "text": "每个分数除以正温度，再用 softmax 把它们变成总和为 1 的概率。第二格按水、停、球的词表顺序打印结果。温度为 1 时，球约占 66.5%，停约占 9%。温度降到 0.5，球升至约 86.7%。升到 2，球只有约 50.6%。这三次第一名都没变，变的是抽样时各自分到多少机会。", "quiz": ["保留三张卡，想让目前领先的球分到更多机会，该调成哪个温度？", ["二", "一", "零点五"], 2, "除以零点五会把分数差距放大一倍，因此球的概率上升。"], "lab": ["调节温度", "只观察球的概率，同时看看温度改变后球和水的分差。", [["温度 0.5", "球约 86.7%", "两者分数变为 4 和 2，相差 2。"], ["温度 1", "球约 66.5%", "两者分数保持 2 和 1，相差 1。"], ["温度 2", "球约 50.6%", "两者分数变为 1 和 0.5，相差 0.5。"]]], "code": "for t in (1., 0.5, 2.):\n    scaled = scores / t\n    p = torch.softmax(scaled, dim=0)\n    print(t, p.tolist(), p.sum().item())\n    assert torch.isclose(p.sum(), p.new_tensor(1.))\n    assert p.argmax().item() == idx and p[1].item() > 0"}, {"name": "缩短候选表", "title": "只留下前两名，再分配概率", "note": "短名单上的位置要映回词表编号。", "text": "把候选数 k 设为 2。topk 返回入围分数 [2, 1] 和词表编号 [2, 0]。用这两个分数重新计算概率，依次约为 73.1% 和 26.9%。第三格把它们填回词表，打印时按水、停、球排列，应该看到约 [0.269, 0, 0.731]。抽到短名单的第一个位置时先查编号 2，再去词表取球。本例没有并列分数。", "quiz": ["短名单是球、水，抽中短名单下标一，对应哪个原词元？", ["水，编号零", "停，编号一", "球，编号二"], 0, "从零数起，短名单下标一对应第二项。查回原词表的编号是零，也就是水。"], "lab": ["调整保留数量", "固定温度为一，观察停这张卡有没有机会被抽中。", [["保留 1 张", "球 100%", "只有球入围，剩余两张概率都为零。"], ["保留 2 张", "球约 73.1%", "水入围，停仍然被排除。"], ["保留 3 张", "球约 66.5%", "停也入围，分到约 9% 的机会。"]]], "code": "values, ids = torch.topk(scores, 2)\nprob = torch.softmax(values, dim=0)\nfull = torch.zeros_like(scores)\nfull[ids] = prob\nprint(\"短名单的分数、编号、概率\", values.tolist(), ids.tolist(), prob.tolist())\nprint(\"原词表顺序\", dict(zip(words, full.tolist())))\nassert ids.tolist() == [2, 0] and full[1].item() == 0\nassert abs(full[2].item() - 0.731) \u003c 0.001"}, {"name": "抽一整袋球", "title": "重复抽一万次会刚好命中吗？", "note": "有限次抽样的频率会有波动。", "text": "用 multinomial 按短名单里的概率抽样。设置有放回是为了反复回答同一道题，抽 1 万次也只需要这两项概率。把每次抽中的位置映回词表，再用 bincount 数每种词出现了多少次。用次数除以总数，得到本次频率。停的次数必须为零，球的次数可以浮动。这里没有把答案接回输入，不能把这次实验当作生成一万字的故事。", "quiz": ["把抽样次数从一万改成十，哪件事仍能确定？", ["球恰好七次", "停仍是零次", "水至少一次"], 1, "停已经被挡在短名单外，球和水各自抽到几次则存在随机波动。"], "lab": ["手算球的频率", "下面是三份假设计数，先算球占总次数的比例。", [["10 次中 8 次", "80%", "八除以十，单次变化就影响十个百分点。"], ["100 次中 70 次", "70%", "七十除以一百，略低于理论值。"], ["1 万次中 7318 次", "73.18%", "接近理论值，具体结果取决于抽样。"]]], "code": "n = 10000\nrng = torch.Generator(device=device).manual_seed(33)\nlocal = torch.multinomial(prob, n, replacement=True, generator=rng)\ndraws = ids[local]\ncounts = torch.bincount(draws, minlength=len(words))\nfreq = counts.float() / n\nprint(\"抽取次数\", counts.tolist())\nprint(\"理论概率\", full.tolist())\nprint(\"抽样频率\", freq.tolist())\nassert counts.sum().item() == n and counts[1].item() == 0"}, {"name": "重放同一轮", "title": "怎样复现刚才的一串选择？", "note": "控制参数和随机种子，再核对输出。", "text": "第五格把温度、候选数和种子写成函数参数。每次调用都重建随机数生成器，用同一设备和环境重放相同设置，检查前两串是否一致。把 k 改为 1，任何一次都只能拿到球。本例的分数互不相同，遇到并列时还要注意排序规则。换设备或软件版本后，种子相同也不能保证逐项复现，比较条件时要记录环境。", "quiz": ["想判断调温度有什么影响，先固定哪些条件？", ["只固定抽样次数", "同时更换词表和种子", "固定分数、候选数和种子"], 2, "同环境里保留这些条件，只改变温度，再比较概率和抽样频率，才便于解释变化。"], "lab": ["检查两张卡的选择", "只保留球和水，猜球的理论概率如何随温度变化。", [["温度 0.5", "球约 88.1%", "入围分数调整为 4 和 2。"], ["温度 1", "球约 73.1%", "保持分数 2 和 1。"], ["温度 2", "球约 62.2%", "分数靠近，分别是 1 和 0.5。"]]], "code": "def replay(k, temp, seed):\n    if not (1 \u003c= k \u003c= len(words) and temp > 0):\n        raise ValueError(\"候选数须在词表范围内，温度须为正\")\n    v, mapping = torch.topk(scores, k)\n    p = (v / temp).softmax(0)\n    generator = torch.Generator(device=device).manual_seed(seed)\n    pos = torch.multinomial(p, 12, replacement=True, generator=generator)\n    return [words[i] for i in mapping[pos].tolist()]\n\na = replay(2, 1., 33)\nb = replay(2, 1., 33)\nprint(\"两次重放\", a, b)\nassert a == b\nfor k, t in [(1, 1.), (2, 0.5), (2, 2.), (3, 1.)]:\n    print(\"候选数、温度、抽样\", k, t, replay(k, t, 33))\nassert replay(1, 1., 8) == [\"球\"] * 12"}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra2-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和播放记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('把候选分布调平或调尖','用三个候选练习。按分数从高到低排列，球、水、停的原始分分别为 2、1、0，先按温度缩放，再保留前 k 项并归一化。',[['温度',.1,3,1,.1],['保留 k 项',1,3,3]],(t,k)=>{let w=[0,-1,-2].map((x,i)=>i<k?Math.exp(x/t):0),s=w.reduce((a,b)=>a+b);return ['首选概率 '+(w[0]*100/s).toFixed(2)+'%','球、水、停的概率依次为 '+w.map(x=>(x*100/s).toFixed(2)+'%').join('、')+'。试试只保留一项。',w[0]/s]})
+
+</script></body></html>

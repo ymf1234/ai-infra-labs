@@ -1,0 +1,142 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>显存预算：一张卡能放下多少条请求？ · AI Infra 第二季 第 38 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style></head><body class="online"><main>
+<header><div class="brand"><svg viewBox="0 0 52 46" role="img" aria-label="小猫橘子"><path d="M5 21L4 4Q5 1 8 3L19 10Q26 7 33 10L45 3Q48 2 48 6L47 21C57 51 -6 51 5 21Z" fill="#ffb75c" stroke="#183843" stroke-width="2.5"/><path d="M18 11l3 5m5-7v6m8-4-3 5" stroke="#a75222" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="26" cy="32" rx="14" ry="8.5" fill="#fff5d6"/><path d="M13 25q3-5 6 0m14 0q3-5 6 0M20 31q3 5 6-1 3 6 6 1" stroke="#163640" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>AI Infra<span>第二季 · 工程实战</span></div><div class="index">第 38 课　 /　 本季 18 · 20</div></header>
+<h1>显存预算：一张卡能放下多少条请求？</h1><p class="lead">用一小块真实张量验证字节数，算出带分块取整和安全余量的请求上限。</p>
+<div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　07:21</h2></nav></div>
+<div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
+<div class="panel" id="remote"><p class="tag">在线自学　 /　 五步实验</p><h2>同样一张卡，每条请求只多留一个词元，为什么就要少接一单？</h2><p>先尝试下面的互动题，再打开 Colab 核对输出。每个步骤都可展开讲解和代码。</p><a href="../../season2/index.html">返回第二季目录</a></div>
+<div class="actions"><a class="btn primary" href="../../labs/AI-Infra-38-Colab.ipynb" download="AI-Infra-38-Colab.ipynb">下载 Colab 实验 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-38-Colab.ipynb" target="_blank" rel="noopener">打开 Google Colab ↗</a><a class="btn" href="../../subtitles/AI-Infra-38.srt" download="第三十八课.srt">下载字幕 ↓</a></div>
+<p class="guide">点「打开 Google Colab」可直接载入本课笔记本。 从第 1 格开始运行。没有分配到免费 GPU 时，使用 CPU 也能完成。</p>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>跟橘子做五步实验</h2><span id="meter"></span></div>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">回到自己的模型，先找出层数、键值头数、每头宽度和缓存实际类型。再按真实输入长度和输出限制，把今天的账本重算一遍。账面能放下，只能作为压测起点。显存碎片、其他进程、临时计算和延迟要求都可能让最终接单数更低。实验到这里就好，不用把真实显卡塞满。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.vllm.ai/en/v0.11.0/api/vllm/v1/kv_cache_interface.html">vLLM 全注意力缓存块定义 ↗</a></p><p><a target="_blank" rel="noopener" href="https://huggingface.co/docs/transformers/en/kv_cache">Hugging Face 缓存策略 ↗</a></p></details></section>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二季　｜　进度仅保存在本浏览器</span><button id="reset" class="linebtn">重置本课进度</button></div></footer>
+</main><script>
+'use strict';
+const data={"n": 38, "starts": [0.0, 31.164, 111.008, 192.172, 272.832, 351.812], "duration": 440.772, "chaps": ["今天的任务", "先留出余量", "量出单词成本", "算一次请求", "越过分块边界", "混合长短请求"], "pauses": [105.221, 183.177, 264.875, 344.454, 423.134], "steps": [{"name": "先留出余量", "title": "总容量里，谁先拿走了十二份？", "note": "先扣固定开销和余量，再给缓存分空间", "text": "先把容易看错的单位统一起来。一个 GiB 等于一千零二十四个 MiB。假设权重、临时开销和额外余量互不重叠，先从总容量里扣掉它们。实验中的十六 GiB 只是一项预算参数。程序真正分配的是后面一对很小的张量，CPU 也能跟上。现实中这几项要用部署数据估算，别把同一笔开销扣两次。", "code": "import torch\ndevice = \"cuda:0\" if torch.cuda.is_available() else \"cpu\"\nKiB, MiB, GiB = 1024, 1024**2, 1024**3\ntotal = 16 * GiB\nused = (8 + 2 + 2) * GiB\nbudget = total - used\nif budget \u003c= 0:\n    raise ValueError(\"没有剩余缓存预算，请重新评估\")\nprint(\"实验运行设备\", device)\nprint(\"假想卡容量\", total // GiB, \"GiB\")\nprint(\"假想缓存预算\", budget // MiB, \"MiB\")\nassert budget == 4096 * MiB", "quiz": ["总共十六份，扣八份权重、两份临时开销和两份余量，缓存还能用几份？", ["四份", "六份", "八份"], 0, "三项互不重叠，共扣十二份。"], "lab": ["调整额外余量", "总量 16 GiB，权重 8 GiB，运行开销 2 GiB。只调整额外余量。", [["留 1 GiB", "还有 5 GiB", "十六减八、减二、再减一。"], ["留 2 GiB", "还有 4 GiB", "本课默认，合四千零九十六 MiB。"], ["留 3 GiB", "还有 3 GiB", "留给意外峰值的空间增加，缓存预算减少。"]]]}, {"name": "量出单词成本", "title": "一个位置要保存几份键和值？", "note": "看键值头数，别直接套查询头数", "text": "用两块半精度张量模拟一页缓存的有效数据。形状从左到右是层数、词元位置、键值头数和每头宽度。这里假设各层都保存全部历史，键和值形状相同。十六个位置一共两 MiB，单个位置占一百二十八 KiB。这里只看张量内容，没有测分配器预留量。若模型采用滑动窗口或不同层配置，需要逐层重算。", "code": "shape = (32, 16, 8, 128)\nk = torch.empty(shape, dtype=torch.float16, device=device)\nv = torch.empty_like(k)\npayload = sum(t.numel() * t.element_size() for t in (k, v))\nper_token = payload // 16\nprint(\"两张表的数据量\", payload / MiB, \"MiB\")\nprint(\"每位置跨所有层\", per_token // KiB, \"KiB\")\nassert k.element_size() == 2\nassert per_token == 2 * 32 * 8 * 128 * 2 == 128 * KiB\nassert payload == 2 * MiB\ndel k, v", "quiz": ["如果忘记把值张量算进去，单个位置会被误算成多大？", ["256 KiB", "64 KiB", "128 KiB"], 1, "键和值形状相同，各占一半。漏算一份就只有 64 KiB。"], "lab": ["替换一项模型配置", "其余参数不动，比较单个词元跨所有层的有效数据量。", [["默认 8 个键值头", "128 KiB", "两块张量合计十六个位置，共两 MiB。"], ["减到 4 个键值头", "64 KiB", "每层保存的数字减少一半。"], ["改为每数 4 字节", "256 KiB", "头数仍为八，单个数字占用翻倍。"]]]}, {"name": "算一次请求", "title": "还没生成的词，也要留地方吗？", "note": "这里按输入和输出上限保守预留", "text": "先把提示词和最多允许生成的词数分开看。输入已经占了一千五百三十六个位置，输出再预留五百一十二个，总共两千零四十八个。按固定预算做整数除法，只接能完整放下的请求。你也可以试试把上限改到一千零二十四。此时每单三百二十 MiB，只能接十二单。先手算，再读代码里的对照组。", "code": "prompt, limit = 1536, 512\nneed = (prompt + limit) * per_token\ncapacity = budget // need\nprint(\"默认每单\", need // MiB, \"MiB，接单上限\", capacity)\nfor extra in [0, 512, 1024]:\n    n = (prompt + extra) * per_token\n    print(\"预留输出\", extra, \"占\", n // MiB, \"MiB，最多\", budget // n)\nassert need == 256 * MiB and capacity == 16\nassert budget // (prompt * per_token) == 21\nassert budget // (2560 * per_token) == 12", "quiz": ["输出上限增至一千零二十四，输入仍为一千五百三十六，总共预留多少位置？", ["2048", "3072", "2560"], 2, "只改变输出一项，把新的输出上限加到原有输入即可。"], "lab": ["改输出承诺", "固定输入一千五百三十六个词元，看输出预算怎样改变上限。", [["只数输入", "账面 21 条", "一条一百九十二 MiB，没有为新词留空间。"], ["输出最多 512", "账面 16 条", "每条二百五十六 MiB，刚好用完。"], ["输出最多 1024", "账面 12 条", "每条三百二十 MiB，余额放不下第十三条。"]]]}, {"name": "越过分块边界", "title": "只多一个词，怎么少接一单？", "note": "每条先向上取整，再计算可接数量", "text": "想象出发前要领整盒球，每盒十六个。即使只缺一个球，也要多领一盒。代码里的整数写法先加十五，再整除十六，得到向上取整的块数。长度从两千零四十八加到两千零四十九，单条预算从二百五十六 MiB 变成二百五十八 MiB。若仍然接十六条，会比预算多用三十二 MiB。", "code": "block = 16\npool = budget // (block * per_token)\ndef blocks(n):\n    if type(n) is not int or n \u003c= 0:\n        raise ValueError(\"长度必须为正整数\")\n    return (n + block - 1) // block\n\nfor n in [2048, 2049, 2064, 2065]:\n    count = blocks(n)\n    print(n, \"块数\", count, \"尾部空位\", count*block-n,\n          \"最多接\", pool // count)\nassert pool == 2048 and blocks(2048) == 128\nassert blocks(2049) == blocks(2064) == 129\nassert pool // blocks(2049) == 15", "quiz": ["一块装十六个位置，长度为两千零四十九时尾块空多少个位置？", ["十五个", "一个", "十六个"], 0, "前一百二十八块已满，新增一块仅使用一个位置。"], "lab": ["移动分块边界", "先看尾块里还有没有位置，再猜总块数。", [["长度 2048", "128 块", "全部装满。"], ["长度 2049", "129 块", "新领一整块，只用第一个位置。"], ["长度 2064", "129 块", "把新块剩下的十五个位置也填满了。"], ["长度 2065", "130 块", "再次跨过边界。"]]]}, {"name": "混合长短请求", "title": "有空座，还能给丙发入场券吗？", "note": "每条单独算块，余额不足就等候", "text": "统一长度时可以直接整除。长短混合时，先把每条请求的最大总长度换成整块，再逐笔扣除。这里假设模型支持这些长度，且没有其他容量约束。丙被暂缓后，丁可以先入场。这个选择提高了当下的空间利用，却可能增加长请求的等待。最后核对剩余块加已用块是否等于总量，避免无意超卖。", "code": "lengths = {\"甲\":16384, \"乙\":8192, \"丙\":8193, \"丁\":8192}\nfree = pool\naccepted, waiting = [], []\nfor job, n in lengths.items():\n    cost = blocks(n)\n    if cost \u003c= free:\n        free -= cost\n        accepted.append(job)\n    else:\n        waiting.append(job)\n    print(job, \"需\", cost, \"块，余\", free, \"块\")\nprint(\"已接\", accepted, \"等待\", waiting)\nassert accepted == [\"甲\",\"乙\",\"丁\"] and waiting == [\"丙\"]\nassert free >= 0\nassert free + sum(blocks(lengths[j]) for j in accepted) == pool\nprint(\"仅为假设预算，未在真实显卡上做满载测试。\")", "quiz": ["余额五百一十二块，下一单需要五百一十三块，有空座时该怎么办？", ["先接再说", "等待释放或重新协商上限", "忽略尾块"], 1, "承诺按完整预算接单时，空座不能代替缺少的一块缓存。"], "lab": ["调整准入规则", "甲乙已经用去一千五百三十六块，丙排在丁前面。", [["严格按序", "丙丁都等", "队头缺一块，后面不允许越过。"], ["允许跳过", "丁先上场", "丁能放下，丙可能等待更久。"], ["丙改为 8192", "丙先上场", "把承诺缩短一个位置后，丙只要五百一十二块，丁等待。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra2-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和播放记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('多一个词元，多占几块？','可用缓存 4 GiB，每词元 128 KiB，每块有 16 个位置，假设没有共享。',[['总词元数',2016,2080,2048]],t=>{let b=Math.ceil(t/16);return [b+' 块 · '+(2*b)+' MiB','块内空 '+(b*16-t)+' 个位置。最多放 '+Math.floor(2048/b)+' 条同样的请求。色条表示最后一块的占用比例。',(t-(b-1)*16)/16]})
+
+</script></body></html>

@@ -1,0 +1,142 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>增量解码：用 KV Cache 省下重复计算 · AI Infra 第二季 第 34 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style></head><body class="online"><main>
+<header><div class="brand"><svg viewBox="0 0 52 46" role="img" aria-label="小猫橘子"><path d="M5 21L4 4Q5 1 8 3L19 10Q26 7 33 10L45 3Q48 2 48 6L47 21C57 51 -6 51 5 21Z" fill="#ffb75c" stroke="#183843" stroke-width="2.5"/><path d="M18 11l3 5m5-7v6m8-4-3 5" stroke="#a75222" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="26" cy="32" rx="14" ry="8.5" fill="#fff5d6"/><path d="M13 25q3-5 6 0m14 0q3-5 6 0M20 31q3 5 6-1 3 6 6 1" stroke="#163640" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>AI Infra<span>第二季 · 工程实战</span></div><div class="index">第 34 课　 /　 本季 14 · 20</div></header>
+<h1>增量解码：用 KV Cache 省下重复计算</h1><p class="lead">手写单层键值缓存，逐行核对增量和整句结果，算清省下的打分与新增的存储。</p>
+<div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　07:26</h2></nav></div>
+<div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
+<div class="panel" id="remote"><p class="tag">在线自学　 /　 五步实验</p><h2>刚抽到「球」，还要把「橘子接」重新算一遍吗？哪些数能留给下一步？</h2><p>先尝试下面的互动题，再打开 Colab 核对输出。每个步骤都可展开讲解和代码。</p><a href="../../season2/index.html">返回第二季目录</a></div>
+<div class="actions"><a class="btn primary" href="../../labs/AI-Infra-34-Colab.ipynb" download="AI-Infra-34-Colab.ipynb">下载 Colab 实验 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-34-Colab.ipynb" target="_blank" rel="noopener">打开 Google Colab ↗</a><a class="btn" href="../../subtitles/AI-Infra-34.srt" download="第三十四课.srt">下载字幕 ↓</a></div>
+<p class="guide">点「打开 Google Colab」可直接载入本课笔记本。 从第 1 格开始运行。没有分配到免费 GPU 时，使用 CPU 也能完成。</p>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>跟橘子做五步实验</h2><span id="meter"></span></div>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">在自己的生成程序里，先挑一条短输入，同时保留整句版和增量版。逐步比对输出，记下最早产生偏差的位置，再查前缀是否一致、缓存长度有没有多一格、掩码是否对齐。通过这些检验后再计时。真实部署还要算上所有层与并发请求的缓存，下一课先把今天的单步操作接进一个会停下的生成循环。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://huggingface.co/docs/transformers/main/en/cache_explanation">Transformers键值缓存原理 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html">PyTorch缩放点积注意力 ↗</a></p></details></section>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二季　｜　进度仅保存在本浏览器</span><button id="reset" class="linebtn">重置本课进度</button></div></footer>
+</main><script>
+'use strict';
+const data={"n": 34, "starts": [0.0, 32.892, 110.624, 191.5, 273.912, 353.012], "duration": 445.932, "chaps": ["今天的任务", "建立整句基准", "保存两份表", "只算新位置", "逐行做回放", "核算省下多少"], "pauses": [100.725, 182.48, 264.046, 343.229, 426.509], "steps": [{"name": "建立整句基准", "title": "补上球，前两行会跟着变吗？", "note": "保持前缀不变，先检查旧位置的输出。", "text": "单层、单头的练习里，依次给橘子、接、球安排 [1, 0]、[0, 1]、[1, 1] 三个向量。第一格定义整句版，用下三角掩码让每行只读自己及以前的位置。分别传入三行和前两行，把整句输出截取前两行，与短句输出比较。你会看到最大误差接近零。这是后续复用旧计算的前提，模型参数与位置规则也要保持一致。", "quiz": ["输入从「橘子接」扩展到「橘子接球」，旧位置的结果为什么可以保持一致？", ["球的向量为零", "所有位置只看自己", "因果规则挡住了后来追加的词"], 2, "前两行能读的内容没有变化，计算条件也相同，后来的球无法影响旧位置。"], "lab": ["检查一行能读什么", "按句子里的位置选一行，先猜它能读到几张卡。", [["橘子", "1 张", "第一行只能读橘子自己。"], ["接", "2 张", "第二行能读橘子和接，还看不见球。"], ["球", "3 张", "第三行能读自己和前面两张卡。"]]], "code": "import math\nimport torch\nimport torch.nn.functional as F\ndevice = torch.device(\"cuda:0\" if torch.cuda.is_available() else \"cpu\")\nx = torch.tensor([[1., 0.], [0., 1.], [1., 1.]], device=device)\n\ndef whole(z):\n    t, d = z.shape\n    scores = z @ z.T / math.sqrt(d)\n    visible = torch.ones((t, t), device=z.device, dtype=torch.bool).tril()\n    return scores.masked_fill(~visible, -torch.inf).softmax(-1) @ z\n\nall_rows = whole(x)\nprefix = whole(x[:2])\ndiff = all_rows[:2] - prefix\nprint(\"设备和整句输出\", device, all_rows)\nprint(\"前两行最大误差\")\nprint(diff.abs().max().item())\nassert torch.allclose(all_rows[:2], prefix, atol=1e-5)"}, {"name": "保存两份表", "title": "预填充之后，缓存里留什么？", "note": "给未来查询留下旧的键和值。", "text": "把前两行分别复制到键表 K 和值表 V。新增位置要用自己的查询与旧键打分，再读取旧值，所以两张表都要保留。这个示例省去了投影，两张表的内容恰好相同。每张表有 2 行，每行 2 个单精度数，每个数 4 字节，两张表合计 32 字节。第二格用张量元素数乘单个元素的字节数核对，暂不计算分配器和临时张量的开销。", "quiz": ["只算这一层一个头的两张表，再加一个两维词元要增加多少字节？", ["十六字节", "八字节", "三十二字节"], 0, "一把键和一份值各含两个数，加起来四个单精度数，每个四字节。"], "lab": ["估算缓存空间", "固定键和值每行各两个单精度数，切换已读词元数。", [["读完 1 个", "16 字节", "两张表各有一行，每行八字节。"], ["读完 2 个", "32 字节", "两张表各有两行，一共八个数。"], ["读完 5 个", "80 字节", "每个词元十六字节，五个共八十。"]]], "code": "def nbytes(t):\n    return t.numel() * t.element_size()\n\nK = x[:2].clone()\nV = x[:2].clone()\nprint(\"两张表\", K.shape, V.shape)\nprint(\"分别占用\", nbytes(K), nbytes(V))\nprint(nbytes(K) + nbytes(V))\nassert K.shape == V.shape == (2, 2)\nassert nbytes(K) + nbytes(V) == 32"}, {"name": "只算新位置", "title": "一个查询怎样读取三行缓存？", "note": "先追加当前键值，再读取所有可见位置。", "text": "用切片取最后一行，形状保留为 1 × 2。沿行方向把它追加到两张表，再让这个查询跟三个键打分，得到 [1, 1, 2]。缩放、归一化、加权后应得到约 [0.752, 0.752]。第三格还用 PyTorch 的内置函数核对。缓存恰好到当前词为止，单个新查询可以读所有列。此处若套用左上角对齐的因果三角形，会误挡后两列。", "quiz": ["这次只算球这张卡，缓存已经包含橘子、接、球，打分表应该有多大？", ["三行三列", "一行三列", "一行一列"], 1, "查询只有一个，它要和三把键分别打分，因此打分表只有一行，共三列。"], "lab": ["找出遗漏的列", "用球的查询读不同的列，比较最终向量。", [["只读橘子", "得到 [1, 0]", "只有一行可读，权重全部给了橘子。"], ["漏掉球自己", "得到 [0.5, 0.5]", "橘子和接得分相同，各占一半。"], ["包含三张卡", "约 [0.752, 0.752]", "球自己的分数更高，给两项都带来贡献。"]]], "code": "q = x[2:3]\nK3 = torch.cat([K, q], dim=0)\nV3 = torch.cat([V, q], dim=0)\nraw = q @ K3.T\nw = (raw / math.sqrt(q.shape[-1])).softmax(-1)\nout = w @ V3\ncheck = F.scaled_dot_product_attention(\n    q[None, None], K3[None, None], V3[None, None],\n    dropout_p=0., is_causal=False\n)[0, 0]\nprint(\"未缩放分数\", raw, \"权重\", w)\nprint(\"增量输出\", out, \"整句末行\", all_rows[-1:])\nassert raw.shape == (1, 3) and out.shape == (1, 2)\nassert torch.allclose(out, all_rows[-1:], atol=1e-5)\nassert torch.allclose(check, out, atol=1e-5)"}, {"name": "逐行做回放", "title": "从空缓存开始，每一步都核对", "note": "第几步开始偏离，比最后对错更有用。", "text": "新请求从零行两列的空表开始。每次调用单步函数，输入一行，返回本步输出和两张更新后的表。第四格每次都检查缓存行数和最大误差，最后把三个输出按行接起来，与整句版整体比较。试着想象漏接函数返回的缓存，第二次调用时就会丢掉橘子。这里每次只追加一个词，处理多词块时还要按旧缓存长度对齐因果掩码。", "quiz": ["第一次读完橘子，第二次仍传入空表，接这个位置会少读哪张卡？", ["球", "接自己", "橘子"], 2, "旧的键和值没有传进来，第二次只留下接本身，最早的偏差就在第二步。"], "lab": ["逐步定位缺失", "假设某一步错误地清空旧表，只保留本次新增的卡，哪一步会受影响？", [["第一步清空", "首行照旧", "原本就没有任何历史。"], ["第二步清空", "第二行变成 [0, 1]", "接只读自己，丢掉了橘子。"], ["第三步清空", "第三行变成 [1, 1]", "球只读自己，前两张卡都丢失了。"]]], "code": "def step(row, k, v):\n    assert row.shape[0] == 1\n    k = torch.cat((k, row), dim=0)\n    v = torch.cat((v, row), dim=0)\n    score = row @ k.T / math.sqrt(row.shape[-1])\n    return score.softmax(-1) @ v, k, v\n\nk = x[:0].clone()\nv = x[:0].clone()\nys = []\nfor i, row in enumerate(x.split(1, dim=0)):\n    y, k, v = step(row, k, v)\n    ref = all_rows[i:i+1]\n    print(\"步骤\", i + 1, \"键表\", k.shape, \"误差\", (y - ref).abs().max().item())\n    assert k.shape == v.shape == (i + 1, x.shape[1])\n    assert torch.allclose(y, ref, atol=1e-5)\n    ys.append(y)\njoined = torch.cat(ys, dim=0)\nprint(joined)\nassert torch.allclose(joined, all_rows, atol=1e-5)"}, {"name": "核算省下多少", "title": "少算的分数和多存的字节", "note": "计数能解释工作量，速度还要另测。", "text": "从一个词开始，每次追加一个。每次对整个前缀运行第一格的实现，三张方表共写出 1 加 4 加 9，合计 14 个分数。若仅统计掩码放行的格子，三次共 10 个。单步版只写新增的 1、2、3 格，合计 6 个，缓存则长到 48 字节。这是手写实现的计数。高效内核可能跳过被遮挡的区域，实际速度还受读写和分配影响。", "quiz": ["逐词读到第四张卡，第四步单独要算几格新分数？", ["四格", "十格", "十六格"], 0, "这一轮只有一个新查询，它读取四把键，十格是从第一步到第四步的累计数量。"], "lab": ["累计工作量", "从一张开始，比较完整方表重算和逐词新增的累计打分数。", [["到 2 张", "5 格与 3 格", "完整方表为一加四，逐词为一加二。"], ["到 3 张", "14 格与 6 格", "第三步分别加九格和三格。"], ["到 4 张", "30 格与 10 格", "第四步分别加十六格和四格，缓存增至六十四字节。"]]], "code": "dense = visible = added = 0\nfor t in range(1, len(x) + 1):\n    dense += t * t\n    visible += t * (t + 1) // 2\n    added += t\n    print(\"到第\", t, \"步，累计方表、可见、新增\", dense, visible, added)\nsize = nbytes(k) + nbytes(v)\nprint(\"最后的键值缓存字节数\", size)\nassert (dense, visible, added, size) == (14, 10, 6, 48)"}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra2-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和播放记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('缓存省了多少次投影？','数一数需要计算键和值的位置。首轮处理整段提示，此后每轮追加一个位置。',[['初始长度',1,64,4],['预测轮数',1,24,5]],(p,n)=>{let a=p*n+n*(n-1)/2,b=p+n-1;return [a+' 个 → '+b+' 个','少做 '+(a-b)+' 个位置的投影。新查询依然要读历史缓存，节省的投影比例不能直接当作提速比例。',1-b/a]})
+
+</script></body></html>

@@ -1,0 +1,142 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>迷你生成器：把词元、缓存和停止条件串起来 · AI Infra 第二季 第 35 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style></head><body class="online"><main>
+<header><div class="brand"><svg viewBox="0 0 52 46" role="img" aria-label="小猫橘子"><path d="M5 21L4 4Q5 1 8 3L19 10Q26 7 33 10L45 3Q48 2 48 6L47 21C57 51 -6 51 5 21Z" fill="#ffb75c" stroke="#183843" stroke-width="2.5"/><path d="M18 11l3 5m5-7v6m8-4-3 5" stroke="#a75222" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="26" cy="32" rx="14" ry="8.5" fill="#fff5d6"/><path d="M13 25q3-5 6 0m14 0q3-5 6 0M20 31q3 5 6-1 3 6 6 1" stroke="#163640" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>AI Infra<span>第二季 · 工程实战</span></div><div class="index">第 35 课　 /　 本季 15 · 20</div></header>
+<h1>迷你生成器：把词元、缓存和停止条件串起来</h1><p class="lead">搭出能续写、会停下的迷你生成器，核对缓存版和重算版每一步的结果。</p>
+<div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　06:48</h2></nav></div>
+<div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
+<div class="panel" id="remote"><p class="tag">在线自学　 /　 五步实验</p><h2>只给出「橘子」两个字，程序怎样一个词一个词地说完接球这件事？</h2><p>先尝试下面的互动题，再打开 Colab 核对输出。每个步骤都可展开讲解和代码。</p><a href="../../season2/index.html">返回第二季目录</a></div>
+<div class="actions"><a class="btn primary" href="../../labs/AI-Infra-35-Colab.ipynb" download="AI-Infra-35-Colab.ipynb">下载 Colab 实验 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-35-Colab.ipynb" target="_blank" rel="noopener">打开 Google Colab ↗</a><a class="btn" href="../../subtitles/AI-Infra-35.srt" download="第三十五课.srt">下载字幕 ↓</a></div>
+<p class="guide">点「打开 Google Colab」可直接载入本课笔记本。 从第 1 格开始运行。没有分配到免费 GPU 时，使用 CPU 也能完成。</p>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>跟橘子做五步实验</h2><span id="meter"></span></div>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">换一个条件试试。把上限从四改成三，屏幕上仍然是同一句话，后台记录却会变。一个回答看起来很完整，你仍要查它为何停下。将来接入真实模型时，保留终止原因和生成步数，拿一小组固定输入先核对结果，再谈缓存节约了多少时间。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://huggingface.co/docs/transformers/en/cache_explanation">Hugging Face 缓存原理 ↗</a></p><p><a target="_blank" rel="noopener" href="https://huggingface.co/docs/transformers/en/main_classes/text_generation">生成与停止设置 ↗</a></p></details></section>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二季　｜　进度仅保存在本浏览器</span><button id="reset" class="linebtn">重置本课进度</button></div></footer>
+</main><script>
+'use strict';
+const data={"n": 35, "starts": [0.0, 32.028, 102.032, 174.1, 249.216, 324.764], "duration": 408.06, "chaps": ["今天的任务", "先定好词表", "读出下一张", "接上旧缓存", "让循环停下", "核对两条路"], "pauses": [92.882, 167.378, 241.855, 317.075, 391.23], "steps": [{"name": "先定好词表", "title": "五张词卡，哪张不该播出来？", "note": "词元编号、显示文字、结束信号各有用处", "text": "在本课的小词表里，「橘子」是一个词元。取出编号零，用规则表查到一，接下来就该挑「接」。再查一会得到二，读作「球」。编号四专门表示结束，后台会记下它，但不会把它拼进文字。先在纸上从「接」开始画一遍箭头，再看打印结果。这套规则为演示手写，只负责让后面的循环容易追踪。", "code": "import torch\ndevice = \"cuda:0\" if torch.cuda.is_available() else \"cpu\"\ntokens = [\"橘子\",\"接\",\"球\",\"！\",\"\u003cEOS>\"]\nend = 4\nrule = [1, 2, 3, 4, 4]\nE = torch.eye(len(tokens), device=device)\nV = E[rule]\nprint(\"计算设备\", device)\nfor i, nxt in enumerate(rule):\n    print(i, tokens[i], \"→\", nxt, tokens[nxt])\nassert tokens[0] == \"橘子\" and V.shape == (5, 5)\nassert V.argmax(-1).tolist() == rule", "quiz": ["词表里的「橘子」占几个输入位置？", ["两个位置", "一个位置", "四个位置"], 1, "本课直接把整个名字存为一个词元。真实词元数要看分词器。"], "lab": ["把词卡交给播音员", "挑一张输入卡，先猜规则表会推荐谁。", [["输入 0", "接", "零号卡对应的推荐编号是一。"], ["输入 2", "！", "规则表下标二处是三，指向感叹号。"], ["输入 3", "结束", "三号卡推荐编号四，停止展示后续文字。"]]]}, {"name": "读出下一张", "title": "让最后一张卡发出查询", "note": "只取最后位置的分数来决定下一词", "text": "把五张卡表示成五盏灯，每张卡只点亮其中一盏。相同的卡互相匹配时，两个向量的点积是一。不同卡的亮点错开，点积是零。这里手工把分差放大六倍，方便观察。最后位置给所有读过的卡分配权重，再汇总它们推荐的词。这个教学模型省略了训练和位置编码，只演示最后位置如何投票。", "code": "def step(ids, cache=None):\n    if not ids:\n        raise ValueError(\"请至少输入一张新卡\")\n    k = E[ids]\n    v = V[ids]\n    if cache is not None:\n        k = torch.cat([cache[0], k])\n        v = torch.cat([cache[1], v])\n    w = (6 * k[-1] @ k.T).softmax(0)\n    return w @ v, (k, v)\n\nscores, kv = step([0, 1])\nchoice = int(scores.argmax().item())\nprint(\"各卡分数\", scores.cpu().tolist())\nprint(\"推荐\", choice, tokens[choice])\nassert choice == 2 and kv[0].shape == (2, 5)\nassert step([0, 1, 2])[0].argmax().item() == 3", "quiz": ["已经读到「橘子、接」时，谁发出本轮查询？", ["橘子", "还没生成的球", "接"], 2, "只使用已读序列的最后一个位置发出查询。"], "lab": ["换最后一个词", "只看已读部分，预测得分最高的卡。", [["橘子", "接", "只有一张卡投票，规则直接推荐接。"], ["橘子、接", "球", "接与最后的查询吻合度最高，球得分最高。"], ["接、球", "！", "球是最后输入，球的推荐卡是感叹号。"]]]}, {"name": "接上旧缓存", "title": "上一轮已读两张，这次只送一张", "note": "送新词时把旧缓存一同带上", "text": "第三格把同一个问题交给两条路径。重算版一次读完零、一、二。增量版拿到前两张卡的缓存，再单独接收编号二。比较两条路径的所有输出分数和最终缓存长度。只有两项都通过，才说明这个例子对得上。故意把整个序列再送给增量版，即使第一名碰巧没变，长度五也会暴露重复输入。", "code": "full, _ = step([0, 1, 2])\ninc, kv3 = step([2], kv)\ntorch.testing.assert_close(inc, full)\n_, repeated = step([0, 1, 2], kv)\nprint(\"旧缓存、正确更新、重复输入\",\n      kv[0].size(0), kv3[0].size(0), repeated[0].size(0))\nprint(\"新推荐\", tokens[int(inc.argmax())])\nassert [p[0].size(0) for p in [kv, kv3, repeated]] == [2, 3, 5]\nassert inc.argmax().item() == 3", "quiz": ["缓存已有两个位置，再传完整三张卡，拼接后会有几个位置？", ["五个", "三个", "一个"], 0, "这个函数只负责追加，不会替你识别重复前缀。"], "lab": ["检查缓存长度", "目标上下文是三张卡。比较不同传法。", [["只补新卡", "3 个位置", "带两张旧记录，只补新卡，长度刚好。"], ["全量再送", "5 个位置", "旧的两张先登记过一次，又重复进来了。"], ["忘了旧缓存", "1 个位置", "只传球，不带旧缓存，前两个位置丢失。"]]]}, {"name": "让循环停下", "title": "先认结束卡，再决定要不要播", "note": "结束标记和步数上限都是出口", "text": "把单步函数装进循环，每次预测只多给一个编号。用缓存时，下一次只送这个新编号。重算时每次都送完整前缀。两种方式都要先判断结束标记，再决定是否拼接文字。把上限改成三和四做对照，显示的内容相同，但打印的结束原因不同。本例明确把遇到结束标记的那一步计入预测次数。", "code": "@torch.inference_mode()\ndef generate(prompt, limit, cached=True):\n    assert prompt and type(limit) is int and limit >= 0\n    out, sizes, cache = [], [], None\n    for _ in range(limit):\n        new = out[-1:] if cached and out else prompt + out\n        sizes.append(len(new))\n        logits, updated = step(new, cache)\n        cache = updated if cached else None\n        pick = int(logits.argmax().item())\n        if pick == end:\n            return out, '结束', sizes\n        out.append(pick)\n    return out, '上限', sizes\n\ndef show(ids):\n    return ''.join(tokens[i] for i in ids)\n\nfor limit in [2, 3, 4]:\n    ids, why, costs = generate([0], limit)\n    print(limit, show(ids), why, \"预测次数\", len(costs))\nassert generate([0], 3)[:2] == ([1, 2, 3], '上限')\nassert generate([0], 4)[:2] == ([1, 2, 3], '结束')", "quiz": ["从「橘子」出发，上限三步，会打印哪种停止原因？", ["读到结束卡", "达到上限", "程序出错"], 1, "第三步刚得到感叹号，第四步才能看到结束标记。"], "lab": ["调节步数上限", "只看新生成的字，比较停止原因。", [["上限 2", "接球", "第三次还没开始，感叹号没有生成。"], ["上限 3", "接球！", "可见文字完整，但用满了三步。"], ["上限 4", "接球！", "第四步遇到结束标记，显示内容保持不变。"]]]}, {"name": "核对两条路", "title": "四次预测，究竟省了哪部分工作？", "note": "少处理输入位置，不能直接换算成加速比", "text": "用相同输入和相同步数限制，切换缓存开关。先核对生成的编号和停止原因，再看每一步传给查表函数的长度。重算版送入十个位置，缓存版送入四个。多出的六个就是这里省去的重复输入。真实系统还要读取缓存、算注意力、搬运数据。想回答用户等得久不久，需要另外记录时间。", "code": "a = generate([0], 6, False)\nb = generate([0], 6, True)\nassert a[:2] == b[:2]\nassert [sum(a[2]), sum(b[2])] == [10, 4]\nfor prompt in [[0], [1, 2], [3]]:\n    slow = generate(prompt, 6, False)\n    fast = generate(prompt, 6, True)\n    assert slow[:2] == fast[:2]\n    print(show(prompt), \"→\", show(fast[0]), fast[1],\n          \"重算输入\", slow[2], \"缓存输入\", fast[2])\nassert generate([1, 2], 6)[2] == [2, 1]\nassert generate([3], 6)[0] == []", "quiz": ["十个输入位置减到四个，可以直接宣布快了两倍半吗？", ["可以", "只要用显卡就可以", "还要实际计时"], 2, "输入位置数没有计入读缓存和其他操作的耗时。"], "lab": ["改写起始词", "上限固定为六次。对照两种路径的累计输入数。", [["橘子", "10 对 4", "预测四步，完整前缀逐次加长。"], ["接球", "5 对 3", "先读两张预测感叹号，再预测结束。重算读二加三，缓存读二加一。"], ["！", "1 对 1", "第一次就遇到结束标记，来不及复用。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra2-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和播放记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('哪条规则先让橘子停下来？','本例在第 4 步预测出结束标记。标记也占一步，但不会显示。',[['最多允许的预测步数',1,10,4]],n=>['橘子'+'接球！'.slice(0,n),'执行 '+Math.min(n,4)+' 步，'+(n>=4?'读到结束标记后退出。':'先达到步数上限。')+'色条表示用掉的步数预算。',Math.min(n,4)/n])
+
+</script></body></html>

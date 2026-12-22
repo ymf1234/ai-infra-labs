@@ -1,0 +1,142 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>推理模式：为什么 eval() 还不够？ · AI Infra 第二季 第 25 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style></head><body class="online"><main>
+<header><div class="brand"><svg viewBox="0 0 52 46" role="img" aria-label="小猫橘子"><path d="M5 21L4 4Q5 1 8 3L19 10Q26 7 33 10L45 3Q48 2 48 6L47 21C57 51 -6 51 5 21Z" fill="#ffb75c" stroke="#183843" stroke-width="2.5"/><path d="M18 11l3 5m5-7v6m8-4-3 5" stroke="#a75222" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="26" cy="32" rx="14" ry="8.5" fill="#fff5d6"/><path d="M13 25q3-5 6 0m14 0q3-5 6 0M20 31q3 5 6-1 3 6 6 1" stroke="#163640" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>AI Infra<span>第二季 · 工程实战</span></div><div class="index">第 25 课　 /　 本季 5 · 20</div></header>
+<h1>推理模式：为什么 eval() 还不够？</h1><p class="lead">独立控制模型行为和梯度记录，写出一段能验证工作模式的推理代码。</p>
+<div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　07:27</h2></nav></div>
+<div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
+<div class="panel" id="remote"><p class="tag">在线自学　 /　 五步实验</p><h2>模型已经切到评估模式，为什么输出上还挂着一条求导记录？</h2><p>先尝试下面的互动题，再打开 Colab 核对输出。每个步骤都可展开讲解和代码。</p><a href="../../season2/index.html">返回第二季目录</a></div>
+<div class="actions"><a class="btn primary" href="../../labs/AI-Infra-25-Colab.ipynb" download="AI-Infra-25-Colab.ipynb">下载 Colab 实验 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-25-Colab.ipynb" target="_blank" rel="noopener">打开 Google Colab ↗</a><a class="btn" href="../../subtitles/AI-Infra-25.srt" download="第二十五课.srt">下载字幕 ↓</a></div>
+<p class="guide">点「打开 Google Colab」可直接载入本课笔记本。 从第 1 格开始运行。没有分配到免费 GPU 时，使用 CPU 也能完成。</p>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>跟橘子做五步实验</h2><span id="meter"></span></div>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">把排查方法带回自己的推理程序。先在入口确认模型的训练标记，再到真正做计算的那段代码里检查梯度开关，最后核对输出和值域。若还要把中间结果交给另一个可训练模块，先用关闭梯度记录的方式试验。能否进一步切换到更严格的推理模式，要由下游用途决定。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/notes/autograd.html#locally-disabling-gradient-computation">PyTorch 梯度模式与评估状态 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Dropout.html">随机失活层 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.no_grad.html">关闭梯度记录 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.autograd.grad_mode.inference_mode.html">推理模式及限制 ↗</a></p></details></section>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二季　｜　进度仅保存在本浏览器</span><button id="reset" class="linebtn">重置本课进度</button></div></footer>
+</main><script>
+'use strict';
+const data={"n": 25, "starts": [0.0, 29.82, 108.56, 187.636, 271.056, 356.948], "duration": 446.748, "chaps": ["今天的任务", "搭一个计分器", "随机练习板", "检查求导记录", "纯推理模式", "写一个验收函数"], "pauses": [99.033, 178.138, 260.0, 342.535, 426.096], "steps": [{"name": "搭一个计分器", "title": "两个传感器，先算出标准答案", "note": "有可训练的权重，输入本身不必求导", "text": "第一格创建一个两进一出的线性层，把两个权重都设成 1，关掉偏置。默认情况下，线性层的权重是可训练的。输入 x 自己不要求梯度，可这次算分仍涉及可训练参数。打印时，先找到数值 5，再看输入和权重的 requires_grad。后面每一组对照都沿用这两个输入，方便看清到底哪个开关改变了什么。", "code": "import torch\nfrom torch import nn\n\ndevice = torch.device(\"cuda:0\" if torch.cuda.is_available() else \"cpu\")\nprint(\"运行设备\", device)\nx = torch.tensor([[2., 3.]],\n                 device=device)\nhead = nn.Linear(2, 1, bias=False, device=device)\nnn.init.ones_(head.weight)\nwith torch.enable_grad():\n    score = head(x)\nprint(\"标准答案\", score.item())\nprint(\"输入要求梯度\", x.requires_grad, \"权重要求梯度\", head.weight.requires_grad)\nassert score.item() == 5 and not x.requires_grad\nassert head.weight.requires_grad and score.requires_grad\n", "quiz": ["输入不要求梯度，权重可以训练。在正常开启梯度的环境中，线性层的输出会怎样？", ["仍会记录求导所需的信息", "权重自动冻结", "输出一定没有梯度记录"], 0, "有可训练权重参与运算，框架仍需记录从权重到输出的计算过程。"], "lab": ["改一改计分器", "保持输入是 2 和 3，偏置为零。先手算预测分。", [["权重 1、1", "5 分", "两路各乘一，得到 2 加 3。"], ["权重 2、1", "7 分", "第一路贡献 4 分，第二路贡献 3 分。"], ["权重 1、0", "2 分", "第二路乘零，只有第一路贡献分数。"]]]}, {"name": "随机练习板", "title": "切换模型行为，看哪条信号留下", "note": "eval() 控制部分层的训练与评估行为", "text": "在计分器前面加一个 Dropout(0.5)。它在训练时独立地把一部分输入置零，留下的信号乘 2。先在纸上列出可能得到的 0、4、6、10，再运行第二格。十二条记录不保证碰齐全部分数。模型调用 eval() 后，本例的失活层会原样传递输入，于是十二条都是 5。其他模型还可能有别的随机来源。", "code": "drop = nn.Dropout(p=0.5)\nmodel = nn.Sequential(drop, head)\nbatch = x.repeat(12, 1)\ntorch.manual_seed(25)\nmodel.train()\npractice = model(batch)\nbefore = practice.flatten().tolist()\nmodel.eval()\nofficial = model(batch)\nprint(\"训练时的分数\", before)\nprint(\"评估时的分数\", official.flatten().tolist())\nprint(\"模型和失活层的训练标记\", model.training, drop.training)\nassert set(before) \u003c= {0., 4., 6., 10.}\nassert not model.training and not drop.training\nassert official.eq(5).all().item()\n", "quiz": ["训练时失活概率为一半。如果只保留了第二路的 3 分，计分器收到多少分？", ["3 分", "5 分", "6 分"], 2, "在本例中，保留的信号按两倍放大。另一项已置零，结果是 6。"], "lab": ["模拟练习板", "手动指定哪些信号通过，再跟固定的评估分数 5 对照。", [["全断开", "0 分", "两个输入都变成零，模型没有偏置。"], ["只留第一路", "4 分", "输入成了 4 与 0，按权重求和得 4。"], ["只留第二路", "6 分", "第二路原本是 3，训练时保留就乘 2。"], ["全部保留", "10 分", "两条都放大，4 加 6 得 10。"]]]}, {"name": "检查求导记录", "title": "同一个五分，背后留了什么？", "note": "模型评估状态与梯度记录相互独立", "text": "第三格把模型固定在评估状态。第一次明确允许求导，第二次使用 torch.no_grad()。两个输出都是 5，却只有第一次得到的张量连着求导记录。留意我们检查的是这次计算产生的输出。权重的可训练属性一直没有被改写。若以后还要把这份结果作为常量交给可训练的下一层，先试用这种局部关闭记录的办法。", "code": "model.eval()\nwith torch.enable_grad():\n    tracked = model(x)\n    with torch.no_grad():\n        plain = model(x)\n    restored = torch.is_grad_enabled()\nfor name, value in [(\"正常求导\", tracked), (\"关闭记录\", plain)]:\n    print(name, \"得分\", value.item(), \"输出需梯度\", value.requires_grad,\n          \"有求导函数\", value.grad_fn is not None)\nprint(\"回到外层，梯度记录恢复了吗\", restored)\nassert tracked.item() == plain.item() == 5\nassert tracked.requires_grad and tracked.grad_fn is not None\nassert not plain.requires_grad and plain.grad_fn is None\nassert restored and head.weight.requires_grad\n", "quiz": ["执行 model.eval() 后，常规求导环境里输出依然连着求导函数，最直接的解释是什么？", ["一定是显存泄漏", "评估状态没有关闭梯度记录", "失活层还在随机置零"], 1, "评估状态决定特定模块的行为。记录求导信息还有另一套开关，权重也仍然能训练。"], "lab": ["交叉拨动两只开关", "沿用这台带可训练权重的计分器。分别预报分数和新输出的求导记录。", [["训练并记录", "分数随机，有记录", "训练中的失活层仍在起作用，权重也需要梯度。"], ["训练但不记录", "分数随机，无记录", "关闭求导没有替你关闭失活层。"], ["评估并记录", "5 分，有记录", "输入原样通过，线性层权重仍可训练。"], ["评估且不记录", "5 分，无记录", "两只开关都放到了本次推理需要的位置。"]]]}, {"name": "纯推理模式", "title": "当输出只用于展示和交付", "note": "进入推理区域前先设为评估状态", "text": "纯推理时常把 model.eval() 和 torch.inference_mode() 配合使用。后者能进一步省掉一部分跟踪开销，却不代替评估状态。检查 is_inference() 就能看到新建张量与前一格的区别。推理张量离开区域后可读取，但不能直接用于需要为反向传播保存它的运算。是否加速要在实际模型上计时。", "code": "model.eval()\nwith torch.inference_mode():\n    final = model(x)\n    inside = torch.is_inference_mode_enabled()\nprint(\"最终得分\", final.item(), \"区域内处于推理模式\", inside)\nprint(\"来自 no_grad 的输出是推理张量吗\", plain.is_inference())\nprint(\"本次输出是推理张量吗\")\nprint(final.is_inference())\nassert final.item() == 5 and inside\nassert final.grad_fn is None and not final.requires_grad\nassert final.is_inference() and not plain.is_inference()\nassert not model.training\n", "quiz": ["如果输出要继续送进可训练的下一层，该层还要保存它用于求导，优先选哪种做法？", ["只调用 model.train()", "强行让推理张量要求梯度", "先用 no_grad 生成普通特征"], 2, "若上游无须求导，no_grad 生成的普通特征可以作为常量交给下游。若上游也要训练，则应为它保留梯度记录。"], "lab": ["为不同任务选模式", "先想清楚哪一段需要求导，再判断模型里是否有训练专用行为。", [["给观众打分", "评估加推理模式", "最终输出直接展示，失活层应关闭，也无需记录梯度。"], ["冻结上游特征", "上游评估加 no_grad", "下游分类器仍要训练，给它普通特征更方便。"], ["联合训练", "训练并开启求导", "需要把梯度传回上游，不能把前向整体包进禁用梯度的区域。"]]]}, {"name": "写一个验收函数", "title": "给推理入口补上三道检查", "note": "验收行为、输出记录和数值，缺一不可", "text": "第五格用装饰器把推理模式限定在函数调用里，模型的 eval() 则会持续生效。每次先把计分器拨回训练状态，再用一组已知答案检查入口。若删掉函数里的 net.eval()，训练标记检查就会失败，不用赌随机数恰好暴露问题。正式程序若在训练和验证之间切换，需要另行恢复原来的模型状态。", "code": "@torch.inference_mode()\ndef predict(net, inputs):\n    net.eval()\n    return net(inputs)\n\ntests = [([2., 3.], 5.), ([4., 1.], 5.), ([0., 0.], 0.), ([1., 7.], 8.)]\nfor values, target in tests:\n    model.train()  # 有意从错误状态出发\n    inputs = x.new_tensor([values])\n    result = predict(model, inputs)\n    assert not model.training and not drop.training, \"评估开关遗漏\"\n    assert result.is_inference() and result.grad_fn is None, \"检查推理区域\"\n    assert result.item() == target, \"分数与手算不一致\"\n    print(values, \"得到\", result.item(), \"通过\")\nprint(\"验收结束，模型保留在评估状态\", not model.training)\n", "quiz": ["推理函数返回后，哪项仍然生效？", ["本例模型保持评估状态", "所有代码永久关闭求导", "所有模型权重都被冻结"], 0, "装饰器只包住这一次调用。eval 改变具体模型的状态，之后要训练需显式切回。"], "lab": ["找一条能暴露故障的检查", "从训练状态开始调用本课函数。看看每一种改动会触发哪条检查。", [["移除 eval", "训练标记检查失败", "推理模式不会改变 Dropout 的训练标记，单看分数并不可靠。"], ["移除装饰器", "推理张量检查失败", "在本课默认环境中，新输出又会为可训练权重留下求导记录。"], ["权重换成 2、1", "数值检查失败", "第一组应得 5 分，却变成 7 分。开关正常也不能保证权重正确。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra2-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和播放记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('一次随机失活值多少？','只看一条输入。训练时，幸存信号会按保留概率的倒数放大。',[['输入分数',1,10,3],['丢弃概率（%）',0,90,50,5]],(x,p)=>['幸存时 '+(x/(1-p/100)).toFixed(2)+' 分','训练时有 '+p+'% 的概率被置零。切到评估状态后，Dropout 原样输出 '+x+' 分。色条表示保留概率。',1-p/100])
+
+</script></body></html>

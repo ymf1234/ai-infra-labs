@@ -1,0 +1,142 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>流式输出：怎样从时间戳算出 TTFT 和 TPOT？ · AI Infra 第二季 第 36 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style></head><body class="online"><main>
+<header><div class="brand"><svg viewBox="0 0 52 46" role="img" aria-label="小猫橘子"><path d="M5 21L4 4Q5 1 8 3L19 10Q26 7 33 10L45 3Q48 2 48 6L47 21C57 51 -6 51 5 21Z" fill="#ffb75c" stroke="#183843" stroke-width="2.5"/><path d="M18 11l3 5m5-7v6m8-4-3 5" stroke="#a75222" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="26" cy="32" rx="14" ry="8.5" fill="#fff5d6"/><path d="M13 25q3-5 6 0m14 0q3-5 6 0M20 31q3 5 6-1 3 6 6 1" stroke="#163640" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>AI Infra<span>第二季 · 工程实战</span></div><div class="index">第 36 课　 /　 本季 16 · 20</div></header>
+<h1>流式输出：怎样从时间戳算出 TTFT 和 TPOT？</h1><p class="lead">从一次请求的时间戳算出首词等待和平均词间隔，识别空包和合包造成的误判。</p>
+<div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　06:53</h2></nav></div>
+<div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
+<div class="panel" id="remote"><p class="tag">在线自学　 /　 五步实验</p><h2>同样四个词、同样花了二百四十毫秒，为什么一位观众还是觉得慢？</h2><p>先尝试下面的互动题，再打开 Colab 核对输出。每个步骤都可展开讲解和代码。</p><a href="../../season2/index.html">返回第二季目录</a></div>
+<div class="actions"><a class="btn primary" href="../../labs/AI-Infra-36-Colab.ipynb" download="AI-Infra-36-Colab.ipynb">下载 Colab 实验 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-36-Colab.ipynb" target="_blank" rel="noopener">打开 Google Colab ↗</a><a class="btn" href="../../subtitles/AI-Infra-36.srt" download="第三十六课.srt">下载字幕 ↓</a></div>
+<p class="guide">点「打开 Google Colab」可直接载入本课笔记本。 从第 1 格开始运行。没有分配到免费 GPU 时，使用 CPU 也能完成。</p>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>跟橘子做五步实验</h2><span id="meter"></span></div>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">明天给真实服务加日志，先在一条请求里把发送时刻、首次有效内容和最后一个词元串起来。额外留一列记录每次回调带来几个词元。若拿不到词元边界，就把图表标成消息间隔。一个坦白写着未知的格子，能帮同事避开一整轮错误调优。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.nvidia.com/nim/benchmarking/llm/metrics">NVIDIA 流式延迟指标 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.python.org/3/library/time.html#time.perf_counter_ns">Python 高精度计时 ↗</a></p></details></section>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二季　｜　进度仅保存在本浏览器</span><button id="reset" class="linebtn">重置本课进度</button></div></footer>
+</main><script>
+'use strict';
+const data={"n": 36, "starts": [0.0, 34.116, 110.504, 183.004, 255.216, 329.564], "duration": 413.196, "chaps": ["今天的任务", "整理接收日志", "算首词和间隔", "比较两种节奏", "识别消息合并", "接入本地时钟"], "pauses": [103.446, 176.319, 247.451, 321.877, 396.629], "steps": [{"name": "整理接收日志", "title": "第一条消息里真的有字吗？", "note": "统一时钟和单位，过滤不带内容的事件", "text": "先把观测点固定在同一个客户端。发送时刻是一千毫秒，握手事件在一千零二十毫秒到达，第一份正文晚了一百毫秒。日志用事件类型和词元列表判断有无内容。过滤的是没有正文的消息，不能随手删掉所有空白字符，因为它们可能也是模型输出的一部分。本节采用模拟时钟，便于手算。", "code": "sent = 1000\nevents = [\n    (1020, \"握手\", []),\n    (1120, \"正文\", [\"橘子\"]),\n    (1150, \"正文\", [\"接\"]),\n    (1190, \"正文\", [\"球\"]),\n    (1240, \"正文\", [\"！\"]),\n    (1250, \"结束\", [])\n]\nparts = [(t, ids) for t, kind, ids in events\n         if kind == \"正文\" and ids]\nts = [t for t, _ in parts]\nprint(\"正文到达时刻\", ts)\nassert ts == [1120, 1150, 1190, 1240]\nassert sent \u003c= ts[0] and ts == sorted(ts)", "quiz": ["握手需要二十毫秒，正文还要再等一百毫秒，首词等多久？", ["二十毫秒", "一百毫秒", "一百二十毫秒"], 2, "计时从发出请求开始，直到首次有效输出。"], "lab": ["哪个事件值得记？", "假设请求在 1000 毫秒发出。选择一个事件检查它的作用。", [["1020 握手", "跳过", "没有正文，不能当首词。"], ["1120 正文", "首词等 120 毫秒", "接收时刻减去发送时刻。"], ["1250 结束", "另记完成通知", "最后内容在 1240 到达，通知又晚了 10 毫秒。"]]]}, {"name": "算首词和间隔", "title": "四个词之间为什么只有三段？", "note": "首词单独计时，后续按相邻间隔求平均", "text": "本课把 TTFT 定义为发送到首个有效词元的时间，把 TPOT 定义为首词之后各相邻词元到达间隔的平均值。先看每个间隔，再求平均。没有输出时两项都缺失，只有一个输出时 TPOT 缺失。这里总时长截到末词，不含结束通知。若你量的是连接关闭，必须把额外尾段也算进去。", "code": "from statistics import mean\ndef measure(start, stamps):\n    if not stamps:\n        return None, None, None\n    if stamps[0] \u003c start or stamps != sorted(stamps):\n        raise ValueError(\"时间戳顺序或时钟不一致\")\n    first = stamps[0] - start\n    gaps = [b - a for a, b in zip(stamps, stamps[1:])]\n    avg = mean(gaps) if gaps else None\n    elapsed = stamps[-1] - start\n    return first, avg, elapsed\n\nprint(\"首词、平均间隔、到末词（毫秒）\", measure(sent, ts))\nassert measure(sent, ts) == (120, 40, 240)\nassert measure(sent, [1120]) == (120, None, 120)\nassert measure(sent, []) == (None, None, None)", "quiz": ["请求只返回一个词元，平均词间隔怎么记？", ["记作缺失", "记零毫秒", "填入首词等待"], 0, "没有观察到相邻词元，就没有间隔可平均。"], "lab": ["截短输出", "只保留从开头起的若干词，观察平均值。", [["只留首词", "间隔缺失", "只有一个到达时刻。"], ["保留三词", "平均 35 毫秒", "三十和四十这两段取平均。"], ["保留四词", "平均 40 毫秒", "又加了五十毫秒的一段，平均值随之上升。"]]]}, {"name": "比较两种节奏", "title": "末词同一时刻，等待感会一样吗？", "note": "端到端相同，首词和中途停顿仍会不同", "text": "两份模拟日志把请求发出时刻平移到零。甲先等六十毫秒，乙先等一百八十毫秒，末词却同时出现。再加入一个容易被忽略的例子，丙的平均间隔和甲相同，中途却有一次长停顿。把每条请求的最长间隔并排打印出来，你就能区分「开头慢」和「写着写着停了」。", "code": "streams = {\"甲\":[60,120,180,240], \"乙\":[180,200,220,240],\n           \"丙\":[60,70,230,240]}\nprint(\"名称 首词 平均间隔 最长间隔（毫秒）\")\nworst = {}\nfor name, t in streams.items():\n    first, avg, total = measure(0, t)\n    deltas = [b-a for a,b in zip(t, t[1:])]\n    longest = max(deltas)\n    worst[name] = longest\n    print(name, first, avg, longest)\n    assert total == 240\nassert measure(0, streams[\"甲\"]) == measure(0, streams[\"丙\"])\nassert worst == {\"甲\":60, \"乙\":20, \"丙\":160}", "quiz": ["甲和丙的首词与平均间隔相同，什么最能揭示丙的停顿？", ["词元总数", "最长相邻间隔", "最后一个词"], 1, "丙中间停了 160 毫秒，甲每段都只等 60 毫秒。"], "lab": ["看哪块屏幕", "选一个播放节奏，对比等待体验。", [["甲", "首词 60，最长 60", "毫秒为单位，从头到尾都很均匀。"], ["乙", "首词 180，最长 20", "开始时沉默最久，后续最密集。"], ["丙", "首词 60，最长 160", "平均值与甲相同，最大停顿更长。"]]]}, {"name": "识别消息合并", "title": "一次回调带来两个词怎么算？", "note": "没有逐词时间戳，就别猜生成时刻", "text": "把第一格的记录两两合并，假设每包在第二个词到达时才能展示。首包等了一百五十毫秒，两次回调相隔九十毫秒。能看见四个词，手里却只有两个时间戳。明确写下指标单位和可见范围。若要精确还原包内各词的生成节奏，还得补上服务端逐词记录。", "code": "buf = [(1150, [\"橘子\", \"接\"]), (1240, [\"球\", \"！\"])]\nsizes = [len(ids) for _, ids in buf]\ntimes = [t for t, _ in buf]\nprint(\"仅按消息统计，首包、包间隔、到末包，单位毫秒\")\nprint(measure(sent, times))\nprint(\"每包词元数\", sizes)\nassert sum(sizes) == len(ts) and len(times) == 2\nassert measure(sent, times) == (150, 90, 240)\nassert any(n > 1 for n in sizes)", "quiz": ["两包相隔九十毫秒，每包两个词，可以确定什么？", ["每词生成需九十毫秒", "每词生成需四十五毫秒", "两次正文回调相隔九十毫秒"], 2, "合包隐藏了包内时刻，逐词生成耗时无从还原。"], "lab": ["换一个攒包策略", "每包凑足后立刻展示，沿用第一格的模拟时刻。", [["每包 1 词", "首包等 120 毫秒", "四次回调，间隔依次为三十、四十、五十毫秒。"], ["每包 2 词", "首包等 150 毫秒", "第二个词到达后才展示第一包。"], ["每包 4 词", "首包等 240 毫秒", "整句话只触发一次回调，没有可测的包间隔。"]]]}, {"name": "接入本地时钟", "title": "先打时间戳，再打印到屏幕", "note": "本地回调微实验只验证记录方法", "text": "这一格只用 Python 标准库，在本地模拟一个能持续交出内容的接口，用真实时钟打点。先把空消息过滤掉，再立刻记录时刻。测量结束后统一打印，并验证首词加上其余各段与总时长相符。结果会随运行环境变化。把同样的记录器接到实际接口之前，先确认回调代表一个词元还是一包文本。", "code": "from time import perf_counter_ns\nfrom math import isclose\n\ndef local_stream():\n    yield []\n    for word in [\"橘子\", \"接\", \"球\", \"！\"]:\n        yield [word]\n\nticks, seen = [], []\nstart = perf_counter_ns()\nfor chunk in local_stream():\n    if not chunk:\n        continue\n    stamp = perf_counter_ns()\n    ticks.append((stamp-start)/1e6)\n    seen.extend(chunk)\n\nfirst, avg, elapsed = measure(0, ticks)\nprint(\"本地回调实测，不含远端推理\", \"\".join(seen))\nprint(\"时刻（毫秒）\", ticks)\nprint(\"首份内容、平均间隔、到末份内容\", first, avg, elapsed)\nassert len(ticks) == len(seen) == 4\nassert isclose(first + 3*avg, elapsed, abs_tol=1e-9)", "quiz": ["本地回调实验能验证哪件事？", ["时间戳记录和换算正确", "远程模型的速度", "网络往返耗时"], 0, "代码没有发送网络请求，也没有执行模型推理。"], "lab": ["秒表单位核对", "假设先减掉起点，再把差值从纳秒换成毫秒。", [["500000 纳秒", "0.5 毫秒", "除以一百万。"], ["2000000 纳秒", "2 毫秒", "两百万纳秒等于两毫秒。"], ["90000000 纳秒", "90 毫秒", "若这是回调之差，得到的就是消息间隔。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra2-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和播放记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('四个词元之间有几段等待？','第一个词元在 120 毫秒抵达。拖动最后一个词元的抵达时刻。',[['输出词元数',2,10,4],['最后到达（毫秒）',125,600,240,5]],(n,t)=>['平均 '+((t-120)/(n-1)).toFixed(1)+' 毫秒','首词之后还等了 '+(t-120)+' 毫秒，共 '+(n-1)+' 段间隔。色条表示首词等待占全程的比例。',120/t])
+
+</script></body></html>
