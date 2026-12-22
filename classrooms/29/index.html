@@ -40,15 +40,85 @@ summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p
 footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
 @media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
 @media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
-</style></head><body class="online"><main>
-<header><div class="brand"><svg viewBox="0 0 52 46" role="img" aria-label="小猫橘子"><path d="M5 21L4 4Q5 1 8 3L19 10Q26 7 33 10L45 3Q48 2 48 6L47 21C57 51 -6 51 5 21Z" fill="#ffb75c" stroke="#183843" stroke-width="2.5"/><path d="M18 11l3 5m5-7v6m8-4-3 5" stroke="#a75222" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="26" cy="32" rx="14" ry="8.5" fill="#fff5d6"/><path d="M13 25q3-5 6 0m14 0q3-5 6 0M20 31q3 5 6-1 3 6 6 1" stroke="#163640" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>AI Infra<span>第二季 · 工程实战</span></div><div class="index">第 29 课　 /　 本季 9 · 20</div></header>
-<h1>从文字到张量：亲手实现词嵌入查表</h1><p class="lead">把两句话变成词元编号，查出向量，再算清查表前后的数据量。</p>
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../season2/index.html" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二季 · 第 29 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../season2/index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../28/index.html">← 第 28 课</a><a href="../30/index.html">第 30 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二季　/　第 29 课</div>
+    <h1>从文字到张量<span class="teal">：亲手实现词嵌入查表</span></h1>
+    <p>把两句话变成词元编号，查出向量，再算清查表前后的数据量。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
 <div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　06:51</h2></nav></div>
 <div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
-<div class="panel" id="remote"><p class="tag">在线自学　 /　 五步实验</p><h2>橘子接球，换成橘子接水，查表的结果究竟有哪里变了？</h2><p>先尝试下面的互动题，再打开 Colab 核对输出。每个步骤都可展开讲解和代码。</p><a href="../../season2/index.html">返回第二季目录</a></div>
-<div class="actions"><a data-s2-bili="29" class="btn" href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=9" target="_blank" rel="noopener noreferrer">B 站 P09 ↗</a><a class="btn primary" href="../../labs/AI-Infra-29-Colab.ipynb" download="AI-Infra-29-Colab.ipynb">下载 Colab 实验 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-29-Colab.ipynb" target="_blank" rel="noopener">打开 Google Colab ↗</a><a class="btn" href="../../subtitles/AI-Infra-29.srt" download="第二十九课.srt">下载字幕 ↓</a></div>
-<p class="guide">点「打开 Google Colab」可直接载入本课笔记本。 从第 1 格开始运行。没有分配到免费 GPU 时，使用 CPU 也能完成。</p>
-<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>跟橘子做五步实验</h2><span id="meter"></span></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s2-bili="29" href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=9" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 29 课，从文字到张量：亲手实现词嵌入查表">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:51</h2>
+    <a href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=9&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=9&amp;t=30" target="_blank" rel="noopener noreferrer"><span>00:30</span>先把词切开</a>
+    <a href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=9&amp;t=102" target="_blank" rel="noopener noreferrer"><span>01:42</span>给词元编号</a>
+    <a href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=9&amp;t=173" target="_blank" rel="noopener noreferrer"><span>02:53</span>看懂向量表</a>
+    <a href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=9&amp;t=247" target="_blank" rel="noopener noreferrer"><span>04:07</span>一批一起查</a>
+    <a href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=9&amp;t=319" target="_blank" rel="noopener noreferrer"><span>05:19</span>分开算空间</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=9" target="_blank" rel="noopener noreferrer">第 29 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-29.srt" download="AI-Infra-29.srt">下载字幕</a>
+  <span>视频在 B 站打开。下方 5 道题可单独练习。</span>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>从第 1 格开始运行。没有分配到免费 GPU 时，用 CPU 也能完成。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-29-Colab.ipynb" download="AI-Infra-29-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-29-Colab.ipynb" target="_blank" rel="noopener">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>橘子接球，换成橘子接水，查表的结果究竟有哪里变了？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
 <nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
 <article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
 <article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
@@ -56,7 +126,11 @@ footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px
 <div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
 <section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
 <section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">真实项目里，先查模型和分词器是不是配套，再看编号有没有越界。哪怕表的大小一样，换掉编号顺序也会拿错向量。今天的向量由人手填，查完表，两个「接」还是一样的。下一课给每个位置一次读取其他位置的机会，看看周围的词怎样影响它拿到的信息。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.embedding.html">PyTorch词嵌入查表 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Embedding.html">PyTorch嵌入层 ↗</a></p></details></section>
-<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二季　｜　进度仅保存在本浏览器</span><button id="reset" class="linebtn">重置本课进度</button></div></footer>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../season2/index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../28/index.html">← 第 28 课</a><a href="../30/index.html">第 30 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二季　｜　进度仅保存在本浏览器</span></div></footer>
 </main><script>
 'use strict';
 const data={"n": 29, "starts": [0.0, 30.18, 101.864, 173.068, 246.504, 318.596], "duration": 410.868, "chaps": ["今天的任务", "先把词切开", "给词元编号", "看懂向量表", "一批一起查", "分开算空间"], "pauses": [92.049, 163.082, 238.271, 311.003, 389.554], "steps": [{"name": "先把词切开", "title": "空格决定这次有几个词元", "note": "先固定切分规则，再比较长度。", "text": "先约定一个小游戏规则，空白隔开的每段算一个词元。运行第一格，对照两条记录的三个位置。把空格拿掉，四个汉字没变，列表里却只剩一个元素。再试着在「橘」和「子」之间加空格，会得到四个词元。实际模型可能按更小的片段切分，统计上下文长度要看配套分词器的输出。", "quiz": ["按这条空白切分规则，橘子两个字中间没有空格，会被切成几段？", ["两段", "一段", "零段"], 1, "空白才是这次的边界，橘子中间没有空白，所以这一小段会保留在一起。"], "lab": ["换一种写法", "空格换了位置，词元数也会变吗？", [["橘子 接 球", "3 个词元", "分出橘子、接、球。"], ["橘子接球", "1 个词元", "中间没有空白。"], ["橘 子 接 球", "4 个词元", "橘和子需要分别查表。"]]], "code": "import torch\nimport torch.nn.functional as F\ndevice = torch.device(\"cuda:0\" if torch.cuda.is_available() else \"cpu\")\nprint(\"运行设备\", device)\na = \"橘子 接 球\"\nb = \"橘子 接 水\"\nwords = [a.split(), b.split()]\nprint(words)\ncompact = a.replace(\" \", \"\").split()\nprint(\"去掉空格\", compact, len(compact))\nassert [len(row) for row in words] == [3, 3]\nassert len(compact) == 1 and words[0][0] == '橘子'"}, {"name": "给词元编号", "title": "同一个词，始终领同一个号码", "note": "填充位和词表外的词分开处理。", "text": "小词表留两个特殊位置。零号是补长度的空位，一号表示这里原本有内容，只是词表不认识它。再按顺序放入橘子、接、球、水。先写下第二句的编号，再看输出是否为 2、3、5。想想看，如果把飞盘和苹果都交给一号，拿到编号之后还能还原原词吗？这就是简化规则丢掉的信息。", "quiz": ["球换成词表没有的飞盘，最后一个编号会变成几？", ["零", "五", "一"], 2, "飞盘占着真实位置，只是小词表没收录它，所以这里返回未知词编号一。"], "lab": ["查词元号牌", "保留前两个词，换掉最后一个词。", [["球", "2、3、4", "橘子、接、球都在词表里。"], ["水", "2、3、5", "前面不动，水拿到五号。"], ["飞盘", "2、3、1", "查不到飞盘，退回未知词编号。"], ["补齐空位", "2、3、0", "第三个位置没有内容，显式补零。"]]], "code": "vocab = [\"\u003cpad>\", \"\u003cunk>\", \"橘子\", \"接\", \"球\", \"水\"]\nindex = {word: i for i, word in enumerate(vocab)}\ndef encode(row):\n    return [index.get(w, index[\"\u003cunk>\"]) for w in row]\nids = [encode(row) for row in words]\nprint(ids)\nprint(encode([\"飞盘\"]))\nassert ids == [[2, 3, 4], [2, 3, 5]]\nassert encode([\"飞盘\", \"苹果\"]) == [1, 1]\nassert index[\"\u003cpad>\"] == 0"}, {"name": "看懂向量表", "title": "每个号码都指向一对数字", "note": "查表时同时看编号范围和向量宽度。", "text": "把六个词元各自对应的一对数字叠起来，就得到形状为 6 × 2 的嵌入表。第三格先在字典里找「球」的编号 4，再访问 E 的四号位置。注意它排在第五个位置，因为从零开始计数。在校验里多看一眼最小值和最大值，保证所有编号至少是零，又都小于词表大小。这样能在真正查表前发现越界。", "quiz": ["词表有六个位置，编号从零开始，最大的合法编号是多少？", ["五", "六", "七"], 0, "零号本身已经占了一个位置，数到五号，正好用完六个位置。"], "lab": ["翻开嵌入表", "先猜编号对应什么，再点开一页。", [["编号 2", "[1, 0]", "这是橘子的向量。"], ["编号 4", "[1, 1]", "球排在第五个位置。"], ["编号 5", "[-1, 1]", "水只和球在第一个数上不同。"], ["编号 6", "越界", "六个位置只接受零到五。"]]], "code": "E = torch.tensor([[0, 0], [0, -1], [1, 0],\n                  [0, 1], [1, 1], [-1, 1]],\n                 dtype=torch.float32, device=device)\nball_id = index[\"球\"]\nprint(E.shape)\nprint(E[ball_id].tolist())\nassert E.shape == (len(vocab), 2)\nassert E[ball_id].tolist() == [1, 1]\nassert all(0 \u003c= n \u003c len(E) for row in ids for n in row)"}, {"name": "一批一起查", "title": "两句话怎样长出第三个维度", "note": "编号张量的形状后面再加向量宽度。", "text": "第四格里，编号用长整数保存，向量用浮点数保存。调用词嵌入函数，原来一个编号的位置被一对数替换，批次和句长都没变。用第一个下标 0 和第二个下标 -1 找第一句的最后一项，再比较两个中间位置。两句里的「接」都取三号，周围的球或水还没参与计算。下一课将从这个差别出发。", "quiz": ["两句各三个位置，向量宽度换成四，结果有多少个数？", ["十二个", "二十四个", "四十八个"], 1, "六个位置各拿四个数，六乘四，一共二十四个数。"], "lab": ["调向量宽度", "固定两句，每句三个位置，只改变每页存多少个数。", [["宽度 1", "2 × 3 × 1", "末尾这个维度仍然存在，共六个数。"], ["宽度 2", "2 × 3 × 2", "本例正好有十二个数。"], ["宽度 4", "2 × 3 × 4", "六个位置每处四项，共二十四个数。"]]], "code": "I = torch.tensor(ids, dtype=torch.long, device=device)\nout = F.embedding(I, E)\nprint(out.shape)\nprint(out[0, -1].tolist())\nprint(\"两个接\", out[:, 1, :].tolist())\nassert out.shape == (2, 3, 2)\nassert torch.equal(out, E[I])\nassert torch.equal(out[0, 1], out[1, 1])\nassert not torch.equal(out[0, 2], out[1, 2])"}, {"name": "分开算空间", "title": "词表、编号和输出各占多少", "note": "参数表固定，输出随词元位置数增加。", "text": "按第 23 课的办法，用元素个数乘单个元素的字节数。两句时，表、编号和输出各是 48 字节。加上另一条三词元记录，词表仍是六项，编号和输出分别变成 72 字节。这个巧合来自一对单精度数和一个长整数刚好都占 8 字节。若向量宽度为四，三个句子的输出就占 144 字节。这里只核算各张量本身。", "quiz": ["重复第一句话凑成三句，仍用同一套词表，哪个张量的大小不变？", ["输入编号", "查表结果", "嵌入表"], 2, "新增的是要查询的位置。没有增加词表条目，也没有修改向量宽度，所以嵌入表大小不变。"], "lab": ["改批次大小", "固定每句三个位置，每个向量两个单精度数，算稠密输出的数据量。", [["一句", "24 字节", "三个位置乘两个数，再乘四字节。"], ["两句", "48 字节", "六个位置，每个位置八字节。"], ["三句", "72 字节", "重复第一句也要新增二十四字节。"], ["四句", "96 字节", "输出翻倍，参数表仍是四十八字节。"]]], "code": "def size(t):\n    return t.numel() * t.element_size()\nprint(size(E), size(I), size(out))\nI3 = torch.cat([I, I[:1]])\nout3 = F.embedding(I3, E)\nprint(size(E), size(I3), size(out3))\nprint(\"计算设备\", out3.device)\nassert [size(E), size(I), size(out)] == [48, 48, 48]\nassert [size(E), size(I3), size(out3)] == [48, 72, 72]\nassert torch.equal(out3[2], out3[0])"}]};

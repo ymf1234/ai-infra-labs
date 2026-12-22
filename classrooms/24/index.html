@@ -40,15 +40,85 @@ summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p
 footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
 @media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
 @media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
-</style></head><body class="online"><main>
-<header><div class="brand"><svg viewBox="0 0 52 46" role="img" aria-label="小猫橘子"><path d="M5 21L4 4Q5 1 8 3L19 10Q26 7 33 10L45 3Q48 2 48 6L47 21C57 51 -6 51 5 21Z" fill="#ffb75c" stroke="#183843" stroke-width="2.5"/><path d="M18 11l3 5m5-7v6m8-4-3 5" stroke="#a75222" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="26" cy="32" rx="14" ry="8.5" fill="#fff5d6"/><path d="M13 25q3-5 6 0m14 0q3-5 6 0M20 31q3 5 6-1 3 6 6 1" stroke="#163640" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>AI Infra<span>第二季 · 工程实战</span></div><div class="index">第 24 课　 /　 本季 4 · 20</div></header>
-<h1>混合精度实战：FP32、FP16 和 BF16 有什么区别？</h1><p class="lead">比较三种格式的字节数、溢出和舍入，再给同一段矩阵乘法做一次精度与耗时核验。</p>
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../season2/index.html" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二季 · 第 24 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../season2/index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../23/index.html">← 第 23 课</a><a href="../25/index.html">第 25 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二季　/　第 24 课</div>
+    <h1>混合精度实战<span class="teal">：FP32、FP16 和 BF16 有什么区别？</span></h1>
+    <p>比较三种格式的字节数、溢出和舍入，再给同一段矩阵乘法做一次精度与耗时核验。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
 <div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　07:23</h2></nav></div>
 <div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
-<div class="panel" id="remote"><p class="tag">在线自学　 /　 五步实验</p><h2>两种格式都能把表缩小一半，为什么其中一种却把一分的领先抹掉了？</h2><p>先尝试下面的互动题，再打开 Colab 核对输出。每个步骤都可展开讲解和代码。</p><a href="../../season2/index.html">返回第二季目录</a></div>
-<div class="actions"><a data-s2-bili="24" class="btn" href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=4" target="_blank" rel="noopener noreferrer">B 站 P04 ↗</a><a class="btn primary" href="../../labs/AI-Infra-24-Colab.ipynb" download="AI-Infra-24-Colab.ipynb">下载 Colab 实验 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-24-Colab.ipynb" target="_blank" rel="noopener">打开 Google Colab ↗</a><a class="btn" href="../../subtitles/AI-Infra-24.srt" download="第二十四课.srt">下载字幕 ↓</a></div>
-<p class="guide">点「打开 Google Colab」可直接载入本课笔记本。 从第 1 格开始运行。没有分配到免费 GPU 时，使用 CPU 也能完成。</p>
-<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>跟橘子做五步实验</h2><span id="meter"></span></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s2-bili="24" href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=4" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 24 课，混合精度实战：FP32、FP16 和 BF16 有什么区别？">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 07:23</h2>
+    <a href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=4&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=4&amp;t=36" target="_blank" rel="noopener noreferrer"><span>00:36</span>先算存储量</a>
+    <a href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=4&amp;t=113" target="_blank" rel="noopener noreferrer"><span>01:53</span>挑战大数值</a>
+    <a href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=4&amp;t=187" target="_blank" rel="noopener noreferrer"><span>03:07</span>放大一分差</a>
+    <a href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=4&amp;t=266" target="_blank" rel="noopener noreferrer"><span>04:26</span>让算子选精度</a>
+    <a href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=4&amp;t=349" target="_blank" rel="noopener noreferrer"><span>05:49</span>一起看快和准</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=4" target="_blank" rel="noopener noreferrer">第 24 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-24.srt" download="AI-Infra-24.srt">下载字幕</a>
+  <span>视频在 B 站打开。下方 5 道题可单独练习。</span>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>从第 1 格开始运行。没有分配到免费 GPU 时，用 CPU 也能完成。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-24-Colab.ipynb" download="AI-Infra-24-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-24-Colab.ipynb" target="_blank" rel="noopener">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>两种格式都能把表缩小一半，为什么其中一种却把一分的领先抹掉了？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
 <nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
 <article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
 <article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
@@ -56,7 +126,11 @@ footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px
 <div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
 <section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
 <section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">下次想给推理服务换精度，先留一组有代表性的输入，特别是分数接近、数值很大和很小的样本。用相同权重和输入做对照，给任务质量设一道通过线。过线的候选，才值得继续比较真实峰值显存和端到端延迟。某种格式赢了这次小测试，还要回到真实任务再验证。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/type_info.html">PyTorch 浮点类型与数值范围 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/amp.html">自动混合精度与算子清单 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/notes/cuda.html#asynchronous-execution">CUDA 异步执行和计时 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.cuda.is_bf16_supported.html">检查 BF16 支持 ↗</a></p></details></section>
-<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二季　｜　进度仅保存在本浏览器</span><button id="reset" class="linebtn">重置本课进度</button></div></footer>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../season2/index.html"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../23/index.html">← 第 23 课</a><a href="../25/index.html">第 25 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二季　｜　进度仅保存在本浏览器</span></div></footer>
 </main><script>
 'use strict';
 const data={"n": 24, "starts": [0.0, 35.724, 113.024, 187.108, 266.064, 348.884], "duration": 442.572, "chaps": ["今天的任务", "先算存储量", "挑战大数值", "放大一分差", "让算子选精度", "一起看快和准"], "pauses": [101.33, 175.102, 254.068, 337.491, 422.42], "steps": [{"name": "先算存储量", "title": "同样一张表，能省多少空间？", "note": "先算数据本身，再看整段程序的峰值", "text": "把上一课的方阵换三种格式保存。先用 numel() 数元素，再用 element_size() 看每个元素需要几字节。三次都装 1,048,576 个数。FP32 用 4 MiB，FP16 和 BF16 各用 2 MiB。这里每张表单独计数，程序里还有临时结果和其他分配。要确认整段推理的显存峰值，还得按上一课的办法测。", "code": "import torch\nfrom statistics import median\nfrom time import perf_counter\n\ndevice = torch.device(\"cuda:0\" if torch.cuda.is_available() else \"cpu\")\ngpu = device.type == \"cuda\"\nprint(\"设备\", device, torch.cuda.get_device_name(device) if gpu else \"GPU 未测\")\nformats = {\"FP32\": torch.float32, \"FP16\": torch.float16, \"BF16\": torch.bfloat16}\nsizes = {}\nfor name, dtype in formats.items():\n    t = torch.empty((1024, 1024), dtype=dtype, device=device)\n    n = t.numel()\n    size = t.element_size()\n    mib = n * size / (1024 ** 2)\n    sizes[name] = mib\n    print(name, n, \"个数，每个\", size, \"字节，合\", mib, \"MiB\")\n    del t\nassert list(sizes.values()) == [4, 2, 2]\n", "quiz": ["同一张完整的 FP32 表占 12 MiB，改存为 BF16，表内数据量是多少？", ["3 MiB", "6 MiB", "12 MiB"], 1, "浮点格式从 32 位换到 16 位，每个元素需要的字节减半。这里没计算工作区和缓存。"], "lab": ["给记分牌选容量", "每格放一个数。选一种形状，比较单张表的存储量。", [["512 × 512", "1 → 0.5 MiB", "元素数是大表的四分之一，换成任一种十六位格式都再减半。"], ["1024 × 1024", "4 → 2 MiB", "1,048,576 个数，每个数从 4 字节变成 2 字节。"], ["2048 × 1024", "8 → 4 MiB", "只把第一维加倍，三种格式各自的数据量都会加倍。"]]]}, {"name": "挑战大数值", "title": "七万分，记分牌装得下吗？", "note": "能存多大的数，取决于格式的数值范围", "text": "两种 16 位格式分配位数的方法不同。BF16 给表示数量级的指数留了更多位，因此能覆盖更大的范围。运行第二格，检查 70,000 这一项。转成 FP16 出现了 inf，转成 BF16 读回 70,144。用 isfinite 检查，可以拦住无穷和非数值，但有限数仍可能经过舍入。请同时看读回的数字。", "code": "# 统一在 CPU 上演示格式转换，避免把格式范围与显卡支持混在一起\nscores = torch.tensor([1000., 65504., 70000.], dtype=torch.float32)\nbig = {}\nfor name, dtype in formats.items():\n    limit = torch.finfo(dtype).max\n    back = scores.to(dtype).float()\n    flag = torch.isfinite(back)\n    print(name, \"最大有限数\", limit)\n    print(\"读回\", back.tolist(), \"有限吗\", flag.tolist())\n    big[name] = back[-1].item()\nassert big[\"FP32\"] == 70000 and big[\"FP16\"] == float(\"inf\")\nassert big[\"BF16\"] == 70144\n", "quiz": ["转成 BF16 后，七万通过了有限数检查。这能说明什么？", ["数值完全没变", "一定比 FP16 快", "没有变成无穷或非数值"], 2, "这次读回的是 70,144，比七万多 144。检查有限性和核对误差是两件事。"], "lab": ["切换赛季总分", "按 FP32、FP16、BF16 的顺序，比较同一个成绩读回来的数。", [["1,000", "1000 / 1000 / 1000", "一千在三种格式下都能准确表示。"], ["65,504", "65504 / 65504 / 65536", "FP16 的最大有限数仍可保存，BF16 在附近的间隔更大。"], ["70,000", "70000 / inf / 70144", "FP16 溢出，BF16 仍有限，但多了 144 分。"]]]}, {"name": "放大一分差", "title": "为什么换了格式就变成平局？", "note": "转回高精度，找不回已经丢掉的细节", "text": "在 256 上方，BF16 下一格就到了 258。257 卡在两个刻度中间，按这次舍入规则落到 256。FP16 在这里刻度更密，能记下 257。第三格先存再读，最后用 FP32 做减法，让你看清分差在存储时就已经丢了。试改下面的 RIGHT，比较 257 和 258。前两格若都只看数据量，很容易漏掉这件事。", "code": "pair = torch.tensor([256., 257.])\ngaps = {}\nfor name, dtype in formats.items():\n    saved = pair.to(dtype)\n    read = saved.float()\n    gap = read[1] - read[0]\n    gaps[name] = gap.item()\n    print(name, \"读回\", read.tolist(), \"分差\", gap.item())\nassert list(gaps.values()) == [1., 1., 0.]\n\nRIGHT = 258  # 也试试 257 或 259\ntest = torch.tensor([256., float(RIGHT)])\nprint(\"加练，BF16 读回\", test.bfloat16().float().tolist())\n", "quiz": ["两个分数转成 BF16 时都变成了 256，再转回 FP32 相减会怎样？", ["差 0 分", "差 1 分", "差 2 分"], 0, "转回 FP32 时手里只有两个 256，原始的 257 已经无法从这两个读数中恢复。"], "lab": ["一分能决定名次吗", "左边固定为 256，先猜 BF16 中右边会落在哪一个刻度。", [["右边 257", "差 0 分", "相邻可表示值是 256 和 258。中点 257 这次舍入到 256。"], ["右边 258", "差 2 分", "258 本身就在刻度上，可直接存下。"], ["右边 259", "差 4 分", "259 在 258 和 260 之间，舍入到 260，分差被放大了。"]]]}, {"name": "让算子选精度", "title": "给一次矩阵乘法打开自动混合精度", "note": "看输入、输出和答案，分别核对", "text": "把 [256, 257] 乘上一列权重 [-1, 1]，就能读出分差。第四格保留 FP32 原件，只在指定区域为矩阵乘法打开自动混合精度。请分别读输入类型、输出类型和分差。显卡不支持原生 BF16 时跳过该项。CPU 分支仅模拟输入舍入对答案的影响，不能据此推断显卡上的累加精度或速度。", "code": "A = pair.reshape(1, 2).to(device)\nB = A.new_tensor([[-1.], [1.]])\ndef product(a, b, d):\n    if d == torch.float32:\n        return a @ b\n    if gpu:\n        with torch.autocast('cuda',dtype=d):\n            z = a @ b\n            return z\n    return a.to(d).float() @ b.to(d).float()\n\navailable = list(formats)\nif gpu:\n    try:\n        native = torch.cuda.is_bf16_supported(including_emulation=False)\n    except TypeError:  # 兼容不接受此参数的版本\n        native = torch.cuda.is_bf16_supported() and torch.cuda.get_device_capability()[0] >= 8\n    if not native:\n        available.remove(\"BF16\")\n        print(\"此 GPU 未报告原生 BF16 支持，跳过 BF16 运算\")\nelse:\n    print(\"CPU 仅模拟先舍入输入再用 FP32 相乘，不是 GPU 实测\")\nfor name in available:\n    d = formats[name]\n    out = product(A, B, d)\n    print(name, \"原输入\", A.dtype, \"结果\", out.dtype, \"分差\", out.item())\n    assert A.dtype == torch.float32 and out.shape == (1, 1)\n    assert out.item() == gaps[name]\n    if gpu:\n        assert out.dtype == d\n", "quiz": ["显卡上打开 FP16 自动混合精度后，怎样判断这次矩阵乘法输出的类型？", ["只看显卡名称", "检查 out.dtype", "只看 A 的形状"], 1, "输入可以保持 FP32。区域里的不同算子可能采用不同类型，直接检查目标输出。"], "lab": ["预测矩阵乘法", "固定输入为 256 与 257，权重为负一与正一。以下只推演输入舍入。", [["原始输入", "分差 1", "负 256 加 257，得到 1。"], ["先存 FP16", "分差 1", "这两个整数和权重都没变。"], ["先存 BF16", "分差 0", "两个输入都成了 256。精确相减也只得到零。"]]]}, {"name": "一起看快和准", "title": "同一份输入，先查误差再比耗时", "note": "没有可用显卡就保留未测标记", "text": "第五格的参照是本机默认设置下的 FP32 结果，也有舍入误差。测量包含每次进入自动混合精度区域的成本，输入事先就位。记录设备、最大绝对误差、每次耗时。CPU 路线只计 FP32。想做加练，可以把边长从 512 改成 128，观察排序会不会改变。做正式决策时，再用真实任务的质量指标把关。", "code": "N = 512  # 加练可改为 128\nrng = torch.Generator().manual_seed(24)\nleft = torch.randn((N, N), generator=rng).to(device) / 16\nright = torch.randn((N, N), generator=rng).to(device) / 16\nref = left @ right\ndef wait():\n    if gpu:\n        torch.cuda.synchronize(device)\n\ndef bench(d):\n    for _ in range(3):\n        result = product(left, right, d)\n    samples = []\n    for _ in range(5):\n        wait()\n        start = perf_counter()\n        for _ in range(10):\n            result = product(left, right, d)\n        wait()\n        elapsed = perf_counter() - start\n        samples.append(elapsed * 1000 / 10)\n    return median(samples)\n\nfor name in available:\n    d = formats[name]\n    value = product(left, right, d)\n    err = (value.float() - ref).abs()\n    worst = err.max().item()\n    assert torch.isfinite(value).all().item()\n    print(name, \"最大绝对误差\", worst)\n    if gpu or name == \"FP32\":\n        print(device, \"毫秒/次\", round(bench(d), 6))\n    else:\n        print(\"仅模拟输入舍入，GPU 耗时未测\")\n", "quiz": ["假设某方案耗时减半，却把必须分出胜负的样例判成平局，你会怎么办？", ["直接上线", "只测一次速度", "先查精度，复测任务质量"], 2, "先保住计分正确性。可让敏感运算使用更高精度，再对完整流程重新测试。"], "lab": ["读一份假设计时单", "以下为教学数字。验收条件是分差正确且每次最多 2 毫秒。", [["甲 3 毫秒", "正确但超时", "分差为 1，仍超过两毫秒上限。"], ["乙 1 毫秒", "快但未通过", "分差为 0，已经把胜负判成平局。"], ["丙 2 毫秒", "两项均通过", "分差为 1，耗时刚好达标。还要扩大样本复测。"]]]}]};

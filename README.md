@@ -7,36 +7,42 @@
 
 ## 第二季 · 从 PyTorch 到推理优化实战
 
-**[在 B 站看第二季 20 集](https://www.bilibili.com/video/BV1NpU6z8Ei2/)**
+一张计分表怎样变成张量？同样的代码换到 GPU 上，怎么知道快了多少？跟着小猫橘子，从六个分数出发，手写注意力和 KV Cache，最后交付一份能复测的推理优化报告。
 
-- **21–28**　让橘子的接球记录变成张量，测量内存、精度和运行时间。
-- **29–35**　用一张小词表手写注意力，从零搭一个能自己停下来的小生成器。
-- **36–40**　测流式延迟，模拟请求调度，在两个负载场景下交付一份能复测的优化报告。
+**[进入互动课堂](https://ymf1234.github.io/ai-infra-labs/season2/)**　·　[看 20 集视频](https://www.bilibili.com/video/BV1NpU6z8Ei2/)　·　[下载完整配套资料](https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip)
 
-第二季实验不需要下载模型，也不需要自备 GPU。CPU 可以跑通核心步骤。真实 CUDA 耗时和显存峰值需要在目标显卡上复测。第 40 课用教学模拟数据，可在[报告页](https://ymf1234.github.io/ai-infra-labs/season2/example/report.html)导入自己的 results.json，另附 [参考报告](season2/example/report.md) 和 [逐条记录](season2/example/results.json)。
+### 先花 10 分钟
 
-| 总课号 | 互动课堂 | B 站视频 | Google Colab | 下载 |
-| --- | --- | --- | --- | --- |
-| 21 | [PyTorch 入门：亲手操作 GPU 上的张量](https://ymf1234.github.io/ai-infra-labs/classrooms/21/) | [P01](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=1) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-21-Colab.ipynb) | [笔记本](labs/AI-Infra-21-Colab.ipynb) · [字幕](subtitles/AI-Infra-21.srt) |
-| 22 | [矩阵乘法：为什么 GPU 特别适合大模型？](https://ymf1234.github.io/ai-infra-labs/classrooms/22/) | [P02](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=2) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-22-Colab.ipynb) | [笔记本](labs/AI-Infra-22-Colab.ipynb) · [字幕](subtitles/AI-Infra-22.srt) |
-| 23 | [显存实战：如何用 PyTorch 测量和管理 GPU 显存？](https://ymf1234.github.io/ai-infra-labs/classrooms/23/) | [P03](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=3) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-23-Colab.ipynb) | [笔记本](labs/AI-Infra-23-Colab.ipynb) · [字幕](subtitles/AI-Infra-23.srt) |
-| 24 | [混合精度实战：FP32、FP16 和 BF16 有什么区别？](https://ymf1234.github.io/ai-infra-labs/classrooms/24/) | [P04](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=4) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-24-Colab.ipynb) | [笔记本](labs/AI-Infra-24-Colab.ipynb) · [字幕](subtitles/AI-Infra-24.srt) |
-| 25 | [推理模式：为什么 eval() 还不够？](https://ymf1234.github.io/ai-infra-labs/classrooms/25/) | [P05](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=5) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-25-Colab.ipynb) | [笔记本](labs/AI-Infra-25-Colab.ipynb) · [字幕](subtitles/AI-Infra-25.srt) |
-| 26 | [批量推理：怎样少算无用的填充？](https://ymf1234.github.io/ai-infra-labs/classrooms/26/) | [P06](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=6) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-26-Colab.ipynb) | [笔记本](labs/AI-Infra-26-Colab.ipynb) · [字幕](subtitles/AI-Infra-26.srt) |
-| 27 | [GPU 计时：怎样测出可信的延迟？](https://ymf1234.github.io/ai-infra-labs/classrooms/27/) | [P07](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=7) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-27-Colab.ipynb) | [笔记本](labs/AI-Infra-27-Colab.ipynb) · [字幕](subtitles/AI-Infra-27.srt) |
-| 28 | [性能分析：用 PyTorch Profiler 找出慢操作](https://ymf1234.github.io/ai-infra-labs/classrooms/28/) | [P08](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=8) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-28-Colab.ipynb) | [笔记本](labs/AI-Infra-28-Colab.ipynb) · [字幕](subtitles/AI-Infra-28.srt) |
-| 29 | [从文字到张量：亲手实现词嵌入查表](https://ymf1234.github.io/ai-infra-labs/classrooms/29/) | [P09](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=9) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-29-Colab.ipynb) | [笔记本](labs/AI-Infra-29-Colab.ipynb) · [字幕](subtitles/AI-Infra-29.srt) |
-| 30 | [手写注意力：一个词怎样读懂上下文？](https://ymf1234.github.io/ai-infra-labs/classrooms/30/) | [P10](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=10) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-30-Colab.ipynb) | [笔记本](labs/AI-Infra-30-Colab.ipynb) · [字幕](subtitles/AI-Infra-30.srt) |
-| 31 | [因果掩码：怎样让模型看不到未来？](https://ymf1234.github.io/ai-infra-labs/classrooms/31/) | [P11](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=11) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-31-Colab.ipynb) | [笔记本](labs/AI-Infra-31-Colab.ipynb) · [字幕](subtitles/AI-Infra-31.srt) |
-| 32 | [多头注意力：拆开、并行、再拼回去](https://ymf1234.github.io/ai-infra-labs/classrooms/32/) | [P12](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=12) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-32-Colab.ipynb) | [笔记本](labs/AI-Infra-32-Colab.ipynb) · [字幕](subtitles/AI-Infra-32.srt) |
-| 33 | [生成下一词：温度和 Top-k 怎样影响选择？](https://ymf1234.github.io/ai-infra-labs/classrooms/33/) | [P13](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=13) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-33-Colab.ipynb) | [笔记本](labs/AI-Infra-33-Colab.ipynb) · [字幕](subtitles/AI-Infra-33.srt) |
-| 34 | [增量解码：用 KV Cache 省下重复计算](https://ymf1234.github.io/ai-infra-labs/classrooms/34/) | [P14](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=14) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-34-Colab.ipynb) | [笔记本](labs/AI-Infra-34-Colab.ipynb) · [字幕](subtitles/AI-Infra-34.srt) |
-| 35 | [迷你生成器：把词元、缓存和停止条件串起来](https://ymf1234.github.io/ai-infra-labs/classrooms/35/) | [P15](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=15) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-35-Colab.ipynb) | [笔记本](labs/AI-Infra-35-Colab.ipynb) · [字幕](subtitles/AI-Infra-35.srt) |
-| 36 | [流式输出：怎样从时间戳算出 TTFT 和 TPOT？](https://ymf1234.github.io/ai-infra-labs/classrooms/36/) | [P16](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=16) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-36-Colab.ipynb) | [笔记本](labs/AI-Infra-36-Colab.ipynb) · [字幕](subtitles/AI-Infra-36.srt) |
-| 37 | [请求调度：动手写一个连续批处理模拟器](https://ymf1234.github.io/ai-infra-labs/classrooms/37/) | [P17](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=17) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-37-Colab.ipynb) | [笔记本](labs/AI-Infra-37-Colab.ipynb) · [字幕](subtitles/AI-Infra-37.srt) |
-| 38 | [显存预算：一张卡能放下多少条请求？](https://ymf1234.github.io/ai-infra-labs/classrooms/38/) | [P18](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=18) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-38-Colab.ipynb) | [笔记本](labs/AI-Infra-38-Colab.ipynb) · [字幕](subtitles/AI-Infra-38.srt) |
-| 39 | [压测回放：为什么吞吐上去了，用户却等得更久？](https://ymf1234.github.io/ai-infra-labs/classrooms/39/) | [P19](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=19) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-39-Colab.ipynb) | [笔记本](labs/AI-Infra-39-Colab.ipynb) · [字幕](subtitles/AI-Infra-39.srt) |
-| 40 | [第二季综合实战：交付一份可复测的推理优化报告](https://ymf1234.github.io/ai-infra-labs/classrooms/40/) | [P20](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=20) | [打开实验](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-40-Colab.ipynb) | [笔记本](labs/AI-Infra-40-Colab.ipynb) · [字幕](subtitles/AI-Infra-40.srt) |
+1. 打开 [第 21 课](https://ymf1234.github.io/ai-infra-labs/classrooms/21/)，点「开始练习」，在「03 选维度」里切换「每天」和「各时段」。两种算法各会得到几个数？
+2. 点「04 改副本」，把第一天晚场从 30 分改成 50 分。先猜第一天的总分和两天晚场的合计，再核对答案。
+3. 从上到下运行 [第 21 课 Colab](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-21-Colab.ipynb)，把第 5 格的 `EDIT` 改成 `50`。再运行这一格，检查副本和原表中的晚场分数是否不同。这节课用 CPU 即可。
+
+### 按课练习
+
+点课名进课堂。第 21–28 课练 PyTorch 和性能测量，第 29–35 课手写生成器，第 36–40 课模拟请求调度和压测。第二季视频从 P1 重新编号，P1 对应第 21 课。
+
+| 课号 | 互动课堂 | 自己试试 | 视频 | Colab | 文件 |
+|---|---|---|---|---|---|
+| 21 | [PyTorch 张量](https://ymf1234.github.io/ai-infra-labs/classrooms/21/) | 把第一天晚场改成 50 分，核对两处合计。 | [P1](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=1) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-21-Colab.ipynb) | [笔记本](labs/AI-Infra-21-Colab.ipynb) · [字幕](subtitles/AI-Infra-21.srt) |
+| 22 | [矩阵乘法](https://ymf1234.github.io/ai-infra-labs/classrooms/22/) | 切换晚场两倍和三倍，看哪一列成绩跟着变。 | [P2](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=2) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-22-Colab.ipynb) | [笔记本](labs/AI-Infra-22-Colab.ipynb) · [字幕](subtitles/AI-Infra-22.srt) |
+| 23 | [显存管理](https://ymf1234.github.io/ai-infra-labs/classrooms/23/) | 删掉副本再清缓存，比较在用量和预留量。 | [P3](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=3) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-23-Colab.ipynb) | [笔记本](labs/AI-Infra-23-Colab.ipynb) · [字幕](subtitles/AI-Infra-23.srt) |
+| 24 | [混合精度](https://ymf1234.github.io/ai-infra-labs/classrooms/24/) | 把 257 换成 258，看 BF16 能否读回原数。 | [P4](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=4) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-24-Colab.ipynb) | [笔记本](labs/AI-Infra-24-Colab.ipynb) · [字幕](subtitles/AI-Infra-24.srt) |
+| 25 | [推理模式](https://ymf1234.github.io/ai-infra-labs/classrooms/25/) | 改变丢弃概率，对比训练和评估时的输出。 | [P5](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=5) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-25-Colab.ipynb) | [笔记本](labs/AI-Infra-25-Colab.ipynb) · [字幕](subtitles/AI-Infra-25.srt) |
+| 26 | [批量推理](https://ymf1234.github.io/ai-infra-labs/classrooms/26/) | 改变两条长句的长度，比较分组前后的填充量。 | [P6](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=6) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-26-Colab.ipynb) | [笔记本](labs/AI-Infra-26-Colab.ipynb) · [字幕](subtitles/AI-Infra-26.srt) |
+| 27 | [GPU 计时](https://ymf1234.github.io/ai-infra-labs/classrooms/27/) | 拉长取回结果的时间，对比计算耗时和全程耗时。 | [P7](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=7) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-27-Colab.ipynb) | [笔记本](labs/AI-Infra-27-Colab.ipynb) · [字幕](subtitles/AI-Infra-27.srt) |
+| 28 | [性能分析](https://ymf1234.github.io/ai-infra-labs/classrooms/28/) | 让占时六成的操作快 3 倍，看看全程能快多少。 | [P8](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=8) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-28-Colab.ipynb) | [笔记本](labs/AI-Infra-28-Colab.ipynb) · [字幕](subtitles/AI-Infra-28.srt) |
+| 29 | [词嵌入查表](https://ymf1234.github.io/ai-infra-labs/classrooms/29/) | 把特征数翻倍，算算查表结果占多少字节。 | [P9](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=9) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-29-Colab.ipynb) | [笔记本](labs/AI-Infra-29-Colab.ipynb) · [字幕](subtitles/AI-Infra-29.srt) |
+| 30 | [手写注意力](https://ymf1234.github.io/ai-infra-labs/classrooms/30/) | 调高「球」的匹配分，看三个词的权重如何变化。 | [P10](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=10) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-30-Colab.ipynb) | [笔记本](labs/AI-Infra-30-Colab.ipynb) · [字幕](subtitles/AI-Infra-30.srt) |
+| 31 | [因果掩码](https://ymf1234.github.io/ai-infra-labs/classrooms/31/) | 把查询移到第 5 格，数数还有几格看不见。 | [P11](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=11) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-31-Colab.ipynb) | [笔记本](labs/AI-Infra-31-Colab.ipynb) · [字幕](subtitles/AI-Infra-31.srt) |
+| 32 | [多头注意力](https://ymf1234.github.io/ai-infra-labs/classrooms/32/) | 把 8 项特征分给 3 个头，再试试 4 个头。 | [P12](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=12) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-32-Colab.ipynb) | [笔记本](labs/AI-Infra-32-Colab.ipynb) · [字幕](subtitles/AI-Infra-32.srt) |
+| 33 | [温度与 Top-k](https://ymf1234.github.io/ai-infra-labs/classrooms/33/) | 调低温度，再只保留一个候选，看「球」的概率。 | [P13](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=13) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-33-Colab.ipynb) | [笔记本](labs/AI-Infra-33-Colab.ipynb) · [字幕](subtitles/AI-Infra-33.srt) |
+| 34 | [增量解码](https://ymf1234.github.io/ai-infra-labs/classrooms/34/) | 增加预测轮数，数一数缓存省了多少个位置的计算。 | [P14](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=14) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-34-Colab.ipynb) | [笔记本](labs/AI-Infra-34-Colab.ipynb) · [字幕](subtitles/AI-Infra-34.srt) |
+| 35 | [迷你生成器](https://ymf1234.github.io/ai-infra-labs/classrooms/35/) | 把步数上限从 4 改为 3，比较两次停止的原因。 | [P15](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=15) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-35-Colab.ipynb) | [笔记本](labs/AI-Infra-35-Colab.ipynb) · [字幕](subtitles/AI-Infra-35.srt) |
+| 36 | [流式输出](https://ymf1234.github.io/ai-infra-labs/classrooms/36/) | 固定首尾时刻，增加词元数，看平均间隔怎么变。 | [P16](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=16) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-36-Colab.ipynb) | [笔记本](labs/AI-Infra-36-Colab.ipynb) · [字幕](subtitles/AI-Infra-36.srt) |
+| 37 | [请求调度](https://ymf1234.github.io/ai-infra-labs/classrooms/37/) | 调整甲和丙的轮数，比较固定分批和连续补位。 | [P17](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=17) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-37-Colab.ipynb) | [笔记本](labs/AI-Infra-37-Colab.ipynb) · [字幕](subtitles/AI-Infra-37.srt) |
+| 38 | [显存预算](https://ymf1234.github.io/ai-infra-labs/classrooms/38/) | 把词元数从 2048 调到 2049，看还能接几单。 | [P18](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=18) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-38-Colab.ipynb) | [笔记本](labs/AI-Infra-38-Colab.ipynb) · [字幕](subtitles/AI-Infra-38.srt) |
+| 39 | [压测回放](https://ymf1234.github.io/ai-infra-labs/classrooms/39/) | 增加并发请求数，比较吞吐量和每轮等待时间。 | [P19](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=19) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-39-Colab.ipynb) | [笔记本](labs/AI-Infra-39-Colab.ipynb) · [字幕](subtitles/AI-Infra-39.srt) |
+| 40 | [综合实战 · 推理优化报告](https://ymf1234.github.io/ai-infra-labs/classrooms/40/) | 把压力场开销从 8 降到 4 毫秒，重新选并发数。 | [P20](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=20) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-40-Colab.ipynb) | [笔记本](labs/AI-Infra-40-Colab.ipynb) · [字幕](subtitles/AI-Infra-40.srt) |
 
 ## 第一季 · 大模型推理入门
 
@@ -82,6 +88,8 @@
 - **01–16** 都不用下载大模型。第 02、14 课若想做 GPU 对照，需要 Colab 分配到相应的 GPU，Flash 内核还取决于硬件、数据类型和运行环境。第 15、16 课用单机模拟分工。
 - **17–20** 首次运行要联网获取 Qwen2.5-0.5B-Instruct，模型权重约 1 GB。可以用 CPU 练习，速度会受设备和负载影响。免费 GPU 的可用性和机型由 Colab 决定，详见 [Colab 常见问题](https://research.google.com/colaboratory/faq.html?hl=zh-CN)。
 - **第 20 课** 可下载 [CPU 复测报告](labs/AI-Infra-20-CPU复测.json)，在互动课堂「选方案」里导入，把等待上限从 4 秒改成 3 秒。检查是否还有一套能满足要求。CPU 结果只能筛选候选方案，显存峰值需在目标 GPU 实测。课堂里的显卡假设题用于练习。
+- **21–40** 不用下载模型，也不用自备 GPU。CPU 可以跑通核心步骤，真实 CUDA 耗时和显存峰值需要在目标显卡上复测。
+- **第 40 课** 使用教学模拟数据。打开[可调报告](https://ymf1234.github.io/ai-infra-labs/season2/example/report.html)，试着导入 [逐条记录](season2/example/results.json)，再和[参考报告](season2/example/report.md)对照。也可以导入自己的 `results.json`。
 - 点击 Colab 无法载入时，下载笔记本，在 [Google Colab](https://colab.research.google.com/) 选择「文件 → 上传笔记本」。只运行你已检查、信任的代码。请勿把密钥或私人数据写入公开笔记本。
 
 ## 离线使用
