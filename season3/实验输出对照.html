@@ -1,0 +1,1669 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第三季</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="../index.html#season-3">← 第三季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。不同设备和版本可能产生数值差异，优先检查形状、趋势和断言。第 60 课的本机目录已用方括号代替。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-41">第 41 课　语料与切分</option><option value="lesson-42">第 42 课　字符与词表</option><option value="lesson-43">第 43 课　滑动窗口</option><option value="lesson-44">第 44 课　损失与评估</option><option value="lesson-45">第 45 课　第一个训练循环</option><option value="lesson-46">第 46 课　嵌入与位置</option><option value="lesson-47">第 47 课　因果注意力实战</option><option value="lesson-48">第 48 课　残差与归一化</option><option value="lesson-49">第 49 课　搭建微型模型</option><option value="lesson-50">第 50 课　训练与生成</option><option value="lesson-51">第 51 课　训练检查点</option><option value="lesson-52">第 52 课　梯度累积</option><option value="lesson-53">第 53 课　训练稳定性</option><option value="lesson-54">第 54 课　参数高效微调</option><option value="lesson-55">第 55 课　微调验收</option><option value="lesson-56">第 56 课　本地推理服务</option><option value="lesson-57">第 57 课　流式接口</option><option value="lesson-58">第 58 课　排队与超时</option><option value="lesson-59">第 59 课　监控与回滚</option><option value="lesson-60">第 60 课　第三季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-41"><a href="../classrooms/41/index.html">← 回到第 41 课互动课堂</a><div class="eyebrow">第 41 课　语料与切分</div><h2>给橘子建一个不泄题的训练集</h2><p>用十条模拟记录找出泄题的原句，按比赛切分数据，再亲手检查两份清单。</p><section><h3><b>01</b>十张纸条来自几场球赛？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import Counter
+
+raw = [
+    (&quot;甲&quot;, &quot; 橘子接球&quot;), (&quot;甲&quot;, &quot;橘子接球&quot;), (&quot;甲&quot;, &quot;橘子投篮&quot;),
+    (&quot;乙&quot;, &quot;小白接球&quot;), (&quot;乙&quot;, &quot;小白投篮&quot;),
+    (&quot;丙&quot;, &quot;比赛开始&quot;), (&quot;丙&quot;, &quot;比赛结束&quot;),
+    (&quot;丁&quot;, &quot;橘子传球&quot;), (&quot;丁&quot;, &quot;小白得分&quot;), (&quot;丁&quot;, &quot;  &quot;)
+]
+for i, (g, t) in enumerate(raw):
+    print(i, g, repr(t))
+games = Counter(g for g, _ in raw)
+print(&quot;分场统计&quot;, games)
+assert len(raw) == 10 and len(games) == 4
+assert raw[0][1] != raw[1][1] and not raw[9][1].strip()</pre></details><pre>0 甲 &#x27; 橘子接球&#x27;
+1 甲 &#x27;橘子接球&#x27;
+2 甲 &#x27;橘子投篮&#x27;
+3 乙 &#x27;小白接球&#x27;
+4 乙 &#x27;小白投篮&#x27;
+5 丙 &#x27;比赛开始&#x27;
+6 丙 &#x27;比赛结束&#x27;
+7 丁 &#x27;橘子传球&#x27;
+8 丁 &#x27;小白得分&#x27;
+9 丁 &#x27;  &#x27;
+分场统计 Counter({&#x27;甲&#x27;: 3, &#x27;丁&#x27;: 3, &#x27;乙&#x27;: 2, &#x27;丙&#x27;: 2})</pre><p><strong>核对要点</strong>　每条播报同时保留场次和原文</p></section><section><h3><b>02</b>只会翻练习册，也能答对吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">held = {1, 8}
+pool = [t for i, (_, t) in enumerate(raw) if i not in held]
+exam = [t for i, (_, t) in enumerate(raw) if i in held]
+direct = [t for t in exam if t in pool]
+memory = {t.strip() for t in pool}
+test_clean = [t.strip() for t in exam]
+hits = [t for t in test_clean
+        if t in memory]
+print(&quot;直接比对&quot;, direct)
+print(&quot;清理后重合&quot;, hits, &quot;原题占比&quot;, len(hits) / len(exam))
+assert direct == [] and hits == [&quot;橘子接球&quot;]
+assert len(pool) == 8 and len(exam) == 2</pre></details><pre>直接比对 []
+清理后重合 [&#x27;橘子接球&#x27;] 原题占比 0.5</pre><p><strong>核对要点</strong>　清理边缘空白后再查原句重合</p></section><section><h3><b>03</b>十条记录为什么只留下八条？</h3><details><summary>查看第 3 格代码</summary><pre class="code">seen = set()
+rows, kept, blank, copies = [], [], [], []
+for i, (g, t) in enumerate(raw):
+    key = (g, t.strip())
+    if not key[1]:
+        blank.append(i)
+    elif key in seen:
+        copies.append(i)
+    else:
+        seen.add(key)
+        rows.append(key)
+        kept.append(i)
+print(&quot;保留&quot;, kept, &quot;空白&quot;, blank, &quot;重复&quot;, copies)
+print(&quot;每场可用条数&quot;, Counter(g for g, _ in rows))
+assert blank == [9] and copies == [1]
+assert len(rows) == 8 and len(rows) + len(blank) + len(copies) == len(raw)
+assert Counter(g for g, _ in rows) == {g: 2 for g in games}</pre></details><pre>保留 [0, 2, 3, 4, 5, 6, 7, 8] 空白 [9] 重复 [1]
+每场可用条数 Counter({&#x27;甲&#x27;: 2, &#x27;乙&#x27;: 2, &#x27;丙&#x27;: 2, &#x27;丁&#x27;: 2})</pre><p><strong>核对要点</strong>　本例按场次和清理过的原文联合去重</p></section><section><h3><b>04</b>训练拿六条，验证拿哪两条？</h3><details><summary>查看第 4 格代码</summary><pre class="code">valid_games = {&quot;丁&quot;}
+train, valid = [], []
+for g, t in rows:
+    if g in valid_games:
+        valid.append((g, t))
+    else:
+        train.append((g, t))
+print(&quot;训练集&quot;, train)
+print(&quot;验证集&quot;, valid)
+print(&quot;验证占比&quot;, f&quot;{len(valid) / len(rows):.0%}&quot;)
+assert len(train) == 6 and len(valid) == 2
+assert valid == [(&quot;丁&quot;, &quot;橘子传球&quot;), (&quot;丁&quot;, &quot;小白得分&quot;)]</pre></details><pre>训练集 [(&#x27;甲&#x27;, &#x27;橘子接球&#x27;), (&#x27;甲&#x27;, &#x27;橘子投篮&#x27;), (&#x27;乙&#x27;, &#x27;小白接球&#x27;), (&#x27;乙&#x27;, &#x27;小白投篮&#x27;), (&#x27;丙&#x27;, &#x27;比赛开始&#x27;), (&#x27;丙&#x27;, &#x27;比赛结束&#x27;)]
+验证集 [(&#x27;丁&#x27;, &#x27;橘子传球&#x27;), (&#x27;丁&#x27;, &#x27;小白得分&#x27;)]
+验证占比 25%</pre><p><strong>核对要点</strong>　先分整场，再从各自的句子做练习</p></section><section><h3><b>05</b>换个场次标签就能蒙混过关吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def shared(left, right, column):
+    a = {row[column] for row in left}
+    b = {row[column] for row in right}
+    return sorted(a &amp; b)
+
+def overlap(left, right):
+    return shared(left, right, 0), shared(left, right, 1)
+
+print(&quot;共同场次与原文&quot;, overlap(train, valid))
+assert train and valid and overlap(train, valid) == ([], [])
+assert Counter(train + valid) == Counter(rows)
+fake = (&quot;丁&quot;, &quot;橘子接球&quot;)
+bad = valid[:1] + [fake]
+print(&#x27;换题后&#x27;, overlap(train, bad))
+assert overlap(train, bad) == ([], [&quot;橘子接球&quot;])
+assert Counter(train + bad) != Counter(rows)</pre></details><pre>共同场次与原文 ([], [])
+换题后 ([], [&#x27;橘子接球&#x27;])</pre><p><strong>核对要点</strong>　分别检查场次、原文和记录总数</p></section></article><article id="lesson-42"><a href="../classrooms/42/index.html">← 回到第 42 课互动课堂</a><div class="eyebrow">第 42 课　字符与词表</div><h2>自己写一个能还原文本的分词器</h2><p>写出按字符编码和解码的函数，验证已知文字可以还原，再找出无法还原的位置。</p><section><h3><b>01</b>四个字，怎么又有十二个字节？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import Counter
+
+train = [&quot;橘子接球&quot;, &quot;橘子投篮&quot;, &quot;小白接球&quot;, &quot;小白投篮&quot;, &quot;比赛开始&quot;, &quot;比赛结束&quot;]
+valid = [&quot;橘子传球&quot;, &quot;小白得分&quot;]
+sample = train[0]
+pieces = list(sample)
+data = sample.encode(&#x27;utf-8&#x27;)
+print(pieces, len(pieces), &quot;个字符&quot;, len(data), &quot;字节&quot;)
+for s in [&quot;橘子&quot;, &quot;橘子1&quot;]:
+    print(s, len(s), &quot;个字符&quot;, len(s.encode(&quot;utf-8&quot;)), &quot;字节&quot;)
+assert pieces == [&quot;橘&quot;, &quot;子&quot;, &quot;接&quot;, &quot;球&quot;]
+assert len(data) == 12 and len(&quot;橘子1&quot;.encode(&quot;utf-8&quot;)) == 7</pre></details><pre>[&#x27;橘&#x27;, &#x27;子&#x27;, &#x27;接&#x27;, &#x27;球&#x27;] 4 个字符 12 字节
+橘子 2 个字符 6 字节
+橘子1 3 个字符 7 字节</pre><p><strong>核对要点</strong>　先约定一个编号要代表多大一段文字</p></section><section><h3><b>02</b>读过二十四个位置，要发几个号？</h3><details><summary>查看第 2 格代码</summary><pre class="code">stream = &quot;&quot;.join(train)
+vocab = [&quot;&lt;UNK&gt;&quot;]
+for ch in stream:
+    if ch not in vocab:
+        vocab.append(ch)
+ids = {ch: i for i, ch in enumerate(vocab)}
+counts = Counter(stream)
+print(&quot;字符总数&quot;, len(stream), &quot;不同字符&quot;, len(counts))
+print(&quot;词表&quot;, list(enumerate(vocab)))
+assert len(stream) == 24 and len(counts) == 14
+assert len(vocab) == len(ids) == 15 and ids[&quot;投&quot;] == 5
+assert &quot;传&quot; not in ids and &quot;得&quot; not in ids and &quot;分&quot; not in ids</pre></details><pre>字符总数 24 不同字符 14
+词表 [(0, &#x27;&lt;UNK&gt;&#x27;), (1, &#x27;橘&#x27;), (2, &#x27;子&#x27;), (3, &#x27;接&#x27;), (4, &#x27;球&#x27;), (5, &#x27;投&#x27;), (6, &#x27;篮&#x27;), (7, &#x27;小&#x27;), (8, &#x27;白&#x27;), (9, &#x27;比&#x27;), (10, &#x27;赛&#x27;), (11, &#x27;开&#x27;), (12, &#x27;始&#x27;), (13, &#x27;结&#x27;), (14, &#x27;束&#x27;)]</pre><p><strong>核对要点</strong>　按训练集首次出现的顺序编号</p></section><section><h3><b>03</b>把两句不同的播报送去查表</h3><details><summary>查看第 3 格代码</summary><pre class="code">def encode(s):
+    return [ids.get(c,0) for c in s]
+
+for s in [sample, valid[0], &quot;橘子运球&quot;, &quot;传传&quot;]:
+    print(s, encode(s))
+assert encode(sample) == [1, 2, 3, 4]
+assert encode(valid[0]) == encode(&quot;橘子运球&quot;) == [1, 2, 0, 4]
+assert encode(&quot;传传&quot;) == [0, 0] and encode(&quot;&quot;) == []</pre></details><pre>橘子接球 [1, 2, 3, 4]
+橘子传球 [1, 2, 0, 4]
+橘子运球 [1, 2, 0, 4]
+传传 [0, 0]</pre><p><strong>核对要点</strong>　查不到的字符都映射到零号</p></section><section><h3><b>04</b>收到负一号，大屏幕该显示谁？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def legal(i):
+    return type(i) is int and 0 &lt;= i &lt; len(vocab)
+
+def decode(seq):
+    out = []
+    for i in seq:
+        if not legal(i):
+            raise ValueError(f&quot;非法编号 {i}&quot;)
+        out.append(&quot;□&quot; if i == 0 else vocab[i])
+    return &quot;&quot;.join(out)
+
+for s in [sample, valid[0]]:
+    print(encode(s), decode(encode(s)))
+print(&quot;直接用负下标会读到&quot;, vocab[-1])
+blocked = []
+for i in [-1, len(vocab)]:
+    try:
+        decode([i])
+    except ValueError as err:
+        print(err)
+        blocked.append(i)
+assert blocked == [-1, 15]
+assert decode([]) == &quot;&quot; and decode([1, 2, 0, 4]) == &quot;橘子□球&quot;</pre></details><pre>[1, 2, 3, 4] 橘子接球
+[1, 2, 0, 4] 橘子□球
+直接用负下标会读到 束
+非法编号 -1
+非法编号 15</pre><p><strong>核对要点</strong>　先检查编号范围，再逐个取字拼接</p></section><section><h3><b>05</b>词表一样长，为什么会读错名字？</h3><details><summary>查看第 5 格代码</summary><pre class="code">passed = sum(decode(encode(s)) == s for s in train)
+print(&quot;练习稿还原&quot;, passed, &quot;/&quot;, len(train))
+assert passed == len(train) == 6
+total = sum(len(s) for s in valid)
+miss = sum(encode(s).count(0) for s in valid)
+for s in valid:
+    print(s, decode(encode(s)))
+print(&quot;未知位置&quot;, miss, &quot;/&quot;, total, f&quot;{miss / total:.1%}&quot;)
+assert (miss, total) == (3, 8)
+other = vocab.copy()
+other[1:3] = [vocab[2], vocab[1]]
+wrong = &quot;&quot;.join(other[i] for i in encode(sample))
+print(&quot;错位解码&quot;, wrong)
+assert len(other) == len(vocab) and wrong == &quot;子橘接球&quot;
+assert decode(encode(&quot;小白接球&quot;)) == &quot;小白接球&quot;</pre></details><pre>练习稿还原 6 / 6
+橘子传球 橘子□球
+小白得分 小白□□
+未知位置 3 / 8 37.5%
+错位解码 子橘接球</pre><p><strong>核对要点</strong>　核对顺序、往返结果和未知位置占比</p></section></article><article id="lesson-43"><a href="../classrooms/43/index.html">← 回到第 43 课互动课堂</a><div class="eyebrow">第 43 课　滑动窗口</div><h2>下一词预测的答案藏在哪里</h2><p>把原句切成成对的输入和标签，找出重复计分的位置，并拦下跨句的练习题。</p><section><h3><b>01</b>出三道题，为什么要取四个字？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import torch
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+vocab = [&quot;&lt;UNK&gt;&quot;] + list(&quot;橘子接球投篮小白&quot;)
+ids = {s: i for i, s in enumerate(vocab)}
+
+def encode(s):
+    return torch.tensor([ids[c] for c in s], dtype=torch.long, device=device)
+
+def show(x):
+    return &quot;&quot;.join(vocab[i] for i in x.tolist())
+
+sentence = &quot;橘子接球投篮&quot;
+seq = encode(sentence)
+width = 3
+chunk = seq[:width + 1]
+print(&quot;设备和原句编号&quot;, device, seq.tolist())
+print(&quot;第一块&quot;, chunk.tolist(), show(chunk))
+assert seq.tolist() == [1, 2, 3, 4, 5, 6]
+assert len(chunk) == 4 and show(chunk) == &quot;橘子接球&quot;</pre></details><pre>设备和原句编号 cpu [1, 2, 3, 4, 5, 6]
+第一块 [1, 2, 3, 4] 橘子接球</pre><p><strong>核对要点</strong>　三处输入还需要最右边的下一个字</p></section><section><h3><b>02</b>第二道题能看到「接」吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">x = chunk[:-1]
+y = chunk[1:]
+print(&quot;输入&quot;, show(x), x.tolist())
+print(&quot;标签&quot;, show(y), y.tolist())
+for i in range(len(x)):
+    prefix = show(x[:i+1])
+    print(prefix, &quot;猜&quot;, show(y[i:i+1]))
+assert x.tolist() == [1, 2, 3] and y.tolist() == [2, 3, 4]
+assert torch.equal(x[1:], y[:-1]) and y[-1].item() == ids[&quot;球&quot;]</pre></details><pre>输入 橘子接 [1, 2, 3]
+标签 子接球 [2, 3, 4]
+橘 猜 子
+橘子 猜 接
+橘子接 猜 球</pre><p><strong>核对要点</strong>　输入去尾，标签去头，每列配成一题</p></section><section><h3><b>03</b>再往右挪一次，还够四个字吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">size = width + 1
+windows = seq.unfold(0, size, 1)
+X = windows[:, :-1]
+Y = windows[:, 1:]
+for row, a, b in zip(windows, X, Y):
+    print(show(row), &quot;输入&quot;, show(a), &quot;标签&quot;, show(b))
+counts = [seq.unfold(0, size, s).size(0) for s in (1, 2, 3)]
+print(&quot;步长 1、2、3 各有几组&quot;, counts)
+assert counts == [3, 2, 1]
+assert X.shape == Y.shape == (3, 3)
+assert show(X[-1]) == &quot;接球投&quot; and show(Y[-1]) == &quot;球投篮&quot;</pre></details><pre>橘子接球 输入 橘子接 标签 子接球
+子接球投 输入 子接球 标签 接球投
+接球投篮 输入 接球投 标签 球投篮
+步长 1、2、3 各有几组 [3, 2, 1]</pre><p><strong>核对要点</strong>　每次按步长移动，只收完整窗口</p></section><section><h3><b>04</b>九个标签里，球被考了几次？</h3><details><summary>查看第 4 格代码</summary><pre class="code">pos = torch.arange(1, 7)
+targets = pos.unfold(0, size, 1)
+targets = targets[:, 1:]
+freq = torch.bincount(targets.flatten(), minlength=7)
+once = torch.cat([targets[0], targets[1:, -1]])
+print(&quot;目标位置&quot;, targets.tolist())
+print(&quot;原句各位置被考次数&quot;, freq[1:].tolist())
+print(&quot;每处只算一次&quot;, once.tolist())
+assert targets.numel() == 9 and freq[4].item() == 3
+assert once.tolist() == [2, 3, 4, 5, 6]</pre></details><pre>目标位置 [[2, 3, 4], [3, 4, 5], [4, 5, 6]]
+原句各位置被考次数 [0, 1, 2, 3, 2, 1]
+每处只算一次 [2, 3, 4, 5, 6]</pre><p><strong>核对要点</strong>　按原句的位置去重，别按字面去重</p></section><section><h3><b>05</b>球后面为什么会冒出一个小？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def cut(s):
+    z = encode(s)
+    if len(z) &lt; size:
+        return []
+    return [show(w) for w in z.unfold(0, size, 1)]
+
+lines = [&quot;橘子接球&quot;, &quot;小白投篮&quot;]
+merged = cut(&quot;&quot;.join(lines))
+separate = [w for s in lines for w in cut(s)]
+print(&quot;直接拼接&quot;, merged)
+print(&quot;分别切窗&quot;, separate)
+print(&quot;短句结果&quot;, cut(&quot;橘子&quot;))
+assert merged[1:-1] == [&quot;子接球小&quot;, &quot;接球小白&quot;, &quot;球小白投&quot;]
+assert separate == lines and cut(&quot;橘子&quot;) == []</pre></details><pre>直接拼接 [&#x27;橘子接球&#x27;, &#x27;子接球小&#x27;, &#x27;接球小白&#x27;, &#x27;球小白投&#x27;, &#x27;小白投篮&#x27;]
+分别切窗 [&#x27;橘子接球&#x27;, &#x27;小白投篮&#x27;]
+短句结果 []</pre><p><strong>核对要点</strong>　独立播报分别切窗，短句单独处理</p></section></article><article id="lesson-44"><a href="../classrooms/44/index.html">← 回到第 44 课互动课堂</a><div class="eyebrow">第 44 课　损失与评估</div><h2>怎样判断模型猜得好不好</h2><p>用两道接字题算出交叉熵和困惑度，再把数量不同的两批题合成一张成绩单。</p><section><h3><b>01</b>两位选手为什么打成平手？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import math
+import torch
+from torch.nn import functional as F
+
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+tokens = [&quot;球&quot;, &quot;篮&quot;]
+prompts = [&quot;橘子接&quot;, &quot;小白投&quot;]
+answers = [0, 1]
+gold = torch.tensor(answers, device=device)
+A = torch.tensor([[0.9, 0.1], [0.9, 0.1]], device=device)
+B = torch.tensor([[0.6, 0.4], [0.6, 0.4]], device=device)
+print(&quot;设备&quot;, device, &quot;题目和答案&quot;, [s + tokens[i] for s, i in zip(prompts, answers)])
+for name, p in [(&quot;甲&quot;, A), (&quot;乙&quot;, B)]:
+    torch.testing.assert_close(p.sum(1), torch.ones(2, device=device))
+    pred = p.argmax(1)
+    acc = (pred == gold).float().mean()
+    print(name, [tokens[i] for i in pred.tolist()], &quot;准确率&quot;, acc.item())
+    assert acc.item() == 0.5 and pred.tolist() == [0, 0]</pre></details><pre>设备 cpu 题目和答案 [&#x27;橘子接球&#x27;, &#x27;小白投篮&#x27;]
+甲 [&#x27;球&#x27;, &#x27;球&#x27;] 准确率 0.5
+乙 [&#x27;球&#x27;, &#x27;球&#x27;] 准确率 0.5</pre><p><strong>核对要点</strong>　只看第一名，分不出把握大小</p></section><section><h3><b>02</b>答错一道，究竟要扣多少？</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows = [0, 1]
+manual = {}
+for name, p in [(&quot;甲&quot;, A), (&quot;乙&quot;, B)]:
+    right = p[rows, gold]
+    losses = -right.log()
+    manual[name] = losses
+    print(name, &quot;正确项概率&quot;, [round(v, 2) for v in right.tolist()])
+    print(&quot;逐题损失&quot;, [round(v, 4) for v in losses.tolist()],
+          &quot;平均&quot;, round(losses.mean().item(), 4))
+assert math.isclose(manual[&quot;甲&quot;][1].item(), -math.log(0.1), rel_tol=1e-6)
+assert manual[&quot;乙&quot;].mean() &lt; manual[&quot;甲&quot;].mean()</pre></details><pre>甲 正确项概率 [0.9, 0.1]
+逐题损失 [0.1054, 2.3026] 平均 1.204
+乙 正确项概率 [0.6, 0.4]
+逐题损失 [0.5108, 0.9163] 平均 0.7136</pre><p><strong>核对要点</strong>　正确答案分到的概率越小，损失越大</p></section><section><h3><b>03</b>交叉熵函数接收哪一种分数？</h3><details><summary>查看第 3 格代码</summary><pre class="code">means = {}
+for name, p in [(&quot;甲&quot;, A), (&quot;乙&quot;, B)]:
+    scores = p.log()
+    torch.testing.assert_close(scores.softmax(1), p)
+    each = F.cross_entropy(
+        scores, gold, reduction=&#x27;none&#x27;
+    )
+    torch.testing.assert_close(each, manual[name])
+    means[name] = each.mean()
+    print(name, &quot;逐题核对通过&quot;, [round(v, 4) for v in each.tolist()])
+twice = F.cross_entropy(A, gold)
+print(&quot;甲 正确平均&quot;, means[&quot;甲&quot;].item(), &quot;误传概率&quot;, twice.item())
+assert not torch.isclose(twice, means[&quot;甲&quot;])</pre></details><pre>甲 逐题核对通过 [0.1054, 2.3026]
+乙 逐题核对通过 [0.5108, 0.9163]
+甲 正确平均 1.2039728164672852 误传概率 0.771100640296936</pre><p><strong>核对要点</strong>　交给函数原始分数和正确类别编号</p></section><section><h3><b>04</b>只有两个选项，困惑度能超过二吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">means[&quot;均匀&quot;] = F.cross_entropy(torch.zeros_like(A), gold)
+values = {}
+for name in [&quot;均匀&quot;, &quot;甲&quot;, &quot;乙&quot;]:
+    ppl = means[name].exp()
+    values[name] = ppl.item()
+    print(name, &quot;平均交叉熵&quot;, round(means[name].item(), 4),
+          &quot;困惑度&quot;, round(values[name], 4))
+assert math.isclose(values[&quot;均匀&quot;], 2.0, rel_tol=1e-6)
+assert math.isclose(values[&quot;甲&quot;], 10 / 3, rel_tol=1e-6)
+assert values[&quot;均匀&quot;] &lt; values[&quot;乙&quot;] &lt; values[&quot;甲&quot;]</pre></details><pre>均匀 平均交叉熵 0.6931 困惑度 2.0
+甲 平均交叉熵 1.204 困惑度 3.3333
+乙 平均交叉熵 0.7136 困惑度 2.0412</pre><p><strong>核对要点</strong>　用平均损失算困惑度，越低越好</p></section><section><h3><b>05</b>三道容易题和一道难题怎么平均？</h3><details><summary>查看第 5 格代码</summary><pre class="code">batches = [manual[&quot;甲&quot;][:1].repeat(3), manual[&quot;甲&quot;][1:]]
+bad_mean = sum(part.mean().item() for part in batches) / len(batches)
+loss_sum = 0.0
+count = 0
+for part in batches:
+    loss_sum += part.sum().item()
+    count += part.numel()
+avg = loss_sum / count
+print(&quot;直接平均两批&quot;, round(bad_mean, 4))
+print(&quot;有效位置&quot;, count, &quot;逐题平均&quot;, round(avg, 4), &quot;困惑度&quot;, round(math.exp(avg), 4))
+assert count == 4 and avg &lt; bad_mean
+assert math.isclose(avg, torch.cat(batches).mean().item(), rel_tol=1e-6)</pre></details><pre>直接平均两批 1.204
+有效位置 4 逐题平均 0.6547 困惑度 1.9245</pre><p><strong>核对要点</strong>　累加有效位置的损失，再除以有效总数</p></section></article><article id="lesson-45"><a href="../classrooms/45/index.html">← 回到第 45 课互动课堂</a><div class="eyebrow">第 45 课　第一个训练循环</div><h2>让小模型从错误中学会接话</h2><p>亲手训练一个只看前一个字的小模型，核对第一次参数更新，再检查它在哪个字上犯了错。</p><section><h3><b>01</b>只看前一个字，三句能出几题？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import math
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+train = [&quot;橘子接球&quot;, &quot;橘子投篮&quot;, &quot;小白接球&quot;]
+valid = [&quot;小白投篮&quot;]
+vocab = list(dict.fromkeys(&quot;&quot;.join(train)))
+ids = {c: i for i, c in enumerate(vocab)}
+V = len(vocab)
+
+def batch(lines):
+    pairs = [(a, b) for s in lines
+        for a, b in zip(s, s[1:])]
+    data = [[ids[a], ids[b]] for a, b in pairs]
+    x, y = torch.tensor(data, dtype=torch.long, device=device).T
+    print(&quot;相邻字&quot;, [a + b for a, b in pairs])
+    return x, y
+
+print(&quot;设备&quot;, device, &quot;词表&quot;, vocab)
+x, y = batch(train)
+vx, vy = batch(valid)
+assert V == 8 and len(x) == 9 and len(vx) == 3
+assert y[x == ids[&quot;接&quot;]].tolist() == [ids[&quot;球&quot;]] * 2
+assert y[x == ids[&quot;白&quot;]].tolist() == [ids[&quot;接&quot;]]
+assert vy[vx == ids[&quot;白&quot;]].item() == ids[&quot;投&quot;]</pre></details><pre>设备 cpu 词表 [&#x27;橘&#x27;, &#x27;子&#x27;, &#x27;接&#x27;, &#x27;球&#x27;, &#x27;投&#x27;, &#x27;篮&#x27;, &#x27;小&#x27;, &#x27;白&#x27;]
+相邻字 [&#x27;橘子&#x27;, &#x27;子接&#x27;, &#x27;接球&#x27;, &#x27;橘子&#x27;, &#x27;子投&#x27;, &#x27;投篮&#x27;, &#x27;小白&#x27;, &#x27;白接&#x27;, &#x27;接球&#x27;]
+相邻字 [&#x27;小白&#x27;, &#x27;白投&#x27;, &#x27;投篮&#x27;]</pre><p><strong>核对要点</strong>　每句单独配对，验证句只用来检查</p></section><section><h3><b>02</b>六十四个零，怎么变成八个概率？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def new_model():
+    net = nn.Embedding(V, V)
+    nn.init.zeros_(net.weight)
+    return net.to(device)
+
+@torch.no_grad()
+def measure(net, inputs, labels):
+    net.eval()
+    return F.cross_entropy(net(inputs), labels).item()
+
+model = new_model()
+scores = model(x)
+initial = measure(model, x, y)
+row, col = ids[&quot;接&quot;], ids[&quot;球&quot;]
+p0 = model.weight[row].softmax(0)[col].item()
+print(&quot;参数个数&quot;, model.weight.numel(), &quot;输出形状&quot;, tuple(scores.shape))
+print(&quot;接后是球的概率&quot;, p0, &quot;起始损失&quot;, initial)
+assert model.weight.numel() == 64 and scores.shape == (9, 8)
+assert math.isclose(initial, math.log(8), rel_tol=1e-6)
+assert math.isclose(p0, 1 / 8, rel_tol=1e-6)</pre></details><pre>参数个数 64 输出形状 (9, 8)
+接后是球的概率 0.125 起始损失 2.0794413089752197</pre><p><strong>核对要点</strong>　输入一个字，取出八个候选的原始分数</p></section><section><h3><b>03</b>反向传播过后，分数改了吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">probe = new_model()
+probe.train()
+lr = 1.0
+opt = torch.optim.SGD(probe.parameters(), lr=lr)
+opt.zero_grad(set_to_none=True)
+loss = F.cross_entropy(probe(x), y)
+before = probe.weight.detach().clone()
+loss.backward()
+g = probe.weight.grad[row, col].item()
+print(&quot;接到球的梯度&quot;, g, &quot;反传后分数&quot;, probe.weight[row, col].item())
+assert g &lt; 0 and torch.equal(before, probe.weight)
+opt.step()
+after = probe.weight[row, col].item()
+p1 = probe.weight[row].softmax(0)[col].item()
+print(&quot;更新后分数&quot;, after, &quot;球的概率&quot;, p1)
+assert math.isclose(after, before[row, col].item() - lr * g, rel_tol=1e-6)
+assert p1 &gt; p0 and math.isclose(p1, 0.1514, abs_tol=0.0001)</pre></details><pre>接到球的梯度 -0.1944444477558136 反传后分数 0.0
+更新后分数 0.1944444477558136 球的概率 0.1513967514038086</pre><p><strong>核对要点</strong>　反向传播算梯度，优化器才动参数</p></section><section><h3><b>04</b>继续练习，验证成绩也会变好吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">net = new_model()
+opt = torch.optim.SGD(net.parameters(), lr=1.0)
+history = {}
+for step in range(1, 81):
+    net.train()
+    opt.zero_grad(set_to_none=True)
+    out = net(x)
+    loss = F.cross_entropy(out, y)
+    loss.backward()
+    opt.step()
+    if step == 1:
+        torch.testing.assert_close(net.weight, probe.weight)
+    if step in (1, 20, 40, 80):
+        tr = measure(net, x, y)
+        va = measure(net, vx, vy)
+        history[step] = (tr, va)
+        print(&quot;步数&quot;, step, &quot;训练&quot;, round(tr, 4), &quot;验证&quot;, round(va, 4))
+assert history[80][0] &lt; history[40][0] &lt; initial
+assert history[80][1] &gt; history[40][1]
+assert min(history, key=lambda k: history[k][1]) == 40</pre></details><pre>步数 1 训练 1.9439 验证 2.02
+步数 20 训练 0.6572 验证 1.3634
+步数 40 训练 0.3807 验证 1.2896
+步数 80 训练 0.2513 验证 1.4185</pre><p><strong>核对要点</strong>　训练题参与更新，验证题只记成绩</p></section><section><h3><b>05</b>小白想投篮，它为什么非说接球？</h3><details><summary>查看第 5 格代码</summary><pre class="code">net.eval()
+
+@torch.no_grad()
+def complete(text, steps):
+    for _ in range(steps):
+        i = ids[text[-1]]
+        j = net.weight[i].argmax()
+        text += vocab[j.item()]
+    return text
+
+with torch.no_grad():
+    prob = net(vx).softmax(1).gather(1, vy[:, None]).flatten()
+for a, b, p in zip(vx.tolist(), vy.tolist(), prob.tolist()):
+    print(vocab[a], &quot;后面是&quot;, vocab[b], f&quot;{p:.2%}&quot;)
+for s, n in [(&quot;橘子接&quot;, 1), (&quot;小白&quot;, 2), (&quot;小白投&quot;, 1)]:
+    print(s, &quot;→&quot;, complete(s, n))
+assert prob.argmin().item() == 1 and prob[1].item() &lt; 0.02
+assert complete(&quot;橘子接&quot;, 1) == &quot;橘子接球&quot;
+assert complete(&quot;小白&quot;, 2) == &quot;小白接球&quot;
+assert complete(&quot;小白投&quot;, 1) == &quot;小白投篮&quot;</pre></details><pre>小 后面是 白 86.83%
+白 后面是 投 1.88%
+投 后面是 篮 86.83%
+橘子接 → 橘子接球
+小白 → 小白接球
+小白投 → 小白投篮</pre><p><strong>核对要点</strong>　逐字查看正确概率，找出最难的一步</p></section></article><article id="lesson-46"><a href="../classrooms/46/index.html">← 回到第 46 课互动课堂</a><div class="eyebrow">第 46 课　嵌入与位置</div><h2>同一个字换个位置会怎样</h2><p>给字和位置分别建表，手算相加结果，再用梯度检查哪些参数在共用。</p><section><h3><b>01</b>两句口号共用几张字卡？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import torch
+from torch import nn
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+words = &quot;橘子接球&quot;
+lines = [&quot;橘子接球&quot;, &quot;接球接球&quot;]
+index = {c: i for i, c in enumerate(words)}
+ids = torch.tensor([[index[c] for c in line] for line in lines], device=device)
+print(device, ids.tolist())
+assert ids.tolist() == [[0, 1, 2, 3], [2, 3, 2, 3]]
+assert (ids == index[&quot;接&quot;]).sum().item() == 3</pre></details><pre>cpu [[0, 1, 2, 3], [2, 3, 2, 3]]</pre><p><strong>核对要点</strong>　同一个字在两句话里沿用同一编号</p></section><section><h3><b>02</b>二号卡背后有哪两个数？</h3><details><summary>查看第 2 格代码</summary><pre class="code">table = torch.tensor([[1., 0.], [0., 1.], [2., 3.], [4., 5.]], device=device)
+token = nn.Embedding.from_pretrained(
+    table, freeze=False)
+x = token(ids)
+print(x.shape, x[ids == 2].tolist())
+assert x.shape == (2, 4, 2) and token.weight.numel() == 8
+assert x[ids == 2].tolist() == [[2., 3.]] * 3</pre></details><pre>torch.Size([2, 4, 2]) [[2.0, 3.0], [2.0, 3.0], [2.0, 3.0]]</pre><p><strong>核对要点</strong>　每次读到接，都取出同一行向量</p></section><section><h3><b>03</b>同一个接字，换座位再算一次</h3><details><summary>查看第 3 格代码</summary><pre class="code">offsets = torch.tensor([[0., 0.], [1., -1.], [2., -2.], [3., -3.]], device=device)
+position = nn.Embedding.from_pretrained(offsets, freeze=False)
+slots = torch.arange(4).to(device)
+p = position(slots)
+h = x + p
+print(&quot;位置表&quot;, p.tolist())
+print(&quot;三个接，按句子顺序&quot;, h[ids == 2].tolist())
+assert h.shape == x.shape
+assert h[ids == 2].tolist() == [[4., 1.], [2., 3.], [4., 1.]]</pre></details><pre>位置表 [[0.0, 0.0], [1.0, -1.0], [2.0, -2.0], [3.0, -3.0]]
+三个接，按句子顺序 [[4.0, 1.0], [2.0, 3.0], [4.0, 1.0]]</pre><p><strong>核对要点</strong>　字向量和位置向量按对应分量相加</p></section><section><h3><b>04</b>第五个字该往哪里坐？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def embed(line):
+    n = len(line)
+    if n &gt; position.num_embeddings:
+        raise ValueError(&#x27;位置表不够长&#x27;)
+    row = torch.tensor([index[c] for c in line], device=device, dtype=torch.long)
+    return token(row) + position(torch.arange(n, device=device))
+
+for line in [&quot;接球&quot;, &quot;橘子接球&quot;]:
+    result = embed(line)
+    print(line, result.tolist())
+    assert result.shape == (len(line), 2)
+try:
+    embed(&quot;橘子接球球&quot;)
+except ValueError as err:
+    print(&quot;五字输入&quot;, err)
+    assert str(err) == &quot;位置表不够长&quot;
+else:
+    raise AssertionError(&quot;没有拦下超长输入&quot;)</pre></details><pre>接球 [[2.0, 3.0], [5.0, 4.0]]
+橘子接球 [[1.0, 0.0], [1.0, 0.0], [4.0, 1.0], [7.0, 2.0]]
+五字输入 位置表不够长</pre><p><strong>核对要点</strong>　查表前先核对输入长度和位置表容量</p></section><section><h3><b>05</b>三个接字，梯度往哪里去？</h3><details><summary>查看第 5 格代码</summary><pre class="code">token.zero_grad()
+position.zero_grad()
+p_now = position(slots)
+total = (token(ids) + p_now).sum()
+total.backward()
+print(&quot;按橘子接球排列&quot;, token.weight.grad.tolist())
+print(&quot;按零到三号座排列&quot;, position.weight.grad.tolist())
+assert token.weight.grad.tolist() == [[1., 1.], [1., 1.], [3., 3.], [3., 3.]]
+assert position.weight.grad.tolist() == [[2., 2.]] * 4</pre></details><pre>按橘子接球排列 [[1.0, 1.0], [1.0, 1.0], [3.0, 3.0], [3.0, 3.0]]
+按零到三号座排列 [[2.0, 2.0], [2.0, 2.0], [2.0, 2.0], [2.0, 2.0]]</pre><p><strong>核对要点</strong>　共用一行参数的多次读取会累加梯度</p></section></article><article id="lesson-47"><a href="../classrooms/47/index.html">← 回到第 47 课互动课堂</a><div class="eyebrow">第 47 课　因果注意力实战</div><h2>让小模型只看已经读过的字</h2><p>亲手遮住注意力表里的未来位置，改写后半句，再对照内置函数检查结果。</p><section><h3><b>01</b>读到子，能向谁打听消息？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import torch
+import torch.nn.functional as F
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+# 每行依次是查询、键、值。这里省去训练和位置信息。
+data = {&quot;橘&quot;: [1, 0, 2], &quot;子&quot;: [1, 0, 4],
+        &quot;接&quot;: [0, 1, 6], &quot;球&quot;: [0, 1, 8],
+        &quot;投&quot;: [0, 1, 20], &quot;篮&quot;: [0, 1, 40]}
+
+def read(text):
+    rows = torch.tensor([data[c] for c in text], dtype=torch.float32, device=device)
+    return rows.chunk(3, dim=-1)
+
+line = &quot;橘子接球&quot;
+q, k, v = read(line)
+print(device, q.T, k.T, v.T)
+assert q.shape == k.shape == v.shape == (4, 1)
+assert v.flatten().tolist() == [2, 4, 6, 8]</pre></details><pre>cpu tensor([[1., 1., 0., 0.]]) tensor([[0., 0., 1., 1.]]) tensor([[2., 4., 6., 8.]])</pre><p><strong>核对要点</strong>　查询找对象，键供匹配，值提供内容</p></section><section><h3><b>02</b>不加遮罩，后两个字占几成？</h3><details><summary>查看第 2 格代码</summary><pre class="code">scores = q @ k.T
+open_w = scores.softmax(dim=-1)
+leaky = open_w @ v
+future = open_w[1, 2:].sum()
+print(&quot;子的匹配分&quot;, scores[1].tolist())
+print(&quot;各项权重&quot;, open_w[1].tolist(), &quot;后两格占比&quot;, f&quot;{future.item():.2%}&quot;)
+print(&quot;开放时的输出&quot;, leaky.flatten().tolist())
+assert scores[1].tolist() == [0., 0., 1., 1.]
+assert 0.73 &lt; future.item() &lt; 0.74
+torch.testing.assert_close(open_w.sum(-1), torch.ones(4, device=device))</pre></details><pre>子的匹配分 [0.0, 0.0, 1.0, 1.0]
+各项权重 [0.13447071611881256, 0.13447071611881256, 0.36552929878234863, 0.36552929878234863] 后两格占比 73.11%
+开放时的输出 [5.924234390258789, 5.924234390258789, 5.0, 5.0]</pre><p><strong>核对要点</strong>　每行总和为一，也可能给了未来位置权重</p></section><section><h3><b>03</b>先遮未来，再把份额分完</h3><details><summary>查看第 3 格代码</summary><pre class="code">allowed = torch.ones_like(scores)
+allowed = allowed.tril().bool()
+masked = scores.masked_fill(~allowed, -torch.inf)
+w = masked.softmax(dim=-1)
+safe = w @ v
+print(&quot;可见范围&quot;, allowed.int().tolist())
+print(&quot;子这一行&quot;, w[1].tolist(), &quot;四个输出&quot;, safe.flatten().tolist())
+assert allowed.sum().item() == 10 and w[~allowed].count_nonzero().item() == 0
+torch.testing.assert_close(w.sum(-1), torch.ones(4, device=device))
+torch.testing.assert_close(safe.flatten(), v.new_tensor([2., 3., 4., 5.]))</pre></details><pre>可见范围 [[1, 0, 0, 0], [1, 1, 0, 0], [1, 1, 1, 0], [1, 1, 1, 1]]
+子这一行 [0.5, 0.5, 0.0, 0.0] 四个输出 [2.0, 3.0, 4.0, 5.0]</pre><p><strong>核对要点</strong>　对角线要留下，右上角的权重必须为零</p></section><section><h3><b>04</b>把接球改成投篮，谁先变了？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(text, causal):
+    query, key, value = read(text)
+    s = query @ key.T
+    if causal:
+        ok = torch.ones_like(s).tril().bool()
+        s = s.masked_fill(~ok, -torch.inf)
+    return s.softmax(dim=-1) @ value
+
+other = &#x27;橘子投篮&#x27;
+a = run(other, False)
+b = run(other, True)
+print(&quot;无遮罩前缀&quot;, leaky[:2].T, a[:2].T)
+print(&quot;有遮罩整句&quot;, safe.T, b.T)
+assert not torch.allclose(a[:2], leaky[:2])
+torch.testing.assert_close(b[:2], safe[:2])
+assert not torch.allclose(b, safe)
+torch.testing.assert_close(b[-1], v.new_tensor([16.5]))</pre></details><pre>无遮罩前缀 tensor([[5.9242, 5.9242]]) tensor([[22.7386, 22.7386]])
+有遮罩整句 tensor([[2., 3., 4., 5.]]) tensor([[ 2.0000,  3.0000,  8.6667, 16.5000]])</pre><p><strong>核对要点</strong>　公共前缀的每个位置都要检查</p></section><section><h3><b>05</b>换个写法，逐格对齐输出</h3><details><summary>查看第 5 格代码</summary><pre class="code">attend = F.scaled_dot_product_attention
+args = [z[None, None] for z in (q, k, v)]
+auto = attend(*args, is_causal=True)
+via_mask = attend(*args, attn_mask=allowed)
+got = auto[0, 0]
+print(&#x27;复核输出&#x27;, got.T)
+print(&quot;最大绝对差&quot;, (got - safe).abs().max().item())
+assert auto.shape == (1, 1, 4, 1)
+for out in [auto, via_mask]:
+    torch.testing.assert_close(out[0, 0], safe, rtol=1e-5, atol=1e-5)</pre></details><pre>复核输出 tensor([[2., 3., 4., 5.]])
+最大绝对差 0.0</pre><p><strong>核对要点</strong>　确认接口中布尔值的含义，再核对数值</p></section></article><article id="lesson-48"><a href="../classrooms/48/index.html">← 回到第 48 课互动课堂</a><div class="eyebrow">第 48 课　残差与归一化</div><h2>给深层网络保留一条直路</h2><p>搭一条先归一化再相加的残差分支，用零改动实验检查输入和梯度。</p><section><h3><b>01</b>助手只交四个改动量</h3><details><summary>查看第 1 格代码</summary><pre class="code">import torch
+from torch import nn
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+x = torch.tensor([2., 4., 6., 8.], device=device)
+change = x.new_tensor([1., -1., 0., 2.])
+assert x.shape == change.shape
+out = x + change
+blank = torch.zeros_like(x)
+print(device, &quot;有改动&quot;, out.tolist(), &quot;零改动&quot;, (x + blank).tolist())
+assert out.tolist() == [3., 3., 6., 10.]
+assert torch.equal(x + blank, x)</pre></details><pre>cpu 有改动 [3.0, 3.0, 6.0, 10.0] 零改动 [2.0, 4.0, 6.0, 8.0]</pre><p><strong>核对要点</strong>　残差分支给出改动，原输入直接加回来</p></section><section><h3><b>02</b>两个字能借用同一个平均数吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows = torch.stack([x, x + 10])
+avg = rows.mean(-1, keepdim=True)
+center = rows - avg
+var = center.square().mean(-1, keepdim=True)
+norm = nn.LayerNorm(4, elementwise_affine=False).to(device)
+manual = center / (var + norm.eps).sqrt()
+z = norm(rows)
+print(&quot;各自均值&quot;, avg.T, &quot;各自方差&quot;, var.T)
+print(&quot;层归一化&quot;, z)
+assert avg.flatten().tolist() == [5., 15.] and var.flatten().tolist() == [5., 5.]
+torch.testing.assert_close(z, manual)
+torch.testing.assert_close(z[0], z[1])
+changed = rows.clone()
+changed[1] += 100
+torch.testing.assert_close(norm(changed)[0], z[0])</pre></details><pre>各自均值 tensor([[ 5., 15.]]) 各自方差 tensor([[5., 5.]])
+层归一化 tensor([[-1.3416, -0.4472,  0.4472,  1.3416],
+        [-1.3416, -0.4472,  0.4472,  1.3416]])</pre><p><strong>核对要点</strong>　层归一化只沿本例最后四个特征计算</p></section><section><h3><b>03</b>四个七放在一起，会除以零吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">flat = torch.full_like(x, 7.)
+affine = nn.LayerNorm(4).to(device)
+before = affine(flat)
+with torch.no_grad():
+    affine.bias[0] = 2.
+shifted = affine(flat)
+print(&quot;稳定项&quot;, affine.eps, &quot;改前&quot;, before.tolist(), &quot;改后&quot;, shifted.tolist())
+assert torch.isfinite(shifted).all()
+torch.testing.assert_close(before, torch.zeros_like(x), atol=1e-4, rtol=0)
+torch.testing.assert_close(shifted, x.new_tensor([2., 0., 0., 0.]), atol=1e-4, rtol=0)
+assert sum(p.numel() for p in affine.parameters()) == 8</pre></details><pre>稳定项 1e-05 改前 [0.0, 0.0, 0.0, 0.0] 改后 [2.0, 0.0, 0.0, 0.0]</pre><p><strong>核对要点</strong>　稳定项保护分母，缩放和平移可单独学习</p></section><section><h3><b>04</b>哪条路应该先做归一化？</h3><details><summary>查看第 4 格代码</summary><pre class="code">torch.manual_seed(48)
+pre = nn.LayerNorm(4).to(device)
+ff = nn.Sequential(nn.Linear(4, 8), nn.GELU(), nn.Linear(8, 4)).to(device)
+nn.init.zeros_(ff[-1].weight)
+nn.init.zeros_(ff[-1].bias)
+
+def block(a):
+    return a + ff(pre(a))
+
+y = block(rows)
+print(&quot;出口形状&quot;, y.shape, &quot;最大改动&quot;, (y - rows).abs().max().item())
+assert torch.equal(y, rows)
+assert not torch.allclose(pre(y), rows)</pre></details><pre>出口形状 torch.Size([2, 4]) 最大改动 0.0</pre><p><strong>核对要点</strong>　保留原输入，让分支处理归一化后的副本</p></section><section><h3><b>05</b>没有改稿，助手还能学到东西吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">a = rows.clone().requires_grad_()
+no_skip = ff(pre(a)).sum()
+g, = torch.autograd.grad(no_skip, a)
+ff.zero_grad()
+pre.zero_grad()
+loss = block(a).sum()
+loss.backward()
+print(&quot;无直路&quot;, g)
+print(&#x27;有直路&#x27;, a.grad)
+print(&quot;末层偏移梯度&quot;, ff[-1].bias.grad)
+assert torch.equal(g, torch.zeros_like(a))
+assert torch.equal(a.grad, torch.ones_like(a))
+assert ff[-1].bias.grad.tolist() == [2., 2., 2., 2.]</pre></details><pre>无直路 tensor([[0., 0., 0., 0.],
+        [0., 0., 0., 0.]])
+有直路 tensor([[1., 1., 1., 1.],
+        [1., 1., 1., 1.]])
+末层偏移梯度 tensor([2., 2., 2., 2.])</pre><p><strong>核对要点</strong>　检查原输入和分支末层各自收到的梯度</p></section></article><article id="lesson-49"><a href="../classrooms/49/index.html">← 回到第 49 课互动课堂</a><div class="eyebrow">第 49 课　搭建微型模型</div><h2>拼出一个能训练的微型语言模型</h2><p>拼出一个单层双头的微型语言模型，检查它没偷看后文，再亲手更新一次参数。</p><section><h3><b>01</b>一个四字句能出几道题？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import torch
+from torch import nn
+from torch.nn import functional as F
+torch.manual_seed(49)
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+if device == &quot;cpu&quot;:
+    torch.set_num_threads(1)
+lines = [&quot;橘子接球&quot;, &quot;橘子投篮&quot;, &quot;小白接球&quot;, &quot;小白投篮&quot;, &quot;比赛开始&quot;, &quot;比赛结束&quot;]
+vocab = &quot;橘子接球投篮小白比赛开始结束。&quot;
+V = len(vocab)
+def encode(text):
+    return [vocab.index(c) for c in text]
+
+batch = torch.tensor([encode(s + &quot;。&quot;) for s in lines], device=device)
+x = batch[:, :-1]
+y = batch[:, 1:]
+print(device, &quot;词表&quot;, V, &quot;输入&quot;, x.shape, &quot;目标&quot;, y.shape)
+print(&quot;第一句&quot;, [(vocab[a], vocab[b]) for a, b in zip(x[0].tolist(), y[0].tolist())])
+assert V == len(set(vocab)) == 15
+assert x.shape == y.shape == (6, 4)
+assert y[0].tolist() == encode(&quot;子接球。&quot;)</pre></details><pre>cpu 词表 15 输入 torch.Size([6, 4]) 目标 torch.Size([6, 4])
+第一句 [(&#x27;橘&#x27;, &#x27;子&#x27;), (&#x27;子&#x27;, &#x27;接&#x27;), (&#x27;接&#x27;, &#x27;球&#x27;), (&#x27;球&#x27;, &#x27;。&#x27;)]</pre><p><strong>核对要点</strong>　给每句补上句号，最后一个字也有答案</p></section><section><h3><b>02</b>二十四个编号，变成多少个数？</h3><details><summary>查看第 2 格代码</summary><pre class="code">class InputLayer(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.word = nn.Embedding(V, 16)
+        self.pos = nn.Embedding(4, 16)
+
+    def forward(self, ids):
+        t = ids.size(1)
+        if not 1 &lt;= t &lt;= 4:
+            raise ValueError(&quot;请输入一到四个字&quot;)
+        slots = torch.arange(t, device=ids.device)
+        return self.word(ids) + self.pos(slots)
+
+front = InputLayer().to(device)
+h = front(x)
+def count(m):
+    return sum(p.numel() for p in m.parameters())
+
+print(&quot;输入层&quot;, count(front), &quot;个参数&quot;, &quot;输出&quot;, h.shape)
+assert h.shape == (6, 4, 16)
+assert count(front) == (15 + 4) * 16 == 304
+torch.testing.assert_close(h[0, :2], h[1, :2])</pre></details><pre>输入层 304 个参数 输出 torch.Size([6, 4, 16])</pre><p><strong>核对要点</strong>　输入层的参数量和这次读出的数量要分开</p></section><section><h3><b>03</b>让每个位置交出十五个分数</h3><details><summary>查看第 3 格代码</summary><pre class="code">class TinyLM(nn.Module):
+    def __init__(self, front):
+        super().__init__()
+        self.front = front
+        self.block = nn.TransformerEncoderLayer(
+            d_model=16, nhead=2, dim_feedforward=32, activation=&quot;gelu&quot;,
+            dropout=0., batch_first=True, norm_first=True)
+        self.norm = nn.LayerNorm(16)
+        self.head = nn.Linear(16, V)
+
+    def forward(self, ids):
+        h = self.front(ids)
+        t = h.size(1)
+        square = torch.ones(t, t, device=h.device, dtype=torch.bool)
+        ban = square.triu(1)
+        h = self.block(h, src_mask=ban)
+        return self.head(self.norm(h))
+
+model = TinyLM(front).to(device)
+scores = model(x)
+print(&quot;各层参数&quot;, {k: count(m) for k, m in model.named_children()})
+print(&quot;总参数&quot;, count(model), &quot;输出&quot;, scores.shape)
+assert scores.shape == (6, 4, V) and scores.numel() == 360
+assert count(model) == 304 + 2224 + 32 + 255 == 2815</pre></details><pre>各层参数 {&#x27;front&#x27;: 304, &#x27;block&#x27;: 2224, &#x27;norm&#x27;: 32, &#x27;head&#x27;: 255}
+总参数 2815 输出 torch.Size([6, 4, 15])</pre><p><strong>核对要点</strong>　因果遮罩挡住未来，输出层按词表打分</p></section><section><h3><b>04</b>换后缀和截短，前缀得分该变吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">model.eval()
+with torch.no_grad():
+    full = model(x[:2])
+    short = model(x[:1, :2])
+a = full[0, :2]
+b = full[1, :2]
+print(&quot;换后缀的最大差&quot;, (a - b).abs().max().item())
+print(&quot;截短后的最大差&quot;, (a - short[0]).abs().max().item())
+torch.testing.assert_close(a, b, rtol=1e-4, atol=1e-4)
+torch.testing.assert_close(a, short[0], rtol=1e-4, atol=1e-4)
+assert not torch.allclose(full[0, 2:], full[1, 2:])</pre></details><pre>换后缀的最大差 0.0
+截短后的最大差 2.086162567138672e-07</pre><p><strong>核对要点</strong>　比较所有候选的分数，允许微小舍入误差</p></section><section><h3><b>05</b>损失有变化，参数真的动了吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">model.train()
+opt = torch.optim.SGD(model.parameters(), lr=0.1)
+def objective():
+    raw = model(x).reshape(-1, V)
+    labels = y.reshape(-1)
+    return F.cross_entropy(raw, labels)
+
+opt.zero_grad(set_to_none=True)
+before = model.head.weight.detach().clone()
+loss = objective()
+loss.backward()
+assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in model.parameters())
+opt.step()
+with torch.no_grad():
+    after = objective()
+delta = (model.head.weight.detach() - before).abs().max().item()
+print(&quot;更新前后训练损失&quot;, loss.item(), after.item(), &quot;输出层最大改动&quot;, delta)
+assert delta &gt; 0 and torch.isfinite(after)
+assert after.item() &lt; loss.item()</pre></details><pre>更新前后训练损失 2.8200299739837646 2.667248487472534 输出层最大改动 0.038161374628543854</pre><p><strong>核对要点</strong>　用更新前的独立副本核对输出层权重</p></section></article><article id="lesson-50"><a href="../classrooms/50/index.html">← 回到第 50 课互动课堂</a><div class="eyebrow">第 50 课　训练与生成</div><h2>亲手训练会续写的小模型</h2><p>训练一台会逐字续写的小播报员，对照两种提示，分清单步答题和整句生成。</p><section><h3><b>01</b>先把小白投篮从练习册里拿走</h3><details><summary>查看第 1 格代码</summary><pre class="code">import torch
+from torch import nn
+from torch.nn import functional as F
+torch.manual_seed(50)
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+if device == &quot;cpu&quot;:
+    torch.set_num_threads(1)
+train = [&quot;橘子接球&quot;, &quot;橘子投篮&quot;, &quot;小白接球&quot;, &quot;比赛开始&quot;, &quot;比赛结束&quot;]
+valid = [&quot;小白投篮&quot;]
+vocab = &quot;橘子接球投篮小白比赛开始结束。&quot;
+V = len(vocab)
+def encode(text):
+    return [vocab.index(c) for c in text]
+
+def pack(lines):
+    rows = [encode(s + &quot;。&quot;) for s in lines]
+    batch = torch.tensor(rows, device=device)
+    return batch[:, :-1], batch[:, 1:]
+
+x, y = pack(train)
+vx, vy = pack(valid)
+print(device, &quot;训练题数&quot;, y.numel(), &quot;留出题数&quot;, vy.numel())
+assert not set(train) &amp; set(valid)
+assert set(valid[0]) &lt;= set(&quot;&quot;.join(train))
+assert (y.numel(), vy.numel()) == (20, 4)</pre></details><pre>cpu 训练题数 20 留出题数 4</pre><p><strong>核对要点</strong>　整句留出后再拆题，训练只用另外五句</p></section><section><h3><b>02</b>动参数以前，先给两份题打分</h3><details><summary>查看第 2 格代码</summary><pre class="code">class InputLayer(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.word = nn.Embedding(V, 16)
+        self.pos = nn.Embedding(4, 16)
+
+    def forward(self, ids):
+        t = ids.size(1)
+        if not 1 &lt;= t &lt;= 4:
+            raise ValueError(&quot;请输入一到四个字&quot;)
+        slots = torch.arange(t, device=ids.device)
+        return self.word(ids) + self.pos(slots)
+
+front = InputLayer().to(device)
+
+class TinyLM(nn.Module):
+    def __init__(self, front):
+        super().__init__()
+        self.front = front
+        self.block = nn.TransformerEncoderLayer(
+            d_model=16, nhead=2, dim_feedforward=32, activation=&quot;gelu&quot;,
+            dropout=0., batch_first=True, norm_first=True)
+        self.norm = nn.LayerNorm(16)
+        self.head = nn.Linear(16, V)
+
+    def forward(self, ids):
+        h = self.front(ids)
+        t = h.size(1)
+        square = torch.ones(t, t, device=h.device, dtype=torch.bool)
+        ban = square.triu(1)
+        h = self.block(h, src_mask=ban)
+        return self.head(self.norm(h))
+
+model = TinyLM(front).to(device)
+
+def objective(ids, labels):
+    z = model(ids).reshape(-1, V)
+    return F.cross_entropy(z, labels.reshape(-1))
+
+@torch.no_grad()
+def measure():
+    model.eval()
+    return objective(x, y).item(), objective(vx, vy).item()
+
+base = measure()
+print(&quot;训练前，训练和留出损失&quot;, base)
+assert sum(p.numel() for p in model.parameters()) == 2815
+assert all(0 &lt; n &lt; float(&quot;inf&quot;) for n in base)</pre></details><pre>训练前，训练和留出损失 (3.0585291385650635, 2.6262917518615723)</pre><p><strong>核对要点</strong>　评估两份损失，训练时只用练习稿算梯度</p></section><section><h3><b>03</b>练习册进步了，留出句呢？</h3><details><summary>查看第 3 格代码</summary><pre class="code">opt = torch.optim.AdamW(model.parameters(), lr=0.01, weight_decay=0.)
+history = [(0, *base)]
+for step in range(1, 61):
+    model.train()
+    opt.zero_grad(set_to_none=True)
+    loss = objective(x, y)
+    loss.backward()
+    opt.step()
+    if step in (1, 10, 30, 60):
+        history.append((step, *measure()))
+
+for step, tr, va in history:
+    print(f&quot;第 {step:2d} 步 训练 {tr:.4f} 留出 {va:.4f}&quot;)
+assert history[-1][1] &lt; base[0]
+assert torch.isfinite(torch.tensor(history)).all()</pre></details><pre>第  0 步 训练 3.0585 留出 2.6263
+第  1 步 训练 2.7591 留出 2.4640
+第 10 步 训练 1.0786 留出 1.4857
+第 30 步 训练 0.2059 留出 0.8454
+第 60 步 训练 0.1483 留出 1.3012</pre><p><strong>核对要点</strong>　每步用二十道训练题，按同一步数对照损失</p></section><section><h3><b>04</b>同样显示橘子接球，怎么停的？</h3><details><summary>查看第 4 格代码</summary><pre class="code">@torch.no_grad()
+def generate(prompt, limit=4):
+    if not 1 &lt;= len(prompt) &lt;= 4 or &quot;。&quot; in prompt or limit &lt; 0:
+        raise ValueError(&quot;请给一到四个词表内的正文字符，步数上限不能为负&quot;)
+    model.eval()
+    ids = encode(prompt)
+    trace = []
+    for _ in range(limit):
+        if len(ids) &gt; 4:
+            return prompt, trace, &quot;位置不足&quot;
+        row = torch.tensor([ids], device=device)
+        scores = model(row)[0, -1]
+        pick = int(scores.argmax())
+        char = vocab[pick]
+        trace.append(char)
+        if char == &quot;。&quot;:
+            return prompt, trace, &quot;句号&quot;
+        ids.append(pick)
+        prompt += char
+    return prompt, trace, &quot;步数上限&quot;
+
+for prompt in [&quot;橘子接&quot;, &quot;比赛开&quot;, &quot;小白投&quot;]:
+    text, trace, why = generate(prompt)
+    print(prompt, &quot;→&quot;, text, trace, why)
+    assert text.startswith(prompt) and len(trace) &lt;= 4
+assert generate(&quot;橘子接&quot;, 0) == (&quot;橘子接&quot;, [], &quot;步数上限&quot;)
+assert generate(&quot;橘子接&quot;, 1) == (&quot;橘子接球&quot;, [&quot;球&quot;], &quot;步数上限&quot;)
+assert generate(&quot;橘子接&quot;) == (&quot;橘子接球&quot;, [&quot;球&quot;, &quot;。&quot;], &quot;句号&quot;)</pre></details><pre>橘子接 → 橘子接球 [&#x27;球&#x27;, &#x27;。&#x27;] 句号
+比赛开 → 比赛开始 [&#x27;始&#x27;, &#x27;。&#x27;] 句号
+小白投 → 小白投篮 [&#x27;篮&#x27;, &#x27;。&#x27;] 句号</pre><p><strong>核对要点</strong>　每轮取末位最高分，单独记录句号和步数</p></section><section><h3><b>05</b>小白和小白投，考的是同一件事吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">@torch.no_grad()
+def report(prompt):
+    row = torch.tensor([encode(prompt)], device=device)
+    p = model(row)[0, -1].softmax(-1)
+    top = p.topk(2).indices.tolist()
+    print(prompt, [(vocab[i], round(p[i].item(), 4)) for i in top])
+    assert abs(p.sum().item() - 1.) &lt; 1e-5
+
+model.eval()
+for prefix in [&quot;橘子&quot;, &quot;小白&quot;, &quot;小白投&quot;]:
+    report(prefix)
+
+for n in [2, 3]:
+    prompt = valid[0][:n]
+    text, trace, why = generate(prompt)
+    print(prompt, text, why, &quot;正文和停止都正确&quot;, text == valid[0] and why == &quot;句号&quot;)
+    assert len(trace) &gt; 0 and text.startswith(prompt)
+
+with torch.no_grad():
+    guess = model(vx).argmax(-1)
+hits = (guess == vy).flatten().tolist()
+print(&quot;每步都给正确前缀&quot;, hits, &quot;答对&quot;, sum(hits), &quot;共&quot;, len(hits))
+assert len(hits) == 4</pre></details><pre>橘子 [(&#x27;接&#x27;, 0.496), (&#x27;投&#x27;, 0.4914)]
+小白 [(&#x27;接&#x27;, 0.9823), (&#x27;投&#x27;, 0.0058)]
+小白投 [(&#x27;篮&#x27;, 0.9629), (&#x27;束&#x27;, 0.0221)]
+小白 小白接球 句号 正文和停止都正确 False
+小白投 小白投篮 句号 正文和停止都正确 True
+每步都给正确前缀 [True, False, True, True] 答对 3 共 4</pre><p><strong>核对要点</strong>　写清给了几个字，区分逐题评估和自由续写</p></section></article><article id="lesson-51"><a href="../classrooms/51/index.html">← 回到第 51 课互动课堂</a><div class="eyebrow">第 51 课　训练检查点</div><h2>断电后怎样从下一步接着训练</h2><p>给小模型保存训练检查点，模拟重启，逐步核对抽题顺序、损失和最终权重。</p><section><h3><b>01</b>第三步刚结束，先记下一笔</h3><details><summary>查看第 1 格代码</summary><pre class="code">import io
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+prompts = [&quot;橘子接&quot;, &quot;小白投&quot;, &quot;比赛开&quot;, &quot;比赛结&quot;]
+answers = [&quot;球&quot;, &quot;篮&quot;, &quot;始&quot;, &quot;束&quot;]
+X = torch.eye(4, device=device)
+Y = torch.arange(4, device=device)
+
+def fresh():
+    m = nn.Linear(4, 4, bias=False).to(device)
+    nn.init.zeros_(m.weight)
+    opt = torch.optim.SGD(m.parameters(), lr=0.2, momentum=0.8)
+    g = torch.Generator()
+    g.manual_seed(51)
+    return m, opt, g
+
+def train_one(m, opt, g):
+    i = torch.randint(4, (1,), generator=g).item()
+    opt.zero_grad(set_to_none=True)
+    loss = F.cross_entropy(m(X[i:i+1]), Y[i:i+1])
+    loss.backward()
+    opt.step()
+    return i, loss.item()
+
+m, opt, g = fresh()
+done = 3
+history = [train_one(m, opt, g) for _ in range(done)]
+print(&quot;设备&quot;, device)
+for k, (i, score) in enumerate(history, 1):
+    print(k, prompts[i], answers[i], round(score, 4))
+assert len(history) == 3 and m.weight.abs().sum().item() &gt; 0</pre></details><pre>设备 cpu
+1 比赛开 始 1.3863
+2 小白投 篮 1.3863
+3 小白投 篮 1.2402</pre><p><strong>核对要点</strong>　完成一次参数更新，进度才加一</p></section><section><h3><b>02</b>模型之外，还要带走什么？</h3><details><summary>查看第 2 格代码</summary><pre class="code">state = {
+    &quot;model&quot;: m.state_dict(),
+    &quot;opt&quot;: opt.state_dict(),
+    &quot;done&quot;: done,
+    &quot;rng&quot;: g.get_state(),
+}
+stream = io.BytesIO()
+torch.save(state, stream)
+snapshot = stream.getvalue()
+momentum = opt.state[m.weight][&quot;momentum_buffer&quot;]
+print(&quot;字段&quot;, sorted(state), &quot;快照字节数&quot;, len(snapshot))
+print(&quot;动量形状&quot;, tuple(momentum.shape))
+assert len(snapshot) &gt; 0 and momentum.shape == (4, 4)
+assert momentum.abs().sum().item() &gt; 0</pre></details><pre>字段 [&#x27;done&#x27;, &#x27;model&#x27;, &#x27;opt&#x27;, &#x27;rng&#x27;] 快照字节数 7124
+动量形状 (4, 4)</pre><p><strong>核对要点</strong>　把影响下一步的状态一起保存</p></section><section><h3><b>03</b>让没停过的模型先跑到第八步</h3><details><summary>查看第 3 格代码</summary><pre class="code">target = 8
+left = target - done
+reference = [train_one(m, opt, g) for _ in range(left)]
+expected = m.weight.detach().clone()
+for k, (i, loss_value) in enumerate(reference, done + 1):
+    print(&quot;连续训练&quot;, k, prompts[i], round(loss_value, 6))
+assert len(reference) == 5
+assert expected.data_ptr() != m.weight.data_ptr()</pre></details><pre>连续训练 4 橘子接 1.386294
+连续训练 5 小白投 0.836945
+连续训练 6 小白投 0.641842
+连续训练 7 橘子接 1.044353
+连续训练 8 小白投 0.349158</pre><p><strong>核对要点</strong>　保留每一步的题号和更新前损失</p></section><section><h3><b>04</b>换一套新对象，从第四步出发</h3><details><summary>查看第 4 格代码</summary><pre class="code">def restore(with_momentum=True):
+    ck = torch.load(io.BytesIO(snapshot), map_location=&quot;cpu&quot;, weights_only=True)
+    net, sgd, draw = fresh()
+    net.load_state_dict(ck[&quot;model&quot;])
+    if with_momentum:
+        sgd.load_state_dict(ck[&quot;opt&quot;])
+    draw.set_state(ck[&quot;rng&quot;])
+    return net, sgd, draw, ck[&quot;done&quot;]
+
+net, sgd, draw, start = restore()
+resumed = [train_one(net, sgd, draw) for _ in range(target - start)]
+print(&quot;恢复起步&quot;, start + 1, &quot;题号&quot;, [i for i, _ in resumed])
+assert start == 3 and [i for i, _ in resumed] == [i for i, _ in reference]
+torch.testing.assert_close(torch.tensor([v for _, v in resumed]),
+                           torch.tensor([v for _, v in reference]))
+torch.testing.assert_close(net.weight, expected)
+print(&quot;最大权重差&quot;, (net.weight - expected).abs().max().item())</pre></details><pre>恢复起步 4 题号 [0, 1, 1, 0, 1]
+最大权重差 0.0</pre><p><strong>核对要点</strong>　先建模型和优化器，再分别恢复状态</p></section><section><h3><b>05</b>第一道题对上了，为什么还会跑偏？</h3><details><summary>查看第 5 格代码</summary><pre class="code">a, oa, ga, _ = restore()
+b, ob, gb, _ = restore(False)
+first = train_one(a, oa, ga)
+other = train_one(b, ob, gb)
+gap = (a.weight - b.weight).abs().max().item()
+print(&quot;更新前两份损失&quot;, first[1], other[1])
+print(&quot;少了动量，更新后最大权重差&quot;, gap)
+assert first[0] == other[0] and abs(first[1] - other[1]) &lt; 1e-6
+assert gap &gt; 1e-6</pre></details><pre>更新前两份损失 1.3862943649291992 1.3862943649291992
+少了动量，更新后最大权重差 0.20970630645751953</pre><p><strong>核对要点</strong>　比较更新后的参数才能暴露这个错误</p></section></article><article id="lesson-52"><a href="../classrooms/52/index.html">← 回到第 52 课互动课堂</a><div class="eyebrow">第 52 课　梯度累积</div><h2>显存放不下大批次怎么办</h2><p>把五条样本分三次做反向传播，用整批梯度和更新后的权重逐项验算。</p><section><h3><b>01</b>五张卡一起练，留下标准答案</h3><details><summary>查看第 1 格代码</summary><pre class="code">import torch
+from torch import nn
+from torch.nn import functional as F
+
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+prompts = [&quot;橘子接&quot;, &quot;小白投&quot;, &quot;小黑接&quot;, &quot;花花投&quot;, &quot;小灰接&quot;]
+ids = [0 if p.endswith(&quot;接&quot;) else 1 for p in prompts]
+x = torch.eye(2, device=device)[ids]
+y = torch.tensor([0, 1, 0, 1, 0], device=device)
+n = len(y)
+
+def new_model():
+    layer = nn.Linear(2, 2, bias=False).to(device)
+    nn.init.zeros_(layer.weight)
+    return layer
+
+full = new_model()
+loss = F.cross_entropy(full(x), y)
+loss.backward()
+ref = full.weight.grad.clone()
+print(&quot;设备&quot;, device, &quot;平均损失&quot;, loss.item(), &quot;整批梯度&quot;, ref.tolist())
+expected = torch.tensor([[-0.3, 0.2], [0.3, -0.2]], device=device)
+assert n == 5
+torch.testing.assert_close(ref, expected)</pre></details><pre>设备 cpu 平均损失 0.6931471824645996 整批梯度 [[-0.30000001192092896, 0.20000000298023224], [0.30000001192092896, -0.20000000298023224]]</pre><p><strong>核对要点</strong>　每条卡片只有一个需要预测的字</p></section><section><h3><b>02</b>每次最多装两条，最后剩几条？</h3><details><summary>查看第 2 格代码</summary><pre class="code">width = 2
+starts = range(0, n, width)
+parts = [(x[i:i+width], y[i:i+width]) for i in starts]
+sizes = [len(yb) for _, yb in parts]
+print(&quot;每批条数&quot;, sizes, &quot;每批占比&quot;, [s / n for s in sizes])
+assert sizes == [2, 2, 1] and sum(sizes) == n
+assert torch.equal(torch.cat([yb for _, yb in parts]), y)</pre></details><pre>每批条数 [2, 2, 1] 每批占比 [0.4, 0.4, 0.2]</pre><p><strong>核对要点</strong>　小批次的权重由有效目标数决定</p></section><section><h3><b>03</b>三次反向传播，共用一份梯度</h3><details><summary>查看第 3 格代码</summary><pre class="code">acc = new_model()
+acc.zero_grad(set_to_none=True)
+for xb, yb in parts:
+    subtotal = F.cross_entropy(acc(xb), yb, reduction=&quot;sum&quot;)
+    (subtotal / n).backward()
+    print(&quot;累计梯度左上角&quot;, round(acc.weight.grad[0, 0].item(), 4))
+grad = acc.weight.grad.clone()
+torch.testing.assert_close(grad, ref)
+assert acc.weight.count_nonzero().item() == 0</pre></details><pre>累计梯度左上角 -0.1
+累计梯度左上角 -0.2
+累计梯度左上角 -0.3</pre><p><strong>核对要点</strong>　每批的损失总和都除以整轮目标数</p></section><section><h3><b>04</b>三个平均数再平均，谁占便宜？</h3><details><summary>查看第 4 格代码</summary><pre class="code">wrong = new_model()
+means = []
+for xb, yb in parts:
+    avg = F.cross_entropy(wrong(xb), yb)
+    means.append(avg.item())
+    (avg / len(parts)).backward()
+bad = wrong.weight.grad.clone()
+print(&quot;三个均值再平均&quot;, sum(means) / len(parts), &quot;整批损失&quot;, loss.item())
+print(&quot;错误梯度&quot;, bad.tolist(), &quot;最大偏差&quot;, (bad - ref).abs().max().item())
+assert abs(sum(means) / len(parts) - loss.item()) &lt; 1e-6
+assert abs(bad[0, 0].item() + 1 / 3) &lt; 1e-6
+assert not torch.allclose(bad, ref)</pre></details><pre>三个均值再平均 0.6931471824645996 整批损失 0.6931471824645996
+错误梯度 [[-0.3333333432674408, 0.1666666716337204], [0.3333333432674408, -0.1666666716337204]] 最大偏差 0.03333333134651184</pre><p><strong>核对要点</strong>　等权平均各批只适用于分母相同等情形</p></section><section><h3><b>05</b>梯度对上之后，参数也要对上</h3><details><summary>查看第 5 格代码</summary><pre class="code">for model in [full, acc]:
+    opt = torch.optim.SGD(model.parameters(), lr=0.2)
+    opt.step()
+    opt.zero_grad(set_to_none=True)
+    assert model.weight.grad is None
+print(&quot;整批权重&quot;, full.weight.tolist())
+print(&quot;累积权重&quot;, acc.weight.tolist())
+torch.testing.assert_close(acc.weight, full.weight)
+assert abs(acc.weight[0, 0].item() - 0.06) &lt; 1e-6
+assert torch.equal(acc(x).argmax(1), y)</pre></details><pre>整批权重 [[0.06000000238418579, -0.04000000283122063], [-0.06000000238418579, 0.04000000283122063]]
+累积权重 [[0.06000000238418579, -0.04000000283122063], [-0.06000000238418579, 0.04000000283122063]]</pre><p><strong>核对要点</strong>　一个累积窗口结束再更新和清零</p></section></article><article id="lesson-53"><a href="../classrooms/53/index.html">← 回到第 53 课互动课堂</a><div class="eyebrow">第 53 课　训练稳定性</div><h2>给突然变大的梯度踩刹车</h2><p>亲手量出梯度的长度，按比例裁剪，验证一次更新的距离，并拦截无穷大。</p><section><h3><b>01</b>损失相同，梯度也一样吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import torch
+from torch import nn
+from torch.nn import functional as F
+
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+normal = torch.tensor([0.6, 0.8], device=device)
+spike = 10 * normal
+
+def measure(x):
+    w = nn.Parameter(x.new_zeros(2))
+    score = w @ x
+    loss = F.binary_cross_entropy_with_logits(score, score.new_tensor(0.0))
+    loss.backward()
+    return w, loss.item()
+
+small, loss_a = measure(normal)
+large, loss_b = measure(spike)
+print(&quot;设备&quot;, device)
+print(&quot;正常&quot;, loss_a, small.grad.tolist())
+print(&quot;放大&quot;, loss_b, large.grad.tolist())
+assert abs(loss_a - loss_b) &lt; 1e-6
+torch.testing.assert_close(large.grad, 10 * small.grad)
+torch.testing.assert_close(large.grad, spike.new_tensor([3., 4.]))</pre></details><pre>设备 cpu
+正常 0.6931471824645996 [0.30000001192092896, 0.4000000059604645]
+放大 0.6931471824645996 [3.0, 4.0]</pre><p><strong>核对要点</strong>　同样的预测分数也可能产生不同梯度</p></section><section><h3><b>02</b>向右三格，向上四格，离起点多远？</h3><details><summary>查看第 2 格代码</summary><pre class="code">raw = large.grad.clone()
+length = torch.linalg.vector_norm
+limit = 1.0
+before = length(raw).item()
+usual = length(small.grad).item()
+print(&quot;正常长度&quot;, usual, &quot;放大后长度&quot;, before, &quot;上限&quot;, limit)
+assert abs(before - 5) &lt; 1e-6 and abs(usual - 0.5) &lt; 1e-6
+assert usual &lt; limit &lt; before</pre></details><pre>正常长度 0.5 放大后长度 5.0 上限 1.0</pre><p><strong>核对要点</strong>　先合起来量长度，再决定是否要缩短</p></section><section><h3><b>03</b>裁剪之后，为什么还打印出五？</h3><details><summary>查看第 3 格代码</summary><pre class="code">clip = nn.utils.clip_grad_norm_
+reported = clip([large], limit)
+after = length(large.grad).item()
+old_small = small.grad.clone()
+clip([small], limit)
+print(&quot;函数返回值&quot;, reported.item(), &quot;裁剪后长度&quot;, after)
+print(&quot;新梯度&quot;, large.grad.tolist(), &quot;正常长度&quot;, length(small.grad).item())
+assert abs(reported.item() - before) &lt; 1e-6
+assert abs(after - limit) &lt; 1e-5
+torch.testing.assert_close(large.grad, raw / 5)
+torch.testing.assert_close(small.grad, old_small)</pre></details><pre>函数返回值 5.0 裁剪后长度 0.9999998211860657
+新梯度 [0.5999999046325684, 0.7999998331069946] 正常长度 0.5</pre><p><strong>核对要点</strong>　函数返回原长度，参数里的梯度已更新</p></section><section><h3><b>04</b>同一步训练，权重究竟移动多远？</h3><details><summary>查看第 4 格代码</summary><pre class="code">plain, _ = measure(spike)
+ready, _ = measure(spike)
+clip([ready], limit)
+
+def move(p):
+    opt = torch.optim.SGD([p], lr=0.1)
+    start = p.detach().clone()
+    opt.step()
+    return length(p - start).item()
+
+far, near = move(plain), move(ready)
+print(&quot;权重移动距离，未裁剪&quot;, far, &quot;裁剪后&quot;, near)
+print(&quot;裁剪后更新的权重&quot;, ready.tolist())
+assert abs(far - 0.5) &lt; 1e-5 and abs(near - 0.1) &lt; 1e-5
+torch.testing.assert_close(ready, -0.1 * large.grad)</pre></details><pre>权重移动距离，未裁剪 0.5 裁剪后 0.09999997913837433
+裁剪后更新的权重 [-0.059999991208314896, -0.07999998331069946]</pre><p><strong>核对要点</strong>　普通梯度下降的步幅还取决于学习率</p></section><section><h3><b>05</b>梯度里混进无穷大，能照常更新吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">bad, _ = measure(normal)
+bad.grad[0] = float(&quot;inf&quot;)
+opt = torch.optim.SGD([bad], lr=0.1)
+saved = bad.detach().clone()
+blocked = False
+try:
+    clip([bad], limit,
+         error_if_nonfinite=True)
+except RuntimeError:
+    if torch.isfinite(bad.grad).all().item():
+        raise
+    print(&quot;异常梯度&quot;, bad.grad.tolist())
+    blocked = True
+    opt.zero_grad(set_to_none=True)
+else:
+    opt.step()
+print(&quot;已拦截&quot;, blocked, &quot;权重未变&quot;, torch.equal(bad, saved))
+assert blocked and torch.equal(bad, saved) and bad.grad is None</pre></details><pre>异常梯度 [inf, 0.4000000059604645]
+已拦截 True 权重未变 True</pre><p><strong>核对要点</strong>　发现非有限值，阻止这次更新并排查</p></section></article><article id="lesson-54"><a href="../classrooms/54/index.html">← 回到第 54 课互动课堂</a><div class="eyebrow">第 54 课　参数高效微调</div><h2>只训练一小部分参数就能改口吗</h2><p>搭出秩为一的低秩适配器，只训练十六个参数，验证改口、关闭和合并的效果。</p><section><h3><b>01</b>先让八个名字各有一个答案</h3><details><summary>查看第 1 格代码</summary><pre class="code">import torch
+from torch import nn
+from torch.nn import functional as F
+
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+names = [&quot;橘子&quot;, &quot;小白&quot;, &quot;小黑&quot;, &quot;花花&quot;, &quot;小灰&quot;, &quot;阿黄&quot;, &quot;阿蓝&quot;, &quot;阿虎&quot;]
+actions = [&quot;接球&quot;, &quot;投篮&quot;, &quot;传球&quot;, &quot;抢断&quot;, &quot;跑位&quot;, &quot;回防&quot;, &quot;突破&quot;, &quot;发球&quot;]
+x = torch.eye(8, device=device)
+base = nn.Parameter(2 * x,
+                    requires_grad=False)
+original = base.detach().clone()
+baseline = F.linear(x, base)
+
+def read(scores):
+    return [name + actions[j] for name, j in zip(names, scores.argmax(1).tolist())]
+
+print(&quot;设备&quot;, device, &quot;底座参数&quot;, base.numel())
+print(read(baseline))
+assert not base.requires_grad and base.numel() == 64
+assert [read(baseline)[i] for i in [0, 2]] == [&quot;橘子接球&quot;, &quot;小黑传球&quot;]</pre></details><pre>设备 cpu 底座参数 64
+[&#x27;橘子接球&#x27;, &#x27;小白投篮&#x27;, &#x27;小黑传球&#x27;, &#x27;花花抢断&#x27;, &#x27;小灰跑位&#x27;, &#x27;阿黄回防&#x27;, &#x27;阿蓝突破&#x27;, &#x27;阿虎发球&#x27;]</pre><p><strong>核对要点</strong>　冻结底座，留一份原始权重作对照</p></section><section><h3><b>02</b>把八个数压成一个，再展开成八个</h3><details><summary>查看第 2 格代码</summary><pre class="code">A = nn.Parameter(x.new_full((1, 8), 0.25))
+B = nn.Parameter(x.new_zeros((8, 1)))
+
+def scores(inputs, enabled=True):
+    fixed = F.linear(inputs, base)
+    if not enabled:
+        return fixed
+    low = F.linear(inputs, A)
+    delta = F.linear(low, B)
+    return fixed + delta
+
+params = [A, B]
+count = sum(p.numel() for p in params if p.requires_grad)
+print(&quot;可训练&quot;, count, &quot;含底座共&quot;, base.numel() + count)
+print(&quot;中间形状&quot;, tuple(F.linear(x, A).shape))
+assert count == 16 and A.shape == (1, 8) and B.shape == (8, 1)
+torch.testing.assert_close(scores(x), baseline)</pre></details><pre>可训练 16 含底座共 80
+中间形状 (8, 1)</pre><p><strong>核对要点</strong>　低秩分支只负责给原分数加修正量</p></section><section><h3><b>03</b>为什么只把其中一张表清零？</h3><details><summary>查看第 3 格代码</summary><pre class="code">ids = [0, 2]
+target = torch.tensor([1, 1], device=device)
+loss0 = F.cross_entropy(scores(x[ids]), target)
+loss0.backward()
+print(&quot;首次梯度长度&quot;, A.grad.norm().item(), B.grad.norm().item())
+assert A.grad.norm().item() == 0 and B.grad.norm().item() &gt; 0
+assert base.grad is None
+
+a0 = nn.Parameter(torch.zeros_like(A))
+b0 = nn.Parameter(torch.zeros_like(B))
+zero_scores = baseline[ids] + F.linear(F.linear(x[ids], a0), b0)
+F.cross_entropy(zero_scores, target).backward()
+print(&quot;同时清零时&quot;, a0.grad.norm().item(), b0.grad.norm().item())
+assert a0.grad.norm().item() == 0 and b0.grad.norm().item() == 0</pre></details><pre>首次梯度长度 0.0 0.2573833465576172
+同时清零时 0.0 0.0</pre><p><strong>核对要点</strong>　初始输出不变，还要有梯度能传回来</p></section><section><h3><b>04</b>让橘子和小黑都改口说投篮</h3><details><summary>查看第 4 格代码</summary><pre class="code">a_start, b_start = A.detach().clone(), B.detach().clone()
+opt = torch.optim.SGD(params, lr=0.5)
+for step in range(16):
+    opt.zero_grad(set_to_none=True)
+    loss = F.cross_entropy(scores(x[ids]), target)
+    loss.backward()
+    opt.step()
+
+with torch.no_grad():
+    adapted = scores(x)
+    loss1 = F.cross_entropy(adapted[ids], target)
+print(&quot;训练前后损失&quot;, loss0.item(), loss1.item())
+print(&quot;启用后&quot;, read(adapted))
+print(&quot;第一张表最大改动&quot;, (A - a_start).abs().max().item())
+assert loss1.item() &lt; loss0.item()
+assert torch.equal(adapted[ids].argmax(1), target)
+assert not torch.equal(A, a_start) and not torch.equal(B, b_start)
+assert torch.equal(base, original) and base.grad is None</pre></details><pre>训练前后损失 2.6664681434631348 0.030675014480948448
+启用后 [&#x27;橘子投篮&#x27;, &#x27;小白投篮&#x27;, &#x27;小黑投篮&#x27;, &#x27;花花抢断&#x27;, &#x27;小灰跑位&#x27;, &#x27;阿黄回防&#x27;, &#x27;阿蓝突破&#x27;, &#x27;阿虎发球&#x27;]
+第一张表最大改动 1.7404524087905884</pre><p><strong>核对要点</strong>　检查训练结果，也检查底座是否原封不动</p></section><section><h3><b>05</b>拆下配件，或者合成一张新表</h3><details><summary>查看第 5 格代码</summary><pre class="code">with torch.no_grad():
+    off = scores(x, enabled=False)
+    merged = base + B @ A
+    one_pass = F.linear(x, merged)
+print(&quot;关闭后&quot;, read(off))
+print(&quot;合并后&quot;, read(one_pass))
+print(&quot;小白投篮分数&quot;, off[1, 1].item(), adapted[1, 1].item())
+assert torch.equal(off, baseline) and torch.equal(base, original)
+torch.testing.assert_close(one_pass, adapted)
+assert read(off)[1] == read(adapted)[1] == &quot;小白投篮&quot;
+assert abs((off[1, 1] - adapted[1, 1]).item()) &gt; 1e-3</pre></details><pre>关闭后 [&#x27;橘子接球&#x27;, &#x27;小白投篮&#x27;, &#x27;小黑传球&#x27;, &#x27;花花抢断&#x27;, &#x27;小灰跑位&#x27;, &#x27;阿黄回防&#x27;, &#x27;阿蓝突破&#x27;, &#x27;阿虎发球&#x27;]
+合并后 [&#x27;橘子投篮&#x27;, &#x27;小白投篮&#x27;, &#x27;小黑投篮&#x27;, &#x27;花花抢断&#x27;, &#x27;小灰跑位&#x27;, &#x27;阿黄回防&#x27;, &#x27;阿蓝突破&#x27;, &#x27;阿虎发球&#x27;]
+小白投篮分数 2.0 2.6429383754730225</pre><p><strong>核对要点</strong>　比较所有分数，也看看未训练的名字</p></section></article><article id="lesson-55"><a href="../classrooms/55/index.html">← 回到第 55 课互动课堂</a><div class="eyebrow">第 55 课　微调验收</div><h2>新本领学会了，旧本领还在吗</h2><p>固定新旧两组验收题，找出由对变错的记录，比较两种微调方案，再做独立复测。</p><section><h3><b>01</b>常规场和投篮专场，分开出题</h3><details><summary>查看第 1 格代码</summary><pre class="code">import copy
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+words = [&quot;接球&quot;, &quot;投篮&quot;]
+# 每行依次是模拟读数、场次标记、正确动作
+regular = [(-1.0, 0, 0), (-0.6, 0, 0), (0.7, 0, 1), (1.0, 0, 1)]
+special = [(-0.95, 1, 1), (-0.8, 1, 1), (-0.6, 1, 1), (-0.4, 1, 1)]
+valid = regular + special
+practice_new = [(-0.7, 1, 1), (-0.5, 1, 1)]
+practice_old = [(-0.4, 0, 0), (0.9, 0, 1)]
+need_new = 3
+allow_lost = 0
+
+def inputs(rows):
+    return {r[:2] for r in rows}
+
+def batch(rows):
+    data = torch.tensor(rows, dtype=torch.float32, device=device)
+    return data[:, :2], data[:, 2]
+
+print(&quot;设备&quot;, device, &quot;常规题&quot;, len(regular), &quot;专场题&quot;, len(special))
+print(&quot;读数相同的两题&quot;, regular[1], special[2])
+assert len(valid) == 8
+assert len(inputs(valid)) == 8
+assert inputs(valid).isdisjoint(inputs(practice_new + practice_old))</pre></details><pre>设备 cpu 常规题 4 专场题 4
+读数相同的两题 (-0.6, 0, 0) (-0.6, 1, 1)</pre><p><strong>核对要点</strong>　看结果之前就写下两组通过条件</p></section><section><h3><b>02</b>先确认原来会哪几题</h3><details><summary>查看第 2 格代码</summary><pre class="code">base = nn.Linear(2, 1).to(device)
+with torch.no_grad():
+    base.weight.copy_(base.weight.new_tensor([[2.0, 0.0]]))
+    base.bias.fill_(-0.5)
+
+@torch.inference_mode()
+def predict(model, x):
+    model.eval()
+    score = model(x).squeeze(1)
+    return (score &gt; 0).long()
+
+vx, vy = batch(valid)
+truth = vy.long()
+before = predict(base, vx)
+was_ok = before == truth
+for i, (a, b) in enumerate(zip(before.tolist(), truth.tolist()), 1):
+    print(i, &quot;旧版&quot;, words[a], &quot;答案&quot;, words[b])
+assert was_ok.tolist() == [True] * 4 + [False] * 4</pre></details><pre>1 旧版 接球 答案 接球
+2 旧版 接球 答案 接球
+3 旧版 投篮 答案 投篮
+4 旧版 投篮 答案 投篮
+5 旧版 接球 答案 投篮
+6 旧版 接球 答案 投篮
+7 旧版 接球 答案 投篮
+8 旧版 接球 答案 投篮</pre><p><strong>核对要点</strong>　逐题保留旧答案，给退步判断留依据</p></section><section><h3><b>03</b>总分从四变六，为什么还要拦下？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def train(rows):
+    model = copy.deepcopy(base)
+    model.train()
+    x, y = batch(rows)
+    opt = torch.optim.SGD(model.parameters(), lr=0.5)
+    for _ in range(16):
+        opt.zero_grad(set_to_none=True)
+        loss = F.binary_cross_entropy_with_logits(model(x).squeeze(1), y)
+        loss.backward()
+        opt.step()
+    return model
+
+def numbers(mask):
+    return (mask.nonzero().flatten() + 1).tolist()
+
+only = train(practice_new)
+after = predict(only, vx)
+now_ok = after == truth
+lost = was_ok &amp; ~now_ok
+gained = ~was_ok &amp; now_ok
+print(&quot;总分&quot;, was_ok.sum().item(), &quot;→&quot;, now_ok.sum().item())
+print(&quot;新增正确题号&quot;, numbers(gained), &quot;退步题号&quot;, numbers(lost))
+assert numbers(lost) == [1, 2] and numbers(gained) == [5, 6, 7, 8]
+assert torch.equal(predict(base, vx), before)</pre></details><pre>总分 4 → 6
+新增正确题号 [5, 6, 7, 8] 退步题号 [1, 2]</pre><p><strong>核对要点</strong>　新学会四题，原来会的却丢了两题</p></section><section><h3><b>04</b>从相同起点，比较两种练法</h3><details><summary>查看第 4 格代码</summary><pre class="code">mix = practice_new + practice_old
+replay = train(mix)
+
+def report(model):
+    ok = predict(model, vx) == truth
+    lost_ids = numbers(was_ok &amp; ~ok)
+    split = len(regular)
+    old = ok[:split].sum().item()
+    new = ok[split:].sum().item()
+    passed = new &gt;= need_new and len(lost_ids) &lt;= allow_lost
+    return old, new, lost_ids, passed
+
+for name, model in [(&quot;只练新题&quot;, only), (&quot;加旧样本&quot;, replay)]:
+    print(name, &quot;常规正确、专场正确、退步题号、通过&quot;, report(model))
+assert report(only) == (2, 4, [1, 2], False)
+assert report(replay) == (4, 4, [], True)
+assert len(mix) * 16 == 64</pre></details><pre>只练新题 常规正确、专场正确、退步题号、通过 (2, 4, [1, 2], False)
+加旧样本 常规正确、专场正确、退步题号、通过 (4, 4, [], True)</pre><p><strong>核对要点</strong>　复习用旧训练样本，验收题继续保密</p></section><section><h3><b>05</b>选定版本，再看四条独立记录</h3><details><summary>查看第 5 格代码</summary><pre class="code">chosen = replay
+holdout = [(-0.75, 0, 0), (0.6, 0, 1), (-0.75, 1, 1), (0.5, 1, 1)]
+assert len(inputs(holdout)) == 4
+assert inputs(holdout).isdisjoint(inputs(valid + mix))
+hx, hy = batch(holdout)
+result = predict(chosen, hx)
+for row, pred in zip(holdout, result.tolist()):
+    value, scene, answer = row
+    print([&quot;常规&quot;, &quot;专场&quot;][scene], value, &quot;预测&quot;, words[pred], &quot;答案&quot;, words[answer])
+print(&quot;复测答对&quot;, (result == hy).sum().item(), &quot;共&quot;, len(holdout))
+assert result.equal(hy.long())</pre></details><pre>常规 -0.75 预测 接球 答案 接球
+常规 0.6 预测 投篮 答案 投篮
+专场 -0.75 预测 投篮 答案 投篮
+专场 0.5 预测 投篮 答案 投篮
+复测答对 4 共 4</pre><p><strong>核对要点</strong>　复测题不参与微调和选版</p></section></article><article id="lesson-56"><a href="../classrooms/56/index.html">← 回到第 56 课互动课堂</a><div class="eyebrow">第 56 课　本地推理服务</div><h2>把生成函数变成可调用的服务</h2><p>在同一个笔记本里启动本地 HTTP 服务，验证正常请求、坏输入和关闭流程。</p><section><h3><b>01</b>让两段程序先说同一种话</h3><details><summary>查看第 1 格代码</summary><pre class="code">replies = {&quot;橘子&quot;: &quot;接球&quot;, &quot;小白&quot;: &quot;投篮&quot;, &quot;比赛&quot;: &quot;开始&quot;}
+def generate(prompt, limit):
+    text = replies[prompt][:limit]
+    return {&quot;text&quot;: text, &quot;length&quot;: len(text)}
+
+sample = generate(&quot;橘子&quot;, 2)
+print(sample)
+assert sample == {&quot;text&quot;: &quot;接球&quot;, &quot;length&quot;: 2}
+assert generate(&quot;橘子&quot;, 1)[&quot;text&quot;] == &quot;接&quot;</pre></details><pre>{&#x27;text&#x27;: &#x27;接球&#x27;, &#x27;length&#x27;: 2}</pre><p><strong>核对要点</strong>　只返回新内容，并说明长度</p></section><section><h3><b>02</b>别让错误输入跑进模型</h3><details><summary>查看第 2 格代码</summary><pre class="code">def handle(obj):
+    if not isinstance(obj, dict):
+        raise ValueError(&quot;object&quot;)
+    prompt = obj.get(&quot;prompt&quot;)
+    n = obj.get(&quot;limit&quot;)
+    if not isinstance(prompt, str) or prompt not in replies:
+        raise ValueError(&quot;prompt&quot;)
+    if type(n) is not int or not 1 &lt;= n &lt;= 8:
+        raise ValueError(&quot;limit&quot;)
+    return generate(prompt, n)
+
+req = {&quot;prompt&quot;: &quot;橘子&quot;, &quot;limit&quot;: 2}
+tests = [req, dict(req, limit=0), dict(req, limit=True), dict(req, prompt=&quot;客队&quot;)]
+checks = []
+for item in tests:
+    try:
+        checks.append(handle(item)[&quot;text&quot;])
+    except ValueError as e:
+        checks.append(str(e))
+print(checks)
+assert checks == [&quot;接球&quot;, &quot;limit&quot;, &quot;limit&quot;, &quot;prompt&quot;]</pre></details><pre>[&#x27;接球&#x27;, &#x27;limit&#x27;, &#x27;limit&#x27;, &#x27;prompt&#x27;]</pre><p><strong>核对要点</strong>　先检查类型、范围和前缀</p></section><section><h3><b>03</b>一个字在网络里占多少字节</h3><details><summary>查看第 3 格代码</summary><pre class="code">import json
+def encode(obj):
+    return json.dumps(obj, ensure_ascii=False, separators=(&quot;,&quot;, &quot;:&quot;)).encode(&quot;utf-8&quot;)
+def decode(data):
+    return json.loads(data.decode(&quot;utf-8&quot;))
+
+raw = encode(sample)
+print(len(&quot;接球&quot;), len(&quot;接球&quot;.encode()), len(raw))
+print(raw.decode())
+assert decode(raw) == sample
+assert len(&quot;接球&quot;.encode()) == 6 and len(raw) &gt; 6</pre></details><pre>2 6 28
+{&quot;text&quot;:&quot;接球&quot;,&quot;length&quot;:2}</pre><p><strong>核对要点</strong>　长度字段用编码后的字节数</p></section><section><h3><b>04</b>让请求真的走一遍本机网络</h3><details><summary>查看第 4 格代码</summary><pre class="code">from http.server import HTTPServer, BaseHTTPRequestHandler
+from contextlib import contextmanager
+from threading import Thread
+
+class Endpoint(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+    def do_POST(self):
+        try:
+            if self.path != &quot;/generate&quot;:
+                raise ValueError(&quot;path&quot;)
+            n = int(self.headers.get(&quot;Content-Length&quot;, &quot;0&quot;))
+            if not 0 &lt; n &lt;= 1024:
+                raise ValueError(&quot;size&quot;)
+            data = self.rfile.read(n)
+            obj = handle(decode(data))
+            status = 200
+        except ValueError:
+            status, obj = 400, {&quot;error&quot;: &quot;invalid input&quot;}
+        body = encode(obj)
+        self.send_response(status)
+        self.send_header(&quot;Content-Type&quot;, &quot;application/json; charset=utf-8&quot;)
+        self.send_header(&quot;Content-Length&quot;, str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+@contextmanager
+def local_server():
+    with HTTPServer((&quot;127.0.0.1&quot;, 0), Endpoint) as server:
+        thread = Thread(target=server.serve_forever, args=(0.05,), daemon=True)
+        thread.start()
+        try:
+            yield server.server_port
+        finally:
+            server.shutdown()
+            thread.join()
+
+with local_server() as port:
+    print(&quot;本机临时端口&quot;, port)
+    assert 0 &lt; port &lt; 65536</pre></details><pre>本机临时端口 54124</pre><p><strong>核对要点</strong>　绑定回环地址，端口由系统分配</p></section><section><h3><b>05</b>对照直接调用和服务结果</h3><details><summary>查看第 5 格代码</summary><pre class="code">from http.client import HTTPConnection
+def post(port, obj):
+    conn = HTTPConnection(&quot;127.0.0.1&quot;, port, timeout=5)
+    try:
+        conn.request(&quot;POST&quot;, &quot;/generate&quot;, encode(obj), {&quot;Content-Type&quot;: &quot;application/json&quot;})
+        res = conn.getresponse()
+        return res.status, decode(res.read())
+    finally:
+        conn.close()
+
+with local_server() as port:
+    good = post(port, req)
+    bad = post(port, dict(req, limit=0))
+print(good, bad)
+assert good == (200, sample)
+assert bad == (400, {&quot;error&quot;: &quot;invalid input&quot;})</pre></details><pre>(200, {&#x27;text&#x27;: &#x27;接球&#x27;, &#x27;length&#x27;: 2}) (400, {&#x27;error&#x27;: &#x27;invalid input&#x27;})</pre><p><strong>核对要点</strong>　正常输入看内容，异常输入看状态</p></section></article><article id="lesson-57"><a href="../classrooms/57/index.html">← 回到第 57 课互动课堂</a><div class="eyebrow">第 57 课　流式接口</div><h2>让答案一段一段到达屏幕</h2><p>给播报加上事件边界，跨字节分块还原中文，再识别正常结束和半途断线。</p><section><h3><b>01</b>先把播报装进四个信封</h3><details><summary>查看第 1 格代码</summary><pre class="code">import json, codecs
+parts = [&quot;橘子&quot;, &quot;接&quot;, &quot;球&quot;]
+events = [{&quot;text&quot;: p} for p in parts]
+events.append({&quot;done&quot;: True})
+def frame(obj):
+    line = json.dumps(obj, ensure_ascii=False, separators=(&quot;,&quot;, &quot;:&quot;))
+    return (&quot;data: &quot; + line + &quot;\n\n&quot;).encode(&quot;utf-8&quot;)
+
+wire = b&quot;&quot;.join(map(frame, events))
+print(wire.decode())
+assert wire.count(b&quot;\n\n&quot;) == 4 and &quot;&quot;.join(parts) == &quot;橘子接球&quot;</pre></details><pre>data: {&quot;text&quot;:&quot;橘子&quot;}
+
+data: {&quot;text&quot;:&quot;接&quot;}
+
+data: {&quot;text&quot;:&quot;球&quot;}
+
+data: {&quot;done&quot;:true}</pre><p><strong>核对要点</strong>　一条事件可以含多个字</p></section><section><h3><b>02</b>把球字故意切开</h3><details><summary>查看第 2 格代码</summary><pre class="code">b = &quot;球&quot;.encode(&quot;utf-8&quot;)
+left, right = b[:1], b[1:]
+try:
+    left.decode(&quot;utf-8&quot;)
+except UnicodeDecodeError:
+    print(&quot;第一块尚不完整&quot;)
+else:
+    raise AssertionError(&quot;应当拒绝残缺字符&quot;)
+print(len(left), len(right), (left + right).decode())
+assert len(b) == 3 and (left + right).decode() == &quot;球&quot;</pre></details><pre>第一块尚不完整
+1 2 球</pre><p><strong>核对要点</strong>　一块网络数据可能只含半个字</p></section><section><h3><b>03</b>把没有读完的字留给下一块</h3><details><summary>查看第 3 格代码</summary><pre class="code">def new_decoder():
+    return codecs.getincrementaldecoder(&quot;utf-8&quot;)()
+
+decoder = new_decoder()
+s1 = decoder.decode(left)
+s2 = decoder.decode(right)
+s3 = decoder.decode(b&quot;&quot;, final=True)
+print([s1, s2, s3])
+assert [s1, s2, s3] == [&quot;&quot;, &quot;球&quot;, &quot;&quot;]</pre></details><pre>[&#x27;&#x27;, &#x27;球&#x27;, &#x27;&#x27;]</pre><p><strong>核对要点</strong>　每条连接各用一个解码器</p></section><section><h3><b>04</b>字符读完不代表事件读完</h3><details><summary>查看第 4 格代码</summary><pre class="code">def parse(chunks):
+    dec = new_decoder()
+    buf = &quot;&quot;
+    for chunk in chunks:
+        buf += dec.decode(chunk)
+        while &quot;\n\n&quot; in buf:
+            line, buf = buf.split(&quot;\n\n&quot;, 1)
+            if not line.startswith(&quot;data: &quot;):
+                raise ValueError(&quot;意外数据行&quot;)
+            yield json.loads(line[6:])
+    buf += dec.decode(b&quot;&quot;, final=True)
+    if buf:
+        raise ValueError(&quot;事件未结束&quot;)
+
+def cut(data, width):
+    return [data[i:i+width] for i in range(0, len(data), width)]
+
+got = list(parse(cut(wire, 7)))
+print(got)
+assert got == events</pre></details><pre>[{&#x27;text&#x27;: &#x27;橘子&#x27;}, {&#x27;text&#x27;: &#x27;接&#x27;}, {&#x27;text&#x27;: &#x27;球&#x27;}, {&#x27;done&#x27;: True}]</pre><p><strong>核对要点</strong>　保留空行之前的完整数据行</p></section><section><h3><b>05</b>文字都到了也可能没有正常结束</h3><details><summary>查看第 5 格代码</summary><pre class="code">def finish(chunks):
+    rows = list(parse(chunks))
+    text = &quot;&quot;.join(row.get(&quot;text&quot;, &quot;&quot;) for row in rows)
+    done = [i for i, row in enumerate(rows) if row.get(&quot;done&quot;) is True]
+    return text, done == [len(rows)-1]
+
+for size in range(1, len(wire)+1):
+    rows = list(parse(cut(wire, size)))
+    assert rows == events
+    assert finish(cut(wire, size)) == (&quot;橘子接球&quot;, True)
+short = b&quot;&quot;.join(map(frame, events[:-1]))
+print(&quot;验证的固定块长数&quot;, len(wire), &quot;缺结束事件&quot;, finish([short]))
+assert not finish([short])[1]</pre></details><pre>验证的固定块长数 90 缺结束事件 (&#x27;橘子接球&#x27;, False)</pre><p><strong>核对要点</strong>　内容与结束记录要分开验证</p></section></article><article id="lesson-58"><a href="../classrooms/58/index.html">← 回到第 58 课互动课堂</a><div class="eyebrow">第 58 课　排队与超时</div><h2>服务忙不过来时怎样少等一点</h2><p>用一条可手算的时间线，区分拒绝、超时、等待和按时完成，再比较两种队列上限。</p><section><h3><b>01</b>把到达、执行和截止时刻分开</h3><details><summary>查看第 1 格代码</summary><pre class="code">jobs = [
+    (&quot;甲&quot;, 0, 8, 12), (&quot;乙&quot;, 1, 4, 9),
+    (&quot;丙&quot;, 2, 2, 13), (&quot;丁&quot;, 8, 3, 14),
+    (&quot;戊&quot;, 10, 2, 14)
+]
+for who, at, cost, due in jobs:
+    print(who, due - at, &quot;毫秒预算&quot;)
+assert all(cost &gt; 0 and due &gt;= at for _, at, cost, due in jobs)
+assert [j[1] for j in jobs] == sorted(j[1] for j in jobs)</pre></details><pre>甲 12 毫秒预算
+乙 8 毫秒预算
+丙 11 毫秒预算
+丁 6 毫秒预算
+戊 4 毫秒预算</pre><p><strong>核对要点</strong>　截止时刻是从同一零点读出的数</p></section><section><h3><b>02</b>先做一个谁都接的基准</h3><details><summary>查看第 2 格代码</summary><pre class="code">free = 0
+base = []
+for who, at, cost, due in jobs:
+    start = max(free, at)
+    free = start + cost
+    wait = start - at
+    base.append((who, start, free, wait, free &lt;= due))
+print(*base, sep=chr(10))
+assert base[1] == (&quot;乙&quot;, 8, 12, 7, False)
+assert sum(row[-1] for row in base) == 1</pre></details><pre>(&#x27;甲&#x27;, 0, 8, 0, True)
+(&#x27;乙&#x27;, 8, 12, 7, False)
+(&#x27;丙&#x27;, 12, 14, 10, False)
+(&#x27;丁&#x27;, 14, 17, 6, False)
+(&#x27;戊&#x27;, 17, 19, 7, False)</pre><p><strong>核对要点</strong>　等待与执行都要算进总耗时</p></section><section><h3><b>03</b>把执行位和等候位分开计数</h3><details><summary>查看第 3 格代码</summary><pre class="code">from collections import deque
+def has_room(q, at, seats):
+    while q and q[0] &lt;= at:
+        q.popleft()
+    return len(q) &lt; seats + 1
+
+q = deque([8, 12])
+at_two = has_room(q, 2, 1)
+at_eight = has_room(q, 8, 1)
+print(at_two, at_eight, list(q))
+assert not at_two and at_eight and list(q) == [12]</pre></details><pre>False True [12]</pre><p><strong>核对要点</strong>　到达时先移除已经完成的工作</p></section><section><h3><b>04</b>来得及交付才排进去</h3><details><summary>查看第 4 格代码</summary><pre class="code">def replay(seats, predict):
+    q = deque()
+    result = {}
+    for who, at, cost, due in jobs:
+        if not has_room(q, at, seats):
+            result[who] = &quot;满员拒绝&quot;
+            continue
+        start = q[-1] if q else at
+        end = start + cost
+        if predict and end &gt; due:
+            result[who] = &quot;预计超时拒绝&quot;
+            continue
+        q.append(end)
+        result[who] = &quot;按时&quot; if end &lt;= due else &quot;接单后超时&quot;
+    return result
+
+print(replay(1, False))
+print(replay(1, True))
+assert replay(1, True)[&quot;乙&quot;] == &quot;预计超时拒绝&quot;
+assert replay(1, True)[&quot;丙&quot;] == &quot;按时&quot;</pre></details><pre>{&#x27;甲&#x27;: &#x27;按时&#x27;, &#x27;乙&#x27;: &#x27;接单后超时&#x27;, &#x27;丙&#x27;: &#x27;满员拒绝&#x27;, &#x27;丁&#x27;: &#x27;接单后超时&#x27;, &#x27;戊&#x27;: &#x27;满员拒绝&#x27;}
+{&#x27;甲&#x27;: &#x27;按时&#x27;, &#x27;乙&#x27;: &#x27;预计超时拒绝&#x27;, &#x27;丙&#x27;: &#x27;按时&#x27;, &#x27;丁&#x27;: &#x27;按时&#x27;, &#x27;戊&#x27;: &#x27;预计超时拒绝&#x27;}</pre><p><strong>核对要点</strong>　拒绝的工作不能占用后续时间</p></section><section><h3><b>05</b>把拒绝也放进同一张成绩单</h3><details><summary>查看第 5 格代码</summary><pre class="code">from collections import Counter
+scores = []
+for seats, predict in [(5, False), (0, False), (1, True)]:
+    result = replay(seats, predict)
+    stats = Counter(result.values())
+    ok = stats[&quot;按时&quot;]
+    scores.append(ok)
+    print(seats, predict, dict(stats), &quot;按时比例&quot;, ok / len(jobs))
+    assert sum(stats.values()) == len(jobs)
+assert scores == [1, 2, 3]
+assert stats[&quot;预计超时拒绝&quot;] == 2</pre></details><pre>5 False {&#x27;按时&#x27;: 1, &#x27;接单后超时&#x27;: 4} 按时比例 0.2
+0 False {&#x27;按时&#x27;: 2, &#x27;满员拒绝&#x27;: 3} 按时比例 0.4
+1 True {&#x27;按时&#x27;: 3, &#x27;预计超时拒绝&#x27;: 2} 按时比例 0.6</pre><p><strong>核对要点</strong>　分母固定为全部到达请求</p></section></article><article id="lesson-59"><a href="../classrooms/59/index.html">← 回到第 59 课互动课堂</a><div class="eyebrow">第 59 课　监控与回滚</div><h2>新版模型该不该继续放量</h2><p>把少量请求交给新版，按版本比较正确率与尾延迟，写出有证据的回滚决定。</p><section><h3><b>01</b>先把每个请求交给一个版本</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import Counter
+from math import ceil
+def route(i, buckets=1):
+    return &quot;新&quot; if i % 10 &lt; buckets else &quot;旧&quot;
+
+ids = list(range(1000))
+versions = [route(i) for i in ids]
+print(Counter(versions))
+assert Counter(versions) == {&quot;新&quot;: 100, &quot;旧&quot;: 900}
+assert route(990) == &quot;新&quot; and route(999) == &quot;旧&quot;</pre></details><pre>Counter({&#x27;旧&#x27;: 900, &#x27;新&#x27;: 100})</pre><p><strong>核对要点</strong>　同一批次的分流结果可以复查</p></section><section><h3><b>02</b>让错误只发生在新版里</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows = []
+for i, ver in zip(ids, versions):
+    fault = ver == &quot;新&quot; and i &lt; 100
+    ms = 120 if fault else (35 if ver == &quot;新&quot; else 40)
+    rows.append((i, ver, not fault, ms))
+print(rows[0], rows[100])
+assert [i for i, v, ok, ms in rows if not ok] == list(range(0, 100, 10))</pre></details><pre>(0, &#x27;新&#x27;, False, 120) (100, &#x27;新&#x27;, True, 35)</pre><p><strong>核对要点</strong>　失败要保留，不能从样本里消失</p></section><section><h3><b>03</b>同样十次错误，分母换了</h3><details><summary>查看第 3 格代码</summary><pre class="code">def metrics(data):
+    n = len(data)
+    assert n &gt; 0
+    errors = sum(not r[2] for r in data)
+    times = sorted(r[3] for r in data)
+    rank = ceil(0.95 * n)
+    return n, errors / n, times[rank-1]
+
+old = [r for r in rows if r[1] == &quot;旧&quot;]
+new = [r for r in rows if r[1] == &quot;新&quot;]
+print(metrics(rows), metrics(old), metrics(new))
+assert metrics(rows) == (1000, 0.01, 40)
+assert metrics(new) == (100, 0.1, 120)</pre></details><pre>(1000, 0.01, 40) (900, 0.0, 40) (100, 0.1, 120)</pre><p><strong>核对要点</strong>　分别计算各版本的错误率与 P95</p></section><section><h3><b>04</b>提前写好暂停和退回的条件</h3><details><summary>查看第 4 格代码</summary><pre class="code">def decide(n, error, p95):
+    if n &lt; 100:
+        return &quot;观察&quot;
+    if error &gt; 0.02 or p95 &gt; 60:
+        return &quot;回滚&quot;
+    return &quot;小幅放量&quot;
+
+decision = decide(*metrics(new))
+print(decision)
+assert decide(20, 0, 35) == &quot;观察&quot;
+assert decide(100, 0.02, 60) == &quot;小幅放量&quot;
+assert decide(100, 0.02, 61) == &quot;回滚&quot;
+assert decision == &quot;回滚&quot;</pre></details><pre>回滚</pre><p><strong>核对要点</strong>　样本足够后再检查两条阈值</p></section><section><h3><b>05</b>把新流量切回旧版再核对</h3><details><summary>查看第 5 格代码</summary><pre class="code">buckets = 0 if decision == &quot;回滚&quot; else 1
+routed = [route(i, buckets) for i in range(1000, 1100)]
+after = Counter(routed)
+print(after[&quot;旧&quot;], after[&quot;新&quot;])
+assert after == {&quot;旧&quot;: 100}
+assert len(new) == 100 and sum(not r[2] for r in new) == 10</pre></details><pre>100 0</pre><p><strong>核对要点</strong>　保留原始证据，单测切换后的路由</p></section></article><article id="lesson-60"><a href="../classrooms/60/index.html">← 回到第 60 课互动课堂</a><div class="eyebrow">第 60 课　第三季综合实战</div><h2>从一份小语料到可验收的推理服务</h2><p>训练一个字符预测器，重载权重，经本机 HTTP 跑五个用例，最后导出可复查的验收单。</p><section><h3><b>01</b>训练前先把五个预期写下来</h3><details><summary>查看第 1 格代码</summary><pre class="code">corpus = [&quot;橘子接球&quot;, &quot;小白投篮&quot;, &quot;比赛开始&quot;, &quot;比赛结束&quot;]
+xs = [s[-2] for s in corpus]
+ys = [s[-1] for s in corpus]
+cases = [
+    (&quot;小白接&quot;, 200, &quot;球&quot;), (&quot;橘子投&quot;, 200, &quot;篮&quot;),
+    (&quot;加时开&quot;, 200, &quot;始&quot;), (&quot;加时结&quot;, 200, &quot;束&quot;),
+    (&quot;橘子跑&quot;, 400, None)
+]
+print(xs, ys)
+assert len(set(xs)) == len(set(ys)) == 4
+assert cases[-1][0][-1] not in xs</pre></details><pre>[&#x27;接&#x27;, &#x27;投&#x27;, &#x27;开&#x27;, &#x27;结&#x27;] [&#x27;球&#x27;, &#x27;篮&#x27;, &#x27;始&#x27;, &#x27;束&#x27;]</pre><p><strong>核对要点</strong>　四个补字用例，加一个拒绝用例</p></section><section><h3><b>02</b>让十六个分数从零开始学习</h3><details><summary>查看第 2 格代码</summary><pre class="code">import torch
+from torch import nn
+device = &quot;cuda&quot; if torch.cuda.is_available() else &quot;cpu&quot;
+net = nn.Embedding(4, 4).to(device)
+nn.init.zeros_(net.weight)
+x = torch.tensor([xs.index(s[-2]) for s in corpus], device=device)
+y = torch.tensor([ys.index(s[-1]) for s in corpus], device=device)
+opt = torch.optim.SGD(net.parameters(), lr=1.0)
+loss_fn = nn.CrossEntropyLoss()
+history = []
+for _ in range(30):
+    opt.zero_grad()
+    loss = loss_fn(net(x), y)
+    history.append(loss.item())
+    loss.backward()
+    opt.step()
+with torch.no_grad():
+    final = loss_fn(net(x), y).item()
+    pred = net(x).argmax(-1)
+print(device, history[0], final, pred.tolist())
+assert final &lt; history[0] and torch.equal(pred, y)</pre></details><pre>cpu 1.3862943649291992 0.12470269203186035 [0, 1, 2, 3]</pre><p><strong>核对要点</strong>　分数来自训练，目标由语料生成</p></section><section><h3><b>03</b>让晚班拿到相同的模型和词表</h3><details><summary>查看第 3 格代码</summary><pre class="code">import tempfile
+from pathlib import Path
+folder = Path(tempfile.mkdtemp(prefix=&quot;ai-infra-60-&quot;))
+path = folder / &quot;announcer.pt&quot;
+torch.save({&quot;state&quot;: net.state_dict(), &quot;xs&quot;: xs, &quot;ys&quot;: ys}, path)
+pkg = torch.load(path, weights_only=True, map_location=&quot;cpu&quot;)
+model = nn.Embedding(4, 4)
+model.load_state_dict(pkg[&quot;state&quot;])
+model.eval()
+assert pkg[&quot;xs&quot;] == xs and pkg[&quot;ys&quot;] == ys
+assert torch.equal(model.weight, net.weight.cpu())
+
+@torch.inference_mode()
+def complete(prefix):
+    if not isinstance(prefix, str) or not prefix or prefix[-1] not in pkg[&quot;xs&quot;]:
+        return None
+    i = pkg[&quot;xs&quot;].index(prefix[-1])
+    j = model(torch.tensor([i])).argmax(-1).item()
+    return pkg[&quot;ys&quot;][j]
+
+print(path, complete(&quot;小白接&quot;))
+assert complete(&quot;小白接&quot;) == &quot;球&quot; and complete(&quot;橘子跑&quot;) is None</pre></details><pre>[临时目录]/announcer.pt 球</pre><p><strong>核对要点</strong>　用新对象读回，再比对每一个分数</p></section><section><h3><b>04</b>从本机端口发送五条请求</h3><details><summary>查看第 4 格代码</summary><pre class="code">import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.client import HTTPConnection
+from threading import Thread
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+    def do_POST(self):
+        try:
+            size = int(self.headers.get(&quot;Content-Length&quot;, &quot;0&quot;))
+            if self.path != &quot;/next&quot; or not 0 &lt; size &lt;= 1024:
+                raise ValueError
+            prefix = json.loads(self.rfile.read(size))[&quot;prefix&quot;]
+            text = complete(prefix)
+        except (ValueError, KeyError, TypeError):
+            text = None
+        status = 200 if text else 400
+        body = json.dumps({&quot;text&quot;: text}, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header(&quot;Content-Type&quot;, &quot;application/json&quot;)
+        self.send_header(&quot;Content-Length&quot;, str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+records = []
+with HTTPServer((&quot;127.0.0.1&quot;, 0), Handler) as server:
+    thread = Thread(target=server.serve_forever, args=(0.05,), daemon=True)
+    thread.start()
+    try:
+        for prefix, want_code, want in cases:
+            conn = HTTPConnection(&quot;127.0.0.1&quot;, server.server_port, timeout=5)
+            try:
+                data = json.dumps({&quot;prefix&quot;: prefix}).encode()
+                conn.request(&quot;POST&quot;, &quot;/next&quot;, data, {&quot;Content-Type&quot;: &quot;application/json&quot;})
+                res = conn.getresponse()
+                got = json.loads(res.read())[&quot;text&quot;]
+                ok = (res.status, got) == (want_code, want)
+                records.append(dict(prefix=prefix, expected=[want_code, want],
+                                    actual=[res.status, got], ok=ok))
+            finally:
+                conn.close()
+    finally:
+        server.shutdown()
+        thread.join()
+print(*records, sep=chr(10))
+assert len(records) == len(cases)</pre></details><pre>{&#x27;prefix&#x27;: &#x27;小白接&#x27;, &#x27;expected&#x27;: [200, &#x27;球&#x27;], &#x27;actual&#x27;: [200, &#x27;球&#x27;], &#x27;ok&#x27;: True}
+{&#x27;prefix&#x27;: &#x27;橘子投&#x27;, &#x27;expected&#x27;: [200, &#x27;篮&#x27;], &#x27;actual&#x27;: [200, &#x27;篮&#x27;], &#x27;ok&#x27;: True}
+{&#x27;prefix&#x27;: &#x27;加时开&#x27;, &#x27;expected&#x27;: [200, &#x27;始&#x27;], &#x27;actual&#x27;: [200, &#x27;始&#x27;], &#x27;ok&#x27;: True}
+{&#x27;prefix&#x27;: &#x27;加时结&#x27;, &#x27;expected&#x27;: [200, &#x27;束&#x27;], &#x27;actual&#x27;: [200, &#x27;束&#x27;], &#x27;ok&#x27;: True}
+{&#x27;prefix&#x27;: &#x27;橘子跑&#x27;, &#x27;expected&#x27;: [400, None], &#x27;actual&#x27;: [400, None], &#x27;ok&#x27;: True}</pre><p><strong>核对要点</strong>　检查返回状态，也检查具体文字</p></section><section><h3><b>05</b>通过五项测试，究竟证明了什么</h3><details><summary>查看第 5 格代码</summary><pre class="code">import zipfile
+passed = sum(r[&quot;ok&quot;] for r in records)
+report = &quot;通过本地验收&quot; if passed == 5 else &quot;暂缓交付&quot;
+result = dict(train_device=device, serve_device=&quot;cpu&quot;, steps=30,
+              first_loss=history[0], final_loss=final,
+              cases=records, passed=passed, decision=report)
+(folder / &quot;results.json&quot;).write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding=&quot;utf-8&quot;)
+lines = [&quot;# AI Infra 60 · 球馆播报验收&quot;, &quot;&quot;, report + f&quot; · {passed}/5&quot;, &quot;&quot;,
+         &quot;只测试四个已知末字和一次未知输入拒绝，未验证泛化、吞吐量和公网部署。&quot;, &quot;&quot;]
+for row in records:
+    lines.append(f&#x27;- {row[&quot;prefix&quot;]}　预期 {row[&quot;expected&quot;]}　实际 {row[&quot;actual&quot;]}　通过 {row[&quot;ok&quot;]}&#x27;)
+(folder / &quot;report.md&quot;).write_text(&quot;\n&quot;.join(lines), encoding=&quot;utf-8&quot;)
+bundle = Path.cwd() / &quot;AI-Infra-60-delivery.zip&quot;
+with zipfile.ZipFile(bundle, &quot;w&quot;) as z:
+    for name in [&quot;announcer.pt&quot;, &quot;results.json&quot;, &quot;report.md&quot;]:
+        z.write(folder / name, name)
+print(report, bundle)
+assert passed == 5</pre></details><pre>通过本地验收 [实验目录]/AI-Infra-60-delivery.zip</pre><p><strong>核对要点</strong>　保存可重跑的证据，写清结论边界</p></section><p><a href="结课验收台.html">打开结课验收台 →</a></p></article>
+<footer><a href="../index.html#season-3">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>

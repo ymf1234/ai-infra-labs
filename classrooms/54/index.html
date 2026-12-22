@@ -1,0 +1,224 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>只训练一小部分参数就能改口吗 · AI Infra 第三季 第 54 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第三季 · 第 54 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-3"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../53/index.html">← 第 53 课</a><a href="../55/index.html">第 55 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第三季　/　第 54 课</div>
+    <h1>参数高效微调<span class="teal">：只训练一小部分参数就能改口吗</span></h1>
+    <p>搭出秩为一的低秩适配器，只训练十六个参数，验证改口、关闭和合并的效果。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　06:22</h2></nav></div>
+<div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s3-bili="54" href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=14" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 54 课，只训练一小部分参数就能改口吗">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:22</h2>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=14&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=14&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>锁住原打分表</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=14&amp;t=99" target="_blank" rel="noopener noreferrer"><span>01:39</span>接上两张小表</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=14&amp;t=168" target="_blank" rel="noopener noreferrer"><span>02:48</span>让小表能起步</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=14&amp;t=239" target="_blank" rel="noopener noreferrer"><span>03:59</span>只练十六个数</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=14&amp;t=306" target="_blank" rel="noopener noreferrer"><span>05:06</span>切换两套播报</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=14" target="_blank" rel="noopener noreferrer">第 54 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-54.srt" download="AI-Infra-54.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/54.md">图文教程</a>
+  <a href="../../season3/实验输出对照.html#lesson-54">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>从第 1 格开始运行。没有分配到免费 GPU 时，用 CPU 也能完成。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-54-Colab.ipynb" download="AI-Infra-54-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-54-Colab.ipynb" target="_blank" rel="noopener">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>橘子和小黑都改练投篮了，能不能保留原来的播报员，只教一个小配件？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">把今天的适配器单独保存时，连同对应的底座版本、目标层、秩和缩放系数一起记录。试着换一组训练名字，逐项检查旁人的分数。即使底座分毫未动，启用适配器仍可能改掉旧答案。真正交付前，需要另外准备没拿来训练的新旧两组题，单独验收。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2106.09685">低秩适配原论文 LoRA ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/notes/autograd.html#setting-requires-grad">PyTorch 自动求导与冻结参数 ↗</a></p></details></section>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-3"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../53/index.html">← 第 53 课</a><a href="../55/index.html">第 55 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第三季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+// GitHub Pages 原样提供 .md，线上使用 GitHub 的排版视图，离线保留相对链接。
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/54.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 54, "starts": [0.0, 30.924, 99.056, 168.364, 239.04, 306.14], "duration": 382.428, "chaps": ["今天的任务", "锁住原打分表", "接上两张小表", "让小表能起步", "只练十六个数", "切换两套播报"], "pauses": [91.049, 161.306, 229.751, 296.553, 364.852], "steps": [{"name": "锁住原打分表", "title": "先让八个名字各有一个答案", "note": "冻结底座，留一份原始权重作对照", "text": "把八个名字分别表示成八种独立输入，每个向量只有一个位置为一。无偏置线性层的权重形状是输出数乘输入数，因此每个名字会取出原表的一列，作为八个动作的分数。用手工设置的对角表模拟已有模型，把它的梯度开关关掉。先打印原始搭配，再复制底座权重，供第四格核对。", "code": "import torch\nfrom torch import nn\nfrom torch.nn import functional as F\n\ndevice = \"cuda\" if torch.cuda.is_available() else \"cpu\"\nnames = [\"橘子\", \"小白\", \"小黑\", \"花花\", \"小灰\", \"阿黄\", \"阿蓝\", \"阿虎\"]\nactions = [\"接球\", \"投篮\", \"传球\", \"抢断\", \"跑位\", \"回防\", \"突破\", \"发球\"]\nx = torch.eye(8, device=device)\nbase = nn.Parameter(2 * x,\n                    requires_grad=False)\noriginal = base.detach().clone()\nbaseline = F.linear(x, base)\n\ndef read(scores):\n    return [name + actions[j] for name, j in zip(names, scores.argmax(1).tolist())]\n\nprint(\"设备\", device, \"底座参数\", base.numel())\nprint(read(baseline))\nassert not base.requires_grad and base.numel() == 64\nassert [read(baseline)[i] for i in [0, 2]] == [\"橘子接球\", \"小黑传球\"]", "quiz": ["底座有八种输入和八种输出，没有偏置，共有几个权重？", ["十六个", "六十四个", "八个"], 1, "每种输出都对应八个输入权重，一共有八行，每行八个。"], "lab": ["查一列原始分数", "每个名字只点亮自己的位置，看哪种动作得两分。", [["橘子", "接球", "第一列只有第一行是二，第一种动作是接球。"], ["小白", "投篮", "第二列的最高分在第二行。"], ["小黑", "传球", "第三列取到的最高分是第三种动作。"]]]}, {"name": "接上两张小表", "title": "把八个数压成一个，再展开成八个", "note": "低秩分支只负责给原分数加修正量", "text": "低秩适配常写作 LoRA。这里用矩阵 A 把八维输入投到一维，再用矩阵 B 把这一维映回八维，把结果加到原来的输出上。修正矩阵的秩最多为一，本课的整体缩放系数取一。两张小表各含八个可训练参数。原表仍然参加计算，因此不能由参数比例直接推断速度和显存。", "code": "A = nn.Parameter(x.new_full((1, 8), 0.25))\nB = nn.Parameter(x.new_zeros((8, 1)))\n\ndef scores(inputs, enabled=True):\n    fixed = F.linear(inputs, base)\n    if not enabled:\n        return fixed\n    low = F.linear(inputs, A)\n    delta = F.linear(low, B)\n    return fixed + delta\n\nparams = [A, B]\ncount = sum(p.numel() for p in params if p.requires_grad)\nprint(\"可训练\", count, \"含底座共\", base.numel() + count)\nprint(\"中间形状\", tuple(F.linear(x, A).shape))\nassert count == 16 and A.shape == (1, 8) and B.shape == (8, 1)\ntorch.testing.assert_close(scores(x), baseline)", "quiz": ["仍是八进八出，把中间宽度改成二，两张小表共多少个数？", ["八个", "十六个", "三十二个"], 2, "第一张表八乘二，第二张表二乘八，各十六个。"], "lab": ["改变中间宽度", "底座固定六十四个参数，先预测两张小表的总大小。", [["秩为 1", "16 个参数", "两张表各八个，合计是底座的四分之一。"], ["秩为 2", "32 个参数", "两张表各十六个，合计是底座的一半。"], ["秩为 4", "64 个参数", "两张表各三十二个，可训练数量已经等于整层微调。"]]]}, {"name": "让小表能起步", "title": "为什么只把其中一张表清零？", "note": "初始输出不变，还要有梯度能传回来", "text": "投篮是编号一，训练目标写成两个一。第一张表在本例中统一填零点二五，方便复算，第二张表清零。初始化时修正量为零，算完第一次梯度却能看到第二张表可以开始学习。再分别新建两张全零的小表，对同一批样本做反向传播，验证两个梯度都为零。这个反例不会改动待训练的参数。", "code": "ids = [0, 2]\ntarget = torch.tensor([1, 1], device=device)\nloss0 = F.cross_entropy(scores(x[ids]), target)\nloss0.backward()\nprint(\"首次梯度长度\", A.grad.norm().item(), B.grad.norm().item())\nassert A.grad.norm().item() == 0 and B.grad.norm().item() > 0\nassert base.grad is None\n\na0 = nn.Parameter(torch.zeros_like(A))\nb0 = nn.Parameter(torch.zeros_like(B))\nzero_scores = baseline[ids] + F.linear(F.linear(x[ids], a0), b0)\nF.cross_entropy(zero_scores, target).backward()\nprint(\"同时清零时\", a0.grad.norm().item(), b0.grad.norm().item())\nassert a0.grad.norm().item() == 0 and b0.grad.norm().item() == 0", "quiz": ["第一张表非零，第二张表全零，本例第一次反向时谁先收到非零梯度？", ["第二张表", "第一张表", "冻结的底座"], 0, "第二张表能读到非零的中间输入，传回第一张表的信号暂时被零挡住了。"], "lab": ["试三种初始化", "训练题和标签不变，小表非零时统一填零点二五。", [["仅第二张清零", "首步可训练第二张", "起初修正为零，第一张表提供非零输入。"], ["两张都清零", "两边都卡住", "当前乘积为零，任一张表单独变化都不会影响输出。"], ["两张都非零", "原始分数已改变", "每个动作都多出十六分之一分，虽未改排名，分数已不同。"]]]}, {"name": "只练十六个数", "title": "让橘子和小黑都改口说投篮", "note": "检查训练结果，也检查底座是否原封不动", "text": "把优化器的参数列表限制为 A 和 B，使用零点五的学习率，连续训练十六步。第一步开始前清掉观察用的梯度。每次重算两题的交叉熵，再反向传播并更新。运行结束后，比较训练前后的损失、两个目标动作、两张小表的改动和底座权重。这里验收的是记住两道训练题的能力。", "code": "a_start, b_start = A.detach().clone(), B.detach().clone()\nopt = torch.optim.SGD(params, lr=0.5)\nfor step in range(16):\n    opt.zero_grad(set_to_none=True)\n    loss = F.cross_entropy(scores(x[ids]), target)\n    loss.backward()\n    opt.step()\n\nwith torch.no_grad():\n    adapted = scores(x)\n    loss1 = F.cross_entropy(adapted[ids], target)\nprint(\"训练前后损失\", loss0.item(), loss1.item())\nprint(\"启用后\", read(adapted))\nprint(\"第一张表最大改动\", (A - a_start).abs().max().item())\nassert loss1.item() \u003c loss0.item()\nassert torch.equal(adapted[ids].argmax(1), target)\nassert not torch.equal(A, a_start) and not torch.equal(B, b_start)\nassert torch.equal(base, original) and base.grad is None", "quiz": ["看到两句都改成了投篮，怎样确认底座权重没动？", ["只看损失有没有下降", "和训练前的权重副本逐项比较", "看优化器更新了几步"], 1, "逐项比较底座的原始副本和当前权重，能直接发现参数有没有发生变化。"], "lab": ["数一数训练量", "每步两道题一起练，按整批更新一次。", [["训练 1 步", "看过 2 题次", "两题各出现一次，第二张表先动。"], ["训练 8 步", "看过 16 题次", "仍只有两道不同的练习题，各被看了八次。"], ["训练 16 步", "看过 32 题次", "重复练习三十二题次，独立样本数仍然是二。"]]]}, {"name": "切换两套播报", "title": "拆下配件，或者合成一张新表", "note": "比较所有分数，也看看未训练的名字", "text": "关掉分支应当恢复原始输出。要合并则计算 B @ A，得到八乘八的修正矩阵，与底座相加产生新权重。这里两次线性变换之间没有非线性操作，缩放系数又是一，才可以这样直接合并。对照全部分数，再单独观察没有参与训练的小白，第一名相同也可能掩盖分数的改变。", "code": "with torch.no_grad():\n    off = scores(x, enabled=False)\n    merged = base + B @ A\n    one_pass = F.linear(x, merged)\nprint(\"关闭后\", read(off))\nprint(\"合并后\", read(one_pass))\nprint(\"小白投篮分数\", off[1, 1].item(), adapted[1, 1].item())\nassert torch.equal(off, baseline) and torch.equal(base, original)\ntorch.testing.assert_close(one_pass, adapted)\nassert read(off)[1] == read(adapted)[1] == \"小白投篮\"\nassert abs((off[1, 1] - adapted[1, 1]).item()) > 1e-3", "quiz": ["已经合并过的新权重再接上同一个适配器，会怎样？", ["回到原模型", "自动抵消修正", "同一份修正被加了两次"], 2, "合并权重里已含一份修正，再跑一遍分支就会额外叠加一份。"], "lab": ["切换播报模式", "保留原始权重和两张训练好的小表，预测橘子会听到什么。", [["关闭分支", "橘子接球", "用未改动的底座，原来的接球得分最高。"], ["启用分支", "橘子投篮", "原表输出加上学到的修正，投篮胜出。"], ["使用合并表", "橘子投篮", "只用合并表计算一次，分数与启用分支时近似相等。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra3-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和播放记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('适配器一定更小吗？','只算一个没有偏置的方形线性层。底座冻结，两个小矩阵都参与训练。',[['输入和输出宽度',8,128,8,8],['适配器的秩',1,8,1]],(d,r)=>{let a=2*d*r,b=d*d;return [a+' 个可训练参数','整层微调需要 '+b+' 个，适配器为它的 '+(100*a/b).toFixed(1)+'%。保留底座后共存 '+(a+b)+' 个参数。色条显示其中可训练的比例。',a/(a+b)]})
+
+</script></body></html>

@@ -1,0 +1,224 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>给突然变大的梯度踩刹车 · AI Infra 第三季 第 53 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第三季 · 第 53 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-3"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../52/index.html">← 第 52 课</a><a href="../54/index.html">第 54 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第三季　/　第 53 课</div>
+    <h1>训练稳定性<span class="teal">：给突然变大的梯度踩刹车</span></h1>
+    <p>亲手量出梯度的长度，按比例裁剪，验证一次更新的距离，并拦截无穷大。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　06:14</h2></nav></div>
+<div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s3-bili="53" href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=13" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 53 课，给突然变大的梯度踩刹车">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:14</h2>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=13&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=13&amp;t=30" target="_blank" rel="noopener noreferrer"><span>00:30</span>放大一次输入</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=13&amp;t=96" target="_blank" rel="noopener noreferrer"><span>01:36</span>量量整支箭头</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=13&amp;t=161" target="_blank" rel="noopener noreferrer"><span>02:41</span>按比例缩短</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=13&amp;t=229" target="_blank" rel="noopener noreferrer"><span>03:49</span>核对更新距离</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=13&amp;t=297" target="_blank" rel="noopener noreferrer"><span>04:57</span>拦下无效数字</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=13" target="_blank" rel="noopener noreferrer">第 53 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-53.srt" download="AI-Infra-53.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/53.md">图文教程</a>
+  <a href="../../season3/实验输出对照.html#lesson-53">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>从第 1 格开始运行。没有分配到免费 GPU 时，用 CPU 也能完成。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-53-Colab.ipynb" download="AI-Infra-53-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-53-Colab.ipynb" target="_blank" rel="noopener">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>平时只动一点的模型，遇到一条异常记录突然跨出一大步，该怎么拦住它？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">先给日常训练留一段记录，写下裁剪前的梯度长度、触发裁剪的次数和对应的样本。阈值要结合正常范围和验证表现来试。若突然每步都超线，回头排查数据尺度、学习率和损失的计算方式。裁剪能限制有限梯度的长度，无法把损坏的数据变回正常。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.utils.clip_grad_norm_.html">PyTorch 梯度范数裁剪 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/notes/amp_examples.html#gradient-clipping">PyTorch 混合精度下的裁剪顺序 ↗</a></p></details></section>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-3"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../52/index.html">← 第 52 课</a><a href="../54/index.html">第 54 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第三季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+// GitHub Pages 原样提供 .md，线上使用 GitHub 的排版视图，离线保留相对链接。
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/53.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 53, "starts": [0.0, 29.628, 95.816, 161.404, 228.696, 296.852], "duration": 373.5, "chaps": ["今天的任务", "放大一次输入", "量量整支箭头", "按比例缩短", "核对更新距离", "拦下无效数字"], "pauses": [88.216, 153.178, 219.179, 289.171, 355.377], "steps": [{"name": "放大一次输入", "title": "损失相同，梯度也一样吗？", "note": "同样的预测分数也可能产生不同梯度", "text": "这是一道简化的动作二分类题。两个模拟传感器的读数分别乘上两个权重再求和，得到一个分数。用二分类损失训练，标签一代表接球，零代表投篮。初始化为零时，模型给接球的概率为一半。保持标签不变，把两个读数都乘十，查看损失和梯度各自发生了什么变化。", "code": "import torch\nfrom torch import nn\nfrom torch.nn import functional as F\n\ndevice = \"cuda\" if torch.cuda.is_available() else \"cpu\"\nnormal = torch.tensor([0.6, 0.8], device=device)\nspike = 10 * normal\n\ndef measure(x):\n    w = nn.Parameter(x.new_zeros(2))\n    score = w @ x\n    loss = F.binary_cross_entropy_with_logits(score, score.new_tensor(0.0))\n    loss.backward()\n    return w, loss.item()\n\nsmall, loss_a = measure(normal)\nlarge, loss_b = measure(spike)\nprint(\"设备\", device)\nprint(\"正常\", loss_a, small.grad.tolist())\nprint(\"放大\", loss_b, large.grad.tolist())\nassert abs(loss_a - loss_b) \u003c 1e-6\ntorch.testing.assert_close(large.grad, 10 * small.grad)\ntorch.testing.assert_close(large.grad, spike.new_tensor([3., 4.]))", "quiz": ["两次权重都是零，为什么换了读数，输出分数仍相同？", ["每个读数都乘了零", "输入会被自动裁剪", "损失只看标签"], 0, "这里没有偏置，每个读数乘零再求和，结果仍是零。"], "lab": ["换一档传感器量程", "初始权重都为零，标签固定为投篮。先猜输入变化如何影响梯度。", [["原始读数", "梯度 0.3 和 0.4", "此时接球概率为一半，梯度分量等于对应读数的一半。"], ["读数乘 2", "梯度 0.6 和 0.8", "零权重下分数仍为零，两个分量都翻倍。"], ["读数乘 10", "梯度 3 和 4", "损失照旧，梯度长度却是原来的十倍。"]]]}, {"name": "量量整支箭头", "title": "向右三格，向上四格，离起点多远？", "note": "先合起来量长度，再决定是否要缩短", "text": "把权重的两个梯度想象成一支箭头。先分别平方，三的平方是九，四的平方是十六，加起来二十五，开平方就是五。再对正常读数做同样的测量，得到零点五。试验上限设为一，只有较长的那支需要缩短。先复制原始梯度，稍后裁剪会直接修改参数上的梯度。", "code": "raw = large.grad.clone()\nlength = torch.linalg.vector_norm\nlimit = 1.0\nbefore = length(raw).item()\nusual = length(small.grad).item()\nprint(\"正常长度\", usual, \"放大后长度\", before, \"上限\", limit)\nassert abs(before - 5) \u003c 1e-6 and abs(usual - 0.5) \u003c 1e-6\nassert usual \u003c limit \u003c before", "quiz": ["两个分量是六和八，这支箭头有多长？", ["八", "十", "十四"], 1, "六和八分别是三和四的两倍，整支箭头也从五变成十。"], "lab": ["给箭头配尺子", "设上限为一，先判断长度是否超线。", [["0.3 和 0.4", "长 0.5，不超线", "两个分量各是三和四的十分之一。"], ["0.8 和 0.8", "约 1.13，超线", "单个分量都不到一，平方相加后却达到一点二八。"], ["3 和 4", "长 5，超线", "平方和二十五，取平方根得到五。"]]]}, {"name": "按比例缩短", "title": "裁剪之后，为什么还打印出五？", "note": "函数返回原长度，参数里的梯度已更新", "text": "把参数列表和上限交给 clip_grad_norm_。函数会直接修改参数上的梯度，返回的数则表示裁剪前的总长度。把返回值和重新测量的长度并排打印，再验证新梯度接近原来的五分之一。为了避免除零，实际缩放会有细小数值差别，所以用接近比较。短于上限的正常梯度应当保持原样。", "code": "clip = nn.utils.clip_grad_norm_\nreported = clip([large], limit)\nafter = length(large.grad).item()\nold_small = small.grad.clone()\nclip([small], limit)\nprint(\"函数返回值\", reported.item(), \"裁剪后长度\", after)\nprint(\"新梯度\", large.grad.tolist(), \"正常长度\", length(small.grad).item())\nassert abs(reported.item() - before) \u003c 1e-6\nassert abs(after - limit) \u003c 1e-5\ntorch.testing.assert_close(large.grad, raw / 5)\ntorch.testing.assert_close(small.grad, old_small)", "quiz": ["裁剪函数返回五，要判断裁剪是否生效，还该看什么？", ["输入的均值", "标签的个数", "参数上当前梯度的长度"], 2, "返回值保留裁剪前的总长度，重新测量参数上的梯度才看到裁剪结果。"], "lab": ["改变裁剪上限", "固定原始分量为三和四，先猜各自会缩成多少。", [["上限 1", "约 0.6 和 0.8", "统一乘五分之一，新长度接近一。"], ["上限 2.5", "约 1.5 和 2", "统一缩小一半，方向不变。"], ["上限 8", "仍为 3 和 4", "长度五已经低于上限，不会主动放大。"]]]}, {"name": "核对更新距离", "title": "同一步训练，权重究竟移动多远？", "note": "普通梯度下降的步幅还取决于学习率", "text": "单独重算一遍异常样本的梯度，保留未裁剪的对照组。给两份参数分别创建无动量、无权重衰减的优化器，学习率取零点一。记录更新前的权重，更新后减去这份记录，再测差向量的长度。本例的位移等于学习率乘实际使用的梯度长度，这条关系不能直接套到自适应优化器上。", "code": "plain, _ = measure(spike)\nready, _ = measure(spike)\nclip([ready], limit)\n\ndef move(p):\n    opt = torch.optim.SGD([p], lr=0.1)\n    start = p.detach().clone()\n    opt.step()\n    return length(p - start).item()\n\nfar, near = move(plain), move(ready)\nprint(\"权重移动距离，未裁剪\", far, \"裁剪后\", near)\nprint(\"裁剪后更新的权重\", ready.tolist())\nassert abs(far - 0.5) \u003c 1e-5 and abs(near - 0.1) \u003c 1e-5\ntorch.testing.assert_close(ready, -0.1 * large.grad)", "quiz": ["普通梯度下降里，梯度长度为二，学习率为零点一，走多远？", ["零点二", "二", "二十"], 0, "这里没有动量和额外惩罚，二乘零点一，得到零点二。"], "lab": ["同一支梯度换学习率", "按长度一的梯度做一次普通更新，比较实际位移。", [["学习率 0.01", "约 0.01 格", "学习率是一百分之一，只走箭头长度的一百分之一。"], ["学习率 0.1", "约 0.1 格", "本课裁剪后的对照结果。"], ["学习率 0.5", "约 0.5 格", "即使梯度仍被限制在一格，步幅也会随学习率增加。"]]]}, {"name": "拦下无效数字", "title": "梯度里混进无穷大，能照常更新吗？", "note": "发现非有限值，阻止这次更新并排查", "text": "另起一个正常样本，在反向传播后手工注入无穷大。开启 error_if_nonfinite，检查裁剪是否报错，并在确认是非有限梯度时跳过更新、清空梯度。其他错误继续抛出。用精确比较确认参数没有改变。若上一课的多个微批一起更新，先累积完成再裁剪。用了损失缩放时，也要先还原梯度尺度。", "code": "bad, _ = measure(normal)\nbad.grad[0] = float(\"inf\")\nopt = torch.optim.SGD([bad], lr=0.1)\nsaved = bad.detach().clone()\nblocked = False\ntry:\n    clip([bad], limit,\n         error_if_nonfinite=True)\nexcept RuntimeError:\n    if torch.isfinite(bad.grad).all().item():\n        raise\n    print(\"异常梯度\", bad.grad.tolist())\n    blocked = True\n    opt.zero_grad(set_to_none=True)\nelse:\n    opt.step()\nprint(\"已拦截\", blocked, \"权重未变\", torch.equal(bad, saved))\nassert blocked and torch.equal(bad, saved) and bad.grad is None", "quiz": ["多个微批共用一次更新，本例应该什么时候裁剪？", ["每次前向之前", "全部反向完成后、更新前", "更新完权重以后"], 1, "先合成这次更新真正要用的梯度，再限制总长度，最后更新参数。"], "lab": ["决定这一步怎么处理", "开启非有限值报错，上限设为一。根据总长度决定下一步。", [["总长度 0.5", "照常更新", "有限且低于上限，保留原梯度。"], ["总长度 5", "缩短后更新", "统一缩小到接近一，再交给优化器。"], ["总长度无穷大", "拦下本次更新", "停止更新，记录问题样本，检查数值和数据来源。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra3-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和播放记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('把这支箭头缩到多长？','梯度的两个分量为 3 和 4，长度是 5。只考虑无动量、无额外惩罚的普通梯度下降，忽略舍入误差。',[['裁剪上限（长度）',0.5,10,1,0.5],['学习率（百分数）',1,100,10]],(c,p)=>{let k=Math.min(1,c/5);return ['更新距离 '+(5*k*p/100).toFixed(3),'裁剪后分量为 '+(3*k).toFixed(2)+' 和 '+(4*k).toFixed(2)+'，长度为 '+(5*k).toFixed(2)+'。色条表示保留的长度比例。',k]})
+
+</script></body></html>

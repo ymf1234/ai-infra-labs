@@ -1,0 +1,224 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>下一词预测的答案藏在哪里 · AI Infra 第三季 第 43 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第三季 · 第 43 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-3"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../42/index.html">← 第 42 课</a><a href="../44/index.html">第 44 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第三季　/　第 43 课</div>
+    <h1>滑动窗口<span class="teal">：下一词预测的答案藏在哪里</span></h1>
+    <p>把原句切成成对的输入和标签，找出重复计分的位置，并拦下跨句的练习题。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　06:06</h2></nav></div>
+<div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s3-bili="43" href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=3" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 43 课，下一词预测的答案藏在哪里">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:06</h2>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=3&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=3&amp;t=29" target="_blank" rel="noopener noreferrer"><span>00:29</span>给答案留一格</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=3&amp;t=93" target="_blank" rel="noopener noreferrer"><span>01:33</span>把答案错一位</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=3&amp;t=159" target="_blank" rel="noopener noreferrer"><span>02:39</span>让窗口滑起来</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=3&amp;t=225" target="_blank" rel="noopener noreferrer"><span>03:45</span>数清重复的题</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=3&amp;t=290" target="_blank" rel="noopener noreferrer"><span>04:50</span>拦下跨句窗口</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=3" target="_blank" rel="noopener noreferrer">第 43 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-43.srt" download="AI-Infra-43.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/43.md">图文教程</a>
+  <a href="../../season3/实验输出对照.html#lesson-43">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>从第 1 格开始运行。没有分配到免费 GPU 时，用 CPU 也能完成。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-43-Colab.ipynb" download="AI-Infra-43-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-43-Colab.ipynb" target="_blank" rel="noopener">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>记分员只写了一句「橘子接球投篮」，谁来给每个位置写标准答案？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">拿一条真实句子，先把第一个窗口、最后一个窗口和它们的答案逐字打印出来，再扩大数据量。训练时要明确重复窗口改变了哪些位置的权重，评估时要说清每个位置算几遍。切换到会在内部移动标签的模型接口时，先核对它的约定，避免把答案又挪了一格。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.Tensor.unfold.html">PyTorch 张量滑动窗口 unfold ↗</a></p><p><a target="_blank" rel="noopener" href="https://huggingface.co/docs/transformers/en/perplexity">Hugging Face 固定长度语言模型的滑窗评估 ↗</a></p></details></section>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-3"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../42/index.html">← 第 42 课</a><a href="../44/index.html">第 44 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第三季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+// GitHub Pages 原样提供 .md，线上使用 GitHub 的排版视图，离线保留相对链接。
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/43.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 43, "starts": [0.0, 29.388, 93.464, 158.74, 225.48, 290.108], "duration": 366.156, "chaps": ["今天的任务", "给答案留一格", "把答案错一位", "让窗口滑起来", "数清重复的题", "拦下跨句窗口"], "pauses": [85.751, 150.214, 215.915, 281.767, 349.046], "steps": [{"name": "给答案留一格", "title": "出三道题，为什么要取四个字？", "note": "三处输入还需要最右边的下一个字", "text": "把一句模拟播报按字符编号，得到一到六。今天设置输入长度为三，每个输入位置都要预测紧随其后的那个字。第三个位置读到「接」，只有取到第四个字「球」才能判断它猜得对不对。所以第一块原料要截四个字。运行后查看原料编号，再用解码函数把它翻译为「橘子接球」，确认没有少取末尾的答案。", "code": "import torch\ndevice = \"cuda\" if torch.cuda.is_available() else \"cpu\"\nvocab = [\"\u003cUNK>\"] + list(\"橘子接球投篮小白\")\nids = {s: i for i, s in enumerate(vocab)}\n\ndef encode(s):\n    return torch.tensor([ids[c] for c in s], dtype=torch.long, device=device)\n\ndef show(x):\n    return \"\".join(vocab[i] for i in x.tolist())\n\nsentence = \"橘子接球投篮\"\nseq = encode(sentence)\nwidth = 3\nchunk = seq[:width + 1]\nprint(\"设备和原句编号\", device, seq.tolist())\nprint(\"第一块\", chunk.tolist(), show(chunk))\nassert seq.tolist() == [1, 2, 3, 4, 5, 6]\nassert len(chunk) == 4 and show(chunk) == \"橘子接球\" ", "quiz": ["如果每组要给五个输入位置各配一个下一字，原料最少要多长？", ["四个字", "五个字", "六个字"], 2, "前五个字都是输入，第六个字专门给第五个位置当答案。"], "lab": ["裁第一条纸带", "原句固定六个字，先猜第一块原料能裁到哪里。", [["输入长 1", "橘子", "拿橘来猜子，需要两个字。"], ["输入长 4", "橘子接球投", "最后一道题读到球，答案是投。"], ["输入长 6", "缺 1 个字", "六个输入需要第七个字当答案，原句没有。"]]]}, {"name": "把答案错一位", "title": "第二道题能看到「接」吗？", "note": "输入去尾，标签去头，每列配成一题", "text": "第一块原料是「橘子接球」。上排去掉末尾得到输入，下排去掉开头得到标签，长度都为三。逐列读，第一题看橘猜子，第二题看橘子猜接，第三题看橘子接猜球。试着把输入原样当标签，第一题就成了看橘猜橘。这里手动展示前缀，真正并行计算时还要用因果约束防止模型看到右边的字。", "code": "x = chunk[:-1]\ny = chunk[1:]\nprint(\"输入\", show(x), x.tolist())\nprint(\"标签\", show(y), y.tolist())\nfor i in range(len(x)):\n    prefix = show(x[:i+1])\n    print(prefix, \"猜\", show(y[i:i+1]))\nassert x.tolist() == [1, 2, 3] and y.tolist() == [2, 3, 4]\nassert torch.equal(x[1:], y[:-1]) and y[-1].item() == ids[\"球\"]", "quiz": ["把「小白投篮」照样错开，第二个输入位置对应哪个标签？", ["投", "白", "篮"], 0, "输入是小白投，标签是白投篮，第二列读到白，下一字是投。"], "lab": ["选一个答题位置", "固定第一块原料，先遮住右边的字，预测当时可见的内容和目标。", [["第 1 列", "看橘，猜子", "只能看上排第一格。"], ["第 2 列", "看橘子，猜接", "接在输入中也有，但它位于当前列右侧。"], ["第 3 列", "看橘子接，猜球", "球只出现在这组标签里。"]]]}, {"name": "让窗口滑起来", "title": "再往右挪一次，还够四个字吗？", "note": "每次按步长移动，只收完整窗口", "text": "用 unfold 沿序列的第零维取宽度为四的窗口，步长先设为一。六个字容得下三个完整窗口，起点从零数依次为零、一、二。改成步长二，起点只剩零和二。检查最后一个窗口恰好取到原句末尾。这个操作返回原张量的视图，几组题可能共用同一块存储，需要改写某一组时先复制。", "code": "size = width + 1\nwindows = seq.unfold(0, size, 1)\nX = windows[:, :-1]\nY = windows[:, 1:]\nfor row, a, b in zip(windows, X, Y):\n    print(show(row), \"输入\", show(a), \"标签\", show(b))\ncounts = [seq.unfold(0, size, s).size(0) for s in (1, 2, 3)]\nprint(\"步长 1、2、3 各有几组\", counts)\nassert counts == [3, 2, 1]\nassert X.shape == Y.shape == (3, 3)\nassert show(X[-1]) == \"接球投\" and show(Y[-1]) == \"球投篮\" ", "quiz": ["八个字的原句，原料窗口宽四，步长二，能取到几组完整窗口？", ["两组", "三组", "四组"], 1, "从第一个、第三个、第五个字开始都放得下，第七个字开始只剩两个字。"], "lab": ["让纸窗一次走几格", "纸条长六，窗口宽四，起点从零开始数。", [["步长 1", "起点 0、1、2", "最后一组恰好用到第六个字。"], ["步长 2", "起点 0、2", "跳过从子开始的那组。"], ["步长 3", "只有起点 0", "再移三格只剩球投篮，不够四个字。"]]]}, {"name": "数清重复的题", "title": "九个标签里，球被考了几次？", "note": "按原句的位置去重，别按字面去重", "text": "把六个字换成位置一到六，重复同一次切窗，三组目标位置依次是二三四、三四五、四五六。第四个位置被预测三次，且可用前文的长度不同。若要按原文位置各计一次，步长为一时可保留第一组所有标签，后续每组只保留末列。核对输出为二到六，没有遗漏或重复。步长变化后需要重新设计保留规则。", "code": "pos = torch.arange(1, 7)\ntargets = pos.unfold(0, size, 1)\ntargets = targets[:, 1:]\nfreq = torch.bincount(targets.flatten(), minlength=7)\nonce = torch.cat([targets[0], targets[1:, -1]])\nprint(\"目标位置\", targets.tolist())\nprint(\"原句各位置被考次数\", freq[1:].tolist())\nprint(\"每处只算一次\", once.tolist())\nassert targets.numel() == 9 and freq[4].item() == 3\nassert once.tolist() == [2, 3, 4, 5, 6]", "quiz": ["按本例的三个窗口，原句第五个字「投」一共当过几次标签？", ["一次", "三次", "两次"], 2, "第二组末尾和第三组中间都是第五个位置，第一组还够不到它。"], "lab": ["改变计分办法", "目标是原句第二到第六个位置各计一次，先猜哪种办法正合适。", [["三组全算", "9 次", "五个不同位置之外多了四次重复计分。"], ["每组只算最后一题", "3 次", "只覆盖四五六，漏了二和三。"], ["首组全算，之后只算末列", "5 次", "先覆盖二三四，再补五和六。"]]]}, {"name": "拦下跨句窗口", "title": "球后面为什么会冒出一个小？", "note": "独立播报分别切窗，短句单独处理", "text": "先把两句独立播报直接相连，八个字滑出五个四字窗口。中间三组分别是「子接球小」「接球小白」「球小白投」，都把第一句末尾连到了另一句开头。接着改成逐句切窗，再合并窗口列表，只剩两组。遇到不足四个字的短句，本课跳过并打印结果。是否允许跨句训练，需要依据实际文本的连续性决定。", "code": "def cut(s):\n    z = encode(s)\n    if len(z) \u003c size:\n        return []\n    return [show(w) for w in z.unfold(0, size, 1)]\n\nlines = [\"橘子接球\", \"小白投篮\"]\nmerged = cut(\"\".join(lines))\nseparate = [w for s in lines for w in cut(s)]\nprint(\"直接拼接\", merged)\nprint(\"分别切窗\", separate)\nprint(\"短句结果\", cut(\"橘子\"))\nassert merged[1:-1] == [\"子接球小\", \"接球小白\", \"球小白投\"]\nassert separate == lines and cut(\"橘子\") == []", "quiz": ["三句互相独立的四字播报，输入长三，逐句切窗能得到几组完整练习？", ["三组", "九组", "十二组"], 0, "每四个字刚好提供一组输入和标签，逐句处理一共三组。"], "lab": ["试试不同的分隔方式", "还是两句四字播报，窗口宽四，步长一。预测会不会出现球接小。", [["直接连写", "出现 3 次", "跨界的三个窗口都含有球、小这个相邻组合。"], ["逐句切窗", "出现 0 次", "每句各自提供一组，接缝没有进入窗口。"], ["中间加一个专用分隔符", "相邻 0 次", "若词表支持它，九个位置能切六组。分隔符打断了相邻关系，窗口仍可能跨句。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra3-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和播放记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('一条播报能裁几组？','步长固定为一。每组多取一个字当最后的答案，短句只收完整窗口。',[['原句长度（字）',2,32,6],['每组输入长度（字）',1,12,3]],(n,t)=>{let k=Math.max(0,n-t),all=k*t,once=k?n-1:0;return [k+' 组完整窗口','每组取 '+(t+1)+' 字，摊开有 '+all+' 个标签，涉及 '+once+' 个原文位置。色条表示重复计分占全部标签的比例。',all?(all-once)/all:0]})
+
+</script></body></html>

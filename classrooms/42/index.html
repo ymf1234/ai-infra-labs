@@ -1,0 +1,224 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自己写一个能还原文本的分词器 · AI Infra 第三季 第 42 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第三季 · 第 42 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-3"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../41/index.html">← 第 41 课</a><a href="../43/index.html">第 43 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第三季　/　第 42 课</div>
+    <h1>字符与词表<span class="teal">：自己写一个能还原文本的分词器</span></h1>
+    <p>写出按字符编码和解码的函数，验证已知文字可以还原，再找出无法还原的位置。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　05:59</h2></nav></div>
+<div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s3-bili="42" href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=2" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 42 课，自己写一个能还原文本的分词器">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:59</h2>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=2&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=2&amp;t=30" target="_blank" rel="noopener noreferrer"><span>00:30</span>把名字拆开看</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=2&amp;t=93" target="_blank" rel="noopener noreferrer"><span>01:33</span>给熟字发号码</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=2&amp;t=159" target="_blank" rel="noopener noreferrer"><span>02:39</span>把一句话编码</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=2&amp;t=222" target="_blank" rel="noopener noreferrer"><span>03:42</span>倒过来查文字</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=2&amp;t=282" target="_blank" rel="noopener noreferrer"><span>04:42</span>做一次往返测试</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=2" target="_blank" rel="noopener noreferrer">第 42 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-42.srt" download="AI-Infra-42.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/42.md">图文教程</a>
+  <a href="../../season3/实验输出对照.html#lesson-42">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>从第 1 格开始运行。没有分配到免费 GPU 时，用 CPU 也能完成。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-42-Colab.ipynb" download="AI-Infra-42-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-42-Colab.ipynb" target="_blank" rel="noopener">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>橘子传球，橘子运球，怎么一转成数字，这两句话就长得一样了？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">给自己的分词器留一组小测试，至少包括常见短句、重复字符、空串和生字。保存模型时一起保存有顺序的词表和未知字符的处理规则。要是业务要求逐字还原陌生人名，统一占位会丢失信息，可以考虑遇到生字就明确报错，或另行设计可逆的字节编码。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.python.org/zh-cn/3/howto/unicode.html">Python 的 Unicode 指南 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.python.org/zh-cn/3/library/stdtypes.html">Python 内置类型与序列操作 ↗</a></p></details></section>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-3"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../41/index.html">← 第 41 课</a><a href="../43/index.html">第 43 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第三季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+// GitHub Pages 原样提供 .md，线上使用 GitHub 的排版视图，离线保留相对链接。
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/42.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 42, "starts": [0.0, 30.468, 92.672, 158.572, 221.592, 282.452], "duration": 358.668, "chaps": ["今天的任务", "把名字拆开看", "给熟字发号码", "把一句话编码", "倒过来查文字", "做一次往返测试"], "pauses": [84.581, 149.459, 213.647, 274.904, 340.577], "steps": [{"name": "把名字拆开看", "title": "四个字，怎么又有十二个字节？", "note": "先约定一个编号要代表多大一段文字", "text": "本课按 Python 字符串里的 Unicode 码位切分，一个码位对应一个词元。对「橘子接球」运行 list，得到四项。再看它用 UTF-8 编码后的字节数，四个汉字各占三个字节。换成「橘子1」，两个汉字加一个数字，一共七个字节。这里选的都是简单字符，遇到组合符号时要另看显示效果。", "code": "from collections import Counter\n\ntrain = [\"橘子接球\", \"橘子投篮\", \"小白接球\", \"小白投篮\", \"比赛开始\", \"比赛结束\"]\nvalid = [\"橘子传球\", \"小白得分\"]\nsample = train[0]\npieces = list(sample)\ndata = sample.encode('utf-8')\nprint(pieces, len(pieces), \"个字符\", len(data), \"字节\")\nfor s in [\"橘子\", \"橘子1\"]:\n    print(s, len(s), \"个字符\", len(s.encode(\"utf-8\")), \"字节\")\nassert pieces == [\"橘\", \"子\", \"接\", \"球\"]\nassert len(data) == 12 and len(\"橘子1\".encode(\"utf-8\")) == 7", "quiz": ["按本课切法，「小白接球1」占几个输入位置？", ["五个", "十三个", "四个"], 0, "四个汉字和一个数字各占一个位置，字节数是另一把尺子。"], "lab": ["比较两把尺子", "先按字符数一遍，再估计用 UTF-8 保存需要几个字节。", [["橘子", "2 个字符，6 字节", "本例两个汉字各占三个字节。"], ["橘子1", "3 个字符，7 字节", "数字一只增加一个字节。"], ["橘子接球！", "5 个字符，15 字节", "末尾是全角叹号，也占三个字节。"]]]}, {"name": "给熟字发号码", "title": "读过二十四个位置，要发几个号？", "note": "按训练集首次出现的顺序编号", "text": "先把六句训练文本依次拼接，只为统计字符和确定顺序。扫描二十四个位置，某个字第一次出现时才给它分配编号。零号事先留给未知字符，因此第一句依次得到一到四号。用 Counter 独立统计不同字符数，确认十四个熟字加一个保留项恰好十五项。编号表示在表里的位置，与字的常见程度无关。", "code": "stream = \"\".join(train)\nvocab = [\"\u003cUNK>\"]\nfor ch in stream:\n    if ch not in vocab:\n        vocab.append(ch)\nids = {ch: i for i, ch in enumerate(vocab)}\ncounts = Counter(stream)\nprint(\"字符总数\", len(stream), \"不同字符\", len(counts))\nprint(\"词表\", list(enumerate(vocab)))\nassert len(stream) == 24 and len(counts) == 14\nassert len(vocab) == len(ids) == 15 and ids[\"投\"] == 5\nassert \"传\" not in ids and \"得\" not in ids and \"分\" not in ids", "quiz": ["把「橘子接球」再抄进训练集两次，按这套规则词表会变多大？", ["二十三项", "十七项", "十五项"], 2, "八个新增位置全都用旧号码，十四个熟字和一个保留项仍然够用。"], "lab": ["逐句扩充词表", "按原顺序建表，先猜读到指定位置时一共登记了几项，记得算零号。", [["读完第一句", "5 项", "四个熟字加未知项。"], ["读完第二句", "7 项", "橘和子已经有号，只增投和篮。"], ["读完第四句", "9 项", "第三句增加小和白，第四句没有新字。"]]]}, {"name": "把一句话编码", "title": "把两句不同的播报送去查表", "note": "查不到的字符都映射到零号", "text": "建立从字符到编号的字典后，写一个 encode 函数，逐个字符查字典。第二个参数零表示查不到时使用的备用值。运行「橘子传球」和「橘子运球」，对照两行输出。第三位都是零，其他三位都相等。可以把两个生字连写再试一次，列表长度依然等于字符数，但无法只凭编号分清它们。", "code": "def encode(s):\n    return [ids.get(c,0) for c in s]\n\nfor s in [sample, valid[0], \"橘子运球\", \"传传\"]:\n    print(s, encode(s))\nassert encode(sample) == [1, 2, 3, 4]\nassert encode(valid[0]) == encode(\"橘子运球\") == [1, 2, 0, 4]\nassert encode(\"传传\") == [0, 0] and encode(\"\") == []", "quiz": ["如果改成直接跳过「橘子传球」里的生字，球会落在第几个位置？", ["第二个", "第三个", "第四个"], 1, "拿掉传以后只剩橘、子、球，球的位置提前了一格。"], "lab": ["换一个动作", "只改动作部分，先猜会出现几个零号。", [["橘子投篮", "1 2 5 6", "投和篮都登记过。"], ["橘子运球", "1 2 0 4", "运没登记过，球仍在第四位。"], ["橘子得分", "1 2 0 0", "得和分都没登记过，各自占一个位置。"]]]}, {"name": "倒过来查文字", "title": "收到负一号，大屏幕该显示谁？", "note": "先检查编号范围，再逐个取字拼接", "text": "输入本课编码函数产生的整数列表，依次用编号索引同一份词表。零号显示为方框，其他编号取对应的字，最后用空串连接。列表允许负下标，直接取负一会读到表尾的「束」。这里明确检查类型和范围，对负一和十五都抛出异常。试验代码只捕获预期的错误，如果错误号码被放行，断言就会失败。", "code": "def legal(i):\n    return type(i) is int and 0 \u003c= i \u003c len(vocab)\n\ndef decode(seq):\n    out = []\n    for i in seq:\n        if not legal(i):\n            raise ValueError(f\"非法编号 {i}\")\n        out.append(\"□\" if i == 0 else vocab[i])\n    return \"\".join(out)\n\nfor s in [sample, valid[0]]:\n    print(encode(s), decode(encode(s)))\nprint(\"直接用负下标会读到\", vocab[-1])\nblocked = []\nfor i in [-1, len(vocab)]:\n    try:\n        decode([i])\n    except ValueError as err:\n        print(err)\n        blocked.append(i)\nassert blocked == [-1, 15]\nassert decode([]) == \"\" and decode([1, 2, 0, 4]) == \"橘子□球\" ", "quiz": ["收到编号十四，按本课的解码规则会发生什么？", ["读出表尾的字", "显示生字方框", "触发越界错误"], 0, "十五项从零排到十四，最后一个合法编号对应「束」。"], "lab": ["给大屏幕发号码", "判断该查表、占位还是报告错误。", [["发 4 和 4", "球球", "允许重复编号，两个位置各读一次。"], ["发 0 和 4", "□球", "零号有约定好的显示方式。"], ["发 15 和 4", "拒绝解码", "第一项已经超出合法范围，程序不会偷偷换成方框。"]]]}, {"name": "做一次往返测试", "title": "词表一样长，为什么会读错名字？", "note": "核对顺序、往返结果和未知位置占比", "text": "对每个训练句检查先编码再解码能否返回原文。验证集另算未知位置占比，两个句子共有八个位置，其中三个用了零号，占百分之三十七点五。接着只改接收端的词表副本，交换一号和二号，拿同一串数字试读。编号仍合法，名字却反了。由此可以设计一条部署前测试，直接比较收发两端的有序词表。", "code": "passed = sum(decode(encode(s)) == s for s in train)\nprint(\"练习稿还原\", passed, \"/\", len(train))\nassert passed == len(train) == 6\ntotal = sum(len(s) for s in valid)\nmiss = sum(encode(s).count(0) for s in valid)\nfor s in valid:\n    print(s, decode(encode(s)))\nprint(\"未知位置\", miss, \"/\", total, f\"{miss / total:.1%}\")\nassert (miss, total) == (3, 8)\nother = vocab.copy()\nother[1:3] = [vocab[2], vocab[1]]\nwrong = \"\".join(other[i] for i in encode(sample))\nprint(\"错位解码\", wrong)\nassert len(other) == len(vocab) and wrong == \"子橘接球\"\nassert decode(encode(\"小白接球\")) == \"小白接球\" ", "quiz": ["一段播报有十个字符，同一个生字出现三次，其余都认识，未知位置占多少？", ["百分之十", "百分之七十", "百分之三十"], 2, "按位置数，三次出现就占三个位置，十个位置里有三个用了零号。"], "lab": ["检查收发两端", "发送端始终编码「橘子接球」，预测接收端会显示什么。", [["原词表", "橘子接球", "一到四号两边都一致。"], ["交换 1 和 2", "子橘接球", "名字反过来了，动作没有变。"], ["只交换 5 和 6", "橘子接球", "本句没用到五、六号，单测这一句发现不了投和篮的错位。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra3-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和播放记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('有多少位置会显示方框？','每个生字出现一次就占一个位置，重复出现也要重复计数。',[['熟字位置（个）',1,40,5],['生字位置（个）',0,20,3]],(a,b)=>{let p=b/(a+b);return ['生字占 '+(p*100).toFixed(1)+'%','共 '+(a+b)+' 个字符，编码得到 '+(a+b)+' 个编号。解码后有 '+b+' 个方框。色条表示未知位置占比。',p]})
+
+</script></body></html>

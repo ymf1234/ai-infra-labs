@@ -1,0 +1,224 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>怎样判断模型猜得好不好 · AI Infra 第三季 第 44 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第三季 · 第 44 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-3"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../43/index.html">← 第 43 课</a><a href="../45/index.html">第 45 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第三季　/　第 44 课</div>
+    <h1>损失与评估<span class="teal">：怎样判断模型猜得好不好</span></h1>
+    <p>用两道接字题算出交叉熵和困惑度，再把数量不同的两批题合成一张成绩单。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local"><div class="stage"><video controls playsinline preload="metadata" ></video><nav class="chapters" aria-label="视频章节"><h2>本课章节　06:17</h2></nav></div>
+<div class="controls row"><label><input id="auto" type="checkbox" checked> 遇到问题自动停下</label><span id="message" role="status"></span><button id="resume" hidden></button><button id="jumpLab">直接做练习 ↓</button></div></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s3-bili="44" href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=4" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 44 课，怎样判断模型猜得好不好">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:17</h2>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=4&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=4&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>先看谁猜对了</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=4&amp;t=95" target="_blank" rel="noopener noreferrer"><span>01:35</span>只取正确那列</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=4&amp;t=167" target="_blank" rel="noopener noreferrer"><span>02:47</span>交给函数复算</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=4&amp;t=234" target="_blank" rel="noopener noreferrer"><span>03:54</span>读懂困惑度</a>
+    <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=4&amp;t=301" target="_blank" rel="noopener noreferrer"><span>05:01</span>合并两批成绩</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1v3UyzWE7c/?p=4" target="_blank" rel="noopener noreferrer">第 44 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-44.srt" download="AI-Infra-44.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/44.md">图文教程</a>
+  <a href="../../season3/实验输出对照.html#lesson-44">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>从第 1 格开始运行。没有分配到免费 GPU 时，用 CPU 也能完成。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-44-Colab.ipynb" download="AI-Infra-44-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-44-Colab.ipynb" target="_blank" rel="noopener">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>两位播报员都答对一半，一位总说九成把握，另一位只说六成，你更信谁？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">下次看训练日志，把分词方式、验证样本、上下文长度和真正计分的位置数放在分数旁边。先取几道题手动核对正确答案的概率，再对照程序输出。困惑度适合对照同一套评估条件下的语言模型，想知道播报是否准确、有用，还得单独检查生成出来的句子。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html">PyTorch 交叉熵损失 ↗</a></p><p><a target="_blank" rel="noopener" href="https://huggingface.co/docs/transformers/en/perplexity">Hugging Face 语言模型的困惑度 ↗</a></p></details></section>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-3"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../43/index.html">← 第 43 课</a><a href="../45/index.html">第 45 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第三季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+// GitHub Pages 原样提供 .md，线上使用 GitHub 的排版视图，离线保留相对链接。
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/44.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 44, "starts": [0.0, 30.588, 94.904, 167.02, 233.64, 301.052], "duration": 377.028, "chaps": ["今天的任务", "先看谁猜对了", "只取正确那列", "交给函数复算", "读懂困惑度", "合并两批成绩"], "pauses": [88.475, 157.341, 224.232, 292.89, 360.014], "steps": [{"name": "先看谁猜对了", "title": "两位选手为什么打成平手？", "note": "只看第一名，分不出把握大小", "text": "为了看清概率的作用，暂时把候选词表缩到球和篮两个字。每一行代表一道题，每一列代表一个候选。甲的两行相同，球占九成。乙也更看好球，只给六成。分别取每行最大概率所在的列号，和正确编号零、一逐项比较。两个结果都是一对一错，准确率都为百分之五十。这里用的是模拟预测。", "code": "import math\nimport torch\nfrom torch.nn import functional as F\n\ndevice = \"cuda\" if torch.cuda.is_available() else \"cpu\"\ntokens = [\"球\", \"篮\"]\nprompts = [\"橘子接\", \"小白投\"]\nanswers = [0, 1]\ngold = torch.tensor(answers, device=device)\nA = torch.tensor([[0.9, 0.1], [0.9, 0.1]], device=device)\nB = torch.tensor([[0.6, 0.4], [0.6, 0.4]], device=device)\nprint(\"设备\", device, \"题目和答案\", [s + tokens[i] for s, i in zip(prompts, answers)])\nfor name, p in [(\"甲\", A), (\"乙\", B)]:\n    torch.testing.assert_close(p.sum(1), torch.ones(2, device=device))\n    pred = p.argmax(1)\n    acc = (pred == gold).float().mean()\n    print(name, [tokens[i] for i in pred.tolist()], \"准确率\", acc.item())\n    assert acc.item() == 0.5 and pred.tolist() == [0, 0]", "quiz": ["两题都给球七成机会，仍挑概率最大的字，能答对几道？", ["两道", "一道", "零道"], 1, "两次都挑球，只有第一题的标准答案是球。"], "lab": ["改变第二题的把握", "第一题固定选球，第二题的正确答案是篮。先猜两题合计能得几分。", [["第二题给球 90%", "1 分", "球排在篮前面，第二题答错。"], ["第二题给球 51%", "1 分", "即使只领先两个百分点，第一名仍是球。"], ["第二题给球 40%", "2 分", "篮拿到六成，第二题也答对了。"]]]}, {"name": "只取正确那列", "title": "答错一道，究竟要扣多少？", "note": "正确答案分到的概率越小，损失越大", "text": "把两道题的行号和答案编号配对，先取第一行的球，再取第二行的篮。甲给正确字的概率依次为零点九、零点一。对每项取自然对数并变号，得到约零点一零五和二点三零三。两数平均约一点二零四。对乙重复操作，平均约零点七一四。这里每题只有一个标准答案，这个平均损失就是本例的平均交叉熵。", "code": "rows = [0, 1]\nmanual = {}\nfor name, p in [(\"甲\", A), (\"乙\", B)]:\n    right = p[rows, gold]\n    losses = -right.log()\n    manual[name] = losses\n    print(name, \"正确项概率\", [round(v, 2) for v in right.tolist()])\n    print(\"逐题损失\", [round(v, 4) for v in losses.tolist()],\n          \"平均\", round(losses.mean().item(), 4))\nassert math.isclose(manual[\"甲\"][1].item(), -math.log(0.1), rel_tol=1e-6)\nassert manual[\"乙\"].mean() \u003c manual[\"甲\"].mean()", "quiz": ["本例只改第二题，正确字的概率从一成降到百分之一，损失会怎样？", ["降到原来一半", "保持不变", "增到原来两倍"], 2, "百分之一等于十分之一的平方，取负对数后损失从约二点三变成约四点六。"], "lab": ["只给正确字调概率", "先判断哪道题会被罚得最重，再看逐题损失的近似值。", [["正确字 90%", "损失 0.105", "概率接近一，负对数接近零。"], ["正确字 50%", "损失 0.693", "两字平分机会，损失等于二的自然对数。"], ["正确字 1%", "损失 4.605", "只给正确字百分之一的机会，损失明显上升。"]]]}, {"name": "交给函数复算", "title": "交叉熵函数接收哪一种分数？", "note": "交给函数原始分数和正确类别编号", "text": "本课用类别编号作为标签。调用 cross_entropy 时，第一个参数传原始分数。为了用手填的概率做核验，先取它们的自然对数，得到一组等价的原始分数。真实模型如果已经输出原始分数，就可以直接传入。先设置逐题返回，核对两道题的结果。再故意传入概率，观察重复换算怎样改变平均损失。", "code": "means = {}\nfor name, p in [(\"甲\", A), (\"乙\", B)]:\n    scores = p.log()\n    torch.testing.assert_close(scores.softmax(1), p)\n    each = F.cross_entropy(\n        scores, gold, reduction='none'\n    )\n    torch.testing.assert_close(each, manual[name])\n    means[name] = each.mean()\n    print(name, \"逐题核对通过\", [round(v, 4) for v in each.tolist()])\ntwice = F.cross_entropy(A, gold)\nprint(\"甲 正确平均\", means[\"甲\"].item(), \"误传概率\", twice.item())\nassert not torch.isclose(twice, means[\"甲\"])", "quiz": ["模型已经给出了原始分数，调用本例的交叉熵函数前要做什么？", ["直接配上正确编号", "先改成百分数", "只留下最高的一列"], 0, "函数内部会计算对数概率，保留完整的原始分数才能按正确编号取值。"], "lab": ["查找重复换算", "用甲第一题的九成和一成，先猜函数内部会把多少概率分给球。", [["传两个概率的自然对数", "90%", "还原后正好是原来的九比一。"], ["直接传 0.9 和 0.1", "约 69%", "函数把它们当分数再换算，分差只有零点八。"], ["传两个相同分数", "50%", "分差为零，两个候选平分概率。"]]]}, {"name": "读懂困惑度", "title": "只有两个选项，困惑度能超过二吗？", "note": "用平均损失算困惑度，越低越好", "text": "在本例的计算方式下，交叉熵用自然对数，困惑度就对平均损失取自然指数。假如每道题都给正确字一半概率，损失约零点六九三，困惑度正好是二。甲和乙分别约为三点三三和二点零四。两者的准确率相同，按这两题的困惑度比较则乙更好。困惑度没有被词表大小封顶，极低的正确字概率会把它推高。", "code": "means[\"均匀\"] = F.cross_entropy(torch.zeros_like(A), gold)\nvalues = {}\nfor name in [\"均匀\", \"甲\", \"乙\"]:\n    ppl = means[name].exp()\n    values[name] = ppl.item()\n    print(name, \"平均交叉熵\", round(means[name].item(), 4),\n          \"困惑度\", round(values[name], 4))\nassert math.isclose(values[\"均匀\"], 2.0, rel_tol=1e-6)\nassert math.isclose(values[\"甲\"], 10 / 3, rel_tol=1e-6)\nassert values[\"均匀\"] \u003c values[\"乙\"] \u003c values[\"甲\"]", "quiz": ["如果每道题都给正确字四分之一的概率，困惑度是多少？", ["二", "四", "零点二五"], 1, "每题的损失都是四的自然对数，再取自然指数就得到四。"], "lab": ["两题都押一样多", "只改分给正确字的概率，两题保持相同，先估计困惑度。", [["每题给 80%", "1.25", "两题概率相同，困惑度等于这个概率的倒数。"], ["每题给 50%", "2.00", "两字平分，正好是本课参照值。"], ["每题给 10%", "10.00", "连着两题都不看好正确字，困惑度可以远超词表大小。"]]]}, {"name": "合并两批成绩", "title": "三道容易题和一道难题怎么平均？", "note": "累加有效位置的损失，再除以有效总数", "text": "将甲的第一题复制三次当作第一批，第二题单独作为第二批。若直接平均两批的平均损失，一道难题就占了总分的一半。正确做法是累计四道题各自的损失，再除以四得到约零点六五五，最后换算困惑度。程序把两批拼在一起重新求均值做校验。若有忽略的标签，分母也要只数有效位置。", "code": "batches = [manual[\"甲\"][:1].repeat(3), manual[\"甲\"][1:]]\nbad_mean = sum(part.mean().item() for part in batches) / len(batches)\nloss_sum = 0.0\ncount = 0\nfor part in batches:\n    loss_sum += part.sum().item()\n    count += part.numel()\navg = loss_sum / count\nprint(\"直接平均两批\", round(bad_mean, 4))\nprint(\"有效位置\", count, \"逐题平均\", round(avg, 4), \"困惑度\", round(math.exp(avg), 4))\nassert count == 4 and avg \u003c bad_mean\nassert math.isclose(avg, torch.cat(batches).mean().item(), rel_tol=1e-6)", "quiz": ["第一批有八个有效位置，第二批只有两个，逐个位置等权时第二批占多少？", ["一半", "八成", "两成"], 2, "十个有效位置里有两个来自第二批，所以它只占两成。"], "lab": ["改变难题数量", "总共四题，容易题给正确字九成，难题给一成。先猜困惑度往哪边走。", [["三易一难", "约 1.92", "四题平均损失约零点六五五。"], ["两易两难", "约 3.33", "两类题各占一半，和最初甲的结果相同。"], ["一易三难", "约 5.77", "难题占四分之三，平均损失约一点七五三。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra3-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和播放记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('答对的次数一样，损失呢？','两道二选一的题，分别调整分给正确字的概率。每题权重相同。',[['第一题正确字概率（%）',1,99,90],['第二题正确字概率（%）',1,99,10]],(a,b)=>{let x=-Math.log(a/100),y=-Math.log(b/100),l=(x+y)/2;return ['困惑度 '+Math.exp(l).toFixed(2),'每题平均交叉熵 '+l.toFixed(3)+' 纳特，第一题损失 '+x.toFixed(3)+'，第二题损失 '+y.toFixed(3)+'。色条表示第二题占总损失的比例。',y/(x+y)]})
+
+</script></body></html>

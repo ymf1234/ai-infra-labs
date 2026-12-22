@@ -1,11 +1,14 @@
-# AI Infra · 大模型推理与工程实战 40 课
+# AI Infra · 大模型推理、训练与工程实战 60 课
 
-**[全部 40 课](https://ymf1234.github.io/ai-infra-labs/)　｜　[第一季 · 推理入门 01–20](https://ymf1234.github.io/ai-infra-labs/#season-1)　｜　[第二季 · 工程实战 21–40](https://ymf1234.github.io/ai-infra-labs/#season-2)**
+**[全部 60 课](https://ymf1234.github.io/ai-infra-labs/)　｜　[第一季 · 推理入门 01–20](https://ymf1234.github.io/ai-infra-labs/#season-1)　｜　[第二季 · 工程实战 21–40](https://ymf1234.github.io/ai-infra-labs/#season-2)　｜　[第三季 · 训练与交付 41–60](https://ymf1234.github.io/ai-infra-labs/#season-3)**
 
-两季共用一个课程目录。点课名进入互动课堂，点视频列的分 P 直达 B 站对应课程。每季视频从 P1 开始，第 21 课对应第二季 P1。
+三季共用一个课程目录。点课名进入互动课堂，点视频列的分 P 直达 B 站对应课程。每季视频从 P1 开始，第 21 课和第 41 课分别对应第二季和第三季的 P1。
 
 - **第一季**　从显存和注意力开始，学到单卡部署与并发压测。[在 B 站看第一季全集 ↗](https://www.bilibili.com/video/BV1fmUWzMEub/)
 - **第二季**　从 PyTorch 张量开始，手写注意力和生成器，最后做推理优化实验。[在 B 站看第二季全集 ↗](https://www.bilibili.com/video/BV1NpU6z8Ei2/)
+- **第三季**　用二十个小实验做一台球馆播报员，配有逐课图文、代码和实跑输出。[在 B 站看第三季全集 ↗](https://www.bilibili.com/video/BV1v3UyzWE7c/)
+
+<a id="season-1"></a>
 
 ## 第一季 · 大模型推理入门
 
@@ -46,6 +49,8 @@
 | 19 | [并发压测与瓶颈定位](https://ymf1234.github.io/ai-infra-labs/classrooms/19/) | 改变并发数，区分排队等待和实际计算。 | [P19](https://www.bilibili.com/video/BV1fmUWzMEub/?p=19) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-19-Colab.ipynb) | [笔记本](labs/AI-Infra-19-Colab.ipynb) · [字幕](subtitles/AI-Infra-19.srt) |
 | 20 | [综合实战 · 为一张显卡选配置](https://ymf1234.github.io/ai-infra-labs/classrooms/20/) | 给四套配置设置要求，先排除不合格的答案。 | [P20](https://www.bilibili.com/video/BV1fmUWzMEub/?p=20) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-20-Colab.ipynb) | [笔记本](labs/AI-Infra-20-Colab.ipynb) · [字幕](subtitles/AI-Infra-20.srt) |
 
+<a id="season-2"></a>
+
 ## 第二季 · 从 PyTorch 到推理优化实战
 
 一张计分表怎样变成张量？同样的代码换到 GPU 上，怎么知道快了多少？跟着小猫橘子，从六个分数出发，手写注意力和 KV Cache，最后交付一份能复测的推理优化报告。
@@ -85,6 +90,51 @@
 | 39 | [压测回放](https://ymf1234.github.io/ai-infra-labs/classrooms/39/) | 增加并发请求数，比较吞吐量和每轮等待时间。 | [P19](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=19) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-39-Colab.ipynb) | [笔记本](labs/AI-Infra-39-Colab.ipynb) · [字幕](subtitles/AI-Infra-39.srt) |
 | 40 | [综合实战 · 推理优化报告](https://ymf1234.github.io/ai-infra-labs/classrooms/40/) | 把压力场开销从 8 降到 4 毫秒，重新选并发数。 | [P20](https://www.bilibili.com/video/BV1NpU6z8Ei2/?p=20) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-40-Colab.ipynb) | [笔记本](labs/AI-Infra-40-Colab.ipynb) · [字幕](subtitles/AI-Infra-40.srt) |
 
+<a id="season-3"></a>
+
+## 第三季 · 从数据到上线，训练一个球馆播报员
+
+给出「橘子投」，模型会接哪个字？如果改成「橘子跑」，程序要不要猜一个答案？这一季先准备语料、训练微型 Transformer，再练习恢复训练和 LoRA 微调。最后用一个更小的单字预测器跑通本机服务，交给下一位同学复测。
+
+**[进入第三季课堂](https://ymf1234.github.io/ai-infra-labs/#season-3)**　·　[看 20 集视频](https://www.bilibili.com/video/BV1v3UyzWE7c/)　·　[对照实验输出](https://ymf1234.github.io/ai-infra-labs/season3/实验输出对照.html)　·　[下载完整配套资料](https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip)
+
+### 先花 10 分钟
+
+1. 读 [第 41 课图文](articles/41.md)，找出十张纸条里重复的播报。试试把开头的空格去掉，看看哪两条变得相同。
+2. 打开 [第 41 课 Colab](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-41-Colab.ipynb)，按顺序运行五格代码。先猜把丁场留作验证之后，训练集还有几条，再核对输出。
+3. 在 [互动课堂](https://ymf1234.github.io/ai-infra-labs/classrooms/41/) 里改变验证场次。试着解释，为什么按场次切分以后，还要检查有没有一模一样的原句？
+
+### 按课练习
+
+第 41–45 课整理语料、计算损失并写训练循环。第 46–50 课把注意力和残差连接装进小模型。第 51–55 课练习恢复训练、梯度控制和微调。第 56–60 课从一次本机请求做到交付验收。点「图文」可以逐步看代码，也可以展开每一步的实跑结果和题解。
+
+| 课号 | 互动课堂 | 自己试试 | 视频 | Colab | 文件 |
+|---|---|---|---|---|---|
+| 41 | [给橘子建一个不泄题的训练集](https://ymf1234.github.io/ai-infra-labs/classrooms/41/) | 用十条模拟记录找出泄题的原句，按比赛切分数据，再亲手检查两份清单。 | [P1](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=1) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-41-Colab.ipynb) | [图文](articles/41.md) · [笔记本](labs/AI-Infra-41-Colab.ipynb) · [字幕](subtitles/AI-Infra-41.srt) |
+| 42 | [自己写一个能还原文本的分词器](https://ymf1234.github.io/ai-infra-labs/classrooms/42/) | 写出按字符编码和解码的函数，验证已知文字可以还原，再找出无法还原的位置。 | [P2](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=2) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-42-Colab.ipynb) | [图文](articles/42.md) · [笔记本](labs/AI-Infra-42-Colab.ipynb) · [字幕](subtitles/AI-Infra-42.srt) |
+| 43 | [下一词预测的答案藏在哪里](https://ymf1234.github.io/ai-infra-labs/classrooms/43/) | 把原句切成成对的输入和标签，找出重复计分的位置，并拦下跨句的练习题。 | [P3](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=3) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-43-Colab.ipynb) | [图文](articles/43.md) · [笔记本](labs/AI-Infra-43-Colab.ipynb) · [字幕](subtitles/AI-Infra-43.srt) |
+| 44 | [怎样判断模型猜得好不好](https://ymf1234.github.io/ai-infra-labs/classrooms/44/) | 用两道接字题算出交叉熵和困惑度，再把数量不同的两批题合成一张成绩单。 | [P4](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=4) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-44-Colab.ipynb) | [图文](articles/44.md) · [笔记本](labs/AI-Infra-44-Colab.ipynb) · [字幕](subtitles/AI-Infra-44.srt) |
+| 45 | [让小模型从错误中学会接话](https://ymf1234.github.io/ai-infra-labs/classrooms/45/) | 亲手训练一个只看前一个字的小模型，核对第一次参数更新，再检查它在哪个字上犯了错。 | [P5](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=5) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-45-Colab.ipynb) | [图文](articles/45.md) · [笔记本](labs/AI-Infra-45-Colab.ipynb) · [字幕](subtitles/AI-Infra-45.srt) |
+| 46 | [同一个字换个位置会怎样](https://ymf1234.github.io/ai-infra-labs/classrooms/46/) | 给字和位置分别建表，手算相加结果，再用梯度检查哪些参数在共用。 | [P6](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=6) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-46-Colab.ipynb) | [图文](articles/46.md) · [笔记本](labs/AI-Infra-46-Colab.ipynb) · [字幕](subtitles/AI-Infra-46.srt) |
+| 47 | [让小模型只看已经读过的字](https://ymf1234.github.io/ai-infra-labs/classrooms/47/) | 亲手遮住注意力表里的未来位置，改写后半句，再对照内置函数检查结果。 | [P7](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=7) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-47-Colab.ipynb) | [图文](articles/47.md) · [笔记本](labs/AI-Infra-47-Colab.ipynb) · [字幕](subtitles/AI-Infra-47.srt) |
+| 48 | [给深层网络保留一条直路](https://ymf1234.github.io/ai-infra-labs/classrooms/48/) | 搭一条先归一化再相加的残差分支，用零改动实验检查输入和梯度。 | [P8](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=8) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-48-Colab.ipynb) | [图文](articles/48.md) · [笔记本](labs/AI-Infra-48-Colab.ipynb) · [字幕](subtitles/AI-Infra-48.srt) |
+| 49 | [拼出一个能训练的微型语言模型](https://ymf1234.github.io/ai-infra-labs/classrooms/49/) | 拼出一个单层双头的微型语言模型，检查它没偷看后文，再亲手更新一次参数。 | [P9](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=9) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-49-Colab.ipynb) | [图文](articles/49.md) · [笔记本](labs/AI-Infra-49-Colab.ipynb) · [字幕](subtitles/AI-Infra-49.srt) |
+| 50 | [亲手训练会续写的小模型](https://ymf1234.github.io/ai-infra-labs/classrooms/50/) | 训练一台会逐字续写的小播报员，对照两种提示，分清单步答题和整句生成。 | [P10](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=10) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-50-Colab.ipynb) | [图文](articles/50.md) · [笔记本](labs/AI-Infra-50-Colab.ipynb) · [字幕](subtitles/AI-Infra-50.srt) |
+| 51 | [断电后怎样从下一步接着训练](https://ymf1234.github.io/ai-infra-labs/classrooms/51/) | 给小模型保存训练检查点，模拟重启，逐步核对抽题顺序、损失和最终权重。 | [P11](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=11) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-51-Colab.ipynb) | [图文](articles/51.md) · [笔记本](labs/AI-Infra-51-Colab.ipynb) · [字幕](subtitles/AI-Infra-51.srt) |
+| 52 | [显存放不下大批次怎么办](https://ymf1234.github.io/ai-infra-labs/classrooms/52/) | 把五条样本分三次做反向传播，用整批梯度和更新后的权重逐项验算。 | [P12](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=12) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-52-Colab.ipynb) | [图文](articles/52.md) · [笔记本](labs/AI-Infra-52-Colab.ipynb) · [字幕](subtitles/AI-Infra-52.srt) |
+| 53 | [给突然变大的梯度踩刹车](https://ymf1234.github.io/ai-infra-labs/classrooms/53/) | 亲手量出梯度的长度，按比例裁剪，验证一次更新的距离，并拦截无穷大。 | [P13](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=13) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-53-Colab.ipynb) | [图文](articles/53.md) · [笔记本](labs/AI-Infra-53-Colab.ipynb) · [字幕](subtitles/AI-Infra-53.srt) |
+| 54 | [只训练一小部分参数就能改口吗](https://ymf1234.github.io/ai-infra-labs/classrooms/54/) | 搭出秩为一的低秩适配器，只训练十六个参数，验证改口、关闭和合并的效果。 | [P14](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=14) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-54-Colab.ipynb) | [图文](articles/54.md) · [笔记本](labs/AI-Infra-54-Colab.ipynb) · [字幕](subtitles/AI-Infra-54.srt) |
+| 55 | [新本领学会了，旧本领还在吗](https://ymf1234.github.io/ai-infra-labs/classrooms/55/) | 固定新旧两组验收题，找出由对变错的记录，比较两种微调方案，再做独立复测。 | [P15](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=15) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-55-Colab.ipynb) | [图文](articles/55.md) · [笔记本](labs/AI-Infra-55-Colab.ipynb) · [字幕](subtitles/AI-Infra-55.srt) |
+| 56 | [把生成函数变成可调用的服务](https://ymf1234.github.io/ai-infra-labs/classrooms/56/) | 在同一个笔记本里启动本地 HTTP 服务，验证正常请求、坏输入和关闭流程。 | [P16](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=16) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-56-Colab.ipynb) | [图文](articles/56.md) · [笔记本](labs/AI-Infra-56-Colab.ipynb) · [字幕](subtitles/AI-Infra-56.srt) |
+| 57 | [让答案一段一段到达屏幕](https://ymf1234.github.io/ai-infra-labs/classrooms/57/) | 给播报加上事件边界，跨字节分块还原中文，再识别正常结束和半途断线。 | [P17](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=17) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-57-Colab.ipynb) | [图文](articles/57.md) · [笔记本](labs/AI-Infra-57-Colab.ipynb) · [字幕](subtitles/AI-Infra-57.srt) |
+| 58 | [服务忙不过来时怎样少等一点](https://ymf1234.github.io/ai-infra-labs/classrooms/58/) | 用一条可手算的时间线，区分拒绝、超时、等待和按时完成，再比较两种队列上限。 | [P18](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=18) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-58-Colab.ipynb) | [图文](articles/58.md) · [笔记本](labs/AI-Infra-58-Colab.ipynb) · [字幕](subtitles/AI-Infra-58.srt) |
+| 59 | [新版模型该不该继续放量](https://ymf1234.github.io/ai-infra-labs/classrooms/59/) | 把少量请求交给新版，按版本比较正确率与尾延迟，写出有证据的回滚决定。 | [P19](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=19) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-59-Colab.ipynb) | [图文](articles/59.md) · [笔记本](labs/AI-Infra-59-Colab.ipynb) · [字幕](subtitles/AI-Infra-59.srt) |
+| 60 | [从一份小语料到可验收的推理服务](https://ymf1234.github.io/ai-infra-labs/classrooms/60/) | 训练一个字符预测器，重载权重，经本机 HTTP 跑五个用例，最后导出可复查的验收单。 | [P20](https://www.bilibili.com/video/BV1v3UyzWE7c/?p=20) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-60-Colab.ipynb) | [图文](articles/60.md) · [笔记本](labs/AI-Infra-60-Colab.ipynb) · [字幕](subtitles/AI-Infra-60.srt) |
+
+### 最后交付什么
+
+在 [第 60 课图文](articles/60.md) 对照五条预期，自己训练、导出、重载权重，再向本机端口发送五条请求。四条合法输入应该答对目标字，未见过的末字「跑」应该返回 400。打开[结课验收台](https://ymf1234.github.io/ai-infra-labs/season3/结课验收台.html)，导入自己的 `results.json`，或先试用[示例记录](season3/验收示例/results.json)。五条都通过，只能说明这五条约定成立。
+
 ## 实验环境与注意事项
 
 - **01–16** 都不用下载大模型。第 02、14 课若想做 GPU 对照，需要 Colab 分配到相应的 GPU，Flash 内核还取决于硬件、数据类型和运行环境。第 15、16 课用单机模拟分工。
@@ -92,12 +142,13 @@
 - **第 20 课** 可下载 [CPU 复测报告](labs/AI-Infra-20-CPU复测.json)，在互动课堂「选方案」里导入，把等待上限从 4 秒改成 3 秒。检查是否还有一套能满足要求。CPU 结果只能筛选候选方案，显存峰值需在目标 GPU 实测。课堂里的显卡假设题用于练习。
 - **21–40** 不用下载模型，也不用自备 GPU。CPU 可以跑通核心步骤，真实 CUDA 耗时和显存峰值需要在目标显卡上复测。
 - **第 40 课** 使用教学模拟数据。打开[可调报告](https://ymf1234.github.io/ai-infra-labs/season2/example/report.html)，试着导入 [逐条记录](season2/example/results.json)，再和[参考报告](season2/example/report.md)对照。也可以导入自己的 `results.json`。
+- **41–60** 每节课的五格代码在同一个运行时内依次执行，每课可独立从头运行。CPU 即可完成，免费 GPU 可用时可以选用。第 56、60 课的 HTTP 实验只在本机运行，第 58、59 课的排队与灰度数据来自教学模拟。
 - 点击 Colab 无法载入时，下载笔记本，在 [Google Colab](https://colab.research.google.com/) 选择「文件 → 上传笔记本」。只运行你已检查、信任的代码。请勿把密钥或私人数据写入公开笔记本。
 
 ## 离线使用
 
-下载并完整解压 ZIP，打开根目录的 `index.html`，可切换「全部」「第一季」「第二季」。课堂插图和随堂练习可以本地使用。视频、云端实验和外部参考资料需要联网。初学者也可以直接运行 [第 1 课 Python 脚本](labs/lab.py)。
+下载并完整解压 ZIP，打开根目录的 `index.html`，可切换「全部」「第一季」「第二季」「第三季」。课堂插图和随堂练习可以本地使用。视频、云端实验和外部参考资料需要联网。初学者也可以直接运行 [第 1 课 Python 脚本](labs/lab.py)。
 
 ## 来源
 
-课程编排参考 [caomaolufei/AIInfraGuide](https://github.com/caomaolufei/AIInfraGuide) 的 [AI Infra 学习路线](https://caomaolufei.github.io/AIInfraGuide/guides/ai-infra学习路线/)。本系列聚焦推理，课序与实验为独立编排。制作过程使用了 AI 辅助和合成配音。模型与第三方库请遵循各自的许可和使用说明。
+课程编排参考 [caomaolufei/AIInfraGuide](https://github.com/caomaolufei/AIInfraGuide) 的 [AI Infra 学习路线](https://caomaolufei.github.io/AIInfraGuide/guides/ai-infra学习路线/)。本系列围绕推理、训练与交付，课序与实验为独立编排。制作过程使用了 AI 辅助和合成配音。模型与第三方库请遵循各自的许可和使用说明。
