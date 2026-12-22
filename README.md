@@ -1,13 +1,14 @@
-# AI Infra · 大模型推理、训练、检索与工程实战 80 课
+# AI Infra · 大模型推理、训练、检索与智能体实战 100 课
 
-**[全部 80 课](https://ymf1234.github.io/ai-infra-labs/)　｜　[第一季 · 推理入门 01–20](https://ymf1234.github.io/ai-infra-labs/#season-1)　｜　[第二季 · 工程实战 21–40](https://ymf1234.github.io/ai-infra-labs/#season-2)　｜　[第三季 · 训练与交付 41–60](https://ymf1234.github.io/ai-infra-labs/#season-3)　｜　[第四季 · 从检索到问答 61–80](https://ymf1234.github.io/ai-infra-labs/#season-4)**
+**[全部 100 课](https://ymf1234.github.io/ai-infra-labs/)　｜　[第一季 · 推理入门 01–20](https://ymf1234.github.io/ai-infra-labs/#season-1)　｜　[第二季 · 工程实战 21–40](https://ymf1234.github.io/ai-infra-labs/#season-2)　｜　[第三季 · 训练与交付 41–60](https://ymf1234.github.io/ai-infra-labs/#season-3)　｜　[第四季 · 从检索到问答 61–80](https://ymf1234.github.io/ai-infra-labs/#season-4)　｜　[第五季 · 从问答到行动 81–100](https://ymf1234.github.io/ai-infra-labs/#season-5)**
 
-四季共用一个课程目录。点课名进入互动课堂，点视频列的分 P 直达 B 站对应课程。每季视频从 P1 开始，依次对应第 1 课、第 21 课、第 41 课、第 61 课。
+五季共用一个课程目录。点课名进入互动课堂，点视频列的分 P 直达 B 站对应课程。每季视频从 P1 开始，依次对应第 1 课、第 21 课、第 41 课、第 61 课、第 81 课。
 
 - **第一季**　从显存和注意力开始，学到单卡部署与并发压测。[在 B 站看第一季全集 ↗](https://www.bilibili.com/video/BV1fmUWzMEub/)
 - **第二季**　从 PyTorch 张量开始，手写注意力和生成器，最后做推理优化实验。[在 B 站看第二季全集 ↗](https://www.bilibili.com/video/BV1NpU6z8Ei2/)
 - **第三季**　用二十个小实验做一台球馆播报员，配有逐课图文、代码和实跑输出。[在 B 站看第三季全集 ↗](https://www.bilibili.com/video/BV1v3UyzWE7c/)
 - **第四季**　用 Python 练习检索增强生成（RAG），给回答标出处，让问答机在条件不全时追问、缺少依据时拒答。[在 B 站看第四季全集 ↗](https://www.bilibili.com/video/BV12SUCzBEAj/)
+- **第五季**　用 Python 练习智能体的工具调用。让预约助手查空场、等确认，遇到重复点击或网络超时，再用订单核对结果。[在 B 站看第五季全集 ↗](https://www.bilibili.com/video/BV12uU1zCEen/)
 
 <a id="season-1"></a>
 
@@ -181,6 +182,51 @@
 
 在[第 80 课笔记本](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-80-Colab.ipynb)中跑六道题，核对三次答复、两次追问和一次拒答。打开[结课验收台](https://ymf1234.github.io/ai-infra-labs/season4/结课验收台.html)，点「延长一小时」，再点「重跑两个版本」。只有第 1 题的时间应从 18 点变成 19 点，出处仍是乙号公告。其余五题的动作、内容和出处都应保持不变。
 
+<a id="season-5"></a>
+
+## 第五季 · 从问答到行动，做一个确认后才下单的球馆预约助手
+
+东馆 18 点闭馆，15 点去一定能打上球吗？公告能告诉小白球馆开不开门，哪块场地还空着，得查当天的预约表。跟着橘子给问答机接上查询和下单工具，再试试换场、重复点击和两个人同时看中一个空位。每次都把助手说的话和账本里的变化放在一起看。
+
+**[进入第五季课堂](https://ymf1234.github.io/ai-infra-labs/#season-5)**　·　[分单元学习](https://ymf1234.github.io/ai-infra-labs/season5/)　·　[看 20 集视频](https://www.bilibili.com/video/BV12uU1zCEen/)　·　[对照实验输出](https://ymf1234.github.io/ai-infra-labs/season5/实验输出对照.html)　·　[下载完整配套资料](https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip)
+
+### 先花 10 分钟
+
+1. 读[第 81 课图文](articles/81.md)里的开放时间和预约表。猜猜同一天 10 点，A 场和 B 场的查询结果会不会一样。
+2. 打开[第 81 课互动课堂](https://ymf1234.github.io/ai-infra-labs/classrooms/81/)，在「换一组工具参数」里依次选「当天 A 场 15 点」「当天 A 场 10 点」「次日 A 场 15 点」，核对「空闲」「占用」「范围外」三种结果。
+3. 在 [第 81 课 Colab](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-81-Colab.ipynb) 中按顺序运行五格代码。最后一格临时增加一笔 A 场 15 点的预约。对同一请求，结果应从「空闲」变为「占用」，空闲格数从 19 降到 18，闭馆时间仍是 18 点。
+
+### 按课练习
+
+第 81–85 课写工具说明、提取并校验参数，查两块场地的共同空档。第 86–90 课练习选工具、追问、改约、确认和停止。第 91–95 课处理重复提交、空位争抢、超时、补偿和权限。第 96–100 课追踪调用、检查订单、限制开销，回放故障后做整体验收。
+
+| 课号 | 互动课堂 | 自己试试 | 视频 | Colab | 文件 |
+|---|---|---|---|---|---|
+| 81 | [问开放时间和查空场有什么不同](https://ymf1234.github.io/ai-infra-labs/classrooms/81/) | 保持问题不变，给 A 场 15 点加一笔预约，再查一次。 | [P1](https://www.bilibili.com/video/BV12uU1zCEen/?p=1) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-81-Colab.ipynb) | [图文](articles/81.md) · [笔记本](labs/AI-Infra-81-Colab.ipynb) · [字幕](subtitles/AI-Infra-81.srt) |
+| 82 | [让助手选对工具也填对参数](https://ymf1234.github.io/ai-infra-labs/classrooms/82/) | 把请求单上的参数名写错，检查调用前能否拦下。 | [P2](https://www.bilibili.com/video/BV12uU1zCEen/?p=2) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-82-Colab.ipynb) | [图文](articles/82.md) · [笔记本](labs/AI-Infra-82-Colab.ipynb) · [字幕](subtitles/AI-Infra-82.srt) |
+| 83 | [把一句预约请求变成可核对的字段](https://ymf1234.github.io/ai-infra-labs/classrooms/83/) | 把一句话拆成四个字段，找出哪些条件还没有原文依据。 | [P3](https://www.bilibili.com/video/BV12uU1zCEen/?p=3) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-83-Colab.ipynb) | [图文](articles/83.md) · [笔记本](labs/AI-Infra-83-Colab.ipynb) · [字幕](subtitles/AI-Infra-83.srt) |
+| 84 | [下午三点和凌晨三点怎么分清](https://ymf1234.github.io/ai-infra-labs/classrooms/84/) | 分别输入含糊时间、非法参数和闭馆时段，比较三种提示。 | [P4](https://www.bilibili.com/video/BV12uU1zCEen/?p=4) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-84-Colab.ipynb) | [图文](articles/84.md) · [笔记本](labs/AI-Infra-84-Colab.ipynb) · [字幕](subtitles/AI-Infra-84.srt) |
+| 85 | [查出两块球场都能用的时间](https://ymf1234.github.io/ai-infra-labs/classrooms/85/) | 叠放两张排班表，找出两场都能连续使用的起点。 | [P5](https://www.bilibili.com/video/BV12uU1zCEen/?p=5) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-85-Colab.ipynb) | [图文](articles/85.md) · [笔记本](labs/AI-Infra-85-Colab.ipynb) · [字幕](subtitles/AI-Infra-85.srt) |
+| 86 | [给查空场和查规则分两条路](https://ymf1234.github.io/ai-infra-labs/classrooms/86/) | 分别问闭馆时间和场地余量，从记录里找出调用的函数。 | [P6](https://www.bilibili.com/video/BV12uU1zCEen/?p=6) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-86-Colab.ipynb) | [图文](articles/86.md) · [笔记本](labs/AI-Infra-86-Colab.ipynb) · [字幕](subtitles/AI-Infra-86.srt) |
+| 87 | [用户只说订明天，还缺什么](https://ymf1234.github.io/ai-infra-labs/classrooms/87/) | 从「订明天」开始，补齐条件后再改一次时间。 | [P7](https://www.bilibili.com/video/BV12uU1zCEen/?p=7) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-87-Colab.ipynb) | [图文](articles/87.md) · [笔记本](labs/AI-Infra-87-Colab.ipynb) · [字幕](subtitles/AI-Infra-87.srt) |
+| 88 | [换个时间以后，旧条件还算数吗](https://ymf1234.github.io/ai-infra-labs/classrooms/88/) | 修改时段后让旧查询结果迟到，检查新草稿是否被覆盖。 | [P8](https://www.bilibili.com/video/BV12uU1zCEen/?p=8) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-88-Colab.ipynb) | [图文](articles/88.md) · [笔记本](labs/AI-Infra-88-Colab.ipynb) · [字幕](subtitles/AI-Infra-88.srt) |
+| 89 | [点过确认，改了场地还能直接订吗](https://ymf1234.github.io/ai-infra-labs/classrooms/89/) | 把场地换掉，试着用原来的确认提交。 | [P9](https://www.bilibili.com/video/BV12uU1zCEen/?p=9) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-89-Colab.ipynb) | [图文](articles/89.md) · [笔记本](labs/AI-Infra-89-Colab.ipynb) · [字幕](subtitles/AI-Infra-89.srt) |
+| 90 | [助手查到结果后什么时候该停](https://ymf1234.github.io/ai-infra-labs/classrooms/90/) | 给助手三步机会，记录何时继续查询、何时停止。 | [P10](https://www.bilibili.com/video/BV12uU1zCEen/?p=10) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-90-Colab.ipynb) | [图文](articles/90.md) · [笔记本](labs/AI-Infra-90-Colab.ipynb) · [字幕](subtitles/AI-Infra-90.srt) |
+| 91 | [点了两次预约，怎样只留一单](https://ymf1234.github.io/ai-infra-labs/classrooms/91/) | 重放同一次确认，再拿同一编号改时间，比较两次回执。 | [P11](https://www.bilibili.com/video/BV12uU1zCEen/?p=11) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-91-Colab.ipynb) | [图文](articles/91.md) · [笔记本](labs/AI-Infra-91-Colab.ipynb) · [字幕](subtitles/AI-Infra-91.srt) |
+| 92 | [两人抢同一块场地，谁能订到](https://ymf1234.github.io/ai-infra-labs/classrooms/92/) | 让两个人争最后一格，观察唯一约束如何防止超订。 | [P12](https://www.bilibili.com/video/BV12uU1zCEen/?p=12) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-92-Colab.ipynb) | [图文](articles/92.md) · [笔记本](labs/AI-Infra-92-Colab.ipynb) · [字幕](subtitles/AI-Infra-92.srt) |
+| 93 | [预约超时了，再点一次安全吗](https://ymf1234.github.io/ai-infra-labs/classrooms/93/) | 模拟请求丢失和回执丢失，按原编号查单后再决定要不要重试。 | [P13](https://www.bilibili.com/video/BV12uU1zCEen/?p=13) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-93-Colab.ipynb) | [图文](articles/93.md) · [笔记本](labs/AI-Infra-93-Colab.ipynb) · [字幕](subtitles/AI-Infra-93.srt) |
+| 94 | [两块场地只订到一块怎么办](https://ymf1234.github.io/ai-infra-labs/classrooms/94/) | 两场只订到一场，试着撤销已订的一场并核对结果。 | [P14](https://www.bilibili.com/video/BV12uU1zCEen/?p=14) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-94-Colab.ipynb) | [图文](articles/94.md) · [笔记本](labs/AI-Infra-94-Colab.ipynb) · [字幕](subtitles/AI-Infra-94.srt) |
+| 95 | [谁能取消橘子的预约](https://ymf1234.github.io/ai-infra-labs/classrooms/95/) | 切换用户尝试取消他人订单，核对拒绝前后的账本。 | [P15](https://www.bilibili.com/video/BV12uU1zCEen/?p=15) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-95-Colab.ipynb) | [图文](articles/95.md) · [笔记本](labs/AI-Infra-95-Colab.ipynb) · [字幕](subtitles/AI-Infra-95.srt) |
+| 96 | [预约失败，怎样找到卡住的那一步](https://ymf1234.github.io/ai-infra-labs/classrooms/96/) | 从两次调用的记录里找出耗时最长的一步。 | [P16](https://www.bilibili.com/video/BV12uU1zCEen/?p=16) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-96-Colab.ipynb) | [图文](articles/96.md) · [笔记本](labs/AI-Infra-96-Colab.ipynb) · [字幕](subtitles/AI-Infra-96.srt) |
+| 97 | [答复说成功，场地真的订上了吗](https://ymf1234.github.io/ai-infra-labs/classrooms/97/) | 给五种答复打分，找出说已成功却没有写入订单的一次。 | [P17](https://www.bilibili.com/video/BV12uU1zCEen/?p=17) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-97-Colab.ipynb) | [图文](articles/97.md) · [笔记本](labs/AI-Infra-97-Colab.ipynb) · [字幕](subtitles/AI-Infra-97.srt) |
+| 98 | [一次预约最多允许助手查几次](https://ymf1234.github.io/ai-infra-labs/classrooms/98/) | 分别限制步数、开销和重复动作，查看助手停止的原因。 | [P18](https://www.bilibili.com/video/BV12uU1zCEen/?p=18) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-98-Colab.ipynb) | [图文](articles/98.md) · [笔记本](labs/AI-Infra-98-Colab.ipynb) · [字幕](subtitles/AI-Infra-98.srt) |
+| 99 | [换了新助手，怎样重演昨天的故障](https://ymf1234.github.io/ai-infra-labs/classrooms/99/) | 让两个版本重放同一次超时，找到首次重复写入的位置。 | [P19](https://www.bilibili.com/video/BV12uU1zCEen/?p=19) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-99-Colab.ipynb) | [图文](articles/99.md) · [笔记本](labs/AI-Infra-99-Colab.ipynb) · [字幕](subtitles/AI-Infra-99.srt) |
+| 100 | [交付一台要确认才落单的预约助手](https://ymf1234.github.io/ai-infra-labs/classrooms/100/) | 运行八项验收，核对最终订单、成功回执和剩余空位。 | [P20](https://www.bilibili.com/video/BV12uU1zCEen/?p=20) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-100-Colab.ipynb) | [图文](articles/100.md) · [笔记本](labs/AI-Infra-100-Colab.ipynb) · [字幕](subtitles/AI-Infra-100.srt) |
+
+### 最后交付什么
+
+按顺序运行[第 100 课笔记本](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-100-Colab.ipynb)，再打开[结课验收台](https://ymf1234.github.io/ai-infra-labs/season5/结课验收台.html)的「自动验收」，点击「运行 8 项验收」。改场后拿旧方案提交应得到「方案失效」，未确认时应得到「等确认」。小白两次收到「已登记」，账本里只新增一笔 B 场 15 点的订单。加上 A 场 10 点的旧订单，共 2 笔订单、1 份成功回执，剩余 18 格空位。八项都应通过。
+
 ## 实验环境与注意事项
 
 - **01–16** 都不用下载大模型。第 02、14 课若想做 GPU 对照，需要 Colab 分配到相应的 GPU，Flash 内核还取决于硬件、数据类型和运行环境。第 15、16 课用单机模拟分工。
@@ -190,12 +236,13 @@
 - **第 40 课** 使用教学模拟数据。打开[可调报告](https://ymf1234.github.io/ai-infra-labs/season2/example/report.html)，试着导入 [逐条记录](season2/example/results.json)，再和[参考报告](season2/example/report.md)对照。也可以导入自己的 `results.json`。
 - **41–60** 每节课的五格代码在同一个运行时内依次执行，每课可独立从头运行。CPU 即可完成，免费 GPU 可用时可以选用。第 56、60 课的 HTTP 实验只在本机运行，第 58、59 课的排队与灰度数据来自教学模拟。
 - **61–80** 每课都能单独练习，课内五格代码请按顺序运行。实验只用 Python 标准库，无需 GPU、模型权重或 API 密钥。向量实验用手工特征，问答实验用规则从模拟公告中取值，未调用语言模型。第 72 课按字符估算篇幅，第 79 课使用模拟耗时与单价。
+- **81–100** 每课五格代码按顺序运行。只用 Python 标准库和虚构数据，CPU 即可。规则或预设响应模拟模型决策，本地函数执行查询和写入，无需模型密钥，不会产生真实预约。第 92 课用交错操作和内存数据库演示事务，第 100 课使用单线程内存账本，只处理单日整点一小时的预约。多连接并发、持久化和真实身份认证仍需单独验证。
 - 点击 Colab 无法载入时，下载笔记本，在 [Google Colab](https://colab.research.google.com/) 选择「文件 → 上传笔记本」。只运行你已检查、信任的代码。请勿把密钥或私人数据写入公开笔记本。
 
 ## 离线使用
 
-下载并完整解压 ZIP，打开根目录的 `index.html`，可切换「全部」「第一季」「第二季」「第三季」「第四季」。课堂插图和随堂练习可以本地使用。视频、云端实验和外部参考资料需要联网。初学者也可以直接运行 [第 1 课 Python 脚本](labs/lab.py)。
+下载并完整解压 ZIP，打开根目录的 `index.html`，可切换「全部」「第一季」「第二季」「第三季」「第四季」「第五季」。课堂插图和随堂练习可以本地使用。视频、云端实验和外部参考资料需要联网。初学者也可以直接运行 [第 1 课 Python 脚本](labs/lab.py)。
 
 ## 来源
 
-课程编排参考 [caomaolufei/AIInfraGuide](https://github.com/caomaolufei/AIInfraGuide) 的 [AI Infra 学习路线](https://caomaolufei.github.io/AIInfraGuide/guides/ai-infra学习路线/)。本系列围绕推理、训练、交付与检索问答，课序与实验为独立编排。制作过程使用了 AI 辅助和合成配音。模型与第三方库请遵循各自的许可和使用说明。
+课程编排参考 [caomaolufei/AIInfraGuide](https://github.com/caomaolufei/AIInfraGuide) 的 [AI Infra 学习路线](https://caomaolufei.github.io/AIInfraGuide/guides/ai-infra学习路线/)。本系列围绕推理、训练、交付、检索问答和智能体工具调用，课序与实验为独立编排。制作过程使用了 AI 辅助和合成配音。模型与第三方库请遵循各自的许可和使用说明。

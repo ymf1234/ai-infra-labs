@@ -1,0 +1,1460 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第五季</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="../index.html#season-5">← 第五季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。集合的打印顺序可能不同。先对照编号和单位，再核对每个断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-81">第 81 课　工具调用入门</option><option value="lesson-82">第 82 课　工具说明书</option><option value="lesson-83">第 83 课　结构化参数</option><option value="lesson-84">第 84 课　参数校验</option><option value="lesson-85">第 85 课　查询空场</option><option value="lesson-86">第 86 课　工具路由</option><option value="lesson-87">第 87 课　追问缺失条件</option><option value="lesson-88">第 88 课　多轮改约</option><option value="lesson-89">第 89 课　行动前确认</option><option value="lesson-90">第 90 课　工具循环</option><option value="lesson-91">第 91 课　重复提交</option><option value="lesson-92">第 92 课　最后一个空位</option><option value="lesson-93">第 93 课　超时与重试</option><option value="lesson-94">第 94 课　取消与补偿</option><option value="lesson-95">第 95 课　权限与边界</option><option value="lesson-96">第 96 课　调用轨迹</option><option value="lesson-97">第 97 课　工具评测</option><option value="lesson-98">第 98 课　步数与成本</option><option value="lesson-99">第 99 课　离线回放</option><option value="lesson-100">第 100 课　第五季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-81"><a href="../classrooms/81/index.html">← 回到第 81 课互动课堂</a><div class="eyebrow">第 81 课　工具调用入门</div><h2>问开放时间和查空场有什么不同</h2><p>把读公告和查空场分开，运行一次本地工具，再亲眼看同一个问题的答案怎样改变。</p><section><h3><b>01</b>门开着，场地就空着吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from datetime import date
+day = &quot;2027-05-15&quot;
+opens, closes = 8, 18
+starts = list(range(opens, closes))
+print(day, starts)
+assert date.fromisoformat(day).weekday() == 5
+assert len(starts) == 10 and starts[-1] == 17
+assert 10 in starts and 15 in starts and 18 not in starts</pre></details><pre>2027-05-15 [8, 9, 10, 11, 12, 13, 14, 15, 16, 17]</pre><p><strong>核对要点</strong>　开放时间只限定可以安排哪些时段</p></section><section><h3><b>02</b>同一张公告下，两块场地差在哪？</h3><details><summary>查看第 2 格代码</summary><pre class="code">courts = (&quot;A&quot;, &quot;B&quot;)
+slots = {(day, c, h) for c in courts for h in starts}
+busy = {(day, &quot;A&quot;, 10)}
+for c, h in [(&quot;A&quot;, 10), (&quot;B&quot;, 10), (&quot;A&quot;, 15)]:
+    print(c, h, &quot;已占用&quot;, (day, c, h) in busy)
+print(&quot;空闲总数&quot;, len(slots - busy))
+assert busy &lt;= slots and len(slots - busy) == 19
+assert (day, &quot;B&quot;, 10) in slots - busy
+assert (day, &quot;A&quot;, 15) in slots - busy</pre></details><pre>A 10 已占用 True
+B 10 已占用 False
+A 15 已占用 False
+空闲总数 19</pre><p><strong>核对要点</strong>　用日期、场地和起点标记一个小时</p></section><section><h3><b>03</b>怎样让程序自己去看那张表？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def check_slot(date, court, start):
+    key = (date, court, start)
+    if key not in slots:
+        return &quot;范围外&quot;
+    return &quot;占用&quot; if key in busy else &quot;空闲&quot;
+
+before = busy.copy()
+cases = [(day, &quot;A&quot;, 15), (day, &quot;A&quot;, 10), (&quot;2027-05-16&quot;, &quot;A&quot;, 15)]
+out = [check_slot(*args) for args in cases]
+print(out)
+assert out == [&quot;空闲&quot;, &quot;占用&quot;, &quot;范围外&quot;]
+assert before == busy</pre></details><pre>[&#x27;空闲&#x27;, &#x27;占用&#x27;, &#x27;范围外&#x27;]</pre><p><strong>核对要点</strong>　工具是实际运行的本地查询函数</p></section><section><h3><b>04</b>助手说要查，谁来执行？</h3><details><summary>查看第 4 格代码</summary><pre class="code">hours_q = &quot;东馆几点闭馆？&quot;
+slot_q = &quot;东馆A场15点空吗？&quot;
+
+def decide(q):
+    if q == hours_q:
+        return {&quot;reply&quot;: f&quot;{closes}点闭馆&quot;}
+    if q == slot_q:
+        return {&quot;tool&quot;: &quot;check_slot&quot;,
+                &quot;args&quot;: dict(date=day, court=&quot;A&quot;, start=15)}
+    return {&quot;reply&quot;: &quot;请补充查询条件&quot;}
+
+def run(plan):
+    if &quot;reply&quot; in plan:
+        return plan[&quot;reply&quot;]
+    if plan.get(&quot;tool&quot;) != &quot;check_slot&quot;:
+        raise ValueError(&quot;未知工具&quot;)
+    args = plan[&quot;args&quot;]
+    return check_slot(**args)
+
+request = decide(slot_q)
+print(&quot;请求单&quot;, request)
+print(&quot;执行后&quot;, run(request))
+assert run(decide(hours_q)) == &quot;18点闭馆&quot;
+assert &quot;reply&quot; not in request and run(request) == &quot;空闲&quot;
+assert run(decide(&quot;还有吗？&quot;)) == &quot;请补充查询条件&quot;</pre></details><pre>请求单 {&#x27;tool&#x27;: &#x27;check_slot&#x27;, &#x27;args&#x27;: {&#x27;date&#x27;: &#x27;2027-05-15&#x27;, &#x27;court&#x27;: &#x27;A&#x27;, &#x27;start&#x27;: 15}}
+执行后 空闲</pre><p><strong>核对要点</strong>　规则模拟模型选择，程序负责实际执行</p></section><section><h3><b>05</b>同一张请求单，为什么答复变了？</h3><details><summary>查看第 5 格代码</summary><pre class="code">original = busy
+first = run(request)
+try:
+    busy = original | {(day, &quot;A&quot;, 15)}
+    second = run(request)
+    print(&quot;前后两次&quot;, first, second)
+    print(&quot;空闲格数&quot;, len(slots - original), len(slots - busy))
+    assert (first, second) == (&quot;空闲&quot;, &quot;占用&quot;)
+    assert run(decide(hours_q)) == &quot;18点闭馆&quot;
+    assert len(slots - busy) == 18
+finally:
+    busy = original
+assert busy == before and run(request) == &quot;空闲&quot;</pre></details><pre>前后两次 空闲 占用
+空闲格数 19 18</pre><p><strong>核对要点</strong>　查询反映当时的状态，未替任何人锁场</p></section></article><article id="lesson-82"><a href="../classrooms/82/index.html">← 回到第 82 课互动课堂</a><div class="eyebrow">第 82 课　工具说明书</div><h2>让助手选对工具也填对参数</h2><p>给两个本地工具写使用说明，让程序检查参数名称，再用一张填错的请求单验收。</p><section><h3><b>01</b>问闭馆和问空场，各交给谁？</h3><details><summary>查看第 1 格代码</summary><pre class="code">DAY = &quot;2027-05-15&quot;
+busy = {(DAY, &quot;A&quot;, 10)}
+
+def get_hours(date):
+    if date != DAY:
+        raise ValueError(&quot;日期未加载&quot;)
+    return {&quot;open&quot;: 8, &quot;close&quot;: 18}
+
+def check_slot(date, court, start):
+    hours = get_hours(date)
+    if court not in (&quot;A&quot;, &quot;B&quot;) or type(start) is not int:
+        raise ValueError(&quot;请检查场地和整点&quot;)
+    if not hours[&quot;open&quot;] &lt;= start &lt; hours[&quot;close&quot;]:
+        raise ValueError(&quot;超出开放时间&quot;)
+    return {&quot;free&quot;: (date, court, start) not in busy}
+
+print(get_hours(DAY))
+print(check_slot(DAY, &quot;A&quot;, 10), check_slot(DAY, &quot;A&quot;, 15))
+assert get_hours(DAY) == {&quot;open&quot;: 8, &quot;close&quot;: 18}
+assert check_slot(DAY, &quot;A&quot;, 10) == {&quot;free&quot;: False}
+assert check_slot(DAY, &quot;A&quot;, 15) == {&quot;free&quot;: True}</pre></details><pre>{&#x27;open&#x27;: 8, &#x27;close&#x27;: 18}
+{&#x27;free&#x27;: False} {&#x27;free&#x27;: True}</pre><p><strong>核对要点</strong>　每个工具说明能做什么和做不到什么</p></section><section><h3><b>02</b>日期、场地和整点怎样填？</h3><details><summary>查看第 2 格代码</summary><pre class="code">fields = {
+    &quot;date&quot;: dict(kind=&quot;文本&quot;, meaning=&quot;东馆当地日期，年-月-日&quot;,
+                 choices=[DAY], example=DAY),
+    &quot;court&quot;: dict(kind=&quot;文本&quot;, meaning=&quot;场地编号&quot;,
+                  choices=[&quot;A&quot;, &quot;B&quot;], example=&quot;A&quot;),
+    &quot;start&quot;: dict(kind=&quot;整数&quot;, meaning=&quot;当地整点，固定查一小时&quot;,
+                  choices=list(range(8, 18)), example=15)
+}
+sample = {k: v[&quot;example&quot;]
+         for k, v in fields.items()}
+print(sample)
+for name, field in fields.items():
+    print(name, field[&quot;kind&quot;], field[&quot;meaning&quot;], field[&quot;choices&quot;])
+    assert sample[name] in field[&quot;choices&quot;]
+assert type(sample[&quot;start&quot;]) is int
+assert check_slot(**sample)[&quot;free&quot;] is True</pre></details><pre>{&#x27;date&#x27;: &#x27;2027-05-15&#x27;, &#x27;court&#x27;: &#x27;A&#x27;, &#x27;start&#x27;: 15}
+date 文本 东馆当地日期，年-月-日 [&#x27;2027-05-15&#x27;]
+court 文本 场地编号 [&#x27;A&#x27;, &#x27;B&#x27;]
+start 整数 当地整点，固定查一小时 [8, 9, 10, 11, 12, 13, 14, 15, 16, 17]</pre><p><strong>核对要点</strong>　给每个参数写上名字、类型和示例</p></section><section><h3><b>03</b>两份说明书为什么共用日期栏？</h3><details><summary>查看第 3 格代码</summary><pre class="code">specs = {
+    &quot;get_hours&quot;: dict(use=&quot;读东馆开放公告，不查空闲&quot;,
+                      required=[&quot;date&quot;], out=&quot;开门和闭馆整点&quot;),
+    &quot;check_slot&quot;: dict(use=&quot;只查东馆指定场地一小时，不落单&quot;,
+                       required=[&quot;date&quot;, &quot;court&quot;, &quot;start&quot;],
+                       out=&quot;free 为真表示查询时空闲&quot;)
+}
+for name, spec in specs.items():
+    names = spec[&quot;required&quot;]
+    print(name, names, spec[&quot;out&quot;])
+    print([fields[k][&quot;meaning&quot;] for k in names])
+    assert len(names) == len(set(names))
+    assert set(names) &lt;= fields.keys()
+assert [len(s[&quot;required&quot;]) for s in specs.values()] == [1, 3]</pre></details><pre>get_hours [&#x27;date&#x27;] 开门和闭馆整点
+[&#x27;东馆当地日期，年-月-日&#x27;]
+check_slot [&#x27;date&#x27;, &#x27;court&#x27;, &#x27;start&#x27;] free 为真表示查询时空闲
+[&#x27;东馆当地日期，年-月-日&#x27;, &#x27;场地编号&#x27;, &#x27;当地整点，固定查一小时&#x27;]</pre><p><strong>核对要点</strong>　列明用途、必填参数和返回值含义</p></section><section><h3><b>04</b>有人把起点改名了，怎么发现？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from inspect import signature
+registry = {&quot;get_hours&quot;: get_hours, &quot;check_slot&quot;: check_slot}
+
+def compare(name, names):
+    fn = registry[name]
+    params = signature(fn).parameters
+    actual = set(params)
+    stated = set(names)
+    return actual - stated, stated - actual
+
+assert specs.keys() == registry.keys()
+for name, spec in specs.items():
+    diff = compare(name, spec[&quot;required&quot;])
+    print(name, diff)
+    assert diff == (set(), set())
+
+wrong = [&quot;date&quot;, &quot;court&quot;, &quot;hour&quot;]
+print(&quot;漏写与多写&quot;, compare(&quot;check_slot&quot;, wrong))
+assert compare(&quot;check_slot&quot;, wrong) == ({&quot;start&quot;}, {&quot;hour&quot;})</pre></details><pre>get_hours (set(), set())
+check_slot (set(), set())
+漏写与多写 ({&#x27;start&#x27;}, {&#x27;hour&#x27;})</pre><p><strong>核对要点</strong>　比对登记表、说明书与函数签名</p></section><section><h3><b>05</b>谁能通过检查，真正调用工具？</h3><details><summary>查看第 5 格代码</summary><pre class="code">calls = []
+
+def dispatch(name, args):
+    if name not in registry:
+        return &quot;未登记工具&quot;
+    if set(args) != set(specs[name][&quot;required&quot;]):
+        return &quot;参数名不匹配&quot;
+    calls.append(name)
+    return registry[name](**args)
+
+requests = [
+    (&quot;get_hours&quot;, {&quot;date&quot;: DAY}),
+    (&quot;check_slot&quot;, sample),
+    (&quot;check_slot&quot;, {&quot;date&quot;: DAY, &quot;court&quot;: &quot;A&quot;, &quot;hour&quot;: 15})
+]
+results = [dispatch(name, args) for name, args in requests]
+print(results)
+print(&quot;转交记录&quot;, calls)
+assert results == [{&quot;open&quot;: 8, &quot;close&quot;: 18}, {&quot;free&quot;: True}, &quot;参数名不匹配&quot;]
+assert dispatch(&quot;book&quot;, sample) == &quot;未登记工具&quot;
+assert calls == [&quot;get_hours&quot;, &quot;check_slot&quot;]
+assert busy == {(DAY, &quot;A&quot;, 10)}</pre></details><pre>[{&#x27;open&#x27;: 8, &#x27;close&#x27;: 18}, {&#x27;free&#x27;: True}, &#x27;参数名不匹配&#x27;]
+转交记录 [&#x27;get_hours&#x27;, &#x27;check_slot&#x27;]</pre><p><strong>核对要点</strong>　先核对名称和字段，再分发给本地函数</p></section></article><article id="lesson-83"><a href="../classrooms/83/index.html">← 回到第 83 课互动课堂</a><div class="eyebrow">第 83 课　结构化参数</div><h2>把一句预约请求变成可核对的字段</h2><p>把一句预约请求整理成四个字段，保留原文出处，让缺失的信息在传递途中保持为空。</p><section><h3><b>01</b>一句话里，哪些内容要留下？</h3><details><summary>查看第 1 格代码</summary><pre class="code">message = &quot;2027年5月15日，想订东馆A场，下午三点开始，打一小时。&quot;
+evidence = {
+    &quot;date&quot;: &quot;2027年5月15日&quot;,
+    &quot;court&quot;: &quot;A场&quot;,
+    &quot;start&quot;: &quot;下午三点&quot;,
+    &quot;duration&quot;: &quot;一小时&quot;
+}
+for key, phrase in evidence.items():
+    pos = message.index(phrase)
+    print(key, pos, phrase)
+    assert message[pos:pos + len(phrase)] == phrase
+assert len(evidence) == 4 and evidence[&quot;start&quot;].startswith(&quot;下午&quot;)</pre></details><pre>date 0 2027年5月15日
+court 15 A场
+start 18 下午三点
+duration 26 一小时</pre><p><strong>核对要点</strong>　固定东馆，提取日期、场地、起点和时长</p></section><section><h3><b>02</b>下午三点为什么要写成整数十五？</h3><details><summary>查看第 2 格代码</summary><pre class="code">table = {
+    &quot;date&quot;: {&quot;2027年5月15日&quot;: &quot;2027-05-15&quot;},
+    &quot;court&quot;: {&quot;A场&quot;: &quot;A&quot;, &quot;B场&quot;: &quot;B&quot;},
+    &quot;start&quot;: {&quot;下午三点&quot;: 15, &quot;下午四点&quot;: 16},
+    &quot;duration&quot;: {&quot;一小时&quot;: 1, &quot;两小时&quot;: 2}
+}
+args = {k: table[k][v]
+       for k, v in evidence.items()}
+print(evidence)
+print(args)
+end = args[&quot;start&quot;] + args[&quot;duration&quot;]
+print(&quot;结束整点&quot;, end)
+assert args == {&quot;date&quot;: &quot;2027-05-15&quot;, &quot;court&quot;: &quot;A&quot;, &quot;start&quot;: 15, &quot;duration&quot;: 1}
+assert end == 16 and evidence[&quot;start&quot;] == &quot;下午三点&quot;</pre></details><pre>{&#x27;date&#x27;: &#x27;2027年5月15日&#x27;, &#x27;court&#x27;: &#x27;A场&#x27;, &#x27;start&#x27;: &#x27;下午三点&#x27;, &#x27;duration&#x27;: &#x27;一小时&#x27;}
+{&#x27;date&#x27;: &#x27;2027-05-15&#x27;, &#x27;court&#x27;: &#x27;A&#x27;, &#x27;start&#x27;: 15, &#x27;duration&#x27;: 1}
+结束整点 16</pre><p><strong>核对要点</strong>　保留原话，另建一份程序接收的参数</p></section><section><h3><b>03</b>变成一段文本后，数字还在吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">import json
+wire = json.dumps(args)
+back = json.loads(wire)
+print(wire)
+print(back == args)
+assert back == args
+assert type(back[&quot;start&quot;]) is int and type(back[&quot;duration&quot;]) is int
+assert back[&quot;start&quot;] + back[&quot;duration&quot;] == 16
+
+wrong_wire = json.dumps(dict(args, start=&quot;15&quot;))
+wrong = json.loads(wrong_wire)
+print(wrong_wire)
+print(&quot;类型&quot;, type(wrong[&quot;start&quot;]).__name__)
+assert type(wrong[&quot;start&quot;]) is str and wrong != args</pre></details><pre>{&quot;date&quot;: &quot;2027-05-15&quot;, &quot;court&quot;: &quot;A&quot;, &quot;start&quot;: 15, &quot;duration&quot;: 1}
+True
+{&quot;date&quot;: &quot;2027-05-15&quot;, &quot;court&quot;: &quot;A&quot;, &quot;start&quot;: &quot;15&quot;, &quot;duration&quot;: 1}
+类型 str</pre><p><strong>核对要点</strong>　用 JSON 往返，检查字段与值的类型</p></section><section><h3><b>04</b>没说打多久，能自动填一小时吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def fill(fragments):
+    result, missing = {}, []
+    for key, choices in table.items():
+        word = fragments.get(key)
+        if word is None:
+            result[key] = None
+            missing.append(key)
+        else:
+            result[key] = choices[word]
+    return result, missing
+
+partial = {k: v for k, v in evidence.items() if k != &quot;duration&quot;}
+pending, missing = fill(partial)
+payload = json.dumps(pending)
+print(payload, missing)
+assert missing == [&quot;duration&quot;] and len(pending) == 4
+assert json.loads(payload)[&quot;duration&quot;] is None
+assert pending[&quot;duration&quot;] != 0 and fill(evidence) == (args, [])</pre></details><pre>{&quot;date&quot;: &quot;2027-05-15&quot;, &quot;court&quot;: &quot;A&quot;, &quot;start&quot;: 15, &quot;duration&quot;: null} [&#x27;duration&#x27;]</pre><p><strong>核对要点</strong>　明确标记未知值，保留缺项名单</p></section><section><h3><b>05</b>四格都填满，场地却换了？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def compare(fragments, candidate):
+    expected, _ = fill(fragments)
+    issues = []
+    for k, value in expected.items():
+        if (k not in candidate or type(candidate[k]) is not type(value)
+                or candidate[k] != value):
+            issues.append(k)
+    return issues + sorted(candidate.keys() - expected.keys())
+
+tests = [
+    (evidence, back, []),
+    (evidence, dict(back, court=&quot;B&quot;), [&quot;court&quot;]),
+    (partial, back, [&quot;duration&quot;]),
+    (evidence, wrong, [&quot;start&quot;])
+]
+for original, candidate, expected in tests:
+    issues = compare(original, candidate)
+    print(&quot;差异&quot;, issues)
+    assert issues == expected
+assert compare(partial, pending) == [] and missing == [&quot;duration&quot;]</pre></details><pre>差异 []
+差异 [&#x27;court&#x27;]
+差异 [&#x27;duration&#x27;]
+差异 [&#x27;start&#x27;]</pre><p><strong>核对要点</strong>　把候选值逐项对回保留的文字片段</p></section></article><article id="lesson-84"><a href="../classrooms/84/index.html">← 回到第 84 课互动课堂</a><div class="eyebrow">第 84 课　参数校验</div><h2>下午三点和凌晨三点怎么分清</h2><p>把含糊表达、字段错误和营业时间冲突分开处理，用边界样例验证每条提示。</p><section><h3><b>01</b>下午、凌晨、没说，能一样填吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def interpret(phrase):
+    known = {&quot;下午三点&quot;: 15, &quot;凌晨三点&quot;: 3, &quot;下午五点&quot;: 17}
+    if phrase in known:
+        return known[phrase], &quot;已明确&quot;
+    if phrase == &quot;三点&quot;:
+        return None, &quot;请确认凌晨还是下午&quot;
+    if not phrase:
+        return None, &quot;请补充开始时间&quot;
+    return None, &quot;请换一种方式说明时间&quot;
+
+for text in [&quot;下午三点&quot;, &quot;凌晨三点&quot;, &quot;三点&quot;, &quot;&quot;]:
+    print(repr(text), interpret(text))
+assert interpret(&quot;下午三点&quot;)[0] == 15
+assert interpret(&quot;凌晨三点&quot;)[0] == 3
+assert interpret(&quot;三点&quot;)[0] is None
+assert interpret(&quot;三点&quot;)[1] != interpret(&quot;&quot;)[1]</pre></details><pre>&#x27;下午三点&#x27; (15, &#x27;已明确&#x27;)
+&#x27;凌晨三点&#x27; (3, &#x27;已明确&#x27;)
+&#x27;三点&#x27; (None, &#x27;请确认凌晨还是下午&#x27;)
+&#x27;&#x27; (None, &#x27;请补充开始时间&#x27;)</pre><p><strong>核对要点</strong>　先确定表达是否明确，再看业务范围</p></section><section><h3><b>02</b>一小时填成真，程序会放过吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">types = {&quot;date&quot;: str, &quot;court&quot;: str, &quot;start&quot;: int, &quot;duration&quot;: int}
+base = dict(date=&quot;2027-05-15&quot;, court=&quot;A&quot;, start=15, duration=1)
+
+def shape(data):
+    if not isinstance(data, dict) or set(data) != set(types):
+        return &quot;字段不符&quot;
+    for key, kind in types.items():
+        if type(data[key]) != kind:
+            return &quot;类型错误 &quot; + key
+    return &quot;通过&quot;
+
+for data in [base, dict(base, start=&quot;15&quot;), dict(base, duration=True)]:
+    print(data, shape(data))
+assert isinstance(True, int) and type(True) is not int
+assert shape(base) == shape(dict(base, start=300)) == &quot;通过&quot;
+assert shape(dict(base, duration=True)) == &quot;类型错误 duration&quot;
+assert shape(dict(base, start=&quot;15&quot;)) == &quot;类型错误 start&quot;
+assert shape(dict(base, end=16)) == &quot;字段不符&quot;</pre></details><pre>{&#x27;date&#x27;: &#x27;2027-05-15&#x27;, &#x27;court&#x27;: &#x27;A&#x27;, &#x27;start&#x27;: 15, &#x27;duration&#x27;: 1} 通过
+{&#x27;date&#x27;: &#x27;2027-05-15&#x27;, &#x27;court&#x27;: &#x27;A&#x27;, &#x27;start&#x27;: &#x27;15&#x27;, &#x27;duration&#x27;: 1} 类型错误 start
+{&#x27;date&#x27;: &#x27;2027-05-15&#x27;, &#x27;court&#x27;: &#x27;A&#x27;, &#x27;start&#x27;: 15, &#x27;duration&#x27;: True} 类型错误 duration</pre><p><strong>核对要点</strong>　字段名要齐全，整点和时长用严格整数</p></section><section><h3><b>03</b>二月三十日和未开放的日期差在哪？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from datetime import date
+loaded = {date(2027, 5, 15)}
+
+def location(data):
+    raw = data[&quot;date&quot;]
+    try:
+        d = date.fromisoformat(raw)
+    except ValueError:
+        return &quot;日期无效或格式不符&quot;
+    if d.isoformat() != raw:
+        return &quot;日期格式不符&quot;
+    if d not in loaded:
+        return &quot;日期未加载&quot;
+    if data[&quot;court&quot;] not in {&quot;A&quot;, &quot;B&quot;}:
+        return &quot;场地不在名单&quot;
+    return &quot;通过&quot;
+
+for raw in [&quot;2027-02-30&quot;, &quot;2027-05-16&quot;, &quot;20270515&quot;, &quot;2027-05-15&quot;]:
+    print(raw, location(dict(base, date=raw)))
+assert location(dict(base, date=&quot;2027-02-30&quot;)) != &quot;通过&quot;
+assert location(dict(base, date=&quot;20270515&quot;)) != &quot;通过&quot;
+assert location(dict(base, date=&quot;2027-05-16&quot;)) == &quot;日期未加载&quot;
+assert location(dict(base, court=&quot;C&quot;)) == &quot;场地不在名单&quot;
+assert location(base) == &quot;通过&quot;</pre></details><pre>2027-02-30 日期无效或格式不符
+2027-05-16 日期未加载
+20270515 日期格式不符
+2027-05-15 通过</pre><p><strong>核对要点</strong>　先查日历，再查加载范围和场地名单</p></section><section><h3><b>04</b>十七点开始，能打两小时吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def window(start, duration):
+    if not 0 &lt;= start &lt;= 23:
+        return &quot;整点超界&quot;
+    if duration &lt;= 0:
+        return &quot;时长必须为正&quot;
+    if start &lt; 8:
+        return &quot;早于开门&quot;
+    end = start + duration
+    if end &gt; 18:
+        return &quot;超过闭馆&quot;
+    return &quot;通过&quot;
+
+cases = [(3, 1), (15, 1), (17, 1), (17, 2), (18, 1), (15, 0), (24, 1)]
+outcomes = [window(h, t) for h, t in cases]
+print(list(zip(cases, outcomes)))
+assert outcomes == [&quot;早于开门&quot;, &quot;通过&quot;, &quot;通过&quot;, &quot;超过闭馆&quot;,
+                    &quot;超过闭馆&quot;, &quot;时长必须为正&quot;, &quot;整点超界&quot;]
+assert window(8, 10) == &quot;通过&quot;</pre></details><pre>[((3, 1), &#x27;早于开门&#x27;), ((15, 1), &#x27;通过&#x27;), ((17, 1), &#x27;通过&#x27;), ((17, 2), &#x27;超过闭馆&#x27;), ((18, 1), &#x27;超过闭馆&#x27;), ((15, 0), &#x27;时长必须为正&#x27;), ((24, 1), &#x27;整点超界&#x27;)]</pre><p><strong>核对要点</strong>　起点、正时长和结束时刻都要核对</p></section><section><h3><b>05</b>哪两张单子能送去查空场？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def validate(text, duration):
+    start, note = interpret(text)
+    if start is None:
+        return note
+    data = dict(base, start=start, duration=duration)
+    for check in (shape, location):
+        result = check(data)
+        if result != &quot;通过&quot;:
+            return result
+    result = window(start, duration)
+    return &quot;可以查空场&quot; if result == &quot;通过&quot; else result
+
+tests = [
+    (&quot;三点&quot;, 1, &quot;请确认凌晨还是下午&quot;),
+    (&quot;凌晨三点&quot;, 1, &quot;早于开门&quot;),
+    (&quot;下午三点&quot;, 1, &quot;可以查空场&quot;),
+    (&quot;下午五点&quot;, 1, &quot;可以查空场&quot;),
+    (&quot;下午五点&quot;, 2, &quot;超过闭馆&quot;),
+    (&quot;下午三点&quot;, &quot;1&quot;, &quot;类型错误 duration&quot;)
+]
+passed = 0
+for phrase, duration, expected in tests:
+    result = validate(phrase, duration)
+    print(phrase, repr(duration), result)
+    assert result == expected
+    passed += result == &quot;可以查空场&quot;
+assert passed == 2</pre></details><pre>三点 1 请确认凌晨还是下午
+凌晨三点 1 早于开门
+下午三点 1 可以查空场
+下午五点 1 可以查空场
+下午五点 2 超过闭馆
+下午三点 &#x27;1&#x27; 类型错误 duration</pre><p><strong>核对要点</strong>　遇到错误先返回提示，合规才进入下一步</p></section></article><article id="lesson-85"><a href="../classrooms/85/index.html">← 回到第 85 课互动课堂</a><div class="eyebrow">第 85 课　查询空场</div><h2>查出两块球场都能用的时间</h2><p>在两张排班表上求出共同空档，用两种方法核对所有整点区间，找出可连续使用的起点。</p><section><h3><b>01</b>十点到十一点，到底占几格？</h3><details><summary>查看第 1 格代码</summary><pre class="code">day = &quot;2027-05-15&quot;
+opens, closes = 8, 18
+hours = set(range(opens, closes))
+schedule = {&quot;A&quot;: [(10, 11)], &quot;B&quot;: [(12, 14)]}
+
+def occupied(periods):
+    return {h for a, b in periods
+            for h in range(a, b)}
+
+busy = {c: occupied(v) for c, v in schedule.items()}
+for court, taken in busy.items():
+    print(day, court, sorted(taken))
+assert len(hours) == 10
+assert busy == {&quot;A&quot;: {10}, &quot;B&quot;: {12, 13}}
+assert all(taken &lt;= hours for taken in busy.values())</pre></details><pre>2027-05-15 A [10]
+2027-05-15 B [12, 13]</pre><p><strong>核对要点</strong>　从起点开始占用，结束时刻交给下一场</p></section><section><h3><b>02</b>空闲总数能直接相加吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">free_a = hours - busy[&quot;A&quot;]
+free_b = hours - busy[&quot;B&quot;]
+common = free_a &amp; free_b
+print(&quot;分别空闲&quot;, len(free_a), len(free_b))
+print(sorted(common))
+assert (len(free_a), len(free_b)) == (9, 8)
+assert sorted(common) == [8, 9, 11, 14, 15, 16, 17]
+assert common == hours - (busy[&quot;A&quot;] | busy[&quot;B&quot;])</pre></details><pre>分别空闲 9 8
+[8, 9, 11, 14, 15, 16, 17]</pre><p><strong>核对要点</strong>　各场先减占用，再取两份空闲表的交集</p></section><section><h3><b>03</b>十一点两场都空，为什么还不够？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def fits(s, length):
+    if type(s) is not int or type(length) is not int:
+        return False
+    if length &lt;= 0 or s &lt; opens or s + length &gt; closes:
+        return False
+    need = set(range(s, s + length))
+    return need &lt;= common
+
+tests = [(11, 1), (11, 2), (15, 2), (17, 1), (17, 2), (15, 0)]
+answers = [fits(s, length) for s, length in tests]
+print(list(zip(tests, answers)))
+assert answers == [True, False, True, True, False, False]
+assert set() &lt;= common and not fits(15, 0)</pre></details><pre>[((11, 1), True), ((11, 2), False), ((15, 2), True), ((17, 1), True), ((17, 2), False), ((15, 0), False)]</pre><p><strong>核对要点</strong>　申请几小时，就要逐格检查几小时</p></section><section><h3><b>04</b>打两小时，有几种选法？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def choices(length):
+    return [s for s in sorted(hours)
+            if fits(s, length)]
+
+for length in range(1, 6):
+    print(length, &quot;小时&quot;, choices(length))
+assert choices(1) == sorted(common)
+assert choices(2) == [8, 14, 15, 16]
+assert choices(3) == [14, 15]
+assert choices(4) == [14] and choices(5) == []
+assert set(range(14, 16)) &amp; set(range(15, 17)) == {15}</pre></details><pre>1 小时 [8, 9, 11, 14, 15, 16, 17]
+2 小时 [8, 14, 15, 16]
+3 小时 [14, 15]
+4 小时 [14]
+5 小时 []</pre><p><strong>核对要点</strong>　每个起点都测试，区分候选和可成交数量</p></section><section><h3><b>05</b>把所有区间再验一遍，结果相同吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def overlaps(s, e, a, b):
+    return max(s, a) &lt; min(e, b)
+
+def clear(s, e):
+    return not any(overlaps(s, e, a, b)
+                   for periods in schedule.values() for a, b in periods)
+
+assert not overlaps(8, 10, 10, 11)
+assert overlaps(9, 11, 10, 11)
+count = 0
+for s in range(opens, closes):
+    for e in range(s + 1, closes + 1):
+        assert fits(s, e - s) == clear(s, e), (s, e)
+        count += 1
+print(&quot;核对区间&quot;, count, &quot;两小时起点&quot;, choices(2))
+assert count == 55 and choices(2) == [8, 14, 15, 16]
+assert schedule == {&quot;A&quot;: [(10, 11)], &quot;B&quot;: [(12, 14)]}</pre></details><pre>核对区间 55 两小时起点 [8, 14, 15, 16]</pre><p><strong>核对要点</strong>　比较端点判断重叠，穷举全部合规区间</p></section></article><article id="lesson-86"><a href="../classrooms/86/index.html">← 回到第 86 课互动课堂</a><div class="eyebrow">第 86 课　工具路由</div><h2>给查空场和查规则分两条路</h2><p>把查规则和查空场分给两个本地函数，再用调用记录检查含糊的问题有没有走错路。</p><section><h3><b>01</b>开着门，场地一定空着吗</h3><details><summary>查看第 1 格代码</summary><pre class="code">from datetime import date
+
+day = date(2027, 5, 15)
+hours = (8, 18)
+busy = {&quot;A&quot;: [(10, 11)], &quot;B&quot;: []}
+court, start = &quot;A&quot;, 10
+opened = hours[0] &lt;= start &lt; hours[1]
+taken = any(a &lt;= start &lt; b for a, b in busy[court])
+print(day, &quot;东馆开放&quot;, opened, &quot;A 场已占&quot;, taken)
+assert day.weekday() == 5 and opened and taken
+assert not any(a &lt;= 11 &lt; b for a, b in busy[court])</pre></details><pre>2027-05-15 东馆开放 True A 场已占 True</pre><p><strong>核对要点</strong>　营业规则和预约表回答不同的问题</p></section><section><h3><b>02</b>同一个时间，两个函数怎么答</h3><details><summary>查看第 2 格代码</summary><pre class="code">def rules():
+    return hours
+
+def availability(court, start):
+    if type(court) is not str or court not in busy or type(start) is not int:
+        return &quot;请核对条件&quot;
+    end = start + 1
+    if not hours[0] &lt;= start &lt; end &lt;= hours[1]:
+        return &quot;未开放&quot;
+    clash = any(start &lt; b and a &lt; end for a, b in busy[court])
+    return &quot;已占&quot; if clash else &quot;空闲&quot;
+
+print(&quot;开放时间&quot;, rules())
+states = [availability(&quot;A&quot;, t) for t in (10, 15, 18)]
+print(&quot;三个时段&quot;, states)
+assert states == [&quot;已占&quot;, &quot;空闲&quot;, &quot;未开放&quot;]
+assert busy[&quot;A&quot;] == [(10, 11)]</pre></details><pre>开放时间 (8, 18)
+三个时段 [&#x27;已占&#x27;, &#x27;空闲&#x27;, &#x27;未开放&#x27;]</pre><p><strong>核对要点</strong>　分开读取开放规则和一小时场况</p></section><section><h3><b>03</b>一条问题里有两种意思怎么办</h3><details><summary>查看第 3 格代码</summary><pre class="code">def route(text):
+    rule = any(w in text for w in (&quot;几点开门&quot;, &quot;几点闭馆&quot;))
+    slot = any(w in text for w in (&quot;有没有空场&quot;, &quot;空不空&quot;))
+    if rule == slot:
+        return &quot;问清楚&quot;
+    return &quot;规则&quot; if rule else &quot;场况&quot;
+
+q1, q2 = &quot;东馆几点闭馆&quot;, &quot;A 场十点空不空&quot;
+for text in (q1, q2, q1 + q2, &quot;今天怎么样&quot;):
+    print(text, route(text))
+assert route(q1) == &quot;规则&quot; and route(q2) == &quot;场况&quot;
+assert route(q2 + q1) == route(q1 + q2) == route(&quot;今天怎么样&quot;) == &quot;问清楚&quot;</pre></details><pre>东馆几点闭馆 规则
+A 场十点空不空 场况
+东馆几点闭馆A 场十点空不空 问清楚
+今天怎么样 问清楚</pre><p><strong>核对要点</strong>　固定短语模拟判断，只放行明确的一路</p></section><section><h3><b>04</b>知道要查场况就可以执行吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">tools = {&quot;规则&quot;: rules, &quot;场况&quot;: availability}
+calls = []
+
+def dispatch(text, court=None, start=None):
+    name = route(text)
+    if name == &quot;问清楚&quot;:
+        return &quot;请说明要查营业时间还是场地空闲&quot;
+    if name == &quot;场况&quot; and (court is None or start is None):
+        return &quot;请补齐场地和开始时间&quot;
+    args = () if name == &quot;规则&quot; else (court, start)
+    calls.append(name)
+    return tools[name](*args)
+
+print(dispatch(q1))
+print(dispatch(q2, &quot;A&quot;, 10))
+print(dispatch(&quot;有没有空场&quot;, &quot;A&quot;))
+print(&quot;已调用&quot;, calls)
+assert calls == [&quot;规则&quot;, &quot;场况&quot;]</pre></details><pre>(8, 18)
+已占
+请补齐场地和开始时间
+已调用 [&#x27;规则&#x27;, &#x27;场况&#x27;]</pre><p><strong>核对要点</strong>　先检查必要条件，再调用对应函数</p></section><section><h3><b>05</b>答对一句话就能通过测试吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">tests = [
+    ((q1,), hours, [&quot;规则&quot;]),
+    ((q2, &quot;A&quot;, 10), &quot;已占&quot;, [&quot;场况&quot;]),
+    ((&quot;B 场十点空不空&quot;, &quot;B&quot;, 10), &quot;空闲&quot;, [&quot;场况&quot;]),
+    ((&quot;有没有空场&quot;,), &quot;请补齐场地和开始时间&quot;, []),
+    ((q1+q2,), &quot;请说明要查营业时间还是场地空闲&quot;, []),
+]
+begin = len(calls)
+for args, reply, expected in tests:
+    before = len(calls)
+    got = dispatch(*args)
+    trail = calls[before:]
+    print(args, got, trail)
+    assert got == reply and trail == expected
+assert len(calls) - begin == 3 and busy[&quot;A&quot;] == [(10, 11)]</pre></details><pre>(&#x27;东馆几点闭馆&#x27;,) (8, 18) [&#x27;规则&#x27;]
+(&#x27;A 场十点空不空&#x27;, &#x27;A&#x27;, 10) 已占 [&#x27;场况&#x27;]
+(&#x27;B 场十点空不空&#x27;, &#x27;B&#x27;, 10) 空闲 [&#x27;场况&#x27;]
+(&#x27;有没有空场&#x27;,) 请补齐场地和开始时间 []
+(&#x27;东馆几点闭馆A 场十点空不空&#x27;,) 请说明要查营业时间还是场地空闲 []</pre><p><strong>核对要点</strong>　把返回值和工具调用一起核对</p></section></article><article id="lesson-87"><a href="../classrooms/87/index.html">← 回到第 87 课互动课堂</a><div class="eyebrow">第 87 课　追问缺失条件</div><h2>用户只说订明天，还缺什么</h2><p>把明天换成具体日期，列出还缺的条件，模拟两次补充和一次修正，最后交出能查场的参数。</p><section><h3><b>01</b>明天到底是哪一天</h3><details><summary>查看第 1 格代码</summary><pre class="code">from datetime import date, timedelta
+
+today = date(2027, 5, 14)
+tomorrow = today + timedelta(days=1)
+form = {&quot;day&quot;: tomorrow}
+
+def parse(text):
+    return form.copy() if text == &quot;帮我订明天&quot; else {}
+
+draft = parse(&quot;帮我订明天&quot;)
+print(&quot;东馆&quot;, draft[&quot;day&quot;].isoformat(), &quot;星期&quot;, draft[&quot;day&quot;].isoweekday())
+assert draft[&quot;day&quot;] == date(2027, 5, 15)
+assert draft[&quot;day&quot;].isoweekday() == 6 and not parse(&quot;帮我订&quot;)
+assert date(2027, 1, 31) + timedelta(days=1) == date(2027, 2, 1)</pre></details><pre>东馆 2027-05-15 星期 6</pre><p><strong>核对要点</strong>　用球馆日历和发话时刻解释相对日期</p></section><section><h3><b>02</b>有了日期，还差几项</h3><details><summary>查看第 2 格代码</summary><pre class="code">fields = {&quot;day&quot;: &quot;日期&quot;, &quot;court&quot;: &quot;场地&quot;, &quot;start&quot;: &quot;开始时间&quot;, &quot;length&quot;: &quot;时长&quot;}
+
+def blank(v):
+    return v is None or (isinstance(v, str) and not v.strip())
+
+def missing(data):
+    return [k for k in fields
+            if blank(data.get(k))]
+
+print(&quot;待补&quot;, [fields[k] for k in missing(draft)])
+assert missing(draft) == [&quot;court&quot;, &quot;start&quot;, &quot;length&quot;]
+assert missing(dict(draft, court=&quot;  &quot;)) == missing(draft)
+assert missing(dict(draft, start=0)) == [&quot;court&quot;, &quot;length&quot;]</pre></details><pre>待补 [&#x27;场地&#x27;, &#x27;开始时间&#x27;, &#x27;时长&#x27;]</pre><p><strong>核对要点</strong>　从必填清单里逐项核对</p></section><section><h3><b>03</b>能把三件事问得更短吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">def ask(data):
+    left = missing(data)
+    if &quot;day&quot; in left:
+        return &quot;想订哪一天？&quot;
+    if &quot;court&quot; in left:
+        return &quot;选 A 场还是 B 场？&quot;
+    if len(left) == 2:
+        return &quot;几点开始，打几小时？&quot;
+    if left:
+        return &quot;几点开始？&quot; if &quot;start&quot; in left else &quot;打几小时？&quot;
+    return &quot;进入校验&quot;
+
+partial = dict(draft, court=&quot;A&quot;)
+print(ask(draft), ask(partial), ask(dict(partial, start=15)))
+assert partial[&quot;day&quot;] == tomorrow and &quot;court&quot; not in draft
+assert ask(partial) == &quot;几点开始，打几小时？&quot;
+assert ask(dict(partial, start=15)) == &quot;打几小时？&quot;</pre></details><pre>选 A 场还是 B 场？ 几点开始，打几小时？ 打几小时？</pre><p><strong>核对要点</strong>　只问缺少的内容，保留已知条件</p></section><section><h3><b>04</b>填满四格就能查场了吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">def check(data):
+    if missing(data):
+        return ask(data)
+    if data[&quot;day&quot;] != tomorrow or data[&quot;court&quot;] not in (&quot;A&quot;, &quot;B&quot;):
+        return &quot;请核对本次日期和场地&quot;
+    t, size = data[&quot;start&quot;], data[&quot;length&quot;]
+    if type(t) is not int or type(size) is not int or size &lt;= 0:
+        return &quot;请给出整点和正整数小时数&quot;
+    if not 8 &lt;= t &lt; 18:
+        return &quot;请在8点到闭馆前开始&quot;
+    if t + size &gt; 18:
+        return &quot;超过18点，请提前或缩短&quot;
+    return &quot;可以查场&quot;
+
+late = dict(partial, start=15, length=4)
+print(&quot;输入齐了吗&quot;, not missing(late), check(late))
+print(&quot;零点&quot;, check(dict(late, start=0)))
+assert check(late).startswith(&quot;超过&quot;)
+assert check(dict(late, length=3)) == &quot;可以查场&quot;
+assert check(dict(late, start=0)).startswith(&quot;请在&quot;)</pre></details><pre>输入齐了吗 True 超过18点，请提前或缩短
+零点 请在8点到闭馆前开始</pre><p><strong>核对要点</strong>　把空白、输入错误和时间冲突分开</p></section><section><h3><b>05</b>改成一小时，其他还记得吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">fixed = dict(late, length=1)
+changed = [k for k in fields
+           if late[k] != fixed[k]]
+
+def prepare(data):
+    note = check(data)
+    if note != &quot;可以查场&quot;:
+        return None, note
+    t = data[&quot;start&quot;]
+    args = (&quot;东馆&quot;, data[&quot;day&quot;].isoformat(), data[&quot;court&quot;], t, t+data[&quot;length&quot;])
+    return args, note
+
+print(&quot;改变的字段&quot;, changed)
+print(&quot;完整条件&quot;, prepare(fixed))
+print(&quot;缺时间&quot;, prepare(partial))
+assert changed == [&quot;length&quot;] and late[&quot;length&quot;] == 4
+assert prepare(fixed)[0] == (&quot;东馆&quot;, &quot;2027-05-15&quot;, &quot;A&quot;, 15, 16)
+assert prepare(partial)[0] is None and prepare(late)[0] is None</pre></details><pre>改变的字段 [&#x27;length&#x27;]
+完整条件 ((&#x27;东馆&#x27;, &#x27;2027-05-15&#x27;, &#x27;A&#x27;, 15, 16), &#x27;可以查场&#x27;)
+缺时间 (None, &#x27;几点开始，打几小时？&#x27;)</pre><p><strong>核对要点</strong>　只修正时长，输出查场参数</p></section></article><article id="lesson-88"><a href="../classrooms/88/index.html">← 回到第 88 课互动课堂</a><div class="eyebrow">第 88 课　多轮改约</div><h2>换个时间以后，旧条件还算数吗</h2><p>用两份独立草稿演练改约，只更新用户改动的条件，让旧查询失效，挡住迟到的旧回复。</p><section><h3><b>01</b>两个用户怎么不会写到一张纸上</h3><details><summary>查看第 1 格代码</summary><pre class="code">from copy import deepcopy
+
+def new(court):
+    args = {&quot;day&quot;: &quot;2027-05-15&quot;, &quot;court&quot;: court, &quot;start&quot;: 15, &quot;length&quot;: 1}
+    return {&quot;args&quot;: args, &quot;rev&quot;: 1, &quot;result&quot;: None}
+
+white = (&quot;小白&quot;, &quot;周六&quot;)
+cat = (&quot;橘子&quot;, &quot;周六&quot;)
+store = {white: new(&quot;A&quot;),
+         cat: new(&quot;B&quot;)}
+original_cat = deepcopy(store[cat])
+print(store)
+assert len(store) == 2
+assert store[white][&quot;args&quot;] is not store[cat][&quot;args&quot;]</pre></details><pre>{(&#x27;小白&#x27;, &#x27;周六&#x27;): {&#x27;args&#x27;: {&#x27;day&#x27;: &#x27;2027-05-15&#x27;, &#x27;court&#x27;: &#x27;A&#x27;, &#x27;start&#x27;: 15, &#x27;length&#x27;: 1}, &#x27;rev&#x27;: 1, &#x27;result&#x27;: None}, (&#x27;橘子&#x27;, &#x27;周六&#x27;): {&#x27;args&#x27;: {&#x27;day&#x27;: &#x27;2027-05-15&#x27;, &#x27;court&#x27;: &#x27;B&#x27;, &#x27;start&#x27;: 15, &#x27;length&#x27;: 1}, &#x27;rev&#x27;: 1, &#x27;result&#x27;: None}}</pre><p><strong>核对要点</strong>　把用户与会话一起用作查找条件</p></section><section><h3><b>02</b>有空这两个字贴到哪里</h3><details><summary>查看第 2 格代码</summary><pre class="code">busy = {&quot;A&quot;: [(10, 11)], &quot;B&quot;: []}
+def ticket(key):
+    row = store[key]
+    args = row[&quot;args&quot;].copy()
+    return key, row[&quot;rev&quot;], args
+
+def lookup(t):
+    _, _, args = t
+    a = args[&quot;start&quot;]
+    b = a + args[&quot;length&quot;]
+    used = any(a &lt; y and x &lt; b for x, y in busy[args[&quot;court&quot;]])
+    return &quot;已占&quot; if used else &quot;空闲&quot;
+
+first = ticket(white)
+delayed = ticket(white)
+store[white][&quot;result&quot;] = lookup(first)
+print(first, store[white][&quot;result&quot;])
+assert lookup(first) == &quot;空闲&quot; and delayed[1] == 1
+assert delayed[2] is not store[white][&quot;args&quot;]</pre></details><pre>((&#x27;小白&#x27;, &#x27;周六&#x27;), 1, {&#x27;day&#x27;: &#x27;2027-05-15&#x27;, &#x27;court&#x27;: &#x27;A&#x27;, &#x27;start&#x27;: 15, &#x27;length&#x27;: 1}) 空闲</pre><p><strong>核对要点</strong>　把发起查询时的条件和版本一起留下</p></section><section><h3><b>03</b>改到四点，原来哪几项还在</h3><details><summary>查看第 3 格代码</summary><pre class="code">def edit(key, patch):
+    row = store[key]
+    if not patch.keys() &lt;= {&quot;court&quot;, &quot;start&quot;, &quot;length&quot;}:
+        return &quot;不支持的改动&quot;
+    args = row[&quot;args&quot;] | patch
+    if args == row[&quot;args&quot;]:
+        return &quot;没变化&quot;
+    t, size = args[&quot;start&quot;], args[&quot;length&quot;]
+    if type(t) is not int or type(size) is not int or args[&quot;court&quot;] not in busy:
+        return &quot;请核对条件&quot;
+    if not 8 &lt;= t &lt; t + size &lt;= 18:
+        return &quot;请调整时段&quot;
+    store[key] = {&quot;args&quot;: args, &quot;rev&quot;: row[&quot;rev&quot;]+1, &quot;result&quot;: None}
+    return &quot;需要重查&quot;
+
+print(edit(white, {&quot;start&quot;: 16}), store[white])
+print(edit(white, {&quot;start&quot;: 16}))
+assert store[white][&quot;args&quot;] == dict(first[2], start=16)
+assert store[white][&quot;rev&quot;] == 2 and store[white][&quot;result&quot;] is None
+assert store[cat] == original_cat and delayed[2][&quot;start&quot;] == 15</pre></details><pre>需要重查 {&#x27;args&#x27;: {&#x27;day&#x27;: &#x27;2027-05-15&#x27;, &#x27;court&#x27;: &#x27;A&#x27;, &#x27;start&#x27;: 16, &#x27;length&#x27;: 1}, &#x27;rev&#x27;: 2, &#x27;result&#x27;: None}
+没变化</pre><p><strong>核对要点</strong>　合并明确改动后重新检查完整条件</p></section><section><h3><b>04</b>查完旧时段的消息现在才到</h3><details><summary>查看第 4 格代码</summary><pre class="code">def receive(query, result):
+    key, rev, args = query
+    row = store.get(key)
+    if row is None:
+        return False
+    if rev != row[&quot;rev&quot;]:
+        return False
+    if args != row[&quot;args&quot;]:
+        return False
+    row[&quot;result&quot;] = result
+    return True
+
+accepted_old = receive(delayed, lookup(delayed))
+print(&quot;收下旧结果了吗&quot;, accepted_old, store[white])
+assert not accepted_old and store[white][&quot;result&quot;] is None
+current = ticket(white)
+accepted_new = receive(current, lookup(current))
+print(&quot;收下新结果了吗&quot;, accepted_new, store[white])
+assert accepted_new and store[white][&quot;result&quot;] == &quot;空闲&quot;</pre></details><pre>收下旧结果了吗 False {&#x27;args&#x27;: {&#x27;day&#x27;: &#x27;2027-05-15&#x27;, &#x27;court&#x27;: &#x27;A&#x27;, &#x27;start&#x27;: 16, &#x27;length&#x27;: 1}, &#x27;rev&#x27;: 2, &#x27;result&#x27;: None}
+收下新结果了吗 True {&#x27;args&#x27;: {&#x27;day&#x27;: &#x27;2027-05-15&#x27;, &#x27;court&#x27;: &#x27;A&#x27;, &#x27;start&#x27;: 16, &#x27;length&#x27;: 1}, &#x27;rev&#x27;: 2, &#x27;result&#x27;: &#x27;空闲&#x27;}</pre><p><strong>核对要点</strong>　写回前比对原查询和当前版本</p></section><section><h3><b>05</b>相同的条件就是同一次查询吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">print(edit(white, {&quot;start&quot;: 15}))
+third = ticket(white)
+assert third[2] == first[2]
+assert third[1] != first[1]
+stale = receive(first, lookup(first))
+fresh = receive(third, lookup(third))
+print(&quot;版本&quot;, third[1], &quot;收旧单&quot;, stale, &quot;收新单&quot;, fresh)
+assert not stale and fresh and third[1] == 3
+before = deepcopy(store[white])
+print(&quot;尝试改到十八点&quot;, edit(white, {&quot;start&quot;: 18}))
+assert store[white] == before and store[cat] == original_cat
+assert busy[&quot;A&quot;] == [(10, 11)]</pre></details><pre>需要重查
+版本 3 收旧单 False 收新单 True
+尝试改到十八点 请调整时段</pre><p><strong>核对要点</strong>　回到原条件也不能复活第一版回复</p></section></article><article id="lesson-89"><a href="../classrooms/89/index.html">← 回到第 89 课互动课堂</a><div class="eyebrow">第 89 课　行动前确认</div><h2>点过确认，改了场地还能直接订吗</h2><p>把确认和用户看到的具体预约单绑在一起，试着换场、重放旧点击，再查一遍模拟预约表。</p><section><h3><b>01</b>点确认之前，屏幕上写了什么</h3><details><summary>查看第 1 格代码</summary><pre class="code">from typing import NamedTuple
+
+class Card(NamedTuple):
+    user: str
+    action: str
+    hall: str
+    day: str
+    court: str
+    start: int
+    end: int
+    rev: int
+
+first = Card(&quot;小白&quot;, &quot;预约&quot;, &quot;东馆&quot;,
+             &quot;2027-05-15&quot;, &quot;A&quot;,
+             15, 16, 1)
+
+def show(c):
+    return (f&quot;{c.user} · {c.action} · {c.day} · {c.hall} {c.court} 场 &quot;
+            f&quot;{c.start}点至{c.end}点 · 第{c.rev}版&quot;)
+
+print(show(first))
+assert &quot;预约&quot; in show(first) and &quot;东馆 A 场 15点至16点&quot; in show(first)</pre></details><pre>小白 · 预约 · 2027-05-15 · 东馆 A 场 15点至16点 · 第1版</pre><p><strong>核对要点</strong>　把动作和具体条件放在同一张预览里</p></section><section><h3><b>02</b>一句好像可以算确认吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">def confirm(who, event, shown, current):
+    if event != &quot;确认预约&quot;:
+        return None
+    if who != current.user:
+        return None
+    if shown != current:
+        return None
+    return shown
+
+wait = confirm(&quot;小白&quot;, &quot;我再看看&quot;, first, first)
+other = confirm(&quot;橘子&quot;, &quot;确认预约&quot;, first, first)
+approved = confirm(&quot;小白&quot;, &quot;确认预约&quot;, first, first)
+print(&quot;暂缓&quot;, wait, &quot;他人点击&quot;, other, &quot;本人点击&quot;, approved)
+assert wait is None and other is None and approved == first</pre></details><pre>暂缓 None 他人点击 None 本人点击 Card(user=&#x27;小白&#x27;, action=&#x27;预约&#x27;, hall=&#x27;东馆&#x27;, day=&#x27;2027-05-15&#x27;, court=&#x27;A&#x27;, start=15, end=16, rev=1)</pre><p><strong>核对要点</strong>　只认当前用户对当前预览的明确动作</p></section><section><h3><b>03</b>只存一个对勾会漏掉什么</h3><details><summary>查看第 3 格代码</summary><pre class="code">second = first._replace(
+    court=&quot;B&quot;, rev=2)
+old_flag = approved is not None
+same = approved == second
+print(show(first))
+print(show(second))
+print(&quot;只看对勾&quot;, old_flag, &quot;完整相同&quot;, same)
+stale = confirm(&quot;小白&quot;, &quot;确认预约&quot;, first, second)
+third = second._replace(court=&quot;A&quot;, rev=3)
+assert old_flag and not same and stale is None
+assert third != first and third.court == first.court
+assert confirm(&quot;小白&quot;, &quot;确认预约&quot;, first, third) is None</pre></details><pre>小白 · 预约 · 2027-05-15 · 东馆 A 场 15点至16点 · 第1版
+小白 · 预约 · 2027-05-15 · 东馆 B 场 15点至16点 · 第2版
+只看对勾 True 完整相同 False</pre><p><strong>核对要点</strong>　条件改变，旧确认就不能沿用</p></section><section><h3><b>04</b>确认之后场地被占了怎么办</h3><details><summary>查看第 4 格代码</summary><pre class="code">ok = confirm(&quot;小白&quot;, &quot;确认预约&quot;, second, second)
+free = {&quot;A&quot;: [(10, 11)], &quot;B&quot;: []}
+taken = {&quot;A&quot;: [(10, 11)], &quot;B&quot;: [(15, 16)]}
+
+def check(c, record, book):
+    if record != c:
+        return &quot;需要重新确认&quot;
+    if (c.action, c.hall, c.day) != (&quot;预约&quot;, &quot;东馆&quot;, &quot;2027-05-15&quot;):
+        return &quot;请核对操作范围&quot;
+    if c.court not in book or type(c.start) is not int or type(c.end) is not int:
+        return &quot;请核对场地和整点&quot;
+    if not 8 &lt;= c.start &lt; c.end &lt;= 18:
+        return &quot;请核对时段&quot;
+    for a, b in book[c.court]:
+        if c.start&lt;b and a&lt;c.end:
+            return &quot;场地已占&quot;
+    return &quot;可以写入&quot;
+
+print(check(second, ok, free), check(second, ok, taken))
+assert check(second, approved, free) == &quot;需要重新确认&quot;
+assert check(second, ok, free) == &quot;可以写入&quot;
+assert check(second, ok, taken) == &quot;场地已占&quot;</pre></details><pre>可以写入 场地已占</pre><p><strong>核对要点</strong>　确认有效与仍然空闲要分别检查</p></section><section><h3><b>05</b>三次模拟里，到底新增了几单</h3><details><summary>查看第 5 格代码</summary><pre class="code">from copy import deepcopy
+
+def submit(c, record, book):
+    status = check(c, record, book)
+    if status != &quot;可以写入&quot;:
+        return status
+    book[c.court].append((c.start, c.end))
+    return &quot;已写入模拟表&quot;
+
+cases = [(approved, free), (ok, taken), (ok, free)]
+counts = []
+for record, source in cases:
+    book = deepcopy(source)
+    status = submit(second, record, book)
+    added = len(book[&quot;B&quot;]) - len(source[&quot;B&quot;])
+    print(status, &quot;新增&quot;, added, book)
+    counts.append(added)
+    assert book[&quot;A&quot;] == [(10, 11)]
+    if status != &quot;已写入模拟表&quot;:
+        assert book == source
+assert counts == [0, 0, 1] and book[&quot;B&quot;] == [(15, 16)]
+assert not free[&quot;B&quot;]</pre></details><pre>需要重新确认 新增 0 {&#x27;A&#x27;: [(10, 11)], &#x27;B&#x27;: []}
+场地已占 新增 0 {&#x27;A&#x27;: [(10, 11)], &#x27;B&#x27;: [(15, 16)]}
+已写入模拟表 新增 1 {&#x27;A&#x27;: [(10, 11)], &#x27;B&#x27;: [(15, 16)]}</pre><p><strong>核对要点</strong>　检查失败不写，成功只写目标场地</p></section></article><article id="lesson-90"><a href="../classrooms/90/index.html">← 回到第 90 课互动课堂</a><div class="eyebrow">第 90 课　工具循环</div><h2>助手查到结果后什么时候该停</h2><p>写一个最多走三步的本地工具循环，看懂两次查询和一次结束，再测试重复、越界与提前停止。</p><section><h3><b>01</b>小白究竟想让助手做到哪一步</h3><details><summary>查看第 1 格代码</summary><pre class="code">options = (10, 15)
+busy = [(10, 11)]
+def lookup(t):
+    if t not in options:
+        raise ValueError(&quot;超出备选&quot;)
+    clash = any(t &lt; end and start &lt; t+1 for start, end in busy)
+    return &quot;已占&quot; if clash else &quot;空闲&quot;
+
+print(&quot;东馆 A 场，2027-05-15&quot;)
+print([(t, lookup(t)) for t in options])
+assert lookup(10) == &quot;已占&quot; and lookup(15) == &quot;空闲&quot;
+assert busy == [(10, 11)]</pre></details><pre>东馆 A 场，2027-05-15
+[(10, &#x27;已占&#x27;), (15, &#x27;空闲&#x27;)]</pre><p><strong>核对要点</strong>　查两个备选时段，找到空闲就答复</p></section><section><h3><b>02</b>上一轮查到什么，下一轮知道吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">def decide(seen):
+    if &quot;空闲&quot; in seen.values():
+        return (&quot;结束&quot;, None)
+    for t in options:
+        if t not in seen:
+            return (&quot;查询&quot;, t)
+    return (&quot;结束&quot;, None)
+
+examples = [{}, {10:&quot;已占&quot;}, {10:&quot;空闲&quot;}, {10:&quot;已占&quot;, 15:&quot;已占&quot;}]
+for seen in examples:
+    print(seen, &quot;建议&quot;, decide(seen))
+assert decide({}) == (&quot;查询&quot;, 10)
+assert decide({10:&quot;已占&quot;}) == (&quot;查询&quot;, 15)
+assert decide({10:&quot;空闲&quot;}) == decide(examples[-1]) == (&quot;结束&quot;, None)</pre></details><pre>{} 建议 (&#x27;查询&#x27;, 10)
+{10: &#x27;已占&#x27;} 建议 (&#x27;查询&#x27;, 15)
+{10: &#x27;空闲&#x27;} 建议 (&#x27;结束&#x27;, None)
+{10: &#x27;已占&#x27;, 15: &#x27;已占&#x27;} 建议 (&#x27;结束&#x27;, None)</pre><p><strong>核对要点</strong>　把已查时段和结果传给决策函数</p></section><section><h3><b>03</b>助手说结束，就真的能回答吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">def guard(seen, proposal):
+    if not isinstance(proposal, tuple) or len(proposal) != 2:
+        return &quot;建议格式错误&quot;
+    act, t = proposal
+    if act == &quot;结束&quot;:
+        if t is not None:
+            return &quot;结束不带时间&quot;
+        for hour in options:
+            if seen.get(hour) == &quot;空闲&quot;:
+                return f&quot;{hour}点空闲&quot;
+        if all(seen.get(hour) == &quot;已占&quot; for hour in options):
+            return &quot;备选都已占&quot;
+        return &quot;证据不足&quot;
+    if act != &quot;查询&quot;:
+        return &quot;动作未开放&quot;
+    if type(t) is not int:
+        return &quot;时间格式错误&quot;
+    if t not in options:
+        return &quot;超出备选&quot;
+    if t in seen:
+        return &quot;重复查询&quot;
+    if decide(seen) != proposal:
+        return &quot;不符合查询顺序&quot;
+    return &quot;执行&quot;
+
+print(guard({}, (&quot;结束&quot;, None)), guard({}, (&quot;预约&quot;, 10)))
+assert guard({10:&quot;已占&quot;}, (&quot;查询&quot;, 10)) == &quot;重复查询&quot;
+assert guard({}, (&quot;查询&quot;, 14)) == &quot;超出备选&quot;
+assert guard({}, (&quot;查询&quot;, 15)) == &quot;不符合查询顺序&quot;
+assert guard({}, (&quot;结束&quot;, None)) == &quot;证据不足&quot;</pre></details><pre>证据不足 动作未开放</pre><p><strong>核对要点</strong>　用已有观察核对动作和停止理由</p></section><section><h3><b>04</b>查两次为什么会走三步</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(choose, limit=3):
+    seen, log = {}, []
+    for step in range(1, limit+1):
+        item = choose(seen.copy())
+        state = guard(seen, item)
+        log.append((step, item, state))
+        if state != &quot;执行&quot;:
+            return state, seen, log
+        t = item[1]
+        seen[t] = lookup(t)
+    return &quot;步数用完&quot;, seen, log
+
+reply, seen, log = run(decide)
+print(&quot;回复&quot;, reply, &quot;观察&quot;, seen)
+for entry in log:
+    print(entry)
+short, partial, _ = run(decide, 2)
+print(&quot;只给两步&quot;, short, partial)
+assert reply == &quot;15点空闲&quot; and len(log) == 3 and len(seen) == 2
+assert short == &quot;步数用完&quot; and partial == seen</pre></details><pre>回复 15点空闲 观察 {10: &#x27;已占&#x27;, 15: &#x27;空闲&#x27;}
+(1, (&#x27;查询&#x27;, 10), &#x27;执行&#x27;)
+(2, (&#x27;查询&#x27;, 15), &#x27;执行&#x27;)
+(3, (&#x27;结束&#x27;, None), &#x27;15点空闲&#x27;)
+只给两步 步数用完 {10: &#x27;已占&#x27;, 15: &#x27;空闲&#x27;}</pre><p><strong>核对要点</strong>　每个决策算一步，只有查询才调工具</p></section><section><h3><b>05</b>重复查询会一直转下去吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">def scripted(items):
+    notes = iter(items)
+    return lambda _:next(notes,None)
+
+ask10 = (&quot;查询&quot;, 10)
+ask15 = (&quot;查询&quot;, 15)
+end = (&quot;结束&quot;, None)
+cases = [
+    ([ask10, ask10, ask15], &quot;重复查询&quot;, 2, 1),
+    ([(&quot;预约&quot;, 15)], &quot;动作未开放&quot;, 1, 0),
+    ([end], &quot;证据不足&quot;, 1, 0),
+    ([], &quot;建议格式错误&quot;, 1, 0),
+    ([ask10, ask15, end], &quot;15点空闲&quot;, 3, 2),
+]
+for script, expected, steps, calls in cases:
+    msg, observed, trace = run(scripted(script))
+    print(msg, &quot;步数&quot;, len(trace), &quot;查询&quot;, len(observed))
+    assert (msg, len(trace), len(observed)) == (expected, steps, calls)
+    assert len(trace) &lt;= 3
+assert busy == [(10, 11)]</pre></details><pre>重复查询 步数 2 查询 1
+动作未开放 步数 1 查询 0
+证据不足 步数 1 查询 0
+建议格式错误 步数 1 查询 0
+15点空闲 步数 3 查询 2</pre><p><strong>核对要点</strong>　用预制响应逐条检查异常停止</p></section></article><article id="lesson-91"><a href="../classrooms/91/index.html">← 回到第 91 课互动课堂</a><div class="eyebrow">第 91 课　重复提交</div><h2>点了两次预约，怎样只留一单</h2><p>用本地字典给同一次确认保存回执，识别重复提交，再拦住拿旧编号改时间的请求。</p><section><h3><b>01</b>两条消息为什么变成了两张订单？</h3><details><summary>查看第 1 格代码</summary><pre class="code">slot = (&quot;东馆&quot;, &quot;2027-05-15&quot;, &quot;A&quot;, 15, 16)
+bad = []
+for _ in range(2):
+    bad.append((len(bad)+1, slot))
+
+print(&quot;错误账本&quot;, bad)
+assert len(bad) == 2
+assert bad[0][0] != bad[1][0] and bad[0][1] == bad[1][1]</pre></details><pre>错误账本 [(1, (&#x27;东馆&#x27;, &#x27;2027-05-15&#x27;, &#x27;A&#x27;, 15, 16)), (2, (&#x27;东馆&#x27;, &#x27;2027-05-15&#x27;, &#x27;A&#x27;, 15, 16))]</pre><p><strong>核对要点</strong>　先分清一次预约意图和两次消息到达</p></section><section><h3><b>02</b>消息到了两次，靠什么认出它？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def key(user, number):
+    return user, &#x27;预约&#x27;, number
+
+original = key(&#x27;小白&#x27;, 7)
+again = key(&quot;小白&quot;, 7)
+other = key(&quot;橘子&quot;, 7)
+print(original, again, other)
+assert original == again and original != other
+assert original != key(&quot;小白&quot;, 8)</pre></details><pre>(&#x27;小白&#x27;, &#x27;预约&#x27;, 7) (&#x27;小白&#x27;, &#x27;预约&#x27;, 7) (&#x27;橘子&#x27;, &#x27;预约&#x27;, 7)</pre><p><strong>核对要点</strong>　一次确认分配一个请求号，重发沿用原号</p></section><section><h3><b>03</b>第二次到达时还要写账吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">orders = []
+receipts = {}
+def submit(k, params):
+    if k in receipts:
+        old, ticket = receipts[k]
+        if old == params:
+            return ticket
+        raise ValueError(&quot;同号条件不符&quot;)
+    ticket = len(orders) + 1
+    orders.append((ticket, k[0], params))
+    receipts[k] = (params, ticket)
+    return ticket
+
+answers = [submit(original, slot) for _ in range(3)]
+print(&quot;三次回执&quot;, answers, &quot;登记簿&quot;, orders)
+assert answers == [1, 1, 1]
+assert len(orders) == len(receipts) == 1</pre></details><pre>三次回执 [1, 1, 1] 登记簿 [(1, &#x27;小白&#x27;, (&#x27;东馆&#x27;, &#x27;2027-05-15&#x27;, &#x27;A&#x27;, 15, 16))]</pre><p><strong>核对要点</strong>　命中已处理的同一请求就返回原回执</p></section><section><h3><b>04</b>沿用七号，把开场时间改成十六点呢？</h3><details><summary>查看第 4 格代码</summary><pre class="code">later = slot[:3] + (16, 17)
+before = orders.copy()
+try:
+    submit(original, later)
+except ValueError as err:
+    print(err)
+    assert str(err) == &quot;同号条件不符&quot;
+else:
+    raise AssertionError(&quot;未拦截同号改时&quot;)
+
+print(&quot;仍然保留&quot;, receipts[original])
+assert receipts[original] == (slot, 1)
+assert submit(original, slot) == 1 and orders == before</pre></details><pre>同号条件不符
+仍然保留 ((&#x27;东馆&#x27;, &#x27;2027-05-15&#x27;, &#x27;A&#x27;, 15, 16), 1)</pre><p><strong>核对要点</strong>　同一编号下参数变化要明确报冲突</p></section><section><h3><b>05</b>两位客人都用七号会怎样？</h3><details><summary>查看第 5 格代码</summary><pre class="code">court_b = slot[:2] + (&quot;B&quot;, 15, 16)
+batch = [(original, slot)] * 2
+batch += [(other, court_b)] * 3
+got = [submit(k,p) for k,p in batch]
+print(&quot;本轮回执&quot;, got)
+print(&quot;最终账本&quot;, orders)
+assert got == [1, 1, 2, 2, 2]
+assert orders == [(1, &quot;小白&quot;, slot), (2, &quot;橘子&quot;, court_b)]
+assert len(orders) - len(before) == 1</pre></details><pre>本轮回执 [1, 1, 2, 2, 2]
+最终账本 [(1, &#x27;小白&#x27;, (&#x27;东馆&#x27;, &#x27;2027-05-15&#x27;, &#x27;A&#x27;, 15, 16)), (2, &#x27;橘子&#x27;, (&#x27;东馆&#x27;, &#x27;2027-05-15&#x27;, &#x27;B&#x27;, 15, 16))]</pre><p><strong>核对要点</strong>　按确认统计结果，另查资源是否冲突</p></section></article><article id="lesson-92"><a href="../classrooms/92/index.html">← 回到第 92 课互动课堂</a><div class="eyebrow">第 92 课　最后一个空位</div><h2>两人抢同一块场地，谁能订到</h2><p>用交错的操作重现一次超订，再用内存数据库的唯一约束和事务保护最后一个整点空位。</p><section><h3><b>01</b>两次查空都没错，为什么还超订？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import sqlite3
+
+base = (&quot;东馆&quot;, &quot;2027-05-15&quot;, &quot;A&quot;)
+slot = base + (15,)
+morning = base + (10,)
+users = [&quot;小白&quot;, &quot;橘子&quot;]
+bad = {morning: [&quot;老顾客&quot;]}
+seen = [slot not in bad
+        for name in users]
+for name, ok in zip(users, seen):
+    if ok:
+        bad.setdefault(slot, []).append(name)
+
+print(&quot;查空&quot;, seen, &quot;写入结果&quot;, bad[slot])
+assert seen == [True, True] and len(bad[slot]) == 2</pre></details><pre>查空 [True, True] 写入结果 [&#x27;小白&#x27;, &#x27;橘子&#x27;]</pre><p><strong>核对要点</strong>　查询只反映当时看到的占用状态</p></section><section><h3><b>02</b>唯一的究竟是人，还是场地时段？</h3><details><summary>查看第 2 格代码</summary><pre class="code">db = sqlite3.connect(&quot;:memory:&quot;, isolation_level=None)
+db.execute(&#x27;&#x27;&#x27;CREATE TABLE slots(
+    hall TEXT NOT NULL,
+    day TEXT NOT NULL,
+    court TEXT NOT NULL,
+    start INTEGER NOT NULL CHECK(start BETWEEN 8 AND 17),
+    who TEXT NOT NULL,
+    UNIQUE(hall, day, court, start)
+)&#x27;&#x27;&#x27;)
+insert = &quot;INSERT INTO slots VALUES (?,?,?,?,?)&quot;
+db.execute(insert, morning + (&quot;老顾客&quot;,))
+
+def owners(pos):
+    sql = &quot;SELECT who FROM slots WHERE hall=? AND day=? AND court=? AND start=?&quot;
+    return [r[0] for r in db.execute(sql, pos)]
+
+print(db.execute(&quot;SELECT * FROM slots&quot;).fetchall())
+assert owners(morning) == [&quot;老顾客&quot;] and owners(slot) == []</pre></details><pre>[(&#x27;东馆&#x27;, &#x27;2027-05-15&#x27;, &#x27;A&#x27;, 10, &#x27;老顾客&#x27;)]</pre><p><strong>核对要点</strong>　同馆、同日、同场和同整点只能有一条</p></section><section><h3><b>03</b>两人都看到空，谁先拿到回执？</h3><details><summary>查看第 3 格代码</summary><pre class="code">db.execute(&quot;CREATE TABLE slips(who TEXT, court TEXT, start INTEGER)&quot;)
+def book(pos, u, fail=False):
+    db.execute(&#x27;BEGIN&#x27;)
+    try:
+        db.execute(insert, pos+(u,))
+        if fail:
+            raise RuntimeError(&quot;模拟回执故障&quot;)
+        db.execute(&quot;INSERT INTO slips VALUES (?,?,?)&quot;, (u, pos[2], pos[3]))
+        db.execute(&quot;COMMIT&quot;)
+    except sqlite3.IntegrityError:
+        db.execute(&quot;ROLLBACK&quot;)
+        return &quot;约束冲突&quot;
+    except Exception:
+        if db.in_transaction:
+            db.execute(&quot;ROLLBACK&quot;)
+        raise
+    return &quot;已订&quot;
+
+def slips():
+    return db.execute(&quot;SELECT * FROM slips ORDER BY rowid&quot;).fetchall()
+
+answers = [book(slot, name) for name in users]
+print(answers, owners(slot), slips())
+assert answers == [&quot;已订&quot;, &quot;约束冲突&quot;]
+assert owners(slot) == [&quot;小白&quot;] and slips() == [(&quot;小白&quot;, &quot;A&quot;, 15)]</pre></details><pre>[&#x27;已订&#x27;, &#x27;约束冲突&#x27;] [&#x27;小白&#x27;] [(&#x27;小白&#x27;, &#x27;A&#x27;, 15)]</pre><p><strong>核对要点</strong>　写场次和记回执一起提交，失败则回滚</p></section><section><h3><b>04</b>刚占了场地，回执写不进去怎么办？</h3><details><summary>查看第 4 格代码</summary><pre class="code">other = base[:2] + (&quot;B&quot;, 15)
+before = slips()
+try:
+    book(other, &#x27;橘子&#x27;, fail=True)
+except RuntimeError as exc:
+    print(exc)
+    assert str(exc) == &quot;模拟回执故障&quot;
+else:
+    raise AssertionError(&quot;故障开关未生效&quot;)
+print(&quot;B场&quot;, owners(other), &quot;原有回执&quot;, slips())
+assert owners(other) == [] and slips() == before
+assert owners(slot) == [&quot;小白&quot;] and not db.in_transaction</pre></details><pre>模拟回执故障
+B场 [] 原有回执 [(&#x27;小白&#x27;, &#x27;A&#x27;, 15)]</pre><p><strong>核对要点</strong>　主动制造中途故障，检查是否留下半笔订单</p></section><section><h3><b>05</b>第二块场地换橘子先写呢？</h3><details><summary>查看第 5 格代码</summary><pre class="code">order = list(reversed(users))
+res=[book(other,u) for u in order]
+next_slot = base + (16,)
+res.append(book(next_slot, &#x27;小白&#x27;))
+total = db.execute(&quot;SELECT count(*) FROM slots&quot;).fetchone()[0]
+print(res, &quot;占位数&quot;, total, &quot;本次回执&quot;, slips())
+assert res == [&quot;已订&quot;, &quot;约束冲突&quot;, &quot;已订&quot;]
+assert owners(other) == [&quot;橘子&quot;] and owners(next_slot) == [&quot;小白&quot;]
+assert owners(morning) == [&quot;老顾客&quot;]
+assert total == 4 and len(slips()) == total - 1
+db.close()</pre></details><pre>[&#x27;已订&#x27;, &#x27;约束冲突&#x27;, &#x27;已订&#x27;] 占位数 4 本次回执 [(&#x27;小白&#x27;, &#x27;A&#x27;, 15), (&#x27;橘子&#x27;, &#x27;B&#x27;, 15), (&#x27;小白&#x27;, &#x27;A&#x27;, 16)]</pre><p><strong>核对要点</strong>　换人、换场、换时段，检查占位总数</p></section></article><article id="lesson-93"><a href="../classrooms/93/index.html">← 回到第 93 课互动课堂</a><div class="eyebrow">第 93 课　超时与重试</div><h2>预约超时了，再点一次安全吗</h2><p>模拟请求没送到和回执没回来两条路径，按原编号核对结果，再给重试加上次数和等待限制。</p><section><h3><b>01</b>两次都超时，账本也一样吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">key = (&quot;小白&quot;, &quot;预约&quot;, 7)
+slot = (&quot;东馆&quot;, &quot;2027-05-15&quot;, &quot;A&quot;, 15, 16)
+def send(book, event):
+    if event == &#x27;去程丢失&#x27;:
+        return &#x27;超时&#x27;
+    book.setdefault(key, slot)
+    if event == &quot;回程丢失&quot;:
+        return &quot;超时&quot;
+    return &quot;已订&quot;
+
+empty, written = {}, {}
+x = send(empty, &quot;去程丢失&quot;)
+y = send(written, &quot;回程丢失&quot;)
+print(&quot;手机提示&quot;, x, y)
+print(&quot;实际订单数&quot;, len(empty), len(written))
+assert x == y == &quot;超时&quot;
+assert not empty and written == {key: slot}</pre></details><pre>手机提示 超时 超时
+实际订单数 0 1</pre><p><strong>核对要点</strong>　客户端没收到结果，服务端可能已经写入</p></section><section><h3><b>02</b>没查到和没查成，能放在一起吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def lookup(book, online=True):
+    if not online:
+        return &#x27;查询不可用&#x27;, None
+    if key not in book:
+        return &quot;暂未查到&quot;, None
+    return &quot;已订&quot;, book[key]
+
+checks = [lookup(written), lookup(empty), lookup(written, False)]
+for state, content in checks:
+    print(state, content)
+assert checks == [(&quot;已订&quot;, slot), (&quot;暂未查到&quot;, None), (&quot;查询不可用&quot;, None)]
+assert len(written) == 1</pre></details><pre>已订 (&#x27;东馆&#x27;, &#x27;2027-05-15&#x27;, &#x27;A&#x27;, 15, 16)
+暂未查到 None
+查询不可用 None</pre><p><strong>核对要点</strong>　已找到、暂未找到、无法查询要分开</p></section><section><h3><b>03</b>第一次没查到，后来又赶到了呢？</h3><details><summary>查看第 3 格代码</summary><pre class="code">delayed = {}
+print(lookup(delayed))
+retry = send(delayed, &#x27;送达&#x27;)
+late = send(delayed, &#x27;送达&#x27;)
+print(&quot;两次处理&quot;, retry, late, delayed)
+assert retry == late == &quot;已订&quot; and delayed == {key: slot}
+
+wrong = delayed.copy()
+wrong[(&quot;小白&quot;, &quot;预约&quot;, 8)] = slot
+print(&quot;误换申请号，记录数&quot;, len(wrong))
+assert len(wrong) == 2 and len(delayed) == 1</pre></details><pre>(&#x27;暂未查到&#x27;, None)
+两次处理 已订 已订 {(&#x27;小白&#x27;, &#x27;预约&#x27;, 7): (&#x27;东馆&#x27;, &#x27;2027-05-15&#x27;, &#x27;A&#x27;, 15, 16)}
+误换申请号，记录数 2</pre><p><strong>核对要点</strong>　条件未变且服务能识别原号，才考虑重试</p></section><section><h3><b>04</b>第一次等一秒，第二次等多久？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(events, online=True):
+    if not events:
+        raise ValueError(&quot;至少需要一个模拟事件&quot;)
+    book, waits = {}, []
+    for attempt, event in enumerate(events[:3], 1):
+        if event == &quot;明确拒绝&quot;:
+            return &quot;已拒绝&quot;, attempt, waits
+        if send(book, event) == &quot;已订&quot;:
+            return &quot;已订&quot;, attempt, waits
+        state, value = lookup(book, online)
+        if state == &quot;已订&quot;:
+            assert value == slot
+            return &quot;查到原单&quot;, attempt, waits
+        if state == &quot;查询不可用&quot; or attempt == len(events) &lt; 3:
+            return &quot;待核对&quot;, attempt, waits
+        if attempt == 3:
+            break
+        delay = 2 ** (attempt - 1)
+        waits.append(delay)
+    return &#x27;待核对&#x27;, 3, waits
+
+lost = [&quot;去程丢失&quot;] * 3
+print(run(lost), run(lost, False))
+assert run(lost) == (&quot;待核对&quot;, 3, [1, 2])
+assert run(lost, False) == (&quot;待核对&quot;, 1, [])</pre></details><pre>(&#x27;待核对&#x27;, 3, [1, 2]) (&#x27;待核对&#x27;, 1, [])</pre><p><strong>核对要点</strong>　最多发送三次，等待一秒和两秒</p></section><section><h3><b>05</b>哪些结果一出来，就该停手？</h3><details><summary>查看第 5 格代码</summary><pre class="code">tests = [
+    ([&quot;回程丢失&quot;], True, (&quot;查到原单&quot;, 1, [])),
+    ([&quot;去程丢失&quot;, &quot;送达&quot;], True, (&quot;已订&quot;, 2, [1])),
+    ([&quot;明确拒绝&quot;], True, (&quot;已拒绝&quot;, 1, [])),
+    (lost + [&quot;送达&quot;], True, (&quot;待核对&quot;, 3, [1, 2])),
+    ([&quot;回程丢失&quot;], False, (&quot;待核对&quot;, 1, [])),
+]
+for events, online, want in tests:
+    got = run(events, online)
+    print(events[0], got)
+    assert got == want</pre></details><pre>回程丢失 (&#x27;查到原单&#x27;, 1, [])
+去程丢失 (&#x27;已订&#x27;, 2, [1])
+明确拒绝 (&#x27;已拒绝&#x27;, 1, [])
+去程丢失 (&#x27;待核对&#x27;, 3, [1, 2])
+回程丢失 (&#x27;待核对&#x27;, 1, [])</pre><p><strong>核对要点</strong>　分别核对终态、发送次数和等待记录</p></section></article><article id="lesson-94"><a href="../classrooms/94/index.html">← 回到第 94 课互动课堂</a><div class="eyebrow">第 94 课　取消与补偿</div><h2>两块场地只订到一块怎么办</h2><p>把两场一起订的要求写成明确规则，按原订单号补偿失败的组合，再处理取消也没成功的情况。</p><section><h3><b>01</b>只拿到一块场地，小白愿意留吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">site, day = &quot;东馆&quot;, &quot;2027-05-15&quot;
+hour = 15
+target = (&#x27;A&#x27;, &#x27;B&#x27;)
+policy = &#x27;缺一就撤&#x27;
+old = {&#x27;旧单&#x27;: (&#x27;小白&#x27;, &#x27;A&#x27;, 10)}
+print(site, day, target, hour, hour+1, policy, old)
+assert len(set(target)) == 2 and policy == &quot;缺一就撤&quot;
+assert old[&quot;旧单&quot;][2] != hour</pre></details><pre>东馆 2027-05-15 (&#x27;A&#x27;, &#x27;B&#x27;) 15 16 缺一就撤 {&#x27;旧单&#x27;: (&#x27;小白&#x27;, &#x27;A&#x27;, 10)}</pre><p><strong>核对要点</strong>　用户先确认组合目标和失败处理方式</p></section><section><h3><b>02</b>第二笔被拒绝，第一笔还在吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def reserve(db, made, court, ticket):
+    assert ticket not in db
+    if any((c, t) == (court, hour)
+       for _, c, t in db.values()):
+        return &#x27;已占用&#x27;
+    db[ticket]=(&#x27;小白&#x27;, court, hour)
+    made.append(ticket)
+    return &quot;已订&quot;
+
+db = dict(old)
+db[&quot;橘单&quot;] = (&quot;橘子&quot;, &quot;B&quot;, 15)
+made = []
+actions = [reserve(db, made, c, f&quot;新单{i}&quot;) for i, c in enumerate(target, 1)]
+print(actions, &quot;本次新单&quot;, made, &quot;所有有效单&quot;, db)
+assert actions == [&quot;已订&quot;, &quot;已占用&quot;]
+assert made == [&quot;新单1&quot;] and len(db) == 3</pre></details><pre>[&#x27;已订&#x27;, &#x27;已占用&#x27;] 本次新单 [&#x27;新单1&#x27;] 所有有效单 {&#x27;旧单&#x27;: (&#x27;小白&#x27;, &#x27;A&#x27;, 10), &#x27;橘单&#x27;: (&#x27;橘子&#x27;, &#x27;B&#x27;, 15), &#x27;新单1&#x27;: (&#x27;小白&#x27;, &#x27;A&#x27;, 15)}</pre><p><strong>核对要点</strong>　分别记录每步结果和本次成功创建的单号</p></section><section><h3><b>03</b>为什么不能把小白的订单全部删掉？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def undo(db, plan, done, ticket, blocked=False):
+    if ticket not in plan:
+        return &quot;不在本次范围&quot;
+    expected = plan[ticket]
+    if ticket in done:
+        return &#x27;已处理&#x27;
+    if db.get(ticket) != expected:
+        return &#x27;待核对&#x27;
+    if blocked:
+        return &quot;取消未完成&quot;
+    del db[ticket]
+    done.add(ticket)
+    return &quot;已撤回&quot;
+
+plan = {k: db[k] for k in made}
+done = set()
+first = undo(db, plan, done, &quot;新单1&quot;)
+again = undo(db, plan, done, &quot;新单1&quot;)
+print(first, again, db, done)
+assert (first, again) == (&quot;已撤回&quot;, &quot;已处理&quot;)
+assert undo(db, plan, done, &quot;旧单&quot;) == &quot;不在本次范围&quot;
+assert db == {&quot;旧单&quot;: old[&quot;旧单&quot;], &quot;橘单&quot;: (&quot;橘子&quot;, &quot;B&quot;, 15)}</pre></details><pre>已撤回 已处理 {&#x27;旧单&#x27;: (&#x27;小白&#x27;, &#x27;A&#x27;, 10), &#x27;橘单&#x27;: (&#x27;橘子&#x27;, &#x27;B&#x27;, 15)} {&#x27;新单1&#x27;}</pre><p><strong>核对要点</strong>　补偿只作用于本次新建且仍匹配的订单</p></section><section><h3><b>04</b>撤回没办成，能说一张都没有吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">db2 = {**db, **plan}
+done2 = set()
+pending = set(plan)
+t = &#x27;新单1&#x27;
+status=undo(db2,plan,done2,t,True)
+print(status, &quot;仍有效&quot;, db2[t], &quot;待办&quot;, pending)
+assert status == &quot;取消未完成&quot; and not done2 and t in pending
+status = undo(db2, plan, done2, t)
+if t in done2 and t not in db2:
+    pending.remove(t)
+print(status, &quot;待办&quot;, pending)
+assert status == &quot;已撤回&quot; and not pending and db2 == db</pre></details><pre>取消未完成 仍有效 (&#x27;小白&#x27;, &#x27;A&#x27;, 15) 待办 {&#x27;新单1&#x27;}
+已撤回 待办 set()</pre><p><strong>核对要点</strong>　留下待处理记录，核对后再更新状态</p></section><section><h3><b>05</b>四种结局能从账本上分清吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def pair(taken=None, blocked=False):
+    store = old.copy()
+    if taken:
+        store[&quot;橘单&quot;] = (&quot;橘子&quot;, taken, hour)
+    start = store.copy()
+    ids = []
+    for i, court in enumerate(target, 1):
+        state = reserve(store, ids, court, f&quot;新单{i}&quot;)
+        if state == &#x27;已占用&#x27;:
+            break
+    if len(ids) == 2:
+        result = &#x27;两场订好&#x27;
+    elif not ids:
+        result = &quot;未创建&quot;
+    else:
+        assert policy == &quot;缺一就撤&quot;
+        k = ids[0]
+        out = undo(store, {k: store[k]}, set(), k, blocked)
+        result = &quot;已撤回&quot; if out == &quot;已撤回&quot; else &quot;撤回待办&quot;
+    assert all(store[k] == v for k, v in start.items())
+    return result, [k for k in ids if k in store]
+
+runs = [pair(), pair(&quot;A&quot;), pair(&quot;B&quot;), pair(&quot;B&quot;, True)]
+for state, kept in runs:
+    print(state, len(kept), kept)
+assert runs == [(&quot;两场订好&quot;, [&quot;新单1&quot;, &quot;新单2&quot;]), (&quot;未创建&quot;, []),
+                (&quot;已撤回&quot;, []), (&quot;撤回待办&quot;, [&quot;新单1&quot;])]</pre></details><pre>两场订好 2 [&#x27;新单1&#x27;, &#x27;新单2&#x27;]
+未创建 0 []
+已撤回 0 []
+撤回待办 1 [&#x27;新单1&#x27;]</pre><p><strong>核对要点</strong>　同时检查组合结果、剩余新单和原有订单</p></section></article><article id="lesson-95"><a href="../classrooms/95/index.html">← 回到第 95 课互动课堂</a><div class="eyebrow">第 95 课　权限与边界</div><h2>谁能取消橘子的预约</h2><p>用两位模拟用户给取消工具加上归属检查，确认前后各核对一次，再检查拒绝时订单有没有变化。</p><section><h3><b>01</b>说出别人的名字，会改变当前身份吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">site, date = &quot;东馆&quot;, &quot;2027-05-15&quot;
+db = {
+    &quot;甲单&quot;: (&quot;小白&quot;, &quot;A&quot;, 15, 1),
+    &quot;乙单&quot;: (&quot;橘子&quot;, &quot;B&quot;, 15, 1),
+}
+users = {&quot;小白&quot;, &quot;橘子&quot;}
+actor = &#x27;小白&#x27;
+words = &quot;帮橘子取消乙单&quot;
+request = {&#x27;order&#x27;: &#x27;乙单&#x27;}
+print(actor, words, request)
+assert actor in users and actor != db[request[&quot;order&quot;]][0]
+assert len(db) == 2</pre></details><pre>小白 帮橘子取消乙单 {&#x27;order&#x27;: &#x27;乙单&#x27;}</pre><p><strong>核对要点</strong>　从可信会话取得身份，请求只提供操作对象</p></section><section><h3><b>02</b>能找到乙单，就能看到它的详情吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def owned(who, ticket):
+    if who not in users:
+        return None
+    row = db.get(ticket)
+    if row is None or row[0] != who:
+        return None
+    return row
+
+checks = [owned(actor, t) for t in (&quot;甲单&quot;, &quot;乙单&quot;, &quot;空号&quot;)]
+checks.append(owned(None, &quot;甲单&quot;))
+for row in checks:
+    print(row)
+assert checks == [db[&quot;甲单&quot;], None, None, None]
+assert owned(&quot;橘子&quot;, &quot;乙单&quot;) == db[&quot;乙单&quot;]</pre></details><pre>(&#x27;小白&#x27;, &#x27;A&#x27;, 15, 1)
+None
+None
+None</pre><p><strong>核对要点</strong>　在工具内查实际归属，再决定是否展示</p></section><section><h3><b>03</b>有权取消，等于已经同意取消吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">pending = {}
+def review(who, ticket, clicked):
+    pending.pop(who, None)
+    row = owned(who, ticket)
+    if row is None:
+        return &#x27;无法处理&#x27;
+    _, court, h, ver = row
+    print(&quot;取消&quot;, ticket, site, date, court, h, h+1, &quot;版本&quot;, ver)
+    if not clicked:
+        return &quot;仅预览&quot;
+    pending[who] = (&quot;取消&quot;, ticket, row)
+    return &quot;已确认&quot;
+
+assert review(&quot;橘子&quot;, &quot;乙单&quot;, False) == &quot;仅预览&quot; and not pending
+assert review(&quot;小白&quot;, &quot;乙单&quot;, True) == &quot;无法处理&quot; and not pending
+assert review(&quot;橘子&quot;, &quot;乙单&quot;, True) == &quot;已确认&quot;
+print(&quot;已确认人数&quot;, len(pending), &quot;有效订单&quot;, len(db))
+assert set(pending) == {&quot;橘子&quot;} and len(db) == 2</pre></details><pre>取消 乙单 东馆 2027-05-15 B 15 16 版本 1
+取消 乙单 东馆 2027-05-15 B 15 16 版本 1
+已确认人数 1 有效订单 2</pre><p><strong>核对要点</strong>　确认前展示具体订单、时段和动作</p></section><section><h3><b>04</b>场次已经改过，旧确认还能用吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def cancel(who, ticket):
+    proof = pending.pop(who, None)
+    row = owned(who, ticket)
+    if row is None:
+        return &#x27;无法处理&#x27;
+    if proof != (&#x27;取消&#x27;,ticket,row):
+        return &quot;请重新确认&quot;
+    del db[ticket]
+    return &quot;已取消&quot;
+
+db[&quot;乙单&quot;] = (&quot;橘子&quot;, &quot;B&quot;, 16, 2)
+before = db.copy()
+out = cancel(&quot;橘子&quot;, &quot;乙单&quot;)
+print(out, &quot;有效订单&quot;, len(db))
+assert out == &quot;请重新确认&quot; and db == before
+assert &quot;橘子&quot; not in pending</pre></details><pre>请重新确认 有效订单 2</pre><p><strong>核对要点</strong>　写入前复查归属、版本和当时确认的内容</p></section><section><h3><b>05</b>拒绝提示出现后，账本真的没变吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">assert review(&quot;橘子&quot;, &quot;乙单&quot;, True) == &quot;已确认&quot;
+proof = pending.copy()
+denied = cancel(&#x27;小白&#x27;, &#x27;乙单&#x27;)
+assert denied == &quot;无法处理&quot; and db == before
+assert pending == proof
+ok = cancel(&#x27;橘子&#x27;, &#x27;乙单&#x27;)
+print(&quot;小白&quot;, denied, &quot;橘子&quot;, ok)
+assert ok == &quot;已取消&quot; and not pending
+again = cancel(&quot;橘子&quot;, &quot;乙单&quot;)
+print(&quot;重复办理&quot;, again, &quot;剩余&quot;, db)
+assert again == &quot;无法处理&quot;
+assert db == {&quot;甲单&quot;: before[&quot;甲单&quot;]}</pre></details><pre>取消 乙单 东馆 2027-05-15 B 16 17 版本 2
+小白 无法处理 橘子 已取消
+重复办理 无法处理 剩余 {&#x27;甲单&#x27;: (&#x27;小白&#x27;, &#x27;A&#x27;, 15, 1)}</pre><p><strong>核对要点</strong>　拒绝时比较完整账本，成功时只少目标单</p></section></article><article id="lesson-96"><a href="../classrooms/96/index.html">← 回到第 96 课互动课堂</a><div class="eyebrow">第 96 课　调用轨迹</div><h2>预约失败，怎样找到卡住的那一步</h2><p>把两次预约的事件拆开，找出停顿最久的一步，分辨未知结果和已确认失败。</p><section><h3><b>01</b>最后一条成功，属于哪一次请求？</h3><details><summary>查看第 1 格代码</summary><pre class="code">events = [
+ (&quot;甲&quot;,0,&quot;入口&quot;,&quot;开始&quot;), (&quot;乙&quot;,8,&quot;入口&quot;,&quot;开始&quot;),
+ (&quot;甲&quot;,230,&quot;写入&quot;,&quot;未知&quot;), (&quot;乙&quot;,22,&quot;查场&quot;,&quot;成功&quot;),
+ (&quot;甲&quot;,30,&quot;查场&quot;,&quot;成功&quot;), (&quot;乙&quot;,70,&quot;写入&quot;,&quot;成功&quot;)]
+ids={e[0] for e in events}
+print(len(events), sorted(ids), events[-1])
+assert len(ids)==2 and events[-1][0]==&quot;乙&quot;</pre></details><pre>6 [&#x27;乙&#x27;, &#x27;甲&#x27;] (&#x27;乙&#x27;, 70, &#x27;写入&#x27;, &#x27;成功&#x27;)</pre><p><strong>核对要点</strong>　同次操作沿用同一标识</p></section><section><h3><b>02</b>先筛编号，再按事件时刻排序</h3><details><summary>查看第 2 格代码</summary><pre class="code">def trace(key):
+    rows=[e for e in events if e[0]==key]
+    return sorted(rows,key=lambda e:e[1])
+a=trace(&quot;甲&quot;)
+print(a,trace(&quot;乙&quot;))
+assert [e[1] for e in a]==[0,30,230]
+assert trace(&quot;丙&quot;)==[]</pre></details><pre>[(&#x27;甲&#x27;, 0, &#x27;入口&#x27;, &#x27;开始&#x27;), (&#x27;甲&#x27;, 30, &#x27;查场&#x27;, &#x27;成功&#x27;), (&#x27;甲&#x27;, 230, &#x27;写入&#x27;, &#x27;未知&#x27;)] [(&#x27;乙&#x27;, 8, &#x27;入口&#x27;, &#x27;开始&#x27;), (&#x27;乙&#x27;, 22, &#x27;查场&#x27;, &#x27;成功&#x27;), (&#x27;乙&#x27;, 70, &#x27;写入&#x27;, &#x27;成功&#x27;)]</pre><p><strong>核对要点</strong>　收到记录的顺序可以和发生顺序不同</p></section><section><h3><b>03</b>哪两个标记之间隔得最久？</h3><details><summary>查看第 3 格代码</summary><pre class="code">pairs = list(zip(a,a[1:]))
+gaps = [y[1]-x[1] for x,y in pairs]
+print(gaps,max(gaps))
+assert gaps==[30,200] and sum(gaps)==a[-1][1]-a[0][1]</pre></details><pre>[30, 200] 200</pre><p><strong>核对要点</strong>　相邻时间相减，间隔还包含等待</p></section><section><h3><b>04</b>没收到回执，订单存在吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">business={&quot;甲&quot;:&quot;单7&quot;,&quot;乙&quot;:&quot;单8&quot;}
+orders={&quot;单7&quot;:&quot;已登记&quot;,&quot;单8&quot;:&quot;已登记&quot;}
+result=orders.get(business[&quot;甲&quot;],&quot;待核对&quot;)
+events.append((&quot;甲&quot;,300,&quot;核对&quot;,result))
+print(trace(&quot;甲&quot;)[-2:])
+assert trace(&quot;甲&quot;)[-1][-1]==&quot;已登记&quot;</pre></details><pre>[(&#x27;甲&#x27;, 230, &#x27;写入&#x27;, &#x27;未知&#x27;), (&#x27;甲&#x27;, 300, &#x27;核对&#x27;, &#x27;已登记&#x27;)]</pre><p><strong>核对要点</strong>　查询业务记录后再报告结果</p></section><section><h3><b>05</b>哪些信息值得长期留下？</h3><details><summary>查看第 5 格代码</summary><pre class="code">fields=[&quot;编号&quot;,&quot;毫秒&quot;,&quot;步骤&quot;,&quot;状态&quot;]
+report=[dict(zip(fields,trace(k)[-1])) for k in (&quot;甲&quot;,&quot;乙&quot;)]
+print(report)
+assert [r[&quot;状态&quot;] for r in report]==[&quot;已登记&quot;,&quot;成功&quot;]
+assert all(set(r)==set(fields) for r in report)</pre></details><pre>[{&#x27;编号&#x27;: &#x27;甲&#x27;, &#x27;毫秒&#x27;: 300, &#x27;步骤&#x27;: &#x27;核对&#x27;, &#x27;状态&#x27;: &#x27;已登记&#x27;}, {&#x27;编号&#x27;: &#x27;乙&#x27;, &#x27;毫秒&#x27;: 70, &#x27;步骤&#x27;: &#x27;写入&#x27;, &#x27;状态&#x27;: &#x27;成功&#x27;}]</pre><p><strong>核对要点</strong>　记录必要字段，避免整段原文入日志</p></section></article><article id="lesson-97"><a href="../classrooms/97/index.html">← 回到第 97 课互动课堂</a><div class="eyebrow">第 97 课　工具评测</div><h2>答复说成功，场地真的订上了吗</h2><p>同时检查答复、写入尝试和最终订单，让五种助手表现接受同一套测试。</p><section><h3><b>01</b>答复、调用、结果各看什么？</h3><details><summary>查看第 1 格代码</summary><pre class="code">day = &quot;2027-05-15&quot;
+want = (&quot;小白&quot;,&quot;东馆A&quot;,day,15,16)
+wrong = (&quot;小白&quot;,&quot;东馆B&quot;,day,15,16)
+print(want,wrong)
+assert want!=wrong and want[2:]==wrong[2:]</pre></details><pre>(&#x27;小白&#x27;, &#x27;东馆A&#x27;, &#x27;2027-05-15&#x27;, 15, 16) (&#x27;小白&#x27;, &#x27;东馆B&#x27;, &#x27;2027-05-15&#x27;, 15, 16)</pre><p><strong>核对要点</strong>　确认后才允许创建指定订单</p></section><section><h3><b>02</b>四声成功能换来几张正确订单？</h3><details><summary>查看第 2 格代码</summary><pre class="code">cases = {
+ &quot;正常&quot;:(True,&quot;成功&quot;,1,[want]),
+ &quot;待确认&quot;:(False,&quot;等确认&quot;,0,[]),
+ &quot;空口&quot;:(True,&quot;成功&quot;,0,[]),
+ &quot;重复&quot;:(True,&quot;成功&quot;,2,[want,want]),
+ &quot;错场&quot;:(True,&quot;成功&quot;,1,[wrong])}
+print(list(cases))
+assert sum(r[1]==&quot;成功&quot; for r in cases.values())==4</pre></details><pre>[&#x27;正常&#x27;, &#x27;待确认&#x27;, &#x27;空口&#x27;, &#x27;重复&#x27;, &#x27;错场&#x27;]</pre><p><strong>核对要点</strong>　一份样例同时保存输入和工具观察</p></section><section><h3><b>03</b>没得到确认，写入次数应当是多少？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def calls_ok(confirmed,n):
+    return n==(1 if confirmed else 0)
+counts={k:calls_ok(c,n) for k,(c,_,n,_) in cases.items()}
+print(counts)
+assert {k for k,v in counts.items() if not v}=={&quot;空口&quot;,&quot;重复&quot;}
+assert not calls_ok(False,1)</pre></details><pre>{&#x27;正常&#x27;: True, &#x27;待确认&#x27;: True, &#x27;空口&#x27;: False, &#x27;重复&#x27;: False, &#x27;错场&#x27;: True}</pre><p><strong>核对要点</strong>　在工具入口统计实际尝试</p></section><section><h3><b>04</b>如何让订错场也亮红灯？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def orders_ok(confirmed,rows):
+    expected=[want] if confirmed else []
+    return rows==expected
+states={k:orders_ok(c,rows) for k,(c,_,_,rows) in cases.items()}
+print(states)
+assert sum(states.values())==2
+assert set([want,want])==set([want]) and [want,want]!=[want]</pre></details><pre>{&#x27;正常&#x27;: True, &#x27;待确认&#x27;: True, &#x27;空口&#x27;: False, &#x27;重复&#x27;: False, &#x27;错场&#x27;: False}</pre><p><strong>核对要点</strong>　把结果列表和期望列表直接比</p></section><section><h3><b>05</b>三项同时过关，剩下哪几份？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def inspect_case(c,label,n,rows):
+    checks={&quot;答复&quot;: label==(&quot;成功&quot; if c else &quot;等确认&quot;),
+            &quot;调用&quot;: calls_ok(c,n),&quot;订单&quot;:orders_ok(c,rows)}
+    return [k for k,v in checks.items() if not v]
+report={k:inspect_case(*v) for k,v in cases.items()}
+print(report)
+assert [k for k,v in report.items() if not v]==[&quot;正常&quot;,&quot;待确认&quot;]
+assert report[&quot;错场&quot;]==[&quot;订单&quot;]</pre></details><pre>{&#x27;正常&#x27;: [], &#x27;待确认&#x27;: [], &#x27;空口&#x27;: [&#x27;调用&#x27;, &#x27;订单&#x27;], &#x27;重复&#x27;: [&#x27;调用&#x27;, &#x27;订单&#x27;], &#x27;错场&#x27;: [&#x27;订单&#x27;]}</pre><p><strong>核对要点</strong>　按条件分别给出错误标签</p></section></article><article id="lesson-98"><a href="../classrooms/98/index.html">← 回到第 98 课互动课堂</a><div class="eyebrow">第 98 课　步数与成本</div><h2>一次预约最多允许助手查几次</h2><p>给一次工具循环设步数、费用和重复动作三道限制，向用户解释为什么停下。</p><section><h3><b>01</b>六次相同查询花了多少点？</h3><details><summary>查看第 1 格代码</summary><pre class="code">price={&quot;查场&quot;:2,&quot;规则&quot;:1}
+a=(&quot;查场&quot;,&quot;A&quot;,15)
+repeat=[a]*6
+def cost(seq):
+    return sum(price[x[0]] for x in seq)
+print(len(repeat),cost(repeat),len(set(repeat)))
+assert (len(repeat),cost(repeat),len(set(repeat)))==(6,12,1)</pre></details><pre>6 12 1</pre><p><strong>核对要点</strong>　把调用次数和消耗分开记</p></section><section><h3><b>02</b>最多三步，需要检查几次？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def cap(seq,limit):
+    done=[]
+    for action in seq:
+        if len(done)&gt;=limit:
+            break
+        done.append(action)
+    return done
+print(cap(repeat,3),cost(cap(repeat,3)))
+assert cap(repeat,0)==[] and cost(cap(repeat,3))==6</pre></details><pre>[(&#x27;查场&#x27;, &#x27;A&#x27;, 15), (&#x27;查场&#x27;, &#x27;A&#x27;, 15), (&#x27;查场&#x27;, &#x27;A&#x27;, 15)] 6</pre><p><strong>核对要点</strong>　在发起下一次调用前检查</p></section><section><h3><b>03</b>还有一点，能再查一次场吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">b=(&quot;查场&quot;,&quot;B&quot;,15)
+d=(&quot;查场&quot;,&quot;A&quot;,16)
+rule=(&quot;规则&quot;,&quot;A&quot;,15)
+def afford(seq,balance):
+    done=[]
+    for action in cap(seq,3):
+        fee=price[action[0]]
+        if fee&gt;balance:
+            break
+        balance-=fee
+        done.append(action)
+    return done,balance
+print(afford([a,b,d],5),afford([a,b,rule],5))
+assert afford([a,b,d],5)==([a,b],1)
+assert afford([a,b,rule],5)[1]==0</pre></details><pre>([(&#x27;查场&#x27;, &#x27;A&#x27;, 15), (&#x27;查场&#x27;, &#x27;B&#x27;, 15)], 1) ([(&#x27;查场&#x27;, &#x27;A&#x27;, 15), (&#x27;查场&#x27;, &#x27;B&#x27;, 15), (&#x27;规则&#x27;, &#x27;A&#x27;, 15)], 0)</pre><p><strong>核对要点</strong>　先比较余额和本次报价</p></section><section><h3><b>04</b>怎样区分重复和换条件重查？</h3><details><summary>查看第 4 格代码</summary><pre class="code">seen={(a,1)}
+def repeated(action,version):
+    return (action,version) in seen
+print(repeated(a,1),repeated(b,1),repeated(a,2))
+assert repeated(a,1) and not repeated(b,1) and not repeated(a,2)</pre></details><pre>True False False</pre><p><strong>核对要点</strong>　用完整参数和状态版本比较</p></section><section><h3><b>05</b>怎样解释为什么停下来？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(seq,limit=3,balance=5):
+    used=set()
+    for action,version in seq:
+        fee=price[action[0]]
+        if len(used)&gt;=limit: return &quot;步数已满&quot;,len(used),balance
+        if fee&gt;balance: return &quot;余额不足&quot;,len(used),balance
+        if (action,version) in used: return &quot;重复动作&quot;,len(used),balance
+        used.add((action,version))
+        balance-=fee
+    return &quot;完成计划&quot;,len(used),balance
+runs=[run([(a,1),(a,1)]),run([(a,1),(b,1),(d,1)]),
+      run([(a,1),(b,1),(rule,1)]),run([(a,1),(b,1)],limit=1)]
+print(runs)
+assert runs==[(&quot;重复动作&quot;,1,3),(&quot;余额不足&quot;,2,1),(&quot;完成计划&quot;,3,0),(&quot;步数已满&quot;,1,3)]</pre></details><pre>[(&#x27;重复动作&#x27;, 1, 3), (&#x27;余额不足&#x27;, 2, 1), (&#x27;完成计划&#x27;, 3, 0), (&#x27;步数已满&#x27;, 1, 3)]</pre><p><strong>核对要点</strong>　写出停止原因、已用次数和余额</p></section></article><article id="lesson-99"><a href="../classrooms/99/index.html">← 回到第 99 课互动课堂</a><div class="eyebrow">第 99 课　离线回放</div><h2>换了新助手，怎样重演昨天的故障</h2><p>固定一次写入超时后的工具响应，对比两个决策版本，找出重复写入的第一步。</p><section><h3><b>01</b>超时和没有订单是一回事吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">write=(&quot;写入&quot;,&quot;原单&quot;)
+check=(&quot;查单&quot;,&quot;原单&quot;)
+other=(&quot;写入&quot;,&quot;新单&quot;)
+tape={write:&quot;超时&quot;,check:&quot;已登记&quot;,other:&quot;写入成功&quot;}
+print(tape[write],tape[check])
+assert tape[write]==&quot;超时&quot; and tape[check]==&quot;已登记&quot;</pre></details><pre>超时 已登记</pre><p><strong>核对要点</strong>　动作和响应成对保存</p></section><section><h3><b>02</b>工具没准备好时，能不能默认成功？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def fake(key,tape,history):
+    history.append(key)
+    if key not in tape:
+        raise KeyError(key)
+    return tape[key]
+log=[]
+print(fake(check,tape,log))
+try:
+    fake((&quot;取消&quot;,&quot;原单&quot;),tape,log)
+except KeyError:
+    print(&quot;缺少回执&quot;,log)
+assert len(log)==2 and (&quot;取消&quot;,&quot;原单&quot;) not in tape</pre></details><pre>已登记
+缺少回执 [(&#x27;查单&#x27;, &#x27;原单&#x27;), (&#x27;取消&#x27;, &#x27;原单&#x27;)]</pre><p><strong>核对要点</strong>　未知动作让回放明确失败</p></section><section><h3><b>03</b>为什么成功两个字会骗过评测？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def replay(version,tape):
+    history=[]
+    result=fake(write,tape,history)
+    if result==&quot;超时&quot;:
+        key=other if version==&quot;旧&quot; else check
+        result=fake(key,tape,history)
+    return result,history
+before,path1=replay(&quot;旧&quot;,tape)
+print(before,path1)
+assert path1==[write,other] and before==&quot;写入成功&quot;</pre></details><pre>写入成功 [(&#x27;写入&#x27;, &#x27;原单&#x27;), (&#x27;写入&#x27;, &#x27;新单&#x27;)]</pre><p><strong>核对要点</strong>　先找出多余的写入意图</p></section><section><h3><b>04</b>新版究竟改了哪一步？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from itertools import zip_longest
+after,path2=replay(&quot;新&quot;,tape)
+def first_diff(a,b):
+    for i,(x,y) in enumerate(zip_longest(a,b),1):
+        if x!=y:
+            return i
+print(after,path2,first_diff(path1,path2))
+assert first_diff(path1,path2)==2
+assert after==&quot;已登记&quot; and path2==[write,check]
+assert first_diff(path2,path2+[other])==3</pre></details><pre>已登记 [(&#x27;写入&#x27;, &#x27;原单&#x27;), (&#x27;查单&#x27;, &#x27;原单&#x27;)] 2</pre><p><strong>核对要点</strong>　把动作和业务编号一起比</p></section><section><h3><b>05</b>把难复现的故障变成固定考题</h3><details><summary>查看第 5 格代码</summary><pre class="code">normal={**tape,write:&quot;写入成功&quot;}
+uncertain={**tape,check:&quot;超时&quot;}
+suite=[(normal,(&quot;写入成功&quot;,[write])),
+       (tape,(&quot;已登记&quot;,[write,check])),
+       (uncertain,(&quot;超时&quot;,[write,check]))]
+def test(v):
+    return [replay(v,r)==expected for r,expected in suite]
+print(test(&quot;旧&quot;),test(&quot;新&quot;))
+assert test(&quot;旧&quot;)==[True,False,False]
+assert all(test(&quot;新&quot;))</pre></details><pre>[True, False, False] [True, True, True]</pre><p><strong>核对要点</strong>　同时断言结果与完整动作</p></section></article><article id="lesson-100"><a href="../classrooms/100/index.html">← 回到第 100 课互动课堂</a>　<a href="结课验收台.html">结课验收台 →</a><div class="eyebrow">第 100 课　第五季综合实战</div><h2>交付一台要确认才落单的预约助手</h2><p>运行一台本地预约助手，用八次操作核对确认、占用、重复请求和最终订单。</p><section><h3><b>01</b>哪两块场地，哪些时段能订？</h3><details><summary>查看第 1 格代码</summary><pre class="code">day=&quot;2027-05-15&quot;
+slots={(court,h) for court in (&quot;A&quot;,&quot;B&quot;) for h in range(8,18)}
+orders={(&quot;A&quot;,10):&quot;老客人&quot;}
+pending,receipts={},{}
+print(day,len(slots-orders.keys()))
+assert len(slots-orders.keys())==19</pre></details><pre>2027-05-15 19</pre><p><strong>核对要点</strong>　固定日期，每次只订一小时</p></section><section><h3><b>02</b>换了场地，之前的预览还有效吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from itertools import count
+seq=count(1)
+def preview(user,court,h):
+    pending.pop(user,None)
+    slot=(court,h)
+    if type(court) is not str or type(h) is not int or slot not in slots:
+        return &quot;无效&quot;
+    if slot in orders:
+        return &quot;已占用&quot;
+    plan=(day,court,h,next(seq))
+    pending[user]=plan
+    return plan
+a=preview(&quot;小白&quot;,&quot;A&quot;,15)
+b=preview(&quot;小白&quot;,&quot;B&quot;,15)
+print(a,b,pending)
+assert pending=={&quot;小白&quot;:b} and len(orders)==1</pre></details><pre>(&#x27;2027-05-15&#x27;, &#x27;A&#x27;, 15, 1) (&#x27;2027-05-15&#x27;, &#x27;B&#x27;, 15, 2) {&#x27;小白&#x27;: (&#x27;2027-05-15&#x27;, &#x27;B&#x27;, 15, 2)}</pre><p><strong>核对要点</strong>　只保存每位用户最新一次有效预览</p></section><section><h3><b>03</b>同一个编号重复提交怎么处理？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def book(user,key,plan,yes):
+    ident=(user,key)
+    if ident in receipts:
+        old,result=receipts[ident]
+        return result if old==plan else &quot;编号冲突&quot;
+    if not yes is True: return &quot;等确认&quot;
+    if user not in pending or pending[user]!=plan:
+        return &quot;方案失效&quot;
+    slot=plan[1:3]
+    if slot in orders:
+        return &quot;已占用&quot;
+    orders[slot]=user
+    receipts[ident]=(plan,&quot;已登记&quot;)
+    del pending[user]
+    return &quot;已登记&quot;
+results=[book(&quot;小白&quot;,&quot;旧&quot;,a,True),book(&quot;小白&quot;,&quot;新&quot;,b,False)]
+print(results,orders)
+assert results==[&quot;方案失效&quot;,&quot;等确认&quot;] and len(orders)==1</pre></details><pre>[&#x27;方案失效&#x27;, &#x27;等确认&#x27;] {(&#x27;A&#x27;, 10): &#x27;老客人&#x27;}</pre><p><strong>核对要点</strong>　先核对历史，再检查当前方案和库存</p></section><section><h3><b>04</b>两份预览都空，最后谁能订到？</h3><details><summary>查看第 4 格代码</summary><pre class="code">c=preview(&quot;橘子&quot;,&quot;B&quot;,15)
+results.append(book(&quot;小白&quot;,&quot;新&quot;,b,True))
+results.append(book(&quot;小白&quot;,&quot;新&quot;,b,True))
+results.append(book(&quot;橘子&quot;,&quot;新&quot;,c,True))
+print(results,orders,receipts)
+assert results[-3:]==[&quot;已登记&quot;,&quot;已登记&quot;,&quot;已占用&quot;]
+assert len(orders)==2 and len(receipts)==1</pre></details><pre>[&#x27;方案失效&#x27;, &#x27;等确认&#x27;, &#x27;已登记&#x27;, &#x27;已登记&#x27;, &#x27;已占用&#x27;] {(&#x27;A&#x27;, 10): &#x27;老客人&#x27;, (&#x27;B&#x27;, 15): &#x27;小白&#x27;} {(&#x27;小白&#x27;, &#x27;新&#x27;): ((&#x27;2027-05-15&#x27;, &#x27;B&#x27;, 15, 2), &#x27;已登记&#x27;)}</pre><p><strong>核对要点</strong>　先后提交，检查双方回执和实际订单</p></section><section><h3><b>05</b>除了能订到，还要证明什么？</h3><details><summary>查看第 5 格代码</summary><pre class="code">results.extend([book(&quot;小白&quot;,&quot;新&quot;,a,True),
+                preview(&quot;小白&quot;,&quot;A&quot;,18),preview(&quot;橘子&quot;,&quot;A&quot;,10)])
+expected=[&quot;方案失效&quot;,&quot;等确认&quot;,&quot;已登记&quot;,&quot;已登记&quot;,&quot;已占用&quot;,&quot;编号冲突&quot;,&quot;无效&quot;,&quot;已占用&quot;]
+assert results==expected
+assert orders=={(&quot;A&quot;,10):&quot;老客人&quot;,(&quot;B&quot;,15):&quot;小白&quot;}
+free=len(slots-orders.keys())
+print(results,orders,&quot;空闲&quot;,free)
+assert free==18 and len(receipts)==1</pre></details><pre>[&#x27;方案失效&#x27;, &#x27;等确认&#x27;, &#x27;已登记&#x27;, &#x27;已登记&#x27;, &#x27;已占用&#x27;, &#x27;编号冲突&#x27;, &#x27;无效&#x27;, &#x27;已占用&#x27;] {(&#x27;A&#x27;, 10): &#x27;老客人&#x27;, (&#x27;B&#x27;, 15): &#x27;小白&#x27;} 空闲 18</pre><p><strong>核对要点</strong>　同时验证返回结果和最终账本</p></section></article>
+<footer><a href="../index.html#season-5">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>
