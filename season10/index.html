@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Infra 第十季｜GPU 编程与 CUDA 实战</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123640;font:16px/1.65 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:auto}header,nav,.start,.buttons,footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px}
+a{color:#006e61;text-underline-offset:4px;font-weight:650}nav,footer{font-size:15px}a:hover{text-decoration:underline}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;padding:clamp(22px,4vw,44px);border-radius:24px;background:#0e1d39;color:#fff;align-items:center;gap:1%}
+.intro>div{z-index:1}.intro img{width:100%;display:block}.intro p{color:#cce3db;max-width:39em}.intro a{color:#fff}.intro .cta{background:#ffc089;padding:10px 16px;color:#0c2932;border-radius:10px;text-decoration:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.5vw,55px);line-height:1.23;margin:14px 0 17px;letter-spacing:-1.5px}h1 span{color:#ffd37e}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.38;margin:7px 0}h3{font-size:19px;line-height:1.5}h3 a{color:#163b43;text-decoration:none}
+.start{margin-top:22px;font-size:15px}section{margin:42px 0;scroll-margin-top:18px}.unit{font-size:14px;color:#057265;font-weight:bold;letter-spacing:1px}.intro .unit{color:#b2e9d7;font-size:14px}
+section>p{margin-bottom:18px;color:#46616a}article{display:grid;grid-template-columns:60px minmax(0,1fr) 206px;gap:18px;border-top:1px solid #cdd9d5;padding:19px 0;align-items:center}
+.number{font-size:32px;font-weight:750;color:#006657;text-align:center;line-height:1.25}.number small{display:block;font:13px monospace;color:#44636a;margin-top:6px}
+article p{color:#506970;font-size:15px;margin-top:6px}.buttons{font-size:14px;gap:6px 11px;justify-content:flex-end}.buttons a{padding:3px 0;text-decoration:none}.buttons .enter{background:#d5ede4;border-radius:9px;padding:6px 11px}.buttons a:hover{color:#a03e15;text-decoration:underline}
+.report{padding:24px;background:#fff;border-radius:18px}.report a{display:inline-block;margin-right:19px}footer{border-top:1px solid #c4d5d2;padding:16px 0 36px;justify-content:space-between}
+@media(max-width:780px){article{grid-template-columns:48px minmax(0,1fr);gap:10px}.buttons{grid-column:2;justify-content:flex-start}h3{font-size:17px}.number{font-size:26px}.intro{grid-template-columns:1fr}.intro img{display:none}nav{font-size:14px}.start{font-size:14px;gap:13px}.intro .unit{font-size:13px}.buttons{gap:6px 12px}.text p{font-size:14px}.number{align-self:start}.unit{font-size:13px}}
+
+.intro .bili-full,.buttons a,.intro .runtime{white-space:nowrap}
+.intro .bili-full{color:#ffd59d}
+.buttons .bili-part{background:#e5f2ed;padding:6px 9px;border-radius:9px}
+.buttons .local-files{display:flex;align-items:center;justify-content:flex-end;gap:6px 11px;flex-wrap:wrap;flex-basis:100%}
+@media(min-width:781px){article{grid-template-columns:60px minmax(0,1fr) 225px}}
+@media(max-width:780px){.buttons .local-files{justify-content:flex-start}.buttons a{padding-top:6px;padding-bottom:6px}}
+@media(max-width:485px){.intro .unit{letter-spacing:0}.intro .runtime{display:inline-block}.intro .start{column-gap:17px}}
+@media(max-width:365px){.buttons{font-size:13px}}
+
+nav[id^="plan"]{margin:24px 0;gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav[id^="plan"] a{background:#e5f2ed;padding:11px;border-radius:10px;text-decoration:none;text-align:center}
+nav[id^="plan"] a:hover{background:#c9e9dc}
+article:target{background:#e7f3eb;outline:2px solid #008174;border-radius:12px;padding-inline:10px}
+article{scroll-margin-top:10px}
+@media(max-width:900px){nav[id^="plan"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:415px){nav[id^="plan"] a{padding:9px 5px;font-size:13px}header nav{gap:10px}}
+@media(max-width:370px){nav[id^="plan"]{grid-template-columns:1fr}}
+.intro img{height:auto;border-radius:14px}
+.intro h1{text-wrap:balance}
+.intro h1 span{display:block;text-wrap:balance}
+.intro>div{min-width:0}
+.report p{margin:8px 0 14px}
+.report .files{display:flex;flex-wrap:wrap;gap:8px 0;font-size:14px;margin-top:12px}
+</style></head><body><main id="top">
+<header><strong>AI Infra　/　GPU 编程与 CUDA 实战</strong><nav><a href="../index.html#season-10">← 第十季筛选</a><a href="../index.html">课程总目录</a><a href="实验输出对照.html">实验输出对照</a><a href="结课验收台.html">结课验收台</a></nav></header>
+<div class="intro"><div><div class="unit">第十季 · 第 181–200 课　/　20 课　/　<span class="runtime">1 小时 45 分 30 秒</span></div>
+<h1>GPU 编程与 CUDA 实战<span>给球馆写一套能核对的票款内核</span></h1>
+<p>一千张票交给显卡，为什么有些线程必须停下来？跟橘子从逐张加法走到分块矩阵乘法，再用票款汇总检查边界、误差和计时。</p>
+<div class="start" id="plan"><a class="cta" href="../classrooms/181/index.html">从第 181 课开始</a><a class="bili-full" href="https://www.bilibili.com/video/BV1NUUXzcEJg/" target="_blank" rel="noopener noreferrer">B 站全集 ↗</a><a href="#results">结课实验</a><a href="#practice">拓展实验</a></div>
+</div><img src="../classrooms/181/poster.jpg" alt="第 181 课封面"></div>
+<nav id="plan10" aria-label="本季单元"><a href="#g1">01 给每个线程分配工作</a><a href="#g2">02 协同读写与并行求和</a><a href="#g3">03 从票数统计到矩阵分块</a><a href="#g4">04 测量速度，核对票款</a></nav>
+<section id="g1"><div class="unit">单元 01　 /　 第 181–185 课</div>
+<h2>给每个线程分配工作</h2><p>向量加法　·　线程编号　·　跨步循环　·　二维索引　·　数据搬运</p>
+<article id="lesson-181">
+<div class="number">181<small>05:11</small></div>
+<div class="text"><h3><a href="../classrooms/181/index.html">一千张票，怎样分给显卡去算</a></h3><p>用普通电脑排出一次 CUDA 向量加法的分工，找出闲置位置，逐项核对一千张票的金额。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/181/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=1" target="_blank" rel="noopener noreferrer">B 站 P1 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/181.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-181-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-181">实跑输出</a><a href="../labs/AI-Infra-181-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-181.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-182">
+<div class="number">182<small>05:04</small></div>
+<div class="text"><h3><a href="../classrooms/182/index.html">两个线程都叫零号，会写到同一格吗</a></h3><p>把块号、块内编号和数组位置连起来，复现只用局部下标导致的重复写入。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/182/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=2" target="_blank" rel="noopener noreferrer">B 站 P2 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/182.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-182-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-182">实跑输出</a><a href="../labs/AI-Infra-182-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-182.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-183">
+<div class="number">183<small>05:09</small></div>
+<div class="text"><h3><a href="../classrooms/183/index.html">线程比数据少，剩下的票谁来验</a></h3><p>用线程总数做步长，让同一批线程循环领单，验证每张订单都恰好处理一次。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/183/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=3" target="_blank" rel="noopener noreferrer">B 站 P3 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/183.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-183-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-183">实跑输出</a><a href="../labs/AI-Infra-183-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-183.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-184">
+<div class="number">184<small>04:58</small></div>
+<div class="text"><h3><a href="../classrooms/184/index.html">座位图换一行，要跨过几个位置</a></h3><p>把二维线程编号换为行列坐标，分清逻辑列数、实际行距和字节偏移。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/184/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=4" target="_blank" rel="noopener noreferrer">B 站 P4 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/184.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-184-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-184">实跑输出</a><a href="../labs/AI-Infra-184-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-184.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-185">
+<div class="number">185<small>05:28</small></div>
+<div class="text"><h3><a href="../classrooms/185/index.html">只改四个数，也要搬整张表吗</a></h3><p>给每次往返列出字节账单，比较整表复制、局部传输和设备驻留三种安排。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/185/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=5" target="_blank" rel="noopener noreferrer">B 站 P5 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/185.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-185-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-185">实跑输出</a><a href="../labs/AI-Infra-185-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-185.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g2"><div class="unit">单元 02　 /　 第 186–190 课</div>
+<h2>协同读写与并行求和</h2><p>合并访存　·　线程束分支　·　共享内存　·　块内同步　·　并行求和</p>
+<article id="lesson-186">
+<div class="number">186<small>05:18</small></div>
+<div class="text"><h3><a href="../classrooms/186/index.html">读同样多的数，为什么多走几趟</a></h3><p>画出同一条读指令的访问地址，按三十二字节分组，区分连续、错位和跨步读取。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/186/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=6" target="_blank" rel="noopener noreferrer">B 站 P6 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/186.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-186-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-186">实跑输出</a><a href="../labs/AI-Infra-186-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-186.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-187">
+<div class="number">187<small>05:15</small></div>
+<div class="text"><h3><a href="../classrooms/187/index.html">两条队伍一样长，分组会影响执行吗</a></h3><p>列出不同分组下要走的分支，统计活跃位置和路径次数，分清分歧与实际耗时。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/187/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=7" target="_blank" rel="noopener noreferrer">B 站 P7 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/187.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-187-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-187">实跑输出</a><a href="../labs/AI-Infra-187-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-187.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-188">
+<div class="number">188<small>05:10</small></div>
+<div class="text"><h3><a href="../classrooms/188/index.html">邻座的数据，能不能读一次就够</a></h3><p>对比逐窗读取和块内暂存，手算相邻窗口共享的输入数和边界成本。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/188/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=8" target="_blank" rel="noopener noreferrer">B 站 P8 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/188.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-188-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-188">实跑输出</a><a href="../labs/AI-Infra-188-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-188.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-189">
+<div class="number">189<small>05:07</small></div>
+<div class="text"><h3><a href="../classrooms/189/index.html">大家写完之前，谁先读到了旧值</a></h3><p>重放不同的读写顺序，找出读到旧数据的条件，再给复用缓冲区加上必要的同步点。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/189/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=9" target="_blank" rel="noopener noreferrer">B 站 P9 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/189.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-189-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-189">实跑输出</a><a href="../labs/AI-Infra-189-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-189.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-190">
+<div class="number">190<small>05:02</small></div>
+<div class="text"><h3><a href="../classrooms/190/index.html">十笔票款，怎样两两合成总数</a></h3><p>把十个金额分块归约，手算补零、每轮剩余结果和总加法次数，核对最终票款。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/190/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=10" target="_blank" rel="noopener noreferrer">B 站 P10 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/190.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-190-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-190">实跑输出</a><a href="../labs/AI-Infra-190-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-190.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g3"><div class="unit">单元 03　 /　 第 191–195 课</div>
+<h2>从票数统计到矩阵分块</h2><p>原子更新　·　前缀和　·　矩阵乘法　·　矩阵分块　·　矩阵转置</p>
+<article id="lesson-191">
+<div class="number">191<small>05:19</small></div>
+<div class="text"><h3><a href="../classrooms/191/index.html">同时给一场球赛加票，会漏掉谁</a></h3><p>重放两次相互覆盖的更新，构造按闸机分桶的直方图，再数分块汇总节省了几次全局更新。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/191/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=11" target="_blank" rel="noopener noreferrer">B 站 P11 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/191.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-191-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-191">实跑输出</a><a href="../labs/AI-Infra-191-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-191.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-192">
+<div class="number">192<small>04:59</small></div>
+<div class="text"><h3><a href="../classrooms/192/index.html">验票通过的人，应该排到第几位</a></h3><p>构造有效标记和排他前缀和，把通过的票按原顺序压缩到一张短表中。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/192/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=12" target="_blank" rel="noopener noreferrer">B 站 P12 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/192.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-192-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-192">实跑输出</a><a href="../labs/AI-Infra-192-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-192.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-193">
+<div class="number">193<small>05:19</small></div>
+<div class="text"><h3><a href="../classrooms/193/index.html">两张表怎样合成一张得分表</a></h3><p>用一个线程对应一个输出位置的方式完成矩阵乘法，按行列核对球馆积分。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/193/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=13" target="_blank" rel="noopener noreferrer">B 站 P13 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/193.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-193-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-193">实跑输出</a><a href="../labs/AI-Infra-193-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-193.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-194">
+<div class="number">194<small>05:08</small></div>
+<div class="text"><h3><a href="../classrooms/194/index.html">把内积拆成几段，最后一段怎么算</a></h3><p>把长度五的内积拆成三个小段，补齐末尾并累计，比较分块前后的逻辑读取量。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/194/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=14" target="_blank" rel="noopener noreferrer">B 站 P14 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/194.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-194-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-194">实跑输出</a><a href="../labs/AI-Infra-194-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-194.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-195">
+<div class="number">195<small>05:13</small></div>
+<div class="text"><h3><a href="../classrooms/195/index.html">换个方向写，为什么多留一列</a></h3><p>画出转置时的读写坐标，用三十二个共享内存分区的简化模型比较不同的行距。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/195/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=15" target="_blank" rel="noopener noreferrer">B 站 P15 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/195.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-195-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-195">实跑输出</a><a href="../labs/AI-Infra-195-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-195.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g4"><div class="unit">单元 04　 /　 第 196–200 课</div>
+<h2>测量速度，核对票款</h2><p>资源占用　·　异步流水　·　设备计时　·　数值验收　·　第十季综合实战</p>
+<article id="lesson-196">
+<div class="number">196<small>05:40</small></div>
+<div class="text"><h3><a href="../classrooms/196/index.html">线程块塞得越多，程序就越快吗</a></h3><p>分开检查线程数、共享内存和寄存器限制，用假设资源预算算出驻留块数的上界。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/196/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=16" target="_blank" rel="noopener noreferrer">B 站 P16 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/196.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-196-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-196">实跑输出</a><a href="../labs/AI-Infra-196-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-196.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-197">
+<div class="number">197<small>05:14</small></div>
+<div class="text"><h3><a href="../classrooms/197/index.html">下一批数据能在上一批计算时搬吗</a></h3><p>把两批以上的上传、计算和下载画成时间线，比较顺序安排与有依赖的理想流水。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/197/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=17" target="_blank" rel="noopener noreferrer">B 站 P17 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/197.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-197-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-197">实跑输出</a><a href="../labs/AI-Infra-197-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-197.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-198">
+<div class="number">198<small>05:52</small></div>
+<div class="text"><h3><a href="../classrooms/198/index.html">按下启动键就停表，少算了多久</a></h3><p>分开记录主机提交、设备执行和端到端延迟，再用有效读写字节数计算带宽。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/198/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=18" target="_blank" rel="noopener noreferrer">B 站 P18 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/198.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-198-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-198">实跑输出</a><a href="../labs/AI-Infra-198-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-198.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-199">
+<div class="number">199<small>05:21</small></div>
+<div class="text"><h3><a href="../classrooms/199/index.html">只换求和次序，怎么少了一块钱</a></h3><p>用二进制单精度模拟每次舍入，对比两种加法顺序，选择合适的误差检查方法。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/199/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=19" target="_blank" rel="noopener noreferrer">B 站 P19 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/199.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-199-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-199">实跑输出</a><a href="../labs/AI-Infra-199-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-199.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-200">
+<div class="number">200<small>05:42</small></div>
+<div class="text"><h3><a href="../classrooms/200/index.html">给球馆写一套能核对的票款内核</a></h3><p>完成一套球馆票款核对流程，用跨步分工计算逐票金额，分组求和，并故意制造一处错位。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/200/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=20" target="_blank" rel="noopener noreferrer">B 站 P20 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/200.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-200-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-200">实跑输出</a><a href="../labs/AI-Infra-200-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-200.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="results" class="report"><div id="report10"><div class="unit">第 200 课　 /　综合实战</div>
+<h2>给球馆写一套能核对的票款内核</h2><p>完成一套球馆票款核对流程，用跨步分工计算逐票金额，分组求和，并故意制造一处错位。</p>
+<a href="../classrooms/200/index.html">进入结课实验 →</a><a href="结课验收台.html">试一试结课验收台 →</a></div></section>
+<section class="report" id="practice">
+<h2>GPU 编程与 CUDA 实战配套实验</h2>
+<a href="data:application/zip;base64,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" download="AI-Infra-S10-extras.zip">下载本季拓展实验 ↓</a>
+<div class="files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/season10/extras/README.md" target="_blank" rel="noopener noreferrer">README.md ↗</a><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/season10/extras/gate.cu" target="_blank" rel="noopener noreferrer">gate.cu ↗</a></div></section>
+<footer>橘猫AI实验室　·　AI Infra 第十季　·　含 AI 辅助制作内容 <a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>

@@ -1,0 +1,947 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第十季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第十季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。不同设备和版本可能产生数值差异，优先检查形状、趋势和断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-181">第 181 课　向量加法</option><option value="lesson-182">第 182 课　线程编号</option><option value="lesson-183">第 183 课　跨步循环</option><option value="lesson-184">第 184 课　二维索引</option><option value="lesson-185">第 185 课　数据搬运</option><option value="lesson-186">第 186 课　合并访存</option><option value="lesson-187">第 187 课　线程束分支</option><option value="lesson-188">第 188 课　共享内存</option><option value="lesson-189">第 189 课　块内同步</option><option value="lesson-190">第 190 课　并行求和</option><option value="lesson-191">第 191 课　原子更新</option><option value="lesson-192">第 192 课　前缀和</option><option value="lesson-193">第 193 课　矩阵乘法</option><option value="lesson-194">第 194 课　矩阵分块</option><option value="lesson-195">第 195 课　矩阵转置</option><option value="lesson-196">第 196 课　资源占用</option><option value="lesson-197">第 197 课　异步流水</option><option value="lesson-198">第 198 课　设备计时</option><option value="lesson-199">第 199 课　数值验收</option><option value="lesson-200">第 200 课　第十季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-181"><div class="eyebrow">第 181 课　向量加法</div><h2>一千张票，怎样分给显卡去算</h2><p>用普通电脑排出一次 CUDA 向量加法的分工，找出闲置位置，逐项核对一千张票的金额。</p><a href="../classrooms/181/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-181-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一千张票能各算各的吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">n = 1000
+a = [20+i%5 for i in range(n)]
+b = [1]*n
+ref = [x+y for x,y in zip(a,b)]
+print(ref[:6], len(ref))
+assert len(ref)==n and ref[:6]==[21,22,23,24,25,21]</pre></details><pre>[21, 22, 23, 24, 25, 21] 1000</pre><p><strong>核对要点</strong>　同一票号的两项金额相加</p></section>
+<section><h3><b>02</b>每块一百二十八人，几块够用？</h3><details><summary>查看第 2 格代码</summary><pre class="code">block = 128
+grid = (n+block-1)//block
+capacity = grid*block
+print(grid,capacity,n-7*block)
+assert (grid,capacity,n-7*block)==(8,1024,104)</pre></details><pre>8 1024 104</pre><p><strong>核对要点</strong>　票数除以块大小，向上取整</p></section>
+<section><h3><b>03</b>第二块的零号应该拿哪张？</h3><details><summary>查看第 3 格代码</summary><pre class="code">slots=[]
+for g in range(grid):
+    for t in range(block):
+        i = g*block+t
+        slots.append(i)
+print(slots[126:130], slots[-1])
+assert slots==list(range(1024))</pre></details><pre>[126, 127, 128, 129] 1023</pre><p><strong>核对要点</strong>　块号乘块大小再加块内编号</p></section>
+<section><h3><b>04</b>多出的二十四个线程该怎么做？</h3><details><summary>查看第 4 格代码</summary><pre class="code">out=[None]*n
+for i in slots:
+    if i &lt; n:
+        out[i] = a[i]+b[i]
+print(out[-3:],capacity-n)
+assert None not in out and capacity-n==24</pre></details><pre>[23, 24, 25] 24</pre><p><strong>核对要点</strong>　先判断位置，再读写数据</p></section>
+<section><h3><b>05</b>总额对上就可以交差吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">assert out==ref and sum(out)==23000
+bad=out.copy()
+bad[:2]=bad[1::-1]
+wrong=[i for i in range(n) if bad[i]!=ref[i]]
+print(sum(out),sum(bad),wrong)
+assert sum(bad)==sum(ref) and wrong==[0,1]</pre></details><pre>23000 23000 [0, 1]</pre><p><strong>核对要点</strong>　同额错位也要找出来</p></section>
+</article>
+<article id="lesson-182"><div class="eyebrow">第 182 课　线程编号</div><h2>两个线程都叫零号，会写到同一格吗</h2><p>把块号、块内编号和数组位置连起来，复现只用局部下标导致的重复写入。</p><a href="../classrooms/182/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-182-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>三个零号会写到哪里？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def unique(blocks):
+    ids=[t for g in range(blocks) for t in range(4)]
+    return len(set(ids))
+
+cases = [1, 2, 3]
+answers = [unique(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [4, 4, 4]</pre></details><pre>[(1, 4), (2, 4), (3, 4)]</pre><p><strong>核对要点</strong>　每块的局部编号都从零开始</p></section>
+<section><h3><b>02</b>二号块应该跳过几格？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def start(g):
+    width=4
+    return g*width
+
+cases = [0, 1, 2]
+answers = [start(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 4, 8]</pre></details><pre>[(0, 0), (1, 4), (2, 8)]</pre><p><strong>核对要点</strong>　偏移等于块号乘块大小</p></section>
+<section><h3><b>03</b>同一个工位怎样找回自己的单子？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def global_id(t):
+    offset=2*4
+    return offset+t
+
+cases = [0, 1, 3]
+answers = [global_id(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [8, 9, 11]</pre></details><pre>[(0, 8), (1, 9), (3, 11)]</pre><p><strong>核对要点</strong>　全局编号等于起点加局部编号</p></section>
+<section><h3><b>04</b>最后一个块能处理几单？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def tail(n):
+    slots=range(8,12)
+    return sum(i&lt;n for i in slots)
+
+cases = [9, 10, 12]
+answers = [tail(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [1, 2, 4]</pre></details><pre>[(9, 1), (10, 2), (12, 4)]</pre><p><strong>核对要点</strong>　合法下标要严格小于长度</p></section>
+<section><h3><b>05</b>块数不够时会漏掉几单？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def missing(blocks):
+    hits=[0]*10
+    for i in range(blocks*4):
+        if i&lt;10:
+            hits[i]+=1
+    assert max(hits)&lt;=1
+    return hits.count(0)
+
+cases = [1, 2, 3]
+answers = [missing(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [6, 2, 0]</pre></details><pre>[(1, 6), (2, 2), (3, 0)]</pre><p><strong>核对要点</strong>　给每个下标单独计数</p></section>
+</article>
+<article id="lesson-183"><div class="eyebrow">第 183 课　跨步循环</div><h2>线程比数据少，剩下的票谁来验</h2><p>用线程总数做步长，让同一批线程循环领单，验证每张订单都恰好处理一次。</p><a href="../classrooms/183/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-183-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>每轮应该向后跳多远？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def stride(blocks):
+    threads=3
+    return blocks*threads
+
+cases = [1, 2, 4]
+answers = [stride(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [3, 6, 12]</pre></details><pre>[(1, 3), (2, 6), (4, 12)]</pre><p><strong>核对要点</strong>　步长是整个网格的线程数</p></section>
+<section><h3><b>02</b>第三轮会取哪一单？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def ticket(turn):
+    start=0
+    return start+(turn-1)*6
+
+cases = [1, 2, 3]
+answers = [ticket(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 6, 12]</pre></details><pre>[(1, 0), (2, 6), (3, 12)]</pre><p><strong>核对要点</strong>　线程从自己的全局编号起步</p></section>
+<section><h3><b>03</b>谁会少领一张？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def load(t):
+    orders=range(t,17,6)
+    return len(orders)
+
+cases = [0, 4, 5]
+answers = [load(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [3, 3, 2]</pre></details><pre>[(0, 3), (4, 3), (5, 2)]</pre><p><strong>核对要点</strong>　余数决定尾轮人数</p></section>
+<section><h3><b>04</b>步长小了会多做几笔？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def repeats(step):
+    ids=[i for t in range(6) for i in range(t,17,step)]
+    return len(ids)-len(set(ids))
+
+cases = [3, 5, 6]
+answers = [repeats(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [14, 3, 0]</pre></details><pre>[(3, 14), (5, 3), (6, 0)]</pre><p><strong>核对要点</strong>　重复次数等于总访问减去去重数</p></section>
+<section><h3><b>05</b>查重通过就算完工了吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def gaps(step):
+    ids=[i for t in range(6) for i in range(t,17,step)]
+    if step==6:
+        assert sorted(ids)==list(range(17))
+    return len(set(range(17))-set(ids))
+
+cases = [6, 7, 8]
+answers = [gaps(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 2, 4]</pre></details><pre>[(6, 0), (7, 2), (8, 4)]</pre><p><strong>核对要点</strong>　把实际访问表与标准列表比较</p></section>
+</article>
+<article id="lesson-184"><div class="eyebrow">第 184 课　二维索引</div><h2>座位图换一行，要跨过几个位置</h2><p>把二维线程编号换为行列坐标，分清逻辑列数、实际行距和字节偏移。</p><a href="../classrooms/184/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-184-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>右边那个块从哪列开始？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def left(bx):
+    tile_width=2
+    return bx*tile_width
+
+cases = [0, 1, 2]
+answers = [left(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 2, 4]</pre></details><pre>[(0, 0), (1, 2), (2, 4)]</pre><p><strong>核对要点</strong>　横坐标只管列</p></section>
+<section><h3><b>02</b>四个位置都能亮灯吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def live(bx):
+    cols=[2*bx,2*bx+1]
+    return sum(r&lt;3 and c&lt;5 for r in [2,3] for c in cols)
+
+cases = [0, 1, 2]
+answers = [live(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [2, 2, 1]</pre></details><pre>[(0, 2), (1, 2), (2, 1)]</pre><p><strong>核对要点</strong>　行和列都要检查</p></section>
+<section><h3><b>03</b>每一排要占几个位置？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def row_start(r):
+    pitch=8
+    return r*pitch
+
+cases = [0, 1, 2]
+answers = [row_start(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 8, 16]</pre></details><pre>[(0, 0), (1, 8), (2, 16)]</pre><p><strong>核对要点</strong>　行距包含行末空隙</p></section>
+<section><h3><b>04</b>从首地址要走多远？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def byte_offset(col):
+    index=8+col
+    return 4*index
+
+cases = [0, 2, 4]
+answers = [byte_offset(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [32, 40, 48]</pre></details><pre>[(0, 32), (2, 40), (4, 48)]</pre><p><strong>核对要点</strong>　先定位元素再乘元素大小</p></section>
+<section><h3><b>05</b>拿列数当行距会偏几格？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def error(r):
+    old=r*5+4
+    return r*8+4-old
+
+cases = [0, 1, 2]
+answers = [error(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 3, 6]</pre></details><pre>[(0, 0), (1, 3), (2, 6)]</pre><p><strong>核对要点</strong>　多走一排就再偏三格</p></section>
+</article>
+<article id="lesson-185"><div class="eyebrow">第 185 课　数据搬运</div><h2>只改四个数，也要搬整张表吗</h2><p>给每次往返列出字节账单，比较整表复制、局部传输和设备驻留三种安排。</p><a href="../classrooms/185/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-185-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先数元素还是先数字节？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def payload(n):
+    item_bytes=4
+    return n*item_bytes
+
+cases = [4, 100, 1000]
+answers = [payload(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [16, 400, 4000]</pre></details><pre>[(4, 16), (100, 400), (1000, 4000)]</pre><p><strong>核对要点</strong>　大小等于元素数乘每项字节数</p></section>
+<section><h3><b>02</b>搬上去还要搬回来吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def transfers(k):
+    per_round=2*1000*4
+    return k*per_round
+
+cases = [1, 3, 5]
+answers = [transfers(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [8000, 24000, 40000]</pre></details><pre>[(1, 8000), (3, 24000), (5, 40000)]</pre><p><strong>核对要点</strong>　每一轮都按两个方向记账</p></section>
+<section><h3><b>03</b>中间结果能留在哪儿？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def saved(k):
+    old=8000*k
+    return old-8000
+
+cases = [1, 3, 5]
+answers = [saved(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 16000, 32000]</pre></details><pre>[(1, 0), (3, 16000), (5, 32000)]</pre><p><strong>核对要点</strong>　复用设备上的中间结果</p></section>
+<section><h3><b>04</b>零散更新要不要带上位置？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def delta(n):
+    index=4
+    return n*(index+4)
+
+cases = [4, 500, 900]
+answers = [delta(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [32, 4000, 7200]</pre></details><pre>[(4, 32), (500, 4000), (900, 7200)]</pre><p><strong>核对要点</strong>　位置和新值都要计费</p></section>
+<section><h3><b>05</b>光搬数据至少要多久？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def micros(size):
+    speed=2000
+    return size/speed
+
+cases = [4000, 8000, 40000]
+answers = [micros(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [2, 4, 20]</pre></details><pre>[(4000, 2.0), (8000, 4.0), (40000, 20.0)]</pre><p><strong>核对要点</strong>　给定速率下只算净载荷</p></section>
+</article>
+<article id="lesson-186"><div class="eyebrow">第 186 课　合并访存</div><h2>读同样多的数，为什么多走几趟</h2><p>画出同一条读指令的访问地址，按三十二字节分组，区分连续、错位和跨步读取。</p><a href="../classrooms/186/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-186-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>相邻八个数为什么能装一段？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def sector(i):
+    address=4*i
+    return address//32
+
+cases = [7, 8, 16]
+answers = [sector(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 1, 2]</pre></details><pre>[(7, 0), (8, 1), (16, 2)]</pre><p><strong>核对要点</strong>　一个扇区能容纳八个四字节数</p></section>
+<section><h3><b>02</b>有多少段被实际碰到？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def touched(active):
+    ids={i//8 for i in range(active)}
+    return len(ids)
+
+cases = [8, 9, 32]
+answers = [touched(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [1, 2, 4]</pre></details><pre>[(8, 1), (9, 2), (32, 4)]</pre><p><strong>核对要点</strong>　不同扇区的编号只数一次</p></section>
+<section><h3><b>03</b>连续读也可能跨出第五段吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def shifted(start):
+    ids={(i+start)//8 for i in range(32)}
+    return len(ids)
+
+cases = [0, 1, 8]
+answers = [shifted(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [4, 5, 4]</pre></details><pre>[(0, 4), (1, 5), (8, 4)]</pre><p><strong>核对要点</strong>　连续还要留意起点</p></section>
+<section><h3><b>04</b>跨步读取要分成多少段？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def scattered(step):
+    ids={(i*step)//8 for i in range(32)}
+    return len(ids)
+
+cases = [1, 2, 8]
+answers = [scattered(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [4, 8, 32]</pre></details><pre>[(1, 4), (2, 8), (8, 32)]</pre><p><strong>核对要点</strong>　相邻线程之间的间隔会放大覆盖范围</p></section>
+<section><h3><b>05</b>圈住的格子有多少真的要用？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def percent(count):
+    payload=32*4
+    return 100*payload/(count*32)
+
+cases = [4, 5, 32]
+answers = [percent(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [100, 80, 12.5]</pre></details><pre>[(4, 100.0), (5, 80.0), (32, 12.5)]</pre><p><strong>核对要点</strong>　有效字节除以覆盖的扇区容量</p></section>
+</article>
+<article id="lesson-187"><div class="eyebrow">第 187 课　线程束分支</div><h2>两条队伍一样长，分组会影响执行吗</h2><p>列出不同分组下要走的分支，统计活跃位置和路径次数，分清分歧与实际耗时。</p><a href="../classrooms/187/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-187-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>相邻的票在哪一束？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def warp(t):
+    width=32
+    return t//width
+
+cases = [31, 32, 63]
+answers = [warp(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 1, 1]</pre></details><pre>[(31, 0), (32, 1), (63, 1)]</pre><p><strong>核对要点</strong>　一维块内每三十二个线程一组</p></section>
+<section><h3><b>02</b>一张特殊票会多出一道检查吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def paths(vip):
+    general=32-vip
+    return int(general&gt;0)+int(vip&gt;0)
+
+cases = [0, 1, 32]
+answers = [paths(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [1, 2, 1]</pre></details><pre>[(0, 1), (1, 2), (32, 1)]</pre><p><strong>核对要点</strong>　两类票同时出现才有分歧</p></section>
+<section><h3><b>03</b>贵宾路径上有几个人在等？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def inactive(vip):
+    assert vip&gt;0
+    return 32-vip
+
+cases = [1, 16, 32]
+answers = [inactive(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [31, 16, 0]</pre></details><pre>[(1, 31), (16, 16), (32, 0)]</pre><p><strong>核对要点</strong>　只统计这一条路径上的空位</p></section>
+<section><h3><b>04</b>重排后少走了几条路径？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def total(a):
+    counts=[a,32-a]
+    return sum((v&gt;0)+(v&lt;32) for v in counts)
+
+cases = [0, 16, 32]
+answers = [total(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [2, 4, 2]</pre></details><pre>[(0, 2), (16, 4), (32, 2)]</pre><p><strong>核对要点</strong>　同类集中可以减少混合线程束</p></section>
+<section><h3><b>05</b>两条路径一样费事吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def work(vip):
+    ordinary=32-vip
+    return ordinary*2+vip*6
+
+cases = [1, 16, 31]
+answers = [work(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [68, 128, 188]</pre></details><pre>[(1, 68), (16, 128), (31, 188)]</pre><p><strong>核对要点</strong>　路径长度改变工作量占比</p></section>
+</article>
+<article id="lesson-188"><div class="eyebrow">第 188 课　共享内存</div><h2>邻座的数据，能不能读一次就够</h2><p>对比逐窗读取和块内暂存，手算相邻窗口共享的输入数和边界成本。</p><a href="../classrooms/188/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-188-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>橘子需要哪几台闸机？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def window(i):
+    x=[3,5,2,7,4]
+    return sum(x[i-1:i+2])
+
+cases = [1, 2, 3]
+answers = [window(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [10, 14, 13]</pre></details><pre>[(1, 10), (2, 14), (3, 13)]</pre><p><strong>核对要点</strong>　输出中心左右各加一项</p></section>
+<section><h3><b>02</b>四个输出会发出几次读取？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def direct(n):
+    width=3
+    return n*width
+
+cases = [2, 4, 8]
+answers = [direct(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [6, 12, 24]</pre></details><pre>[(2, 6), (4, 12), (8, 24)]</pre><p><strong>核对要点</strong>　先统计未经复用的逻辑读取</p></section>
+<section><h3><b>03</b>一个块要暂存几个数？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def staged(n):
+    seen=set()
+    for i in range(n):
+        seen.update([i,i+1,i+2])
+    return len(seen)
+
+cases = [2, 4, 8]
+answers = [staged(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [4, 6, 10]</pre></details><pre>[(2, 4), (4, 6), (8, 10)]</pre><p><strong>核对要点</strong>　连续窗口只需额外两端</p></section>
+<section><h3><b>04</b>最左边真的有左邻居吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def padded(i):
+    data=[3,5,2,7,4]
+    return sum(data[j] for j in [i-1,i,i+1] if 0&lt;=j&lt;len(data))
+
+cases = [0, 2, 4]
+answers = [padded(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [8, 14, 11]</pre></details><pre>[(0, 8), (2, 14), (4, 11)]</pre><p><strong>核对要点</strong>　先声明边界规则</p></section>
+<section><h3><b>05</b>隔壁的白板也能借来吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def total(blocks):
+    per=8//blocks
+    return blocks*(per+2)
+
+cases = [1, 2, 4]
+answers = [total(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [10, 12, 16]</pre></details><pre>[(1, 10), (2, 12), (4, 16)]</pre><p><strong>核对要点</strong>　每块都要装载自己的边界</p></section>
+</article>
+<article id="lesson-189"><div class="eyebrow">第 189 课　块内同步</div><h2>大家写完之前，谁先读到了旧值</h2><p>重放不同的读写顺序，找出读到旧数据的条件，再给复用缓冲区加上必要的同步点。</p><a href="../classrooms/189/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-189-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>白板的第三格何时有效？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def seen(k):
+    board=[0]*4
+    for i in range(k):
+        board[i]=i+1
+    return board[2]
+
+cases = [1, 2, 3]
+answers = [seen(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 0, 3]</pre></details><pre>[(1, 0), (2, 0), (3, 3)]</pre><p><strong>核对要点</strong>　读者先到就可能看到旧值</p></section>
+<section><h3><b>02</b>每个人都写完自己就够了吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def early(n):
+    board=[0]*n
+    count=0
+    for i in range(n):
+        board[i]=i+1
+        count+=board[(i+1)%n]==0
+    return count
+
+cases = [2, 4, 8]
+answers = [early(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [1, 3, 7]</pre></details><pre>[(2, 1), (4, 3), (8, 7)]</pre><p><strong>核对要点</strong>　本线程的顺序管不到邻居</p></section>
+<section><h3><b>03</b>等所有人写完再读会怎样？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def phased(n):
+    board=list(range(1,n+1))
+    shifted=board[1:]+board[:1]
+    assert sorted(shifted)==board
+    return sum(shifted)
+
+cases = [2, 4, 8]
+answers = [phased(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [3, 10, 36]</pre></details><pre>[(2, 3), (4, 10), (8, 36)]</pre><p><strong>核对要点</strong>　先完成整个写入阶段</p></section>
+<section><h3><b>04</b>没拿到票的人怎么等？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def blanks(valid):
+    cells=[1 if i&lt;valid else 0 for i in range(4)]
+    return cells.count(0)
+
+cases = [1, 3, 4]
+answers = [blanks(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [3, 1, 0]</pre></details><pre>[(1, 3), (3, 1), (4, 0)]</pre><p><strong>核对要点</strong>　保护访问，统一经过屏障</p></section>
+<section><h3><b>05</b>下一轮何时能覆盖旧数据？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def barriers(rounds):
+    after_write=rounds
+    before_reuse=rounds-1
+    return after_write+before_reuse
+
+cases = [1, 2, 4]
+answers = [barriers(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [1, 3, 7]</pre></details><pre>[(1, 1), (2, 3), (4, 7)]</pre><p><strong>核对要点</strong>　复用之前也要等读者</p></section>
+</article>
+<article id="lesson-190"><div class="eyebrow">第 190 课　并行求和</div><h2>十笔票款，怎样两两合成总数</h2><p>把十个金额分块归约，手算补零、每轮剩余结果和总加法次数，核对最终票款。</p><a href="../classrooms/190/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-190-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一叠四张怎样分？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def pairs(n):
+    bills=range(1,n+1)
+    return len(list(zip(bills[::2],bills[1::2])))
+
+cases = [4, 8, 16]
+answers = [pairs(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [2, 4, 8]</pre></details><pre>[(4, 2), (8, 4), (16, 8)]</pre><p><strong>核对要点</strong>　同一轮各对互不重叠</p></section>
+<section><h3><b>02</b>缺两张怎样不改总额？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def padding(n):
+    width=4
+    return (-n)%width
+
+cases = [8, 9, 10]
+answers = [padding(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 3, 2]</pre></details><pre>[(8, 0), (9, 3), (10, 2)]</pre><p><strong>核对要点</strong>　加法的中性值是零</p></section>
+<section><h3><b>03</b>第三叠的十九元从哪来？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def partial(group):
+    x=list(range(1,11))+[0,0]
+    row=x[4*(group-1):4*group]
+    while len(row)&gt;1:
+        row=[a+b for a,b in zip(row[::2],row[1::2])]
+    return row[0]
+
+cases = [1, 2, 3]
+answers = [partial(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [10, 26, 19]</pre></details><pre>[(1, 10), (2, 26), (3, 19)]</pre><p><strong>核对要点</strong>　树形归约逐轮减半</p></section>
+<section><h3><b>04</b>三个小计放哪儿？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def total(k):
+    amounts=[10,26,19]
+    if k==3:
+        assert sum(amounts)==sum(range(1,11))
+    return sum(amounts[:k])
+
+cases = [1, 2, 3]
+answers = [total(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [10, 36, 55]</pre></details><pre>[(1, 10), (2, 36), (3, 55)]</pre><p><strong>核对要点</strong>　每块写一个独立结果</p></section>
+<section><h3><b>05</b>做了几次，加了几轮？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def depth(n):
+    assert n&gt;0 and n&amp;(n-1)==0
+    return n.bit_length()-1
+
+cases = [4, 8, 16]
+answers = [depth(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [2, 3, 4]</pre></details><pre>[(4, 2), (8, 3), (16, 4)]</pre><p><strong>核对要点</strong>　总工作量和依赖链分开记</p></section>
+</article>
+<article id="lesson-191"><div class="eyebrow">第 191 课　原子更新</div><h2>同时给一场球赛加票，会漏掉谁</h2><p>重放两次相互覆盖的更新，构造按闸机分桶的直方图，再数分块汇总节省了几次全局更新。</p><a href="../classrooms/191/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-191-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>谁覆盖了谁？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def lost(k):
+    reads=[7]*k
+    last=reads[-1]+1
+    return 7+k-last
+
+cases = [1, 2, 5]
+answers = [lost(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 1, 4]</pre></details><pre>[(1, 0), (2, 1), (5, 4)]</pre><p><strong>核对要点</strong>　先读后写之间可能插入别的操作</p></section>
+<section><h3><b>02</b>原子加法返回哪一个数？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def previous(k):
+    count=7
+    for i in range(k):
+        old=count
+        count+=1
+    return old
+
+cases = [1, 2, 5]
+answers = [previous(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [7, 8, 11]</pre></details><pre>[(1, 7), (2, 8), (5, 11)]</pre><p><strong>核对要点</strong>　一次更新返回写入前的旧值</p></section>
+<section><h3><b>03</b>三扇门分别进了几人？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def histogram(gate):
+    counts=[0]*3
+    for g in [0,1,0,2,0,1]:
+        counts[g]+=1
+    assert sum(counts)==6
+    return counts[gate]
+
+cases = [0, 1, 2]
+answers = [histogram(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [3, 2, 1]</pre></details><pre>[(0, 3), (1, 2), (2, 1)]</pre><p><strong>核对要点</strong>　一张票只增加对应桶的计数</p></section>
+<section><h3><b>04</b>都挤在一扇门会怎样？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from collections import Counter
+def peak(n):
+    counts=Counter(i%n for i in range(12))
+    return max(counts.values())
+
+cases = [1, 2, 4]
+answers = [peak(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [12, 6, 3]</pre></details><pre>[(1, 12), (2, 6), (4, 3)]</pre><p><strong>核对要点</strong>　同地址更新集中在最忙的桶</p></section>
+<section><h3><b>05</b>哪些数值得合并后再提交？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def fewer(size):
+    local_groups=12//size
+    return 12-local_groups
+
+cases = [1, 3, 6]
+answers = [fewer(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 8, 10]</pre></details><pre>[(1, 0), (3, 8), (6, 10)]</pre><p><strong>核对要点</strong>　每块只提交非空桶</p></section>
+</article>
+<article id="lesson-192"><div class="eyebrow">第 192 课　前缀和</div><h2>验票通过的人，应该排到第几位</h2><p>构造有效标记和排他前缀和，把通过的票按原顺序压缩到一张短表中。</p><a href="../classrooms/192/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-192-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>名单里有多少人通过？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def passed(n):
+    flags=[1,0,1,1,0]
+    return sum(flags[:n])
+
+cases = [2, 3, 5]
+answers = [passed(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [1, 2, 3]</pre></details><pre>[(2, 1), (3, 2), (5, 3)]</pre><p><strong>核对要点</strong>　用零和一标记有效性</p></section>
+<section><h3><b>02</b>丙之前有几个人？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def before(i):
+    flags=[1,0,1,1,0]
+    return sum(flags[:i])
+
+cases = [0, 2, 3]
+answers = [before(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 1, 2]</pre></details><pre>[(0, 0), (2, 1), (3, 2)]</pre><p><strong>核对要点</strong>　排他扫描只看左侧</p></section>
+<section><h3><b>03</b>把当前票算进去会多多少？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def difference(i):
+    x=[1,0,1,1,0]
+    return sum(x[:i+1])-sum(x[:i])
+
+cases = [1, 2, 4]
+answers = [difference(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 1, 0]</pre></details><pre>[(1, 0), (2, 1), (4, 0)]</pre><p><strong>核对要点</strong>　两种前缀和相差当前标记</p></section>
+<section><h3><b>04</b>两个位置相同就要覆盖吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def source(seat):
+    flags=[1,0,1,1,0]
+    output=[None]*sum(flags)
+    for i,ok in enumerate(flags):
+        if ok:
+            output[sum(flags[:i])]=i
+    assert output==[0,2,3]
+    return output[seat]
+
+cases = [0, 1, 2]
+answers = [source(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 2, 3]</pre></details><pre>[(0, 0), (1, 2), (2, 3)]</pre><p><strong>核对要点</strong>　无效项不写入</p></section>
+<section><h3><b>05</b>下一组应该从几号开始？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def offset(g):
+    totals=[1,2,0]
+    return sum(totals[:g])
+
+cases = [0, 1, 2]
+answers = [offset(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 1, 3]</pre></details><pre>[(0, 0), (1, 1), (2, 3)]</pre><p><strong>核对要点</strong>　局部座次加前面各段有效总数</p></section>
+</article>
+<article id="lesson-193"><div class="eyebrow">第 193 课　矩阵乘法</div><h2>两张表怎样合成一张得分表</h2><p>用一个线程对应一个输出位置的方式完成矩阵乘法，按行列核对球馆积分。</p><a href="../classrooms/193/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-193-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>积分表需要留几个空位？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def outputs(rows):
+    rules=2
+    return rows*rules
+
+cases = [1, 3, 5]
+answers = [outputs(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [2, 6, 10]</pre></details><pre>[(1, 2), (3, 6), (5, 10)]</pre><p><strong>核对要点</strong>　结果行数看左表，列数看右表</p></section>
+<section><h3><b>02</b>谁的消费要乘同一条规则？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def score(i):
+    a=[[1,2],[3,0],[2,1]]
+    x,y=a[i]
+    return x*4+y
+
+cases = [0, 1, 2]
+answers = [score(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [6, 12, 9]</pre></details><pre>[(0, 6), (1, 12), (2, 9)]</pre><p><strong>核对要点</strong>　取左表的一整行</p></section>
+<section><h3><b>03</b>规则表按行存，怎样取一列？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def second(i):
+    a=[[1,2],[3,0],[2,1]]
+    b=[[4,2],[1,3]]
+    return sum(a[i][k]*b[k][1] for k in range(2))
+
+cases = [0, 1, 2]
+answers = [second(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [8, 6, 7]</pre></details><pre>[(0, 8), (1, 6), (2, 7)]</pre><p><strong>核对要点</strong>　固定列号，沿着行取权重</p></section>
+<section><h3><b>04</b>一个编号怎么找到行和列？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def cell(t):
+    a=[[1,2],[3,0],[2,1]]
+    b=[[4,2],[1,3]]
+    i,j=divmod(t,2)
+    return sum(a[i][k]*b[k][j] for k in range(2))
+
+cases = [1, 2, 5]
+answers = [cell(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [8, 12, 7]</pre></details><pre>[(1, 8), (2, 12), (5, 7)]</pre><p><strong>核对要点</strong>　按输出宽度取商和余数</p></section>
+<section><h3><b>05</b>每行总分还能怎样算？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def audit(i):
+    a=[[1,2],[3,0],[2,1]]
+    b=[[4,2],[1,3]]
+    out=[[sum(x*y for x,y in zip(row,col)) for col in zip(*b)] for row in a]
+    assert out==[[6,8],[12,6],[9,7]]
+    assert sum(out[i])==6*a[i][0]+4*a[i][1]
+    return sum(out[i])
+
+cases = [0, 1, 2]
+answers = [audit(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [14, 18, 16]</pre></details><pre>[(0, 14), (1, 18), (2, 16)]</pre><p><strong>核对要点</strong>　把两套权重相加再做内积</p></section>
+</article>
+<article id="lesson-194"><div class="eyebrow">第 194 课　矩阵分块</div><h2>把内积拆成几段，最后一段怎么算</h2><p>把长度五的内积拆成三个小段，补齐末尾并累计，比较分块前后的逻辑读取量。</p><a href="../classrooms/194/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-194-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>五项乘法要几段？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def turns(width):
+    k=5
+    return (k+width-1)//width
+
+cases = [1, 2, 4]
+answers = [turns(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [5, 3, 2]</pre></details><pre>[(1, 5), (2, 3), (4, 2)]</pre><p><strong>核对要点</strong>　沿内积维度向上取整</p></section>
+<section><h3><b>02</b>最后还有几个真数？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def valid(g):
+    start=g*2
+    return sum(start+i&lt;5 for i in range(2))
+
+cases = [0, 1, 2]
+answers = [valid(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [2, 2, 1]</pre></details><pre>[(0, 2), (1, 2), (2, 1)]</pre><p><strong>核对要点</strong>　越界输入按零装入</p></section>
+<section><h3><b>03</b>补零之后乘积会变吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def partial(g):
+    a=[1,2,3,4,5,0]
+    b=[5,4,3,2,1,0]
+    return sum(a[i]*b[i] for i in (2*g,2*g+1))
+
+cases = [0, 1, 2]
+answers = [partial(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [13, 17, 5]</pre></details><pre>[(0, 13), (1, 17), (2, 5)]</pre><p><strong>核对要点</strong>　只对齐同一段的两个输入</p></section>
+<section><h3><b>04</b>哪里应该清零一次？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def running(k):
+    total=0
+    for val in [13,17,5][:k]:
+        total+=val
+    return total
+
+cases = [1, 2, 3]
+answers = [running(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [13, 30, 35]</pre></details><pre>[(1, 13), (2, 30), (3, 35)]</pre><p><strong>核对要点</strong>　累加器留在分段循环外面</p></section>
+<section><h3><b>05</b>同一块输入能帮多少格输出？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def reuse(b):
+    direct=2*b**3
+    staged=2*b*b
+    return direct//staged
+
+cases = [2, 4, 8]
+answers = [reuse(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [2, 4, 8]</pre></details><pre>[(2, 2), (4, 4), (8, 8)]</pre><p><strong>核对要点</strong>　方形小块让行和列反复使用</p></section>
+</article>
+<article id="lesson-195"><div class="eyebrow">第 195 课　矩阵转置</div><h2>换个方向写，为什么多留一列</h2><p>画出转置时的读写坐标，用三十二个共享内存分区的简化模型比较不同的行距。</p><a href="../classrooms/195/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-195-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>原表的第三列变成什么？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def dest(col):
+    row=0
+    return col*2+row
+
+cases = [0, 1, 2]
+answers = [dest(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 2, 4]</pre></details><pre>[(0, 0), (1, 2), (2, 4)]</pre><p><strong>核对要点</strong>　转置交换行号和列号</p></section>
+<section><h3><b>02</b>为什么列读取更挤？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def offset(row):
+    pitch=32
+    return row*pitch
+
+cases = [0, 1, 2]
+answers = [offset(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 32, 64]</pre></details><pre>[(0, 0), (1, 32), (2, 64)]</pre><p><strong>核对要点</strong>　跨行距离由实际行距决定</p></section>
+<section><h3><b>03</b>不同地址怎么会撞在一起？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def bank(word):
+    count=32
+    return word%count
+
+cases = [0, 32, 65]
+answers = [bank(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 0, 1]</pre></details><pre>[(0, 0), (32, 0), (65, 1)]</pre><p><strong>核对要点</strong>　四字节字编号对三十二取余</p></section>
+<section><h3><b>04</b>空位怎样改变访问顺序？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def banks(pitch):
+    ids=[r*pitch%32 for r in range(32)]
+    return len(set(ids))
+
+cases = [32, 33, 34]
+answers = [banks(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [1, 32, 16]</pre></details><pre>[(32, 1), (33, 32), (34, 16)]</pre><p><strong>核对要点</strong>　行距三十三让分区逐行轮转</p></section>
+<section><h3><b>05</b>每个块多占了多少内存？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def extra(pad):
+    rows=32
+    return rows*pad*4
+
+cases = [0, 1, 2]
+answers = [extra(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 128, 256]</pre></details><pre>[(0, 0), (1, 128), (2, 256)]</pre><p><strong>核对要点</strong>　填充只改变暂存布局</p></section>
+</article>
+<article id="lesson-196"><div class="eyebrow">第 196 课　资源占用</div><h2>线程块塞得越多，程序就越快吗</h2><p>分开检查线程数、共享内存和寄存器限制，用假设资源预算算出驻留块数的上界。</p><a href="../classrooms/196/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-196-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一个单元能放几组人？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def by_threads(size):
+    slots=2048
+    return slots//size
+
+cases = [128, 256, 512]
+answers = [by_threads(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [16, 8, 4]</pre></details><pre>[(128, 16), (256, 8), (512, 4)]</pre><p><strong>核对要点</strong>　只放得下完整的块</p></section>
+<section><h3><b>02</b>白板够每个小组用吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def by_shared(kib):
+    pool=64
+    return pool//kib
+
+cases = [8, 16, 17]
+answers = [by_shared(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [8, 4, 3]</pre></details><pre>[(8, 8), (16, 4), (17, 3)]</pre><p><strong>核对要点</strong>　共享内存按块分配</p></section>
+<section><h3><b>03</b>每人多领一个有影响吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def by_regs(r):
+    per_block=256*r
+    return 65536//per_block
+
+cases = [32, 33, 64]
+answers = [by_regs(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [8, 7, 4]</pre></details><pre>[(32, 8), (33, 7), (64, 4)]</pre><p><strong>核对要点</strong>　先把单线程用量换成每块用量</p></section>
+<section><h3><b>04</b>几项预算可以相加吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def limit(kib):
+    memory=64//kib
+    return min(8,6,16,memory)
+
+cases = [8, 16, 32]
+answers = [limit(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [6, 4, 2]</pre></details><pre>[(8, 6), (16, 4), (32, 2)]</pre><p><strong>核对要点</strong>　各项限制必须同时满足</p></section>
+<section><h3><b>05</b>占用率达到一半意味着什么？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def occupancy(blocks):
+    warps=blocks*8
+    return 100*warps/64
+
+cases = [2, 4, 6]
+answers = [occupancy(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [25, 50, 75]</pre></details><pre>[(2, 25.0), (4, 50.0), (6, 75.0)]</pre><p><strong>核对要点</strong>　驻留线程束数除以最大线程束数</p></section>
+</article>
+<article id="lesson-197"><div class="eyebrow">第 197 课　异步流水</div><h2>下一批数据能在上一批计算时搬吗</h2><p>把两批以上的上传、计算和下载画成时间线，比较顺序安排与有依赖的理想流水。</p><a href="../classrooms/197/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-197-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一批完整返回要多久？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def serial(n):
+    one=2+3+1
+    return n*one
+
+cases = [1, 2, 3]
+answers = [serial(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [6, 12, 18]</pre></details><pre>[(1, 6), (2, 12), (3, 18)]</pre><p><strong>核对要点</strong>　同一流里的操作保持顺序</p></section>
+<section><h3><b>02</b>下一批最早什么时候送完？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def uploaded(batch):
+    copy_time=2
+    return batch*copy_time
+
+cases = [1, 2, 3]
+answers = [uploaded(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [2, 4, 6]</pre></details><pre>[(1, 2), (2, 4), (3, 6)]</pre><p><strong>核对要点</strong>　相同资源上的上传逐批排队</p></section>
+<section><h3><b>03</b>数据到了就能开算吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def start(k):
+    free=0
+    for j in range(1,k+1):
+        begin=max(j*2,free)
+        free=begin+3
+    return begin
+
+cases = [1, 2, 3]
+answers = [start(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [2, 5, 8]</pre></details><pre>[(1, 2), (2, 5), (3, 8)]</pre><p><strong>核对要点</strong>　等待数据和计算单元都就绪</p></section>
+<section><h3><b>04</b>最后一批何时真正落地？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def finished(n):
+    calc=down=0
+    for i in range(1,n+1):
+        calc=max(2*i,calc)+3
+        down=max(calc,down)+1
+    return down
+
+cases = [1, 2, 3]
+answers = [finished(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [6, 9, 12]</pre></details><pre>[(1, 6), (2, 9), (3, 12)]</pre><p><strong>核对要点</strong>　下载也要等当前计算完成</p></section>
+<section><h3><b>05</b>算得更快就能一直提速吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def interval(compute):
+    stages=[2,compute,1]
+    return max(stages)
+
+cases = [1, 3, 5]
+answers = [interval(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [2, 3, 5]</pre></details><pre>[(1, 2), (3, 3), (5, 5)]</pre><p><strong>核对要点</strong>　稳定间隔取最慢阶段的用时</p></section>
+</article>
+<article id="lesson-198"><div class="eyebrow">第 198 课　设备计时</div><h2>按下启动键就停表，少算了多久</h2><p>分开记录主机提交、设备执行和端到端延迟，再用有效读写字节数计算带宽。</p><a href="../classrooms/198/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-198-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>提交返回就是执行结束吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def missed(done):
+    returned=2
+    return done-returned
+
+cases = [12, 40, 52]
+answers = [missed(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [10, 38, 50]</pre></details><pre>[(12, 10), (40, 38), (52, 50)]</pre><p><strong>核对要点</strong>　启动后主机可能继续往下走</p></section>
+<section><h3><b>02</b>两个事件应当放在哪里？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def measured(end):
+    start=5
+    return end-start
+
+cases = [15, 25, 45]
+answers = [measured(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [10, 20, 40]</pre></details><pre>[(15, 10), (25, 20), (45, 40)]</pre><p><strong>核对要点</strong>　同一流中用开始和结束事件围住任务</p></section>
+<section><h3><b>03</b>怎么读一长串很短的操作？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def average(count):
+    elapsed=200
+    return elapsed/count
+
+cases = [5, 10, 20]
+answers = [average(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [40, 20, 10]</pre></details><pre>[(5, 40.0), (10, 20.0), (20, 10.0)]</pre><p><strong>核对要点</strong>　同一流连续重复再取平均</p></section>
+<section><h3><b>04</b>第一条记录该不该删？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from statistics import median
+def overhead(first):
+    steady=median([20,19,21])
+    return first-steady
+
+cases = [21, 40, 100]
+answers = [overhead(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [1, 20, 80]</pre></details><pre>[(21, 1), (40, 20), (100, 80)]</pre><p><strong>核对要点</strong>　把冷启动和稳定运行分别报告</p></section>
+<section><h3><b>05</b>一百万个加法搬了多少字节？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def bandwidth(us):
+    size=3*4*1_000_000
+    return round(size/(us*1e-6)/1e9,6)
+
+cases = [40, 60, 120]
+answers = [bandwidth(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [300, 200, 100]</pre></details><pre>[(40, 300.0), (60, 200.0), (120, 100.0)]</pre><p><strong>核对要点</strong>　有效带宽按任务的必要读写计算</p></section>
+</article>
+<article id="lesson-199"><div class="eyebrow">第 199 课　数值验收</div><h2>只换求和次序，怎么少了一块钱</h2><p>用二进制单精度模拟每次舍入，对比两种加法顺序，选择合适的误差检查方法。</p><a href="../classrooms/199/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-199-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>大数旁边的相邻整数都能存吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from struct import pack,unpack
+def increment(x):
+    base=2**24
+    rounded=unpack(&#x27;f&#x27;,pack(&#x27;f&#x27;,base+x))[0]
+    return int(rounded-base)
+
+cases = [1, 2, 3]
+answers = [increment(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 2, 4]</pre></details><pre>[(1, 0), (2, 2), (3, 4)]</pre><p><strong>核对要点</strong>　数值越大，单精度间距可能越大</p></section>
+<section><h3><b>02</b>一元在哪一步消失？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from struct import pack,unpack
+def balance(p):
+    def f(x):
+        return unpack(&#x27;f&#x27;,pack(&#x27;f&#x27;,x))[0]
+    large=2**p
+    return int(f(f(large+1)-large))
+
+cases = [20, 24, 25]
+answers = [balance(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [1, 0, 0]</pre></details><pre>[(20, 1), (24, 0), (25, 0)]</pre><p><strong>核对要点</strong>　中间结果舍入后丢失低位</p></section>
+<section><h3><b>03</b>先把两笔大数抵掉呢？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from struct import pack,unpack
+def cancel(small):
+    def f(x):
+        return unpack(&#x27;f&#x27;,pack(&#x27;f&#x27;,x))[0]
+    big=2**24
+    return int(f(f(big-big)+small))
+
+cases = [1, 2, 3]
+answers = [cancel(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [1, 2, 3]</pre></details><pre>[(1, 1), (2, 2), (3, 3)]</pre><p><strong>核对要点</strong>　结合顺序改变中间量级</p></section>
+<section><h3><b>04</b>参考结果是零怎么办？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def limit(ref):
+    relative=0.01*abs(ref)
+    return max(0.001,relative)
+
+cases = [0, 1, 100]
+answers = [limit(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0.001, 0.01, 1]</pre></details><pre>[(0, 0.001), (1, 0.01), (100, 1.0)]</pre><p><strong>核对要点</strong>　零附近需要绝对误差标准</p></section>
+<section><h3><b>05</b>刚好卡在边界算通过吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from math import isfinite
+def accepted(y):
+    ref=100
+    return int(isfinite(y) and abs(y-ref)&lt;=max(.001,.01*abs(ref)))
+
+cases = [99, 101, 102]
+answers = [accepted(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [1, 1, 0]</pre></details><pre>[(99, 1), (101, 1), (102, 0)]</pre><p><strong>核对要点</strong>　明确包含边界并检查异常值</p></section>
+</article>
+<article id="lesson-200"><div class="eyebrow">第 200 课　第十季综合实战</div><h2>给球馆写一套能核对的票款内核</h2><p>完成一套球馆票款核对流程，用跨步分工计算逐票金额，分组求和，并故意制造一处错位。</p><a href="../classrooms/200/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-200-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>最后不满五张也能算吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def reference(n):
+    groups,rest=divmod(n,5)
+    total=115*groups+sum(range(21,21+rest))
+    assert total==sum(21+i%5 for i in range(n))
+    return total
+
+cases = [0, 5, 7]
+answers = [reference(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [0, 115, 158]</pre></details><pre>[(0, 0), (5, 115), (7, 158)]</pre><p><strong>核对要点</strong>　用两种办法求出参考总额</p></section>
+<section><h3><b>02</b>只多一张票测试到什么？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def padding(n):
+    blocks=(n+127)//128
+    return 128*blocks-n
+
+cases = [127, 128, 129]
+answers = [padding(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [1, 0, 127]</pre></details><pre>[(127, 1), (128, 0), (129, 127)]</pre><p><strong>核对要点</strong>　一百二十八的两侧都要验</p></section>
+<section><h3><b>03</b>只给一个块也能验完吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def collect(n):
+    out=[None]*n
+    hits=[0]*n
+    for t in range(128):
+        for i in range(t,n,128):
+            out[i]=(20+i%5)+1
+            hits[i]+=1
+    assert hits==[1]*n and out==[21+i%5 for i in range(n)]
+    return len(range(0,n,128))
+
+cases = [127, 129, 257]
+answers = [collect(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [1, 2, 3]</pre></details><pre>[(127, 1), (129, 2), (257, 3)]</pre><p><strong>核对要点</strong>　跨步循环把后续批次接起来</p></section>
+<section><h3><b>04</b>拆成两块以后还差多少钱？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def reduce_bill(n):
+    vals=[21+i%5 for i in range(n)]
+    thread=[sum(vals[t::256]) for t in range(256)]
+    parts=[sum(thread[:128]),sum(thread[128:])]
+    assert sum(parts)==sum(vals)
+    return sum(parts)
+
+cases = [127, 128, 129]
+answers = [reduce_bill(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [2918, 2941, 2965]</pre></details><pre>[(127, 2918), (128, 2941), (129, 2965)]</pre><p><strong>核对要点</strong>　逐线程累计，再分块合并</p></section>
+<section><h3><b>05</b>总数正确就能交付吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def inject(j):
+    ref=[(i,21+i%5) for i in range(129)]
+    bad=ref.copy()
+    bad[0],bad[j]=bad[j],bad[0]
+    assert sum(x[1] for x in ref)==sum(x[1] for x in bad)
+    assert sum(x!=y for x,y in zip(ref,bad))==2
+    return sum(x[1]!=y[1] for x,y in zip(ref,bad))
+
+cases = [1, 4, 5]
+answers = [inject(x) for x in cases]
+print(list(zip(cases, answers)))
+assert answers == [2, 2, 0]</pre></details><pre>[(1, 2), (4, 2), (5, 0)]</pre><p><strong>核对要点</strong>　用错位样本验证检查器</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>

@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>两个线程都叫零号，会写到同一格吗 · AI Infra 第十季 第 182 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-10" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十季 · 第 182 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-10"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../181/index.html">← 第 181 课</a><a href="../183/index.html">第 183 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第十季　/　第 182 课</div>
+    <h1>线程编号<span class="teal">：两个线程都叫零号，会写到同一格吗</span></h1>
+    <p>把块号、块内编号和数组位置连起来，复现只用局部下标导致的重复写入。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s10-bili="182" href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=2" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 182 课，两个线程都叫零号，会写到同一格吗">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:04</h2>
+    <a href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=2&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=2&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>只用局部编号</a>
+    <a href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=2&amp;t=83" target="_blank" rel="noopener noreferrer"><span>01:23</span>加上块的偏移</a>
+    <a href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=2&amp;t=134" target="_blank" rel="noopener noreferrer"><span>02:14</span>拼出完整编号</a>
+    <a href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=2&amp;t=185" target="_blank" rel="noopener noreferrer"><span>03:05</span>门槛放在哪里</a>
+    <a href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=2&amp;t=238" target="_blank" rel="noopener noreferrer"><span>03:58</span>检查写入次数</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1NUUXzcEJg/?p=2" target="_blank" rel="noopener noreferrer">第 182 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-182.srt" download="AI-Infra-182.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/182.md">图文教程</a>
+  <a href="../../season10/实验输出对照.html#lesson-182">实验输出对照</a>
+  <a href="../../season10/index.html">第十季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-182-Colab.ipynb" download="AI-Infra-182-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-182-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>两个零号线程同时取票，小白的清单里会不会有一张票被处理两次？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 试算遗漏数量</h2>
+<p style="margin-top:8px">先预测块数3时的遗漏数量，再检查另外两种情况。 依次试试「块数1」、「块数2」、「块数3」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>块数1 → 6单　块数1时，遗漏数量为6单。与块数2时的2单相比，结果增加4单。</li><li>块数2 → 2单　块数2时，遗漏数量为2单。与块数1时的6单相比，结果减少4单。</li><li>块数3 → 0单　块数3时，遗漏数量为0单。与块数2时的2单相比，结果减少2单。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">让检查程序记录每个位置被写了几次，别只检查最终数值。多个线程写同一个值也可能掩盖错误。这里的循环模拟索引，真实程序要从线程和线程块的内置编号取值。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/programming-model.html">NVIDIA · 线程、线程块和网格 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://docs.nvidia.com/cuda/cuda-programming-guide/02-basics/writing-cuda-kernels.html">NVIDIA · 编写 SIMT 核函数 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season10/extras/README.md">第十季拓展实验 · GPU 编程与 CUDA 实战 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-10"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../181/index.html">← 第 181 课</a><a href="../183/index.html">第 183 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第十季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 182, "starts": [0.0, 30.828, 82.832, 133.684, 185.4, 237.932], "duration": 303.564, "chaps": ["今天的任务", "只用局部编号", "加上块的偏移", "拼出完整编号", "门槛放在哪里", "检查写入次数"], "pauses": [73.516, 124.707, 176.034, 227.475, 284.894], "steps": [{"name": "只用局部编号", "title": "三个零号会写到哪里？", "note": "每块的局部编号都从零开始", "lab": ["试算不同位置数", "先预测块数3时的不同位置数，再检查另外两种情况。", [["块数1", "4个", "块数1时，不同位置数为4个。与块数2时的4个相比，结果相同。"], ["块数2", "4个", "块数2时，不同位置数为4个。与块数1时的4个相比，结果相同。"], ["块数3", "4个", "块数3时，不同位置数为4个。与块数2时的4个相比，结果相同。"]]], "quiz": ["本例中，块数3时，不同位置数是多少？", ["5.0个", "6.0个", "4个"], 2, "块数3时，不同位置数为4个。与块数2时的4个相比，结果相同。"], "code": "def unique(blocks):\n    ids=[t for g in range(blocks) for t in range(4)]\n    return len(set(ids))\n\ncases = [1, 2, 3]\nanswers = [unique(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [4, 4, 4]", "text": "CUDA 里的块内线程号从零开始，这次每个块都只有四个线程。假如所有块直接拿局部编号写数组，各块就会覆盖同样的四个位置。收银台统计的是不同位置有几个，用集合就能删掉重复的编号。\n\n第三种情况最值得验算，块数3时，试着按刚才的规则在纸上推一遍。从第一项读到最后一项，不同位置数分别为4个、4个和4个。只要编号范围没变，多开几块也补不上后面的退款记录。"}, {"name": "加上块的偏移", "title": "二号块应该跳过几格？", "note": "偏移等于块号乘块大小", "lab": ["试算起点下标", "先预测块号2时的起点下标，再检查另外两种情况。", [["块号0", "0", "块号0时，起点下标为0。与块号1时的4相比，结果减少4。"], ["块号1", "4", "块号1时，起点下标为4。与块号0时的0相比，结果增加4。"], ["块号2", "8", "块号2时，起点下标为8。与块号1时的4相比，结果增加4。"]]], "quiz": ["本例中，块号1时，起点下标是多少？", ["0", "4", "8"], 1, "块号1时，起点下标为4。与块号0时的0相比，结果增加4。"], "code": "def start(g):\n    width=4\n    return g*width\n\ncases = [0, 1, 2]\nanswers = [start(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [0, 4, 8]", "text": "一号块前面有一整个块，二号块前面有两个，偏移量据此累加。每块固定四个位置，把块号乘四就得到这一块的起点。如果把块号当作前进的格数，第二个块就只挪开一格，仍然有重叠。\n\n跟小白一起把这三项分开算，每一对输出先报块号，再报起点下标。开头和末尾分别给出0和8，中间这组的起点下标为4。写核函数时，横向块号取自 blockIdx 的横坐标，块宽取自 blockDim。"}, {"name": "拼出完整编号", "title": "同一个工位怎样找回自己的单子？", "note": "全局编号等于起点加局部编号", "lab": ["试算全局编号", "先预测块内号3时的全局编号，再检查另外两种情况。", [["块内号0", "8", "块内号0时，全局编号为8。与块内号1时的9相比，结果减少1。"], ["块内号1", "9", "块内号1时，全局编号为9。与块内号0时的8相比，结果增加1。"], ["块内号3", "11", "块内号3时，全局编号为11。与块内号1时的9相比，结果增加2。"]]], "quiz": ["本例中，块内号0时，全局编号是多少？", ["8", "9", "11"], 0, "块内号0时，全局编号为8。与块内号1时的9相比，结果减少1。"], "code": "def global_id(t):\n    offset=2*4\n    return offset+t\n\ncases = [0, 1, 3]\nanswers = [global_id(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [8, 9, 11]", "text": "选定第三个块，也就是二号块，起点的全局编号是八。把块内线程号加到八上面，就得到对应的全局位置。四个工位分别对应八到十一，后两个位置已经没有单子可领。\n\n把块内号1当作参照，再向两边各试一次，注意跟踪的量是全局编号。以中间一项为例，块内号1时的全局编号是9，另外两项按顺序是8和11。从全局位置反推分工也很方便，除以四取商和余数就能找到块号和工位。"}, {"name": "门槛放在哪里", "title": "最后一个块能处理几单？", "note": "合法下标要严格小于长度", "lab": ["试算末块有效数", "先预测总单数12时的末块有效数，再检查另外两种情况。", [["总单数9", "1单", "总单数9时，末块有效数为1单。与总单数10时的2单相比，结果减少1单。"], ["总单数10", "2单", "总单数10时，末块有效数为2单。与总单数9时的1单相比，结果增加1单。"], ["总单数12", "4单", "总单数12时，末块有效数为4单。与总单数10时的2单相比，结果增加2单。"]]], "quiz": ["本例中，总单数12时，末块有效数是多少？", ["1单", "2单", "4单"], 2, "总单数12时，末块有效数为4单。与总单数10时的2单相比，结果增加2单。"], "code": "def tail(n):\n    slots=range(8,12)\n    return sum(i\u003cn for i in slots)\n\ncases = [9, 10, 12]\nanswers = [tail(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [1, 2, 4]", "text": "把最后一个块的四个位置列出来，只给合法位置发一张通行证。数组有多少项，就只允许比这个长度小的非负下标进入。第十个元素的编号是九，允许编号十通过就会多读一个位置。\n\n这次留下三份记录，程序会逐项比对，只算对中间的总单数10还不够。沿着输入顺序读出来，小白记录的三个结果是1单、2单、4单。把检查放到第一次访存之前，输入数组和输出数组都要满足边界。"}, {"name": "检查写入次数", "title": "块数不够时会漏掉几单？", "note": "给每个下标单独计数", "lab": ["试算遗漏数量", "先预测块数3时的遗漏数量，再检查另外两种情况。", [["块数1", "6单", "块数1时，遗漏数量为6单。与块数2时的2单相比，结果增加4单。"], ["块数2", "2单", "块数2时，遗漏数量为2单。与块数1时的6单相比，结果减少4单。"], ["块数3", "0单", "块数3时，遗漏数量为0单。与块数2时的2单相比，结果减少2单。"]]], "quiz": ["本例中，块数2时，遗漏数量是多少？", ["6单", "2单", "0单"], 1, "块数2时，遗漏数量为2单。与块数1时的6单相比，结果减少4单。"], "code": "def missing(blocks):\n    hits=[0]*10\n    for i in range(blocks*4):\n        if i\u003c10:\n            hits[i]+=1\n    assert max(hits)\u003c=1\n    return hits.count(0)\n\ncases = [1, 2, 3]\nanswers = [missing(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [6, 2, 0]", "text": "橘子给十张退款单各放一个计数器，每当有人成功处理就加一。统计为零的格子就是漏掉的单子，数值大于一则表示有人重复处理。最后的测试始终保留十张单，只改变启动的块数，看什么时候才能覆盖全部。\n\n只看块数2可能会漏掉边界，所以代码又放入了块数1和块数3两组输入。最后那组的遗漏数量是0单，向前看，第一组是6单，第二组是2单。计数器是教学检查手段，真正的并发更新还要防止计数操作本身发生竞争。"}], "outputs": ["[(1, 4), (2, 4), (3, 4)]", "[(0, 0), (1, 4), (2, 8)]", "[(0, 8), (1, 9), (3, 11)]", "[(9, 1), (10, 2), (12, 4)]", "[(1, 6), (2, 2), (3, 0)]"]};
+const key='aiinfra10-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/182.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator("谁拿到这张退款单？","编号从零开始，余数是块内位置。",[["票号", 0, 63, 9], ["每块线程数", 1, 16, 4]],(a,b)=>['块号 '+Math.floor(a/b),'块内编号 '+(a%b)+'，两个编号一起定位。',Math.min(1,Math.max(0,((a%b)+1)/b))])
+</script></body></html>

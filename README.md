@@ -1,10 +1,10 @@
-# AI Infra · 从推理入门到分布式训练实战 180 课
+# AI Infra · 从推理入门到 GPU 编程与 CUDA 实战 200 课
 
 **独立专题 · [Rattle 编程入门 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/)**　[讲义、源码与练习](rattle/README.md)　从 Rust 到形式化验证，跟着咖啡店案例找反例、写契约。
 
-**[全部 180 课](https://ymf1234.github.io/ai-infra-labs/)　｜　[第一季 · 推理入门 01–20](https://ymf1234.github.io/ai-infra-labs/#season-1)　｜　[第二季 · 工程实战 21–40](https://ymf1234.github.io/ai-infra-labs/#season-2)　｜　[第三季 · 训练与交付 41–60](https://ymf1234.github.io/ai-infra-labs/#season-3)　｜　[第四季 · 从检索到问答 61–80](https://ymf1234.github.io/ai-infra-labs/#season-4)　｜　[第五季 · 从问答到行动 81–100](https://ymf1234.github.io/ai-infra-labs/#season-5)　｜　[第六季 · 从模型到服务 101–120](https://ymf1234.github.io/ai-infra-labs/#season-6)　｜　[第七季 · 手写推理引擎 121–140](https://ymf1234.github.io/ai-infra-labs/#season-7)　｜　[第八季 · 分布式推理实战 141–160](https://ymf1234.github.io/ai-infra-labs/#season-8)　｜　[第九季 · 分布式训练实战 161–180](https://ymf1234.github.io/ai-infra-labs/#season-9)**
+**[全部 200 课](https://ymf1234.github.io/ai-infra-labs/)　｜　[第一季 · 推理入门 01–20](https://ymf1234.github.io/ai-infra-labs/#season-1)　｜　[第二季 · 工程实战 21–40](https://ymf1234.github.io/ai-infra-labs/#season-2)　｜　[第三季 · 训练与交付 41–60](https://ymf1234.github.io/ai-infra-labs/#season-3)　｜　[第四季 · 从检索到问答 61–80](https://ymf1234.github.io/ai-infra-labs/#season-4)　｜　[第五季 · 从问答到行动 81–100](https://ymf1234.github.io/ai-infra-labs/#season-5)　｜　[第六季 · 从模型到服务 101–120](https://ymf1234.github.io/ai-infra-labs/#season-6)　｜　[第七季 · 手写推理引擎 121–140](https://ymf1234.github.io/ai-infra-labs/#season-7)　｜　[第八季 · 分布式推理实战 141–160](https://ymf1234.github.io/ai-infra-labs/#season-8)　｜　[第九季 · 分布式训练实战 161–180](https://ymf1234.github.io/ai-infra-labs/#season-9)　｜　[第十季 · GPU 编程与 CUDA 实战 181–200](https://ymf1234.github.io/ai-infra-labs/#season-10)**
 
-九季共用一个课程目录。点课名进入互动课堂，点视频列的分 P 直达 B 站对应课程。每季视频从 P1 开始，依次对应第 1 课、第 21 课、第 41 课、第 61 课、第 81 课、第 101 课、第 121 课、第 141 课、第 161 课。
+十季共用一个课程目录。点课名进入互动课堂，点视频列的分 P 直达 B 站对应课程。每季视频从 P1 开始，依次对应第 1 课、第 21 课、第 41 课、第 61 课、第 81 课、第 101 课、第 121 课、第 141 课、第 161 课、第 181 课。
 
 - **第一季**　从显存和注意力开始，学到单卡部署与并发压测。[在 B 站看第一季全集 ↗](https://www.bilibili.com/video/BV1fmUWzMEub/)
 - **第二季**　从 PyTorch 张量开始，手写注意力和生成器，最后做推理优化实验。[在 B 站看第二季全集 ↗](https://www.bilibili.com/video/BV1NpU6z8Ei2/)
@@ -15,6 +15,7 @@
 - **第七季**　用 Python 写出逐词生成、分页缓存和连续批处理。打开[结课验收台](https://ymf1234.github.io/ai-infra-labs/season7/结课验收台.html)，看看同样七个词元，为什么能少用两轮。[在 B 站看第七季全集 ↗](https://www.bilibili.com/video/BV15dU2zwEeM/)
 - **第八季**　把球馆的播报模型分给两个进程，逐项核对完整计算和分片结果。到[结课验收台](https://ymf1234.github.io/ai-infra-labs/season8/结课验收台.html)试试少一份回执时，播报机会不会继续报答案。[在 B 站看第八季全集 ↗](https://www.bilibili.com/video/BV1J2U2zMEK3/)
 - **第九季**　用球馆预约记录练习梯度同步和断点续训。打开[结课验收台](https://ymf1234.github.io/ai-infra-labs/season9/结课验收台.html)，看看丢失动量后，为什么第三步梯度算对了，权重却更新错了。[在 B 站看第九季全集 ↗](https://www.bilibili.com/video/BV1ArUUznEr1/)
+- **第十季**　完成一套球馆票款核对流程，用跨步分工计算逐票金额，分组求和，并故意制造一处错位。[结课验收台](https://ymf1234.github.io/ai-infra-labs/season10/结课验收台.html)　[在 B 站看第十季全集 ↗](https://www.bilibili.com/video/BV1NUUXzcEJg/)
 
 <a id="season-1"></a>
 
@@ -442,6 +443,56 @@
 
 回到第 167、168 课，选做[不等长序列的梯度累积](season9/tokens/README.md)。同样排除 6 个补齐位置，按微批平均的最大绝对误差约为 0.07332。改用全部 10 个有效位置作分母，再试一次延后同步，对照[三组梯度误差](season9/tokens/results.json)。
 
+<a id="season-10"></a>
+
+## 第十季 · GPU 编程与 CUDA 实战，给球馆写一套能核对的票款内核
+
+球馆散场后，小白要把每张票的票面价和服务费合在一起。两列金额都按票号排好了，第一张票的结果也不影响第二张。橘子准备让许多线程一起动手。奇怪的是，明明卖出一千张票，工作清单上却出现了一千零二十四个编号。
+
+**[进入第十季课堂](https://ymf1234.github.io/ai-infra-labs/#season-10)**　·　[分单元学习](https://ymf1234.github.io/ai-infra-labs/season10/)　·　[看 20 集视频](https://www.bilibili.com/video/BV1NUUXzcEJg/)　·　[对照实验输出](https://ymf1234.github.io/ai-infra-labs/season10/实验输出对照.html)　·　[下载完整配套资料](https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip)
+
+### 先花 10 分钟
+
+1. 一千张球票，每张都要把两笔钱相加。把同一行加法交给显卡，谁来决定每次加哪一张？读[第 181 课图文](articles/181.md)，找出第一步要用的数据。
+2. 在[互动课堂](https://ymf1234.github.io/ai-infra-labs/classrooms/181/)里找到「换票号」。票号从零开始，先猜实收价。依次试试「零号」「四号」「五号」，比较三次结果。
+3. 在 [第 181 课 Colab](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-181-Colab.ipynb) 依次运行五格代码。到「逐项验收」这一步，先写下预测，再核对[实验输出](https://ymf1234.github.io/ai-infra-labs/season10/实验输出对照.html#lesson-181)。
+
+### 按课练习
+
+- **[181–185 · 给每个线程分配工作](https://ymf1234.github.io/ai-infra-labs/season10/#g1)**　CUDA 核函数与向量加法、一维索引与越界保护、网格跨步循环与覆盖、二维网格与行距、主机设备传输与驻留。
+- **[186–190 · 协同读写与并行求和](https://ymf1234.github.io/ai-infra-labs/season10/#g2)**　全局内存与访问合并、线程束与分支分歧、共享内存与边界复用、块内屏障与依赖、归约与分块汇总。
+- **[191–195 · 从票数统计到矩阵分块](https://ymf1234.github.io/ai-infra-labs/season10/#g3)**　原子加法与直方图、排他扫描与稳定压缩、矩阵乘法与输出分工、分块矩阵乘与补零、共享内存分区冲突。
+- **[196–200 · 测量速度，核对票款](https://ymf1234.github.io/ai-infra-labs/season10/#g4)**　资源约束与驻留上限、流与事件依赖、CUDA 事件与带宽口径、浮点误差与容差、CUDA 票款汇总与验收。
+
+| 课号 | 互动课堂 | 自己试试 | 视频 | Colab | 文件 |
+|---|---|---|---|---|---|
+| 181 | [一千张票，怎样分给显卡去算](https://ymf1234.github.io/ai-infra-labs/classrooms/181/) | 用普通电脑排出一次 CUDA 向量加法的分工，找出闲置位置，逐项核对一千张票的金额。 | [P1](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=1) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-181-Colab.ipynb) | [图文](articles/181.md) · [笔记本](labs/AI-Infra-181-Colab.ipynb) · [字幕](subtitles/AI-Infra-181.srt) |
+| 182 | [两个线程都叫零号，会写到同一格吗](https://ymf1234.github.io/ai-infra-labs/classrooms/182/) | 把块号、块内编号和数组位置连起来，复现只用局部下标导致的重复写入。 | [P2](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=2) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-182-Colab.ipynb) | [图文](articles/182.md) · [笔记本](labs/AI-Infra-182-Colab.ipynb) · [字幕](subtitles/AI-Infra-182.srt) |
+| 183 | [线程比数据少，剩下的票谁来验](https://ymf1234.github.io/ai-infra-labs/classrooms/183/) | 用线程总数做步长，让同一批线程循环领单，验证每张订单都恰好处理一次。 | [P3](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=3) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-183-Colab.ipynb) | [图文](articles/183.md) · [笔记本](labs/AI-Infra-183-Colab.ipynb) · [字幕](subtitles/AI-Infra-183.srt) |
+| 184 | [座位图换一行，要跨过几个位置](https://ymf1234.github.io/ai-infra-labs/classrooms/184/) | 把二维线程编号换为行列坐标，分清逻辑列数、实际行距和字节偏移。 | [P4](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=4) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-184-Colab.ipynb) | [图文](articles/184.md) · [笔记本](labs/AI-Infra-184-Colab.ipynb) · [字幕](subtitles/AI-Infra-184.srt) |
+| 185 | [只改四个数，也要搬整张表吗](https://ymf1234.github.io/ai-infra-labs/classrooms/185/) | 给每次往返列出字节账单，比较整表复制、局部传输和设备驻留三种安排。 | [P5](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=5) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-185-Colab.ipynb) | [图文](articles/185.md) · [笔记本](labs/AI-Infra-185-Colab.ipynb) · [字幕](subtitles/AI-Infra-185.srt) |
+| 186 | [读同样多的数，为什么多走几趟](https://ymf1234.github.io/ai-infra-labs/classrooms/186/) | 画出同一条读指令的访问地址，按三十二字节分组，区分连续、错位和跨步读取。 | [P6](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=6) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-186-Colab.ipynb) | [图文](articles/186.md) · [笔记本](labs/AI-Infra-186-Colab.ipynb) · [字幕](subtitles/AI-Infra-186.srt) |
+| 187 | [两条队伍一样长，分组会影响执行吗](https://ymf1234.github.io/ai-infra-labs/classrooms/187/) | 列出不同分组下要走的分支，统计活跃位置和路径次数，分清分歧与实际耗时。 | [P7](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=7) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-187-Colab.ipynb) | [图文](articles/187.md) · [笔记本](labs/AI-Infra-187-Colab.ipynb) · [字幕](subtitles/AI-Infra-187.srt) |
+| 188 | [邻座的数据，能不能读一次就够](https://ymf1234.github.io/ai-infra-labs/classrooms/188/) | 对比逐窗读取和块内暂存，手算相邻窗口共享的输入数和边界成本。 | [P8](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=8) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-188-Colab.ipynb) | [图文](articles/188.md) · [笔记本](labs/AI-Infra-188-Colab.ipynb) · [字幕](subtitles/AI-Infra-188.srt) |
+| 189 | [大家写完之前，谁先读到了旧值](https://ymf1234.github.io/ai-infra-labs/classrooms/189/) | 重放不同的读写顺序，找出读到旧数据的条件，再给复用缓冲区加上必要的同步点。 | [P9](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=9) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-189-Colab.ipynb) | [图文](articles/189.md) · [笔记本](labs/AI-Infra-189-Colab.ipynb) · [字幕](subtitles/AI-Infra-189.srt) |
+| 190 | [十笔票款，怎样两两合成总数](https://ymf1234.github.io/ai-infra-labs/classrooms/190/) | 把十个金额分块归约，手算补零、每轮剩余结果和总加法次数，核对最终票款。 | [P10](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=10) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-190-Colab.ipynb) | [图文](articles/190.md) · [笔记本](labs/AI-Infra-190-Colab.ipynb) · [字幕](subtitles/AI-Infra-190.srt) |
+| 191 | [同时给一场球赛加票，会漏掉谁](https://ymf1234.github.io/ai-infra-labs/classrooms/191/) | 重放两次相互覆盖的更新，构造按闸机分桶的直方图，再数分块汇总节省了几次全局更新。 | [P11](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=11) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-191-Colab.ipynb) | [图文](articles/191.md) · [笔记本](labs/AI-Infra-191-Colab.ipynb) · [字幕](subtitles/AI-Infra-191.srt) |
+| 192 | [验票通过的人，应该排到第几位](https://ymf1234.github.io/ai-infra-labs/classrooms/192/) | 构造有效标记和排他前缀和，把通过的票按原顺序压缩到一张短表中。 | [P12](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=12) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-192-Colab.ipynb) | [图文](articles/192.md) · [笔记本](labs/AI-Infra-192-Colab.ipynb) · [字幕](subtitles/AI-Infra-192.srt) |
+| 193 | [两张表怎样合成一张得分表](https://ymf1234.github.io/ai-infra-labs/classrooms/193/) | 用一个线程对应一个输出位置的方式完成矩阵乘法，按行列核对球馆积分。 | [P13](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=13) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-193-Colab.ipynb) | [图文](articles/193.md) · [笔记本](labs/AI-Infra-193-Colab.ipynb) · [字幕](subtitles/AI-Infra-193.srt) |
+| 194 | [把内积拆成几段，最后一段怎么算](https://ymf1234.github.io/ai-infra-labs/classrooms/194/) | 把长度五的内积拆成三个小段，补齐末尾并累计，比较分块前后的逻辑读取量。 | [P14](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=14) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-194-Colab.ipynb) | [图文](articles/194.md) · [笔记本](labs/AI-Infra-194-Colab.ipynb) · [字幕](subtitles/AI-Infra-194.srt) |
+| 195 | [换个方向写，为什么多留一列](https://ymf1234.github.io/ai-infra-labs/classrooms/195/) | 画出转置时的读写坐标，用三十二个共享内存分区的简化模型比较不同的行距。 | [P15](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=15) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-195-Colab.ipynb) | [图文](articles/195.md) · [笔记本](labs/AI-Infra-195-Colab.ipynb) · [字幕](subtitles/AI-Infra-195.srt) |
+| 196 | [线程块塞得越多，程序就越快吗](https://ymf1234.github.io/ai-infra-labs/classrooms/196/) | 分开检查线程数、共享内存和寄存器限制，用假设资源预算算出驻留块数的上界。 | [P16](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=16) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-196-Colab.ipynb) | [图文](articles/196.md) · [笔记本](labs/AI-Infra-196-Colab.ipynb) · [字幕](subtitles/AI-Infra-196.srt) |
+| 197 | [下一批数据能在上一批计算时搬吗](https://ymf1234.github.io/ai-infra-labs/classrooms/197/) | 把两批以上的上传、计算和下载画成时间线，比较顺序安排与有依赖的理想流水。 | [P17](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=17) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-197-Colab.ipynb) | [图文](articles/197.md) · [笔记本](labs/AI-Infra-197-Colab.ipynb) · [字幕](subtitles/AI-Infra-197.srt) |
+| 198 | [按下启动键就停表，少算了多久](https://ymf1234.github.io/ai-infra-labs/classrooms/198/) | 分开记录主机提交、设备执行和端到端延迟，再用有效读写字节数计算带宽。 | [P18](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=18) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-198-Colab.ipynb) | [图文](articles/198.md) · [笔记本](labs/AI-Infra-198-Colab.ipynb) · [字幕](subtitles/AI-Infra-198.srt) |
+| 199 | [只换求和次序，怎么少了一块钱](https://ymf1234.github.io/ai-infra-labs/classrooms/199/) | 用二进制单精度模拟每次舍入，对比两种加法顺序，选择合适的误差检查方法。 | [P19](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=19) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-199-Colab.ipynb) | [图文](articles/199.md) · [笔记本](labs/AI-Infra-199-Colab.ipynb) · [字幕](subtitles/AI-Infra-199.srt) |
+| 200 | [给球馆写一套能核对的票款内核](https://ymf1234.github.io/ai-infra-labs/classrooms/200/) | 完成一套球馆票款核对流程，用跨步分工计算逐票金额，分组求和，并故意制造一处错位。 | [P20](https://www.bilibili.com/video/BV1NUUXzcEJg/?p=20) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-200-Colab.ipynb) | [图文](articles/200.md) · [笔记本](labs/AI-Infra-200-Colab.ipynb) · [字幕](subtitles/AI-Infra-200.srt) |
+
+### 最后交付什么
+
+打开[第 200 课笔记本](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-200-Colab.ipynb)，完成「CUDA 票款汇总与验收」，再到[结课验收台](https://ymf1234.github.io/ai-infra-labs/season10/结课验收台.html)核对结果。把这套 CPU 参考和边界案例带到随课的 CUDA C++ 选做实验，在支持 CUDA 的环境分别核对逐票金额、总票款和异常返回。主课不给出 GPU 速度结论，真实计时还需记录设备、版本和同步区间。
+
+拓展实验　[实验指南](season10/extras/README.md)
+
 ## 实验环境与注意事项
 
 - **01–16** 都不用下载大模型。第 02、14 课若想做 GPU 对照，需要 Colab 分配到相应的 GPU，Flash 内核还取决于硬件、数据类型和运行环境。第 15、16 课用单机模拟分工。
@@ -456,11 +507,12 @@
 - **121–140** 每课五格代码按顺序运行。课程笔记本和双槽引擎只用 CPU 与 Python 标准库，无需下载权重。引擎实际计算标量注意力并执行分页与调度，工作负载为教学设定。第 139 课使用模拟时间，调度轮数不能换算成硬件加速倍数。选做的 Qwen 实验另需安装依赖并下载约 988 MB 的权重。实测仅覆盖一条提示，计时只含模型前向调用，不含加载、分词和选词，未测 GPU。
 - **141–160** 每课五格代码按顺序运行。笔记本只用 CPU 和 Python 标准库，无需下载模型。第 143、160 课会启动本机子进程。容量、调度轮次与通信时间使用教学设定。结课分类器采用手写权重，无需训练。可选的 Gloo 实验需安装支持 Gloo 的 PyTorch，并允许本机回环通信。实测只覆盖单机双进程正常通信，异常回执另在主实验和验收台演练，未测多机或 GPU 性能。
 - **161–180** 每课五格代码按顺序运行，20 份笔记本只需 CPU 和 Python 标准库。第 180 课启动本机子进程计算梯度，主进程用文本模拟断点。独立的 engine 实验使用 Python 3.10 或更高版本，实际写入文件并重启工作进程。两组选做实验另需支持 Gloo 的 PyTorch 和本机回环通信，无需下载模型。课程使用教学数据，内存和通信时间为推算值，未测多机或 GPU 加速比。
+- **181–200** 每课五格代码按顺序运行，使用 Python 标准库和 CPU。先检查每张票是否恰好处理一次。要比较内核速度，请在目标显卡上计时，记录预热和同步方式。
 - 点击 Colab 无法载入时，下载笔记本，在 [Google Colab](https://colab.research.google.com/) 选择「文件 → 上传笔记本」。只运行你已检查、信任的代码。请勿把密钥或私人数据写入公开笔记本。
 
 ## 离线使用
 
-下载并完整解压 ZIP，打开根目录的 `index.html`，可切换「全部」「第一季」「第二季」「第三季」「第四季」「第五季」「第六季」「第七季」「第八季」「第九季」。课堂插图和随堂练习可以本地使用。视频、云端实验和外部参考资料需要联网。初学者也可以直接运行 [第 1 课 Python 脚本](labs/lab.py)。
+下载并完整解压 ZIP，打开根目录的 `index.html`，可切换「全部」「第一季」「第二季」「第三季」「第四季」「第五季」「第六季」「第七季」「第八季」「第九季」「第十季」。课堂插图和随堂练习可以本地使用。视频、云端实验和外部参考资料需要联网。初学者也可以直接运行 [第 1 课 Python 脚本](labs/lab.py)。
 
 ## 来源
 
