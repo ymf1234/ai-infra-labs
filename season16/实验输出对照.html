@@ -1,0 +1,1126 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第十六季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第十六季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。不同设备和版本可能产生数值差异，优先检查形状、趋势和断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-301">第 301 课　媒体入口</option><option value="lesson-302">第 302 课　图像方向</option><option value="lesson-303">第 303 课　缩放补边</option><option value="lesson-304">第 304 课　颜色与归一化</option><option value="lesson-305">第 305 课　视觉切块</option><option value="lesson-306">第 306 课　声音采样</option><option value="lesson-307">第 307 课　音频分帧</option><option value="lesson-308">第 308 课　声音特征</option><option value="lesson-309">第 309 课　视频抽帧</option><option value="lesson-310">第 310 课　音画同步</option><option value="lesson-311">第 311 课　特征投影</option><option value="lesson-312">第 312 课　媒体占位</option><option value="lesson-313">第 313 课　顺序与位置</option><option value="lesson-314">第 314 课　注意力掩码</option><option value="lesson-315">第 315 课　上下文预算</option><option value="lesson-316">第 316 课　显存估算</option><option value="lesson-317">第 317 课　特征复用</option><option value="lesson-318">第 318 课　长短分批</option><option value="lesson-319">第 319 课　端到端验收</option><option value="lesson-320">第 320 课　第十六季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-301"><div class="eyebrow">第 301 课　媒体入口</div><h2>一张小照片解码后会占多少空间</h2><p>用一张合成色卡核对传输量、解码量和浮点副本大小，再按共享预算决定能同时处理几张。</p><a href="../classrooms/301/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-301-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>传来的小包里藏了几格颜色？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import zlib
+w,h=256,128
+meta={&#x27;id&#x27;:&#x27;fog&#x27;,&#x27;size&#x27;:(w,h),&#x27;mode&#x27;:&#x27;RGB&#x27;}
+pixel=bytes([200,210,220])
+raw=pixel*(w*h)
+packet=zlib.compress(raw)
+print(meta,len(raw),len(packet))
+assert w*h==32768 and len(packet)&lt;1000
+assert len(raw)==98304</pre></details><pre>{&#x27;id&#x27;: &#x27;fog&#x27;, &#x27;size&#x27;: (256, 128), &#x27;mode&#x27;: &#x27;RGB&#x27;} 98304 121</pre><p><strong>核对要点</strong>　先数像素再数每格的通道</p></section>
+<section><h3><b>02</b>单张解码额度怎样定？</h3><details><summary>查看第 2 格代码</summary><pre class="code">K=1024
+limit=128*K
+def estimate(record):
+    x,y=record[&#x27;size&#x27;]
+    if record[&#x27;mode&#x27;]!=&#x27;RGB&#x27; or not all(type(t) is int and t&gt;0 for t in (x,y)):
+        return None
+    size=x*y*3
+    return size if size&lt;=limit else None
+need=estimate(meta)
+checks=[estimate(dict(meta,size=(x,h))) for x in (w,512,0)]
+print(w*3,need//K,checks)
+assert checks==[96*K,None,None]
+assert estimate(dict(meta,mode=&#x27;L&#x27;)) is None</pre></details><pre>768 96 [98304, None, None]</pre><p><strong>核对要点</strong>　解码前先查模式和尺寸</p></section>
+<section><h3><b>03</b>清单要是少写了一列呢？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def valid(record,blob):
+    n=estimate(record)
+    if n is None:
+        return False
+    d=zlib.decompressobj()
+    try:
+        data=d.decompress(blob,n+1)
+    except zlib.error:
+        return False
+    return len(data)==n and d.eof and not d.unused_data
+short=dict(meta,size=(w-1,h))
+results=[valid(meta,packet),valid(short,packet),valid(meta,packet[:-1]),valid(meta,packet+b&#x27;x&#x27;)]
+print(results)
+assert results==[True,False,False,False]
+assert zlib.decompress(packet)==raw</pre></details><pre>[True, False, False, False]</pre><p><strong>核对要点</strong>　输出长度和流的结束都要查</p></section>
+<section><h3><b>04</b>转成浮点数时还留着原图吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">import struct
+rgb=[v/255 for v in pixel]
+sample=struct.pack(&#x27;&lt;3f&#x27;,*rgb)
+copy=len(sample)*w*h
+both=need+copy
+print(len(pixel),len(sample),copy//K,both//K)
+assert (len(sample),copy,both)==(12,384*K,480*K)</pre></details><pre>3 12 384 480</pre><p><strong>核对要点</strong>　只合计同一时刻在用的数据</p></section>
+<section><h3><b>05</b>三张雾图能不能一起处理？</h3><details><summary>查看第 5 格代码</summary><pre class="code">pool=1024*K
+slots=pool//both
+queue=[&#x27;fog1&#x27;,&#x27;fog2&#x27;,&#x27;fog3&#x27;]
+rounds=[queue[i:i+slots] for i in range(0,len(queue),slots)] if slots else []
+print([n*both//K for n in (1,2,3)],slots,rounds)
+assert rounds==[[&#x27;fog1&#x27;,&#x27;fog2&#x27;],[&#x27;fog3&#x27;]]
+assert pool-2*both==64*K and 3*both-pool==416*K
+assert pool-2*copy&lt;both</pre></details><pre>[480, 960, 1440] 2 [[&#x27;fog1&#x27;, &#x27;fog2&#x27;], [&#x27;fog3&#x27;]]</pre><p><strong>核对要点</strong>　同时在用的副本要一起记账</p></section>
+</article>
+<article id="lesson-302"><div class="eyebrow">第 302 课　图像方向</div><h2>照片转正了，鸟巢框怎么跑偏了</h2><p>在五乘三的像素图上做一次顺时针旋转，同时变换鸟巢框，用裁出的内容和逆变换核对结果。</p><a href="../classrooms/302/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-302-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>鸟巢究竟占了哪几格？</h3><details><summary>查看第 1 格代码</summary><pre class="code">src=[&#x27;ANN..&#x27;,&#x27;.....&#x27;,&#x27;....B&#x27;]
+w,h=len(src[0]),len(src)
+box=(1,0,3,1)
+def crop(grid,b):
+    l,t,r,d=b
+    return [row[l:r] for row in grid[t:d]]
+print(w,h,src,crop(src,box))
+assert (w,h)==(5,3) and crop(src,box)==[&#x27;NN&#x27;]</pre></details><pre>5 3 [&#x27;ANN..&#x27;, &#x27;.....&#x27;, &#x27;....B&#x27;] [&#x27;NN&#x27;]</pre><p><strong>核对要点</strong>　左上边界计入右下边界排除</p></section>
+<section><h3><b>02</b>转完以后左上角去哪了？</h3><details><summary>查看第 2 格代码</summary><pre class="code">tag=6
+def turn(grid):
+    seq=zip(*grid[::-1])
+    return [&#x27;&#x27;.join(c) for c in seq]
+upright=turn(src)
+print(upright)
+assert upright==[&#x27;..A&#x27;,&#x27;..N&#x27;,&#x27;..N&#x27;,&#x27;...&#x27;,&#x27;B..&#x27;]
+assert (len(upright[0]),len(upright))==(h,w)</pre></details><pre>[&#x27;..A&#x27;, &#x27;..N&#x27;, &#x27;..N&#x27;, &#x27;...&#x27;, &#x27;B..&#x27;]</pre><p><strong>核对要点</strong>　顺时针转九十度宽高交换</p></section>
+<section><h3><b>03</b>为什么换坐标要减一？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def point(x,y):
+    return h-1-y,x
+spots=set()
+for y,row in enumerate(src):
+    for x,ch in enumerate(row):
+        u,v=point(x,y)
+        spots.add((u,v))
+        assert upright[v][u]==ch
+print(point(1,0),len(spots))
+assert point(1,0)==(2,1) and len(spots)==w*h</pre></details><pre>(2, 1) 15</pre><p><strong>核对要点</strong>　下标最大值比尺寸小一</p></section>
+<section><h3><b>04</b>框的右边为什么可以等于三？</h3><details><summary>查看第 4 格代码</summary><pre class="code">l,t,r,d=box
+fixed=(h-d,l,h-t,r)
+old_cut=crop(upright,box)
+new_cut=crop(upright,fixed)
+print(old_cut,fixed,new_cut)
+assert old_cut==[&#x27;.A&#x27;] and fixed==(2,1,3,3)
+assert new_cut==[&#x27;N&#x27;,&#x27;N&#x27;]
+assert crop(upright,(1,1,2,3))==[&#x27;.&#x27;,&#x27;.&#x27;]</pre></details><pre>[&#x27;.A&#x27;] (2, 1, 3, 3) [&#x27;N&#x27;, &#x27;N&#x27;]</pre><p><strong>核对要点</strong>　格线比像素多一条</p></section>
+<section><h3><b>05</b>同一张照片再过一遍会怎样？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def normalize(grid,b,state):
+    if state==1:
+        return grid,b,1
+    if state!=6:
+        raise ValueError(&#x27;unsupported orientation&#x27;)
+    a,c,e,f=b
+    H=len(grid)
+    return turn(grid),(H-f,a,H-c,e),1
+once=normalize(src,box,tag)
+twice=normalize(*once)
+x1,y1,x2,y2=once[1]
+back=(y1,h-x2,y2,h-x1)
+wrong=normalize(once[0],once[1],6)
+print(once,twice==once,back,wrong[1])
+assert twice==once==(upright,fixed,1)
+assert back==box and wrong[0]!=once[0] and wrong[1]!=fixed</pre></details><pre>([&#x27;..A&#x27;, &#x27;..N&#x27;, &#x27;..N&#x27;, &#x27;...&#x27;, &#x27;B..&#x27;], (2, 1, 3, 3), 1) True (1, 0, 3, 1) (2, 2, 4, 3)</pre><p><strong>核对要点</strong>　转正后同步重置方向状态</p></section>
+</article>
+<article id="lesson-303"><div class="eyebrow">第 303 课　缩放补边</div><h2>长照片放进方框，哪只鸟消失了</h2><p>用同一幅横图比较等比缩小后补边与居中裁切，检验三只鸟的可见范围和一个像素的细节。</p><a href="../classrooms/303/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-303-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>长图放方框有几种比例？</h3><details><summary>查看第 1 格代码</summary><pre class="code">line=&#x27;AA....BB..CC&#x27;
+bg=&#x27;.&#x27;*12
+src=[bg,bg,line,line,bg,bg]
+w,h,s=len(line),len(src),6
+fit=min(s/w,s/h)
+cover=max(s/w,s/h)
+print(src,fit,cover)
+assert (w,h,fit,cover)==(12,6,0.5,1)
+assert all(&#x27;&#x27;.join(src).count(ch)==4 for ch in &#x27;ABC&#x27;)</pre></details><pre>[&#x27;............&#x27;, &#x27;............&#x27;, &#x27;AA....BB..CC&#x27;, &#x27;AA....BB..CC&#x27;, &#x27;............&#x27;, &#x27;............&#x27;] 0.5 1.0</pre><p><strong>核对要点</strong>　装下全图取小比例，铺满取大比例</p></section>
+<section><h3><b>02</b>四格鸟影缩完还剩几格？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def half(grid):
+    rows=grid[::2]
+    return [r[::2] for r in rows]
+small=half(src)
+print(small,len(&#x27;&#x27;.join(small)))
+assert small==[&#x27;......&#x27;,&#x27;A..B.C&#x27;,&#x27;......&#x27;]
+assert (len(small[0]),len(small))==(w*fit,h*fit)</pre></details><pre>[&#x27;......&#x27;, &#x27;A..B.C&#x27;, &#x27;......&#x27;] 18</pre><p><strong>核对要点</strong>　每两行两列只取左上格</p></section>
+<section><h3><b>03</b>居中补边，为什么上下差一行？</h3><details><summary>查看第 3 格代码</summary><pre class="code">gap=s-len(small)
+top=gap//2
+bottom=gap-top
+pad=[&#x27;-&#x27;*s]
+canvas=pad*top+small+pad*bottom
+print(top,bottom,canvas)
+assert (top,bottom)==(1,2) and canvas[2]==&#x27;A..B.C&#x27;
+assert len(canvas)==s and &#x27;&#x27;.join(canvas).count(&#x27;-&#x27;)==18</pre></details><pre>1 2 [&#x27;------&#x27;, &#x27;......&#x27;, &#x27;A..B.C&#x27;, &#x27;......&#x27;, &#x27;------&#x27;, &#x27;------&#x27;]</pre><p><strong>核对要点</strong>　奇数余量要约定多补在哪边</p></section>
+<section><h3><b>04</b>为什么只剩中间那只鸟？</h3><details><summary>查看第 4 格代码</summary><pre class="code">left=(w-s)//2
+right=left+s
+cut=[r[left:right] for r in src]
+def birds(grid):
+    return {k:&#x27;&#x27;.join(grid).count(k) for k in &#x27;ABC&#x27;}
+print(left,right,cut,birds(cut),birds(canvas))
+assert birds(cut)=={&#x27;A&#x27;:0,&#x27;B&#x27;:4,&#x27;C&#x27;:0}
+assert birds(canvas)=={&#x27;A&#x27;:1,&#x27;B&#x27;:1,&#x27;C&#x27;:1}
+assert len(cut)==len(canvas)==s and all(len(r)==s for r in cut+canvas)</pre></details><pre>3 9 [&#x27;......&#x27;, &#x27;......&#x27;, &#x27;...BB.&#x27;, &#x27;...BB.&#x27;, &#x27;......&#x27;, &#x27;......&#x27;] {&#x27;A&#x27;: 0, &#x27;B&#x27;: 4, &#x27;C&#x27;: 0} {&#x27;A&#x27;: 1, &#x27;B&#x27;: 1, &#x27;C&#x27;: 1}</pre><p><strong>核对要点</strong>　裁窗左右各去掉三列</p></section>
+<section><h3><b>05</b>保住整幅视野就够了吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">tagged=src.copy()
+tagged[3]=tagged[3][:-1]+&#x27;*&#x27;
+preview=half(tagged)
+detail=[r[10:] for r in tagged[2:4]]
+print(preview,preview==small,detail)
+assert tagged!=src and preview==small and src[3][-1]==&#x27;C&#x27;
+assert detail==[&#x27;CC&#x27;,&#x27;C*&#x27;]
+assert &#x27;*&#x27; not in &#x27;&#x27;.join(preview)</pre></details><pre>[&#x27;......&#x27;, &#x27;A..B.C&#x27;, &#x27;......&#x27;] True [&#x27;CC&#x27;, &#x27;C*&#x27;]</pre><p><strong>核对要点</strong>　对照原图检查微小细节</p></section>
+</article>
+<article id="lesson-304"><div class="eyebrow">第 304 课　颜色与归一化</div><h2>同一只红鸟怎么变成了蓝鸟</h2><p>用一红一蓝两个像素验证通道顺序、缩放次数和逐通道标准化，并检查通道移到最前后的布局。</p><a href="../classrooms/304/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-304-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>第一个数究竟是红还是蓝？</h3><details><summary>查看第 1 格代码</summary><pre class="code">row=[(0,51,204),(204,51,0)]
+def to_rgb(p,order):
+    if order not in (&#x27;RGB&#x27;,&#x27;BGR&#x27;) or len(p)!=3:
+        raise ValueError(&#x27;three color channels required&#x27;)
+    if order==&#x27;BGR&#x27;:
+        return p[::-1]
+    return p
+colors=[to_rgb(p,&#x27;BGR&#x27;) for p in row]
+gray=(80,80,80)
+print(colors,to_rgb(gray,&#x27;BGR&#x27;))
+assert colors==[(204,51,0),(0,51,204)]
+assert to_rgb(colors[0],&#x27;RGB&#x27;)==colors[0]
+assert to_rgb(gray,&#x27;BGR&#x27;)==gray</pre></details><pre>[(204, 51, 0), (0, 51, 204)] (80, 80, 80)</pre><p><strong>核对要点</strong>　先读通道约定再换顺序</p></section>
+<section><h3><b>02</b>除两次为什么仍能过范围检查？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from math import isclose
+def scale(p):
+    return tuple(v/255 for v in p)
+once=scale(colors[0])
+twice=scale(once)
+def within(p):
+    return all(0&lt;=v&lt;=1 for v in p)
+print(once,twice,within(once),within(twice))
+assert within(once) and within(twice)
+assert once==(0.8,0.2,0.0) and not isclose(twice[0],0.8)</pre></details><pre>(0.8, 0.2, 0.0) (0.0031372549019607846, 0.0007843137254901962, 0.0) True True</pre><p><strong>核对要点</strong>　固定色块核对数值与单位</p></section>
+<section><h3><b>03</b>为什么会出现负数和大于一的值？</h3><details><summary>查看第 3 格代码</summary><pre class="code">mu=(0.4,0.3,0.2)
+sd=(0.2,0.1,0.4)
+def norm(p):
+    assert len(p)==len(mu)==len(sd)==3 and min(sd)&gt;0
+    it=zip(p,mu,sd)
+    return [(x-m)/s for x,m,s in it]
+z=norm(once)
+expected=[2,-1,-0.5]
+print([round(x,2) for x in z])
+assert all(isclose(a,b,abs_tol=1e-9) for a,b in zip(z,expected))
+assert all(not 0&lt;=x&lt;=1 for x in z)</pre></details><pre>[2.0, -1.0, -0.5]</pre><p><strong>核对要点</strong>　按各自通道的均值与标准差换算</p></section>
+<section><h3><b>04</b>六个数一样就能直接改形状吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">strip=[norm(scale(p)) for p in colors]
+hwc=[strip]
+def reorder(image):
+    return [[[p[c] for p in line] for line in image] for c in range(3)]
+chw=reorder(hwc)
+flat=strip[0]+strip[1]
+bad=[flat[:2],flat[2:4],flat[4:]]
+def rounded(seq):
+    return [round(x,2) for x in seq]
+print([rounded(layer[0]) for layer in chw],rounded(bad[0]))
+assert [rounded(layer[0]) for layer in chw]==[[2,-2],[-1,-1],[-0.5,1.5]]
+assert rounded(bad[0])==[2,-1]</pre></details><pre>[[2.0, -2.0], [-1.0, -1.0], [-0.5, 1.5]] [2.0, -1.0]</pre><p><strong>核对要点</strong>　相同颜色的值要排到同一层</p></section>
+<section><h3><b>05</b>倒着还原成功，前面就一定对吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def undo(p):
+    return tuple(round((v*s+m)*255) for v,m,s in zip(p,mu,sd))
+wrong=[norm(scale(p)) for p in row]
+good_back=[undo(p)[::-1] for p in strip]
+bad_back=[undo(p) for p in wrong]
+gold=[[2,-2],[-1,-1],[-0.5,1.5]]
+def matches(pixels):
+    return [rounded(layer[0]) for layer in reorder([pixels])]==gold
+print(good_back==row,bad_back==row,matches(strip),matches(wrong))
+assert good_back==bad_back==row
+assert matches(strip) and not matches(wrong)
+assert rounded(reorder([wrong])[0][0])==[-2,2]</pre></details><pre>True True True False</pre><p><strong>核对要点</strong>　双向出错也可能互相抵消</p></section>
+</article>
+<article id="lesson-305"><div class="eyebrow">第 305 课　视觉切块</div><h2>多出一列像素，为什么多了一排块</h2><p>把九乘五的灰度图补齐并切成六块，用有效位区分黑色与补零，再按块坐标拼回原图。</p><a href="../classrooms/305/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-305-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>图宽多一格，块数怎么跳了？</h3><details><summary>查看第 1 格代码</summary><pre class="code">p=4
+w,h=9,5
+def count(n):
+    return (n+p-1)//p
+cols,rows=count(w),count(h)
+numbers=[count(x)*rows for x in (7,8,9)]
+print(cols,rows,numbers)
+assert (cols,rows)==(3,2) and numbers==[4,4,6]</pre></details><pre>3 2 [4, 4, 6]</pre><p><strong>核对要点</strong>　宽高分别向上取整再相乘</p></section>
+<section><h3><b>02</b>补出来的零和黑像素怎么分？</h3><details><summary>查看第 2 格代码</summary><pre class="code">W,H=cols*p,rows*p
+src=[[y*w+x for x in range(w)] for y in range(h)]
+src[-1][-1]=80
+board=[[src[y][x] if x&lt;w and y&lt;h else 0 for x in range(W)] for y in range(H)]
+mask=[[x&lt;w and y&lt;h for x in range(W)] for y in range(H)]
+valid=sum(map(sum,mask))
+zeros=sum(r.count(0) for r in board)
+print(W,H,valid,W*H-valid,zeros)
+assert (W,H,valid,W*H-valid,zeros)==(12,8,45,51,52)
+assert board[0][0]==board[0][-1]==0 and mask[0][0] and not mask[0][-1]</pre></details><pre>12 8 45 51 52</pre><p><strong>核对要点</strong>　根据原始边界独立记录有效位</p></section>
+<section><h3><b>03</b>怎样找到右下那一块？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def block(grid,i,j):
+    top,left=i*p,j*p
+    band=grid[top:top+p]
+    return [v for row in band for v in row[left:left+p]]
+coords=[(i,j) for i in range(rows) for j in range(cols)]
+tiles=[(ij,block(board,*ij),block(mask,*ij)) for ij in coords]
+counts=[sum(m) for _,a,m in tiles]
+print(coords,counts,tiles[-1][1])
+assert counts==[16,16,4,4,4,1] and sum(counts)==w*h
+assert all(len(a)==len(m)==16 for _,a,m in tiles)
+assert tiles[-1][1]==[80]+[0]*15</pre></details><pre>[(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)] [16, 16, 4, 4, 4, 1] [80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]</pre><p><strong>核对要点</strong>　先横向走完一行再换行</p></section>
+<section><h3><b>04</b>鸟喙亮度怎么从八十变成五？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from statistics import mean
+def masked(a,m):
+    pairs=zip(a,m)
+    keep=[v for v,k in pairs if k]
+    return mean(keep) if keep else None
+_,tail,tm=tiles[-1]
+_,first,fm=tiles[0]
+bad=mean(x for x in first if x!=0)
+print(mean(tail),masked(tail,tm),masked(first,fm),bad)
+assert (mean(tail),masked(tail,tm))==(5,80)
+assert (masked(first,fm),bad)==(15,16)
+assert masked(tail,[False]*16) is None</pre></details><pre>5 80 15 16</pre><p><strong>核对要点</strong>　均值的分母要与统计范围一致</p></section>
+<section><h3><b>05</b>块数对了就能复原照片吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def restore(parts):
+    assert sorted(ij for ij,a,m in parts)==coords
+    out=[[0]*W for _ in range(H)]
+    for (i,j),a,m in parts:
+        for k,v in enumerate(a):
+            y,x=divmod(k,p)
+            out[i*p+y][j*p+x]=v
+    return [r[:w] for r in out[:h]]
+rev=tiles[::-1]
+back=restore(rev)
+misplaced=restore([(ij,a,m) for ij,(_,a,m) in zip(coords,rev)])
+print(back==src,misplaced==src,back[-1])
+assert back==src and misplaced!=src and back[-1][-1]==80</pre></details><pre>True False [36, 37, 38, 39, 40, 41, 42, 43, 80]</pre><p><strong>核对要点</strong>　逐格回拼再比对原始像素</p></section>
+</article>
+<article id="lesson-306"><div class="eyebrow">第 306 课　声音采样</div><h2>十秒鸟鸣怎么只剩五秒了</h2><p>读出双声道录音的真实时长，复现采样率错标，完成混音和两倍插值，再检查抽点的风险。</p><a href="../classrooms/306/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-306-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>八万帧里有多少个数字？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from io import BytesIO
+import struct
+import wave
+buf = BytesIO()
+cycle = [(600, 200), (200, -200), (-600, -200), (-200, 200)]
+payload = b&#x27;&#x27;.join(struct.pack(&#x27;&lt;hh&#x27;, *pair) for pair in cycle)
+with wave.open(buf, &#x27;wb&#x27;) as out:
+    out.setparams((2, 2, 8000, 0, &#x27;NONE&#x27;, &#x27;none&#x27;))
+    out.writeframes(payload * 20000)
+buf.seek(0)
+with wave.open(buf, &#x27;rb&#x27;) as src:
+    rate = src.getframerate()
+    n = src.getnframes()
+    channels = src.getnchannels()
+    raw = src.readframes(n)
+seconds = n / rate
+print(channels, n, rate, seconds, len(raw))
+assert (channels, n, rate, seconds, len(raw)) == (2, 80000, 8000, 10, 320000)</pre></details><pre>2 80000 8000 10.0 320000</pre><p><strong>核对要点</strong>　同一时刻两个声道共用一帧</p></section>
+<section><h3><b>02</b>只改采样率会怎样？</h3><details><summary>查看第 2 格代码</summary><pre class="code">target = 16000
+def playback(clock):
+    return n / clock, clock / 4
+print(playback(rate), playback(target))
+assert playback(rate) == (10, 2000)
+assert playback(target) == (5, 4000)
+assert n // 2 / rate == 5 and rate / 4 == 2000</pre></details><pre>(10.0, 2000.0) (5.0, 4000.0)</pre><p><strong>核对要点</strong>　先查每声道点数是否改变</p></section>
+<section><h3><b>03</b>取了平均，哪一帧突然安静了？</h3><details><summary>查看第 3 格代码</summary><pre class="code">pairs = list(struct.iter_unpack(&#x27;&lt;hh&#x27;, raw))
+def mix(a, b):
+    return (a + b) / 2
+mono = [mix(*p) for p in pairs]
+cancel = [mix(a, -a) for a, b in pairs]
+print(mono[:4], len(mono), max(map(abs, cancel)))
+assert mono[:4] == [400, 0, -400, 0]
+assert len(mono) == n and not any(cancel)</pre></details><pre>[400.0, 0.0, -400.0, 0.0] 80000 0.0</pre><p><strong>核对要点</strong>　按采样时刻配对后再混音</p></section>
+<section><h3><b>04</b>怎样换成目标采样率又保住十秒？</h3><details><summary>查看第 4 格代码</summary><pre class="code">up = []
+right = mono[1:] + mono[-1:]
+for a, b in zip(mono, right):
+    up.extend([a, (a + b) / 2])
+print(up[:8], len(up), len(up) / target)
+assert up[::2] == mono and up[-1] == mono[-1]
+assert up[:8] == [400, 200, 0, -200, -400, -200, 0, 200]
+assert len(up) == 160000 and len(up) / target == seconds</pre></details><pre>[400.0, 200.0, 0.0, -200.0, -400.0, -200.0, 0.0, 200.0] 160000 10.0</pre><p><strong>核对要点</strong>　点数和采样率一起翻倍</p></section>
+<section><h3><b>05</b>正负交替怎么变成了一条直线？</h3><details><summary>查看第 5 格代码</summary><pre class="code">fast = [400, -400] * 8
+direct = fast[::2]
+shift = fast[1::2]
+smooth = [mix(a, b) for a, b in zip(direct, shift)]
+print(direct, shift, smooth)
+assert direct == [400] * 8 and shift == [-400] * 8
+assert smooth == [0] * 8</pre></details><pre>[400, 400, 400, 400, 400, 400, 400, 400] [-400, -400, -400, -400, -400, -400, -400, -400] [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]</pre><p><strong>核对要点</strong>　降低采样率前要抑制过高频率</p></section>
+</article>
+<article id="lesson-307"><div class="eyebrow">第 307 课　音频分帧</div><h2>一秒录音为什么切不出一百帧</h2><p>算清窗长、步长和完整帧数，用尾部脉冲检验补零规则，并让分块处理复现整段分帧结果。</p><a href="../classrooms/307/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-307-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>十毫秒到底是哪段距离？</h3><details><summary>查看第 1 格代码</summary><pre class="code">rate = 16000
+win = rate * 25 // 1000
+hop = rate * 10 // 1000
+ticks = list(range(rate))
+first, second = ticks[:win], ticks[hop:hop + win]
+overlap = len(set(first).intersection(second))
+print(win, hop, first[-1], second[0], overlap)
+assert (win, hop, overlap) == (400, 160, 240)
+assert first[hop:] == second[:overlap]</pre></details><pre>400 160 399 160 240</pre><p><strong>核对要点</strong>　分清窗长和相邻起点的间距</p></section>
+<section><h3><b>02</b>一百个起点都装得下吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def starts(n):
+    return range(0, n-win+1, hop)
+full = list(starts(len(ticks)))
+stop = full[-1] + win
+print(len(full), full[-1], stop, len(ticks) - stop)
+assert (len(full), full[-1], stop) == (98, 15520, 15920)
+assert [len(starts(n)) for n in (399, 400, 560)] == [0, 1, 2]</pre></details><pre>98 15520 15920 80</pre><p><strong>核对要点</strong>　终点不越过录音才算完整</p></section>
+<section><h3><b>03</b>最后五毫秒能被看到吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">audio = [0] * rate
+audio[-40] = 1
+every = list(range(0, rate, hop))
+def hits(indices):
+    return [i for i in indices if sum(audio[i:i+win]) == 1]
+print(hits(full))
+print(hits(every))
+assert hits(full) == []
+assert hits(every) == [15680, 15840]</pre></details><pre>[]
+[15680, 15840]</pre><p><strong>核对要点</strong>　用单点脉冲排查遗漏与重复</p></section>
+<section><h3><b>04</b>末尾两帧有多少真实声音？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def padded(i):
+    part = audio[i:i+win]
+    valid = len(part)
+    part += [0] * (win-valid)
+    return part, valid
+rows = [padded(i) for i in every]
+tail = [(v, win-v, sum(x)) for x, v in rows[-2:]]
+print(len(rows), tail)
+assert len(rows) == 100 and all(len(x) == win for x, v in rows)
+assert tail == [(320, 80, 1), (160, 240, 1)]</pre></details><pre>100 [(320, 80, 1), (160, 240, 1)]</pre><p><strong>核对要点</strong>　为每帧单独保存有效长度</p></section>
+<section><h3><b>05</b>分两批读取为什么又少两帧？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def cut(data):
+    return [data[i:i+win] for i in starts(len(data))]
+a, b = ticks[:8000], ticks[8000:]
+batch = cut(a)
+next_i = len(batch) * hop
+carry = a[next_i:]
+rest = cut(carry + b)
+missing = [i for i in full if i &lt; len(a) &lt; i + win]
+print(len(batch), len(cut(b)), missing, len(carry), len(rest))
+assert missing == [7680, 7840] and len(carry) == 320
+assert len(batch) + len(cut(b)) == 96
+assert batch + rest == cut(ticks)</pre></details><pre>48 48 [7680, 7840] 320 50</pre><p><strong>核对要点</strong>　保留下一扇窗所需的旧数据</p></section>
+</article>
+<article id="lesson-308"><div class="eyebrow">第 308 课　声音特征</div><h2>两段一样响的叫声怎样区分</h2><p>用十六点合成音比较均方值和频带能量，把功率比换算成分贝，检验特征能否保留先后顺序。</p><a href="../classrooms/308/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-308-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一个数字能记住音调吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import sin, tau, isclose, log10
+from cmath import exp
+rate, n = 8000, 16
+def tone(hz):
+    return [sin(tau * hz * i / rate) for i in range(n)]
+lo, hi = tone(1000), tone(3000)
+def power(x):
+    return sum(v*v for v in x)/n
+for x in (lo, hi):
+    print([round(v, 3) for v in x[:4]], round(power(x), 6))
+    assert isclose(power(x), 0.5)
+assert lo[2] &gt; 0 and hi[2] &lt; 0</pre></details><pre>[0.0, 0.707, 1.0, 0.707] 0.5
+[0.0, 0.707, -1.0, 0.707] 0.5</pre><p><strong>核对要点</strong>　先固定时长和振幅</p></section>
+<section><h3><b>02</b>十六个点能分出哪些频率格？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def spectrum(x):
+    assert len(x) == n
+    result = []
+    for k in range(n//2 + 1):
+        w = -1j * tau * k / n
+        z = sum(v * exp(w*i) for i, v in enumerate(x))
+        result.append(abs(z)**2)
+    return result
+for x, k in [(lo, 2), (hi, 6)]:
+    p = spectrum(x)
+    print([round(v, 5) for v in p])
+    assert p.index(max(p)) == k and isclose(p[k], 64)
+    assert isclose(sum(p), 64)</pre></details><pre>[0.0, 0.0, 64.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 64.0, 0.0, 0.0]</pre><p><strong>核对要点</strong>　格距等于采样率除以点数</p></section>
+<section><h3><b>03</b>两种声音混在一起怎么算？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def bands(x):
+    p = spectrum(x)
+    return sum(p[1:4]), sum(p[4:8])
+mix = [a + 0.5*b for a, b in zip(lo, hi)]
+for x, expected in [(lo, (64, 0)), (hi, (0, 64)), (mix, (64, 16))]:
+    pair = tuple(round(v, 5) for v in bands(x))
+    print(pair)
+    assert pair == expected
+assert isclose(power(mix), 0.625)</pre></details><pre>(64.0, 0.0)
+(0.0, 64.0)
+(64.0, 16.0)</pre><p><strong>核对要点</strong>　先求每格功率再按频带求和</p></section>
+<section><h3><b>04</b>安静处为什么还要留个下限？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def db(p):
+    ratio = max(p / 64, 1e-6)
+    return 10 * log10(ratio)
+def feature(x):
+    return [round(db(v), 2) + 0.0 for v in bands(x)]
+silent = [0] * n
+print(feature(mix), feature(silent))
+assert feature(mix) == [0, -6.02]
+assert feature(silent) == [-60, -60]</pre></details><pre>[0.0, -6.02] [-60.0, -60.0]</pre><p><strong>核对要点</strong>　先除参考值再取对数</p></section>
+<section><h3><b>05</b>先低后高和先高后低能分开吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def pooled(seq):
+    columns = zip(*(bands(x) for x in seq))
+    return [round(sum(c) / len(seq), 5) for c in columns]
+ab, ba = [lo, hi], [hi, lo]
+a = [feature(x) for x in ab]
+b = [feature(x) for x in ba]
+print(a, b, pooled(ab), pooled(ba))
+assert a == [[0, -60], [-60, 0]]
+assert b == a[::-1] and a != b
+assert pooled(ab) == pooled(ba) == [32, 32]</pre></details><pre>[[0.0, -60.0], [-60.0, 0.0]] [[-60.0, 0.0], [0.0, -60.0]] [32.0, 32.0] [32.0, 32.0]</pre><p><strong>核对要点</strong>　行记时间，列记频带</p></section>
+</article>
+<article id="lesson-309"><div class="eyebrow">第 309 课　视频抽帧</div><h2>每隔三帧取一张，能看到起飞吗</h2><p>把显示时间戳换成毫秒，在相同帧数预算下比较按编号和按时间抽帧，检查误差、重复与漏检。</p><a href="../classrooms/309/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-309-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>相邻两帧一定隔得一样远吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from fractions import Fraction
+from bisect import bisect_left
+pts = [0, 3600, 7200, 10800, 16200, 19800, 32400, 34200, 37800, 43200]
+base = Fraction(1, 90000)
+times = [p*base*1000 for p in pts]
+assert all(a &lt; b for a, b in zip(times, times[1:]))
+assert all(t.denominator == 1 for t in times)
+ms = list(map(int, times))
+gaps = [b-a for a, b in zip(ms, ms[1:])]
+print(ms, gaps)
+assert ms == [0, 40, 80, 120, 180, 220, 360, 380, 420, 480]
+assert (min(gaps), max(gaps)) == (20, 140)</pre></details><pre>[0, 40, 80, 120, 180, 220, 360, 380, 420, 480] [40, 40, 40, 60, 40, 140, 20, 40, 60]</pre><p><strong>核对要点</strong>　显示时间戳要乘时间基准</p></section>
+<section><h3><b>02</b>同样走三帧，跨了多久？</h3><details><summary>查看第 2 格代码</summary><pre class="code">stride = ms[::3]
+flight = (180, 230)
+def during(seq, span):
+    left, right = span
+    return [t for t in seq if left &lt;= t &lt; right]
+print(stride, during(ms, flight), during(stride, flight))
+assert stride == [0, 120, 360, 480]
+assert during(ms, flight) == [180, 220]
+assert not during(stride, flight)</pre></details><pre>[0, 120, 360, 480] [180, 220] []</pre><p><strong>核对要点</strong>　核对选中图片的实际时刻</p></section>
+<section><h3><b>03</b>四张图怎样铺满时间尺？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def nearest(t):
+    i = bisect_left(ms, t)
+    pair = ms[max(0, i-1):i+1]
+    return min(pair, key=lambda x: (abs(x-t), x))
+targets = [0, 160, 320, 480]
+chosen = [nearest(t) for t in targets]
+print(targets, chosen, during(chosen, flight))
+assert chosen == [0, 180, 360, 480]
+assert [nearest(t) for t in [199, 200, 201]] == [180, 180, 220]
+assert during(chosen, flight) == [180]</pre></details><pre>[0, 160, 320, 480] [0, 180, 360, 480] [180]</pre><p><strong>核对要点</strong>　目标时刻和实际时刻分开记</p></section>
+<section><h3><b>04</b>多设几个目标就能多拿几张图吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def match(t, limit):
+    x = nearest(t)
+    if abs(x-t) &lt;= limit:
+        return x
+    return None
+dense = list(range(300, 381, 20))
+mapping = [match(t, 40) for t in dense]
+unique = list(dict.fromkeys(x for x in mapping if x is not None))
+print(dense, mapping, unique)
+assert mapping == [None, 360, 360, 360, 380]
+assert unique == [360, 380] and match(300, 60) == 360</pre></details><pre>[300, 320, 340, 360, 380] [None, 360, 360, 360, 380] [360, 380]</pre><p><strong>核对要点</strong>　先限制时间误差再去重</p></section>
+<section><h3><b>05</b>抽到一次起飞就能放心吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">events = [(40, 80), flight, (470, 490)]
+def covered(seq):
+    return [bool(during(seq, e))
+            for e in events]
+assert all(covered(ms)) and len(stride) == len(chosen) == 4
+for seq in (stride, chosen):
+    flags = covered(seq)
+    print(flags, Fraction(sum(flags), len(flags)))
+assert covered(stride) == [False, False, True]
+assert covered(chosen) == [False, True, True]
+events[0] = (120, 121)
+assert sum(covered(stride)) == sum(covered(chosen)) == 2</pre></details><pre>[False, False, True] 1/3
+[False, True, True] 2/3</pre><p><strong>核对要点</strong>　等预算比较不同事件的覆盖率</p></section>
+</article>
+<article id="lesson-310"><div class="eyebrow">第 310 课　音画同步</div><h2>鸟嘴还没张开，叫声怎么先到了</h2><p>统一两路时间单位，用两次同步信号估计偏移和时钟比例，再用独立标记检验最大残差。</p><a href="../classrooms/310/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-310-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>两个数字能直接相减吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from fractions import Fraction
+def millis(tick, rate):
+    return Fraction(1000*tick, rate)
+video = millis(90000, 90000)
+audio = millis(14720, 16000)
+delta = audio - video
+print(video, audio, delta)
+assert (video, audio, delta) == (1000, 920, -80)</pre></details><pre>1000 920 -80</pre><p><strong>核对要点</strong>　统一单位，再约定差值方向</p></section>
+<section><h3><b>02</b>音轨该往哪边挪？</h3><details><summary>查看第 2 格代码</summary><pre class="code">a0, v0 = 420, 500
+offset = v0 - a0
+def shifted(t):
+    return t + offset
+print(offset, shifted(a0), shifted(audio))
+assert shifted(a0) == v0
+assert shifted(audio) == video</pre></details><pre>80 500 1000</pre><p><strong>核对要点</strong>　用已知同时发生的标记估偏移</p></section>
+<section><h3><b>03</b>首点对了，末点怎么又偏了？</h3><details><summary>查看第 3 格代码</summary><pre class="code">a1, v1 = 10430, 10500
+scale = Fraction(v1-v0, a1-a0)
+def aligned(t):
+    return v0 + (t-a0) * scale
+error = aligned(audio) - video
+print(scale, shifted(a1)-v1, aligned(a1)-v1, round(float(error), 3))
+assert scale == Fraction(1000, 1001)
+assert shifted(a1)-v1 == 10
+assert aligned(a0) == v0 and aligned(a1) == v1
+assert -1 &lt; error &lt; 0</pre></details><pre>1000/1001 10 0 -0.5</pre><p><strong>核对要点</strong>　比较两次同步脉冲间的时长</p></section>
+<section><h3><b>04</b>一帧声音该用开头还是中心？</h3><details><summary>查看第 4 格代码</summary><pre class="code">start, width = 5415, 20
+mid = start + Fraction(width, 2)
+center = aligned(mid)
+left, right = aligned(start), aligned(start + width)
+print(mid, center, round(float(left - center), 3))
+assert center == 5500 and left + right == 2 * center
+assert -10 &lt; left - center &lt; -9</pre></details><pre>5425 5500 -9.99</pre><p><strong>核对要点</strong>　记录特征对应的时间位置</p></section>
+<section><h3><b>05</b>两个端点对齐就能交付吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">checks = [(2422, 2503), (5425, 5500), (8428, 8493)]
+limit = 5
+err = [aligned(a)-v
+       for a, v in checks]
+worst = max(map(abs, err))
+bad = [p for p, e in zip(checks, err) if abs(e) &gt; limit]
+mae = sum(map(abs, err)) / len(err)
+print(list(map(int, err)), worst, round(float(mae), 2), bad)
+assert err == [-3, 0, 7] and mae &lt; limit &lt; worst
+assert bad == [(8428, 8493)]</pre></details><pre>[-3, 0, 7] 7 3.33 [(8428, 8493)]</pre><p><strong>核对要点</strong>　独立标记检查最大绝对误差</p></section>
+</article>
+<article id="lesson-311"><div class="eyebrow">第 311 课　特征投影</div><h2>三列视觉特征怎样接进两列词向量</h2><p>用两行手算验证一次线性投影，拦住缺列输入，再找出投影后无法区分的两组特征。</p><a href="../classrooms/311/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-311-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>两个图块和两个词能直接拼吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">vision=[(2,1,3),(1,4,0)]
+words=[(7,8),(8,9)]
+widths=list(map(len,vision+words))
+print(widths)
+assert widths==[3,3,2,2]
+assert len(set(widths))!=1</pre></details><pre>[3, 3, 2, 2]</pre><p><strong>核对要点</strong>　行数表示位置数，列数表示宽度</p></section>
+<section><h3><b>02</b>第三列怎样影响两个输出？</h3><details><summary>查看第 2 格代码</summary><pre class="code">weights=[(1,0,1),(0,1,-1)]
+x=vision[0]
+products=[[a*b for a,b in zip(x,w)] for w in weights]
+left=tuple(map(sum,products))
+changed=(x[0],x[1],x[2]+1)
+trial=tuple(sum(a*b for a,b in zip(changed,w)) for w in weights)
+print(products,left,trial)
+assert products==[[2,0,3],[0,1,-3]]
+assert left==(5,-2) and trial==(6,-3)</pre></details><pre>[[2, 0, 3], [0, 1, -3]] (5, -2) (6, -3)</pre><p><strong>核对要点</strong>　每个输出各用一行权重</p></section>
+<section><h3><b>03</b>右边的图块还要另配权重吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def project(row):
+    if len(row)!=3 or any(len(w)!=3 for w in weights):
+        raise ValueError(&quot;width&quot;)
+    return tuple(sum(a*b for a,b in zip(row,w)) for w in weights)
+image=list(map(project,vision))
+joined=image+words
+print(image,joined)
+assert image==[left,(1,4)]
+assert len(joined)==4 and all(len(r)==2 for r in joined)
+assert sum(map(len,weights))==6</pre></details><pre>[(5, -2), (1, 4)] [(5, -2), (1, 4), (7, 8), (8, 9)]</pre><p><strong>核对要点</strong>　同一组权重逐行作用</p></section>
+<section><h3><b>04</b>少一个数为什么还能算出结果？</h3><details><summary>查看第 4 格代码</summary><pre class="code">bad=vision[0][:-1]
+unsafe=tuple(sum(a*b for a,b in zip(bad,w)) for w in weights)
+def check(row):
+    try:
+        return project(row)
+    except ValueError as exc:
+        return str(exc)
+extra=vision[0]+(0,)
+status=[check(bad),check(extra)]
+print(unsafe,status)
+assert unsafe==(2,1) and status==[&quot;width&quot;,&quot;width&quot;]
+assert check((2,1,0))==(2,1)</pre></details><pre>(2, 1) [&#x27;width&#x27;, &#x27;width&#x27;]</pre><p><strong>核对要点</strong>　配对之前先检查宽度</p></section>
+<section><h3><b>05</b>宽度对齐，原来的信息都在吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">delta=(1,-1,-1)
+def move(k):
+    return tuple(a+k*d for a,d in zip(x,delta))
+rows=[move(k) for k in range(3)]
+out=list(map(project,rows))
+print(rows,out)
+assert len(set(rows))==3 and out==[left]*3
+assert project((3,1,2))!=(5,-2)</pre></details><pre>[(2, 1, 3), (3, 0, 2), (4, -1, 1)] [(5, -2), (5, -2), (5, -2)]</pre><p><strong>核对要点</strong>　不同输入可能得到同一投影</p></section>
+</article>
+<article id="lesson-312"><div class="eyebrow">第 312 课　媒体占位</div><h2>两个图片标记为什么要留六个位置</h2><p>按两张图的实际特征行数展开标记，核对文字位置，并抓住总数相同但分配错误的请求。</p><a href="../classrooms/312/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-312-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一句问题里有几个图片标记？</h3><details><summary>查看第 1 格代码</summary><pre class="code">prompt=[(&quot;text&quot;,&quot;晨&quot;),(&quot;img&quot;,&quot;A&quot;),
+        (&quot;text&quot;,&quot;暮&quot;),(&quot;img&quot;,&quot;B&quot;),
+        (&quot;text&quot;,&quot;比较&quot;)]
+names=[v for t,v in prompt if t==&quot;img&quot;]
+words=len(prompt)-len(names)
+print(len(prompt),words,names)
+assert len(prompt)==5 and words==3 and names==[&quot;A&quot;,&quot;B&quot;]</pre></details><pre>5 3 [&#x27;A&#x27;, &#x27;B&#x27;]</pre><p><strong>核对要点</strong>　分开统计文字和媒体标记</p></section>
+<section><h3><b>02</b>两张图要占几个位置？</h3><details><summary>查看第 2 格代码</summary><pre class="code">features={&quot;A&quot;:[(11,1),(12,1)],&quot;B&quot;:[(21,2),(22,2),(23,2),(24,2)]}
+sizes=[len(features[k])
+       for k in names]
+slots=sum(sizes)
+numbers=sum(len(r) for k in names for r in features[k])
+print(sizes,slots,numbers)
+assert sizes==[2,4] and slots==6 and numbers==12</pre></details><pre>[2, 4] 6 12</pre><p><strong>核对要点</strong>　按处理后的特征行数分配</p></section>
+<section><h3><b>03</b>总长度该算九还是十一？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def expand(template,counts):
+    out=[]
+    for kind,key in template:
+        if kind==&quot;text&quot;:
+            out.append(key)
+        else:
+            out.extend([key]*counts[key])
+    return out
+plan=dict(zip(names,sizes))
+seq=expand(prompt,plan)
+print(seq,len(seq))
+assert seq==[&quot;晨&quot;,&quot;A&quot;,&quot;A&quot;,&quot;暮&quot;,&quot;B&quot;,&quot;B&quot;,&quot;B&quot;,&quot;B&quot;,&quot;比较&quot;]
+assert len(seq)==len(prompt)-len(names)+slots==9</pre></details><pre>[&#x27;晨&#x27;, &#x27;A&#x27;, &#x27;A&#x27;, &#x27;暮&#x27;, &#x27;B&#x27;, &#x27;B&#x27;, &#x27;B&#x27;, &#x27;B&#x27;, &#x27;比较&#x27;] 9</pre><p><strong>核对要点</strong>　撤掉两个标记再放进六行特征</p></section>
+<section><h3><b>04</b>怎样确认暮字没有被覆盖？</h3><details><summary>查看第 4 格代码</summary><pre class="code">lookup={&quot;晨&quot;:(1,0),&quot;暮&quot;:(2,0),&quot;比较&quot;:(3,0)}
+rows=[]
+spans=[]
+for kind,key in prompt:
+    if kind==&quot;text&quot;:
+        rows.append(lookup[key])
+    else:
+        start=len(rows)
+        rows.extend(features[key])
+        end=len(rows)
+        spans.append((start,end))
+print(spans,rows)
+assert spans==[(1,3),(4,8)]
+assert all(rows[a:b]==features[k] for k,(a,b) in zip(names,spans))
+assert [rows[i] for i in (0,3,8)]==[lookup[x] for x in (&quot;晨&quot;,&quot;暮&quot;,&quot;比较&quot;)]
+assert len(rows)==9 and all(len(x)==2 for x in rows)</pre></details><pre>[(1, 3), (4, 8)] [(1, 0), (11, 1), (12, 1), (2, 0), (21, 2), (22, 2), (23, 2), (24, 2), (3, 0)]</pre><p><strong>核对要点</strong>　记录每张图片的起点和右边界</p></section>
+<section><h3><b>05</b>各留三位为什么也会出错？</h3><details><summary>查看第 5 格代码</summary><pre class="code">wrong=[3,3]
+bad_seq=expand(prompt,dict(zip(names,wrong)))
+pairs=zip(seq,bad_seq)
+first=next(i for i,(x,y) in enumerate(pairs) if x!=y)
+def valid(counts):
+    return counts==sizes
+print(len(bad_seq),first,seq[first],bad_seq[first])
+assert sum(wrong)==slots and len(bad_seq)==9 and first==3
+assert valid([2,4]) and not valid(wrong) and not valid([2]) and not valid([6])</pre></details><pre>9 3 暮 A</pre><p><strong>核对要点</strong>　合计之后再逐图核对</p></section>
+</article>
+<article id="lesson-313"><div class="eyebrow">第 313 课　顺序与位置</div><h2>图片数量对了，为什么答反了左右</h2><p>复现一次图片回包乱序，用唯一槽号恢复指代，分别核对序列下标和图内坐标。</p><a href="../classrooms/313/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-313-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>两张图都在，鸟怎么换了边？</h3><details><summary>查看第 1 格代码</summary><pre class="code">left=(0,0,1,0)
+right=(0,0,0,0)
+reply=[(1,right),(0,left)]
+def sides(images):
+    if len(images)!=2 or any(len(img)!=4 for img in images):
+        return None
+    return [name for name,img in zip((&quot;左&quot;,&quot;右&quot;),images) if any(img)]
+naive=[img for slot,img in reply]
+print([slot for slot,img in reply],sides(naive))
+assert len(naive)==2 and all(len(x)==4 for x in naive)
+assert sides(naive)==[&quot;右&quot;]
+assert sides([right]) is None and sides([left,right[:-1]]) is None</pre></details><pre>[1, 0] [&#x27;右&#x27;]</pre><p><strong>核对要点</strong>　返回先后与模板顺序可能不同</p></section>
+<section><h3><b>02</b>同一张照片用两次怎么编号？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def restore(packets):
+    ids=sorted(k for k,v in packets)
+    if ids!=[0,1]:
+        return None
+    by_id=dict(packets)
+    return [by_id[0],by_id[1]]
+ordered=restore(reply)
+dup=restore(reply+[(0,right)])
+print(sides(ordered),dup)
+assert ordered==[left,right] and sides(ordered)==[&quot;左&quot;]
+assert dup is None and restore(reply[:1]) is None
+assert restore([(0,left),(1,left)])==[left,left]</pre></details><pre>[&#x27;左&#x27;] None</pre><p><strong>核对要点</strong>　按本次引用的槽号恢复顺序</p></section>
+<section><h3><b>03</b>写在第二张图前的右字去了哪？</h3><details><summary>查看第 3 格代码</summary><pre class="code">a,b=ordered
+seq=[&quot;左&quot;,*a,&quot;右&quot;,*b,&quot;问&quot;]
+numbered=list(enumerate(seq))
+print(numbered)
+assert len(seq)==11 and seq[5]==&quot;右&quot; and seq[10]==&quot;问&quot;
+assert [i for i,x in numbered if x==1]==[3]</pre></details><pre>[(0, &#x27;左&#x27;), (1, 0), (2, 0), (3, 1), (4, 0), (5, &#x27;右&#x27;), (6, 0), (7, 0), (8, 0), (9, 0), (10, &#x27;问&#x27;)]</pre><p><strong>核对要点</strong>　展开之后再数一维序列位置</p></section>
+<section><h3><b>04</b>序列三号对应图里哪一块？</h3><details><summary>查看第 4 格代码</summary><pre class="code">local=seq.index(1)-1
+rc=divmod(local,2)
+wide=divmod(local,4)
+print(local,rc,wide)
+assert local==2 and rc==(1,0) and wide==(0,2)
+assert all(divmod(local,w)[0]*w+divmod(local,w)[1]==local for w in (1,2,4))</pre></details><pre>2 (1, 0) (0, 2)</pre><p><strong>核对要点</strong>　先减起点，再按网格列数拆分</p></section>
+<section><h3><b>05</b>答案该在什么时候改变？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def report(packets):
+    images=restore(packets)
+    if images is None:
+        raise ValueError(&quot;slots&quot;)
+    return sides(images)
+replay=reply[::-1]
+swap=[(0,right),(1,left)]
+empty=[(0,right),(1,right)]
+tests=[report(p) for p in (replay,swap,empty)]
+print(tests)
+assert tests==[[&quot;左&quot;],[&quot;右&quot;],[]]
+assert report(replay)==report(reply)
+assert report([(0,left),(1,left)])==[&quot;左&quot;,&quot;右&quot;]</pre></details><pre>[[&#x27;左&#x27;], [&#x27;右&#x27;], []]</pre><p><strong>核对要点</strong>　只改变完成顺序，答案应保持不变</p></section>
+</article>
+<article id="lesson-314"><div class="eyebrow">第 314 课　注意力掩码</div><h2>补进去的空位会改变答案吗</h2><p>在等分注意力实验中分别屏蔽填充位和未来位置，用两组扰动检验有效查询的结果。</p><a href="../classrooms/314/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-314-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>加了两个零，均值为什么变小？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def avg(xs):
+    return sum(xs)/len(xs)
+base=[2,6,10]
+padded=[0,0]+base
+for xs in (base,padded):
+    print(sum(xs),avg(xs))
+assert sum(base)==sum(padded)==18
+assert avg(base)==6 and avg(padded)==3.6</pre></details><pre>18 6.0
+18 3.6</pre><p><strong>核对要点</strong>　可见位置变多，分母也会变</p></section>
+<section><h3><b>02</b>怎样让读数重新回到六？</h3><details><summary>查看第 2 格代码</summary><pre class="code">valid=[0,0,1,1,1]
+def select(xs,flags):
+    assert len(xs)==len(flags)
+    return [v for v,ok in zip(xs,flags) if ok]
+kept=select(padded,valid)
+real_zero=[0,0,0,6,10]
+masked=avg(select(real_zero,valid))
+deleted=avg([x for x in real_zero if x])
+print(kept,avg(kept),masked,deleted)
+assert kept==base and avg(kept)==6
+assert masked==16/3 and deleted==8</pre></details><pre>[2, 6, 10] 6.0 5.333333333333333 8.0</pre><p><strong>核对要点</strong>　按有效标记选键，再算权重</p></section>
+<section><h3><b>03</b>挡住空位，怎么又算出十二？</h3><details><summary>查看第 3 格代码</summary><pre class="code">values=padded+[30]
+flags=valid+[1]
+q=4
+def visible(i):
+    return [bool(ok and j&lt;=i) for j,ok in enumerate(flags)]
+all_valid=avg(select(values,flags))
+limited=avg(select(values,visible(q)))
+print(all_valid,limited,[j for j,x in enumerate(visible(q)) if x])
+assert all_valid==12 and limited==6
+assert [avg(select(values,visible(i))) for i in (2,3,5)]==[2,4,12]</pre></details><pre>12.0 6.0 [2, 3, 4]</pre><p><strong>核对要点</strong>　因果查询只能看自己和之前</p></section>
+<section><h3><b>04</b>布尔值为真到底能不能看？</h3><details><summary>查看第 4 格代码</summary><pre class="code">ignore=[not ok for ok in flags]
+allow=[]
+for j,skip in enumerate(ignore):
+    allow.append(not skip and j&lt;=q)
+print(ignore,allow)
+assert ignore==[True,True,False,False,False,False]
+assert allow==visible(q)==[False,False,True,True,True,False]</pre></details><pre>[True, True, False, False, False, False] [False, False, True, True, True, False]</pre><p><strong>核对要点</strong>　不同接口的布尔约定可能相反</p></section>
+<section><h3><b>05</b>把看不见的值换掉会怎样？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(xs):
+    return [avg(select(xs,visible(i))) if ok else None
+            for i,ok in enumerate(flags)]
+first=run(values)
+noise=run([90,90]+values[2:])
+future=run(values[:-1]+[90])
+print(first,noise,future,sep=&quot;\n&quot;)
+assert first==noise==[None,None,2,4,6,12]
+assert future==first[:-1]+[27]
+assert run([0,0,8,6,10,30])[q]==8</pre></details><pre>[None, None, 2.0, 4.0, 6.0, 12.0]
+[None, None, 2.0, 4.0, 6.0, 12.0]
+[None, None, 2.0, 4.0, 6.0, 27.0]</pre><p><strong>核对要点</strong>　扰动无效位置并检查有效输出</p></section>
+</article>
+<article id="lesson-315"><div class="eyebrow">第 315 课　上下文预算</div><h2>长视频塞不下，能直接切掉末尾吗</h2><p>为输出预留空间，复现硬截断导致的残缺输入，再按完整帧重建序列并检查拒绝边界。</p><a href="../classrooms/315/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-315-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>输入到底能用多少格？</h3><details><summary>查看第 1 格代码</summary><pre class="code">window=23
+reserve=5
+limit=window-reserve
+def fits(n):
+    return n+reserve&lt;=window
+print(limit,fits(18),fits(19))
+assert limit==18 and fits(18) and not fits(19)</pre></details><pre>18 True False</pre><p><strong>核对要点</strong>　总窗口同时容纳输入和输出</p></section>
+<section><h3><b>02</b>五帧画面究竟超了多少？</h3><details><summary>查看第 2 格代码</summary><pre class="code">head=[&quot;S0&quot;,&quot;S1&quot;]
+history=[&quot;H0&quot;,&quot;H1&quot;,&quot;H2&quot;,&quot;H3&quot;]
+question=[&quot;Q0&quot;,&quot;Q1&quot;,&quot;Q2&quot;,&quot;Q3&quot;]
+frames=list(range(5))
+def build(ids,past):
+    body=[(i,j) for i in ids for j in range(3)]
+    return head+past+[&quot;V_START&quot;]+body+[&quot;V_END&quot;]+question
+fixed=len(build([],[]))
+full=build(frames,history)
+print(fixed,len(full),len(full)-limit,len(build(frames,[])))
+assert fixed==8 and len(full)==27 and len(full)-limit==9
+assert len(build(frames,[]))==23</pre></details><pre>8 27 9 23</pre><p><strong>核对要点</strong>　文字、边界和视频都要入账</p></section>
+<section><h3><b>03</b>直接取前十八位会丢什么？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from collections import Counter
+cut=full[:limit]
+rows=[v for v in cut if isinstance(v,tuple)]
+counts=Counter(i for i,j in rows)
+closed=&quot;V_END&quot; in cut
+asked=cut[-4:]==question
+print(len(cut),counts,closed,asked)
+assert fits(len(cut)) and len(rows)==11
+assert counts=={0:3,1:3,2:3,3:2} and not closed and not asked</pre></details><pre>18 Counter({0: 3, 1: 3, 2: 3, 3: 2}) False False</pre><p><strong>核对要点</strong>　总长合格也可能缺帧缺问题</p></section>
+<section><h3><b>04</b>删掉无关历史后能留几张图？</h3><details><summary>查看第 4 格代码</summary><pre class="code">room=limit-fixed
+count=min(len(frames),room//3)
+def sample(k):
+    assert 2&lt;=k&lt;=len(frames)
+    last=len(frames)-1
+    return [frames[round(i*last/(k-1))] for i in range(k)]
+kept=sample(count)
+rebuilt=build(kept,[])
+tally=Counter(v[0] for v in rebuilt if isinstance(v,tuple))
+print(room,kept,len(rebuilt),limit-len(rebuilt),tally)
+assert kept==[0,2,4] and tally=={0:3,2:3,4:3}
+assert rebuilt[:3]==head+[&quot;V_START&quot;]
+assert rebuilt[-5:]==[&quot;V_END&quot;]+question
+assert fits(len(rebuilt)) and len(rebuilt)==17</pre></details><pre>10 [0, 2, 4] 17 1 Counter({0: 3, 2: 3, 4: 3})</pre><p><strong>核对要点</strong>　先挑完整画面，再重建整条请求</p></section>
+<section><h3><b>05</b>只差一格还能接受吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def admit(w,r):
+    space=w-r-fixed
+    if space&lt;6:
+        return &quot;reject&quot;,6-space
+    ids=sample(min(len(frames),space//3))
+    prompt=build(ids,[])
+    assert ids[0]==frames[0] and ids[-1]==frames[-1]
+    assert ids==sorted(set(ids))
+    assert prompt[-5:]==[&quot;V_END&quot;]+question
+    assert len(prompt)==fixed+3*len(ids)
+    assert len(prompt)+r&lt;=w
+    return &quot;accept&quot;,ids
+cases=[admit(w,reserve) for w in (18,19,23)]
+print(cases)
+assert cases==[(&quot;reject&quot;,1),(&quot;accept&quot;,[0,4]),(&quot;accept&quot;,[0,2,4])]
+assert admit(19,6)==(&quot;reject&quot;,1)
+assert admit(28,5)==(&quot;accept&quot;,frames)</pre></details><pre>[(&#x27;reject&#x27;, 1), (&#x27;accept&#x27;, [0, 4]), (&#x27;accept&#x27;, [0, 2, 4])]</pre><p><strong>核对要点</strong>　首尾都要保留，放不下就明确拒绝</p></section>
+</article>
+<article id="lesson-316"><div class="eyebrow">第 316 课　显存估算</div><h2>多放一张图，要多留多少显存</h2><p>按张量形状估算图像特征和键值缓存，算出分块后的容量，再按存活阶段检查给定预算。</p><a href="../classrooms/316/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-316-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一张图送进语言模型有多大？</h3><details><summary>查看第 1 格代码</summary><pre class="code">kib = 1024
+rows, width, size = 64, 256, 2
+elements = rows * width
+feature = elements * size
+print(elements, feature, feature / kib)
+assert (elements, feature) == (16384, 32768)</pre></details><pre>16384 32768 32.0</pre><p><strong>核对要点</strong>　按元素个数和每个元素字节数相乘</p></section>
+<section><h3><b>02</b>一行特征怎样变成多层缓存？</h3><details><summary>查看第 2 格代码</summary><pre class="code">layers, heads, dim = 8, 2, 32
+one = 2 * heads * dim * size
+per_pos = layers * one
+image_kv = rows * per_pos
+print(one, per_pos / kib, image_kv / kib)
+assert (one, per_pos, image_kv) == (256, 2048, 4 * feature)</pre></details><pre>256 2.0 128.0</pre><p><strong>核对要点</strong>　按键值头数计算每层的键和值</p></section>
+<section><h3><b>03</b>问一句和答一句分别占几格？</h3><details><summary>查看第 3 格代码</summary><pre class="code">text, reply = 16, 16
+prefix = text + rows
+capacity = prefix + reply
+print(prefix, capacity, prefix * per_pos / kib, capacity * per_pos / kib)
+assert prefix == 80 and capacity * per_pos == 192 * kib</pre></details><pre>80 96 160.0 192.0</pre><p><strong>核对要点</strong>　文本、媒体和预留输出分开计数</p></section>
+<section><h3><b>04</b>只多一个位置会多分多少？</h3><details><summary>查看第 4 格代码</summary><pre class="code">block = 16
+def allocated(n):
+    count = (n + block - 1) // block
+    return count * block * per_pos
+checks = [(n, allocated(n) // kib) for n in (95, 96, 97)]
+print(checks)
+assert checks == [(95, 192), (96, 192), (97, 224)]
+assert allocated(0) == 0 and allocated(112) == allocated(97)</pre></details><pre>[(95, 192), (96, 192), (97, 224)]</pre><p><strong>核对要点</strong>　每块十六位，尾块也按整块算</p></section>
+<section><h3><b>05</b>两张照片在哪一步超了？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def phases(images, out):
+    p = text + images * rows
+    read = allocated(p) + images * feature + 64 * kib
+    generate = allocated(p + out)
+    peak = max(read, generate)
+    ok = peak &lt;= 400 * kib
+    return read // kib, generate // kib, peak // kib, ok
+report = [phases(i, reply) for i in (1, 2)]
+print(report)
+assert report == [(256, 192, 256, True), (416, 320, 416, False)]
+assert phases(1, 80)[2] == 320</pre></details><pre>[(256, 192, 256, True), (416, 320, 416, False)]</pre><p><strong>核对要点</strong>　同时存活的相加，不同阶段取大值</p></section>
+</article>
+<article id="lesson-317"><div class="eyebrow">第 317 课　特征复用</div><h2>同一张照片追问三次，能少算几次</h2><p>用两张同名小图复现错误复用，设计包含处理配置的缓存键，再用访问记录验证命中与淘汰。</p><a href="../classrooms/317/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-317-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>三次追问交出了几份特征？</h3><details><summary>查看第 1 格代码</summary><pre class="code">today = bytes([2, 4, 6, 8])
+questions = [&#x27;eggs&#x27;, &#x27;leaf&#x27;, &#x27;bird&#x27;]
+calls = []
+def encode(data, stride=2, gain=1):
+    calls.append((data, stride, gain))
+    return tuple(sum(data[i:i+stride]) * gain
+                 for i in range(0, len(data), stride))
+baseline = [encode(today) for q in questions]
+print(baseline, len(calls))
+assert baseline == [(6, 14)] * 3 and len(calls) == 3</pre></details><pre>[(6, 14), (6, 14), (6, 14)] 3</pre><p><strong>核对要点</strong>　先在关闭缓存时留好对照</p></section>
+<section><h3><b>02</b>调用少了，为什么结果变旧？</h3><details><summary>查看第 2 格代码</summary><pre class="code">yesterday = bytes([2, 4, 6, 6])
+bad = {&#x27;nest&#x27;: encode(yesterday)}
+stale = bad[&#x27;nest&#x27;]
+fresh = encode(today)
+print(stale, fresh)
+assert stale == (6, 12) and stale != fresh == (6, 14)</pre></details><pre>(6, 12) (6, 14)</pre><p><strong>核对要点</strong>　用新内容直算一次检查命中结果</p></section>
+<section><h3><b>03</b>图片没变，哪些改动要重算？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def key(data, step=2, v=1,site=&#x27;N&#x27;):
+    return site, data, step, v
+base = key(today)
+keys = [base, key(yesterday), key(today, 1),
+        key(today, v=2), key(today, site=&#x27;S&#x27;)]
+def compute(k):
+    site, data, step, v = k
+    return encode(data, step, {1: 1, 2: 2}[v])
+print(len(set(keys)), compute(keys[2]), compute(keys[3]))
+assert len(set(keys)) == 5
+assert compute(keys[2]) == (2, 4, 6, 8)
+assert compute(keys[3]) == (12, 28)</pre></details><pre>5 (2, 4, 6, 8) (12, 28)</pre><p><strong>核对要点</strong>　把影响结果的条件纳入键</p></section>
+<section><h3><b>04</b>三问只算一次，结果还对吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">calls.clear()
+cache = {}
+def fetch(k):
+    hit = k in cache
+    if not hit:
+        cache[k] = compute(k)
+    return cache[k], hit
+rows = [fetch(base) for q in questions]
+flags = [hit for value, hit in rows]
+print(flags, len(calls), [v for v, h in rows])
+assert flags == [False, True, True] and len(calls) == 1
+assert [v for v, h in rows] == baseline</pre></details><pre>[False, True, True] 1 [(6, 14), (6, 14), (6, 14)]</pre><p><strong>核对要点</strong>　每次读取都与无缓存基准比较</p></section>
+<section><h3><b>05</b>第三张图来时该请谁让位？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from collections import OrderedDict
+images = {&#x27;A&#x27;: today, &#x27;B&#x27;: yesterday, &#x27;C&#x27;: bytes([1, 1, 2, 2])}
+expected = {&#x27;A&#x27;: (6, 14), &#x27;B&#x27;: (6, 12), &#x27;C&#x27;: (2, 4)}
+labels = {key(data): tag for tag, data in images.items()}
+lru = OrderedDict()
+trace = []
+for tag in &#x27;ABACB&#x27;:
+    k = key(images[tag])
+    hit = k in lru
+    if hit:
+        lru.move_to_end(k)
+    else:
+        if len(lru) == 2:
+            lru.popitem(last=False)
+        lru[k] = compute(k)
+    assert lru[k] == expected[tag]
+    trace.append((hit, &#x27;&#x27;.join(labels[i] for i in lru)))
+    print(tag, trace[-1])
+assert trace == [(False, &#x27;A&#x27;), (False, &#x27;AB&#x27;), (True, &#x27;BA&#x27;),
+                 (False, &#x27;AC&#x27;), (False, &#x27;CB&#x27;)]</pre></details><pre>A (False, &#x27;A&#x27;)
+B (False, &#x27;AB&#x27;)
+A (True, &#x27;BA&#x27;)
+C (False, &#x27;AC&#x27;)
+B (False, &#x27;CB&#x27;)</pre><p><strong>核对要点</strong>　命中也要更新最近使用顺序</p></section>
+</article>
+<article id="lesson-318"><div class="eyebrow">第 318 课　长短分批</div><h2>长视频和小照片排一队会浪费多少</h2><p>从展开后的序列长度算出填充量，按长度和位置预算重排批次，用编号把结果送回原请求。</p><a href="../classrooms/318/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-318-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>同样一句问话，长度差在哪？</h3><details><summary>查看第 1 格代码</summary><pre class="code">media = [4, 28, 8, 24]
+names = list(&#x27;ABCD&#x27;)
+length = {k: 4 + m for k, m in zip(names, media)}
+useful = sum(length.values())
+print(length, useful)
+assert length == {&#x27;A&#x27;: 8, &#x27;B&#x27;: 32, &#x27;C&#x27;: 12, &#x27;D&#x27;: 28} and useful == 80</pre></details><pre>{&#x27;A&#x27;: 8, &#x27;B&#x27;: 32, &#x27;C&#x27;: 12, &#x27;D&#x27;: 28} 80</pre><p><strong>核对要点</strong>　文本位置加上实际媒体位置</p></section>
+<section><h3><b>02</b>按到达顺序两两配对会怎样？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def cost(batch):
+    width=max(map(length.get,batch))
+    return len(batch) * width
+def stats(batch):
+    return cost(batch), cost(batch) - sum(length[k] for k in batch)
+fifo = [names[:2], names[2:]]
+before = [stats(b) for b in fifo]
+print(before)
+assert before == [(64, 24), (56, 16)]
+assert sum(c - p for c, p in before) == useful</pre></details><pre>[(64, 24), (56, 16)]</pre><p><strong>核对要点</strong>　每批开销等于条数乘最大长度</p></section>
+<section><h3><b>03</b>只换搭档能省掉多少空位？</h3><details><summary>查看第 3 格代码</summary><pre class="code">order=sorted(names,key=length.get)
+cut = 16
+groups = [[k for k in order if length[k] &lt;= cut],
+          [k for k in order if length[k] &gt; cut]]
+after = [stats(b) for b in groups]
+slots = sum(c for c, p in after)
+print(groups, after, slots, round(useful / slots, 3))
+assert groups == [[&#x27;A&#x27;, &#x27;C&#x27;], [&#x27;D&#x27;, &#x27;B&#x27;]]
+assert after == [(24, 4), (64, 4)] and slots == 88
+assert sum(c for c, p in before) - slots == 32</pre></details><pre>[[&#x27;A&#x27;, &#x27;C&#x27;], [&#x27;D&#x27;, &#x27;B&#x27;]] [(24, 4), (64, 4)] 88 0.909</pre><p><strong>核对要点</strong>　在已到达的四条里按长度分组</p></section>
+<section><h3><b>04</b>长短分开就肯定放得下吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def schedule(cap):
+    batches, current = [], []
+    for key in order:
+        if length[key] &gt; cap:
+            return None
+        trial = current + [key]
+        if len(trial) &gt; 2 or cost(trial) &gt; cap:
+            batches.append(current)
+            current = [key]
+        else:
+            current = trial
+    if current:
+        batches.append(current)
+    return batches
+batches = schedule(56)
+used = [cost(b) for b in batches]
+print(batches, used, sum(used)-useful)
+assert batches == [[&#x27;A&#x27;,&#x27;C&#x27;],[&#x27;D&#x27;],[&#x27;B&#x27;]] and used == [24,28,32]
+assert sum(used)-useful == 4
+assert schedule(31) is None and schedule(64) == groups</pre></details><pre>[[&#x27;A&#x27;, &#x27;C&#x27;], [&#x27;D&#x27;], [&#x27;B&#x27;]] [24, 28, 32] 4</pre><p><strong>核对要点</strong>　每次加入都要重算整批面积</p></section>
+<section><h3><b>05</b>短批先返回，答案会错位吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from collections import Counter
+reply = [(k, length[k]) for b in batches for k in b]
+def restore(pairs):
+    if Counter(k for k,v in pairs) != Counter(names):
+        return None
+    by_id = dict(pairs)
+    return [by_id[k] for k in names]
+fixed = restore(reply)
+wrong = sum(k!=n for (k,v),n in zip(reply,names))
+print(reply,wrong,fixed)
+assert wrong==3 and fixed==[8,32,12,28]
+assert restore(reply[:-1]) is None
+assert restore(reply+reply[:1]) is None</pre></details><pre>[(&#x27;A&#x27;, 8), (&#x27;C&#x27;, 12), (&#x27;D&#x27;, 28), (&#x27;B&#x27;, 32)] 3 [8, 32, 12, 28]</pre><p><strong>核对要点</strong>　先检查缺失重复，再恢复原顺序</p></section>
+</article>
+<article id="lesson-319"><div class="eyebrow">第 319 课　端到端验收</div><h2>首字很快，为什么用户还在等</h2><p>拆解一条多模态请求的时间线，用五条模拟回放核算在时限内答对的比例，并找出漏计的失败请求。</p><a href="../classrooms/319/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-319-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>首字是从哪一刻开始算的？</h3><details><summary>查看第 1 格代码</summary><pre class="code">click,received,shown=100,340,520
+upload=received-click
+first=shown-click
+print(upload,first)
+assert click&lt;=received&lt;=shown
+assert (upload,first)==(240,420)</pre></details><pre>240 420</pre><p><strong>核对要点</strong>　同一条请求先对齐起止事件</p></section>
+<section><h3><b>02</b>一百六十毫秒花在了哪里？</h3><details><summary>查看第 2 格代码</summary><pre class="code">ready,start,sent=430,470,500
+prep=ready-received
+wait=start-ready
+generate=sent-start
+server=sent-received
+display=shown-sent
+print(prep,wait,generate,server,display)
+assert (prep,wait,generate)==(90,40,30)
+assert server==prep+wait+generate==160
+assert upload+server+display==first and display==20</pre></details><pre>90 40 30 160 20</pre><p><strong>核对要点</strong>　相邻时刻相减再核对总和</p></section>
+<section><h3><b>03</b>最先开口的一定最早答完吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">last=900
+a=(first,last-click)
+b=(180,1100)
+tails=[t-f for f,t in (a,b)]
+print(a,b,tails)
+assert a==(420,800) and tails==[380,920]
+assert b[0]&lt;a[0] and a[1]&lt;b[1]</pre></details><pre>(420, 800) (180, 1100) [380, 920]</pre><p><strong>核对要点</strong>　分别记录首字与完整答案</p></section>
+<section><h3><b>04</b>答对三条又按时三条，交集有几条？</h3><details><summary>查看第 4 格代码</summary><pre class="code">truth={&#x27;A&#x27;:2,&#x27;B&#x27;:1,&#x27;C&#x27;:3,&#x27;D&#x27;:4,&#x27;E&#x27;:1}
+done={&#x27;C&#x27;:(220,650,2),&#x27;D&#x27;:(460,740,4),&#x27;B&#x27;:(*b,1),&#x27;A&#x27;:(*a,2)}
+deadline=800
+correct=set()
+timely=set()
+for key,(visible,total,answer) in done.items():
+    assert key in truth and 0&lt;=visible&lt;=total
+    if answer==truth[key]:
+        correct.add(key)
+    if total&lt;=deadline:
+        timely.add(key)
+good=correct &amp; timely
+print(sorted(correct),sorted(timely),sorted(good))
+assert correct==set(&#x27;ABD&#x27;) and timely==set(&#x27;ACD&#x27;)
+assert good==set(&#x27;AD&#x27;)</pre></details><pre>[&#x27;A&#x27;, &#x27;B&#x27;, &#x27;D&#x27;] [&#x27;A&#x27;, &#x27;C&#x27;, &#x27;D&#x27;] [&#x27;A&#x27;, &#x27;D&#x27;]</pre><p><strong>核对要点</strong>　先按编号匹配再判联合达标</p></section>
+<section><h3><b>05</b>没有返回的第五条算在哪里？</h3><details><summary>查看第 5 格代码</summary><pre class="code">window=1500
+assert deadline&lt;=window and all(t&lt;=window for _,t,_ in done.values())
+missing=set(truth)-set(done)
+biased=len(good)/len(done)
+rate=len(good)/len(truth)
+def joint(limit):
+    assert 0&lt;=limit&lt;=window
+    return sum(done[k][1]&lt;=limit for k in correct)/len(truth)
+print(sorted(missing),biased,rate,joint(1100))
+assert missing=={&#x27;E&#x27;} and (biased,rate)==(0.5,0.4)
+assert [joint(t) for t in (740,800,1100)]==[0.2,0.4,0.6]</pre></details><pre>[&#x27;E&#x27;] 0.5 0.4 0.6</pre><p><strong>核对要点</strong>　按发起清单确定分母</p></section>
+</article>
+<article id="lesson-320"><div class="eyebrow">第 320 课　第十六季综合实战</div><h2>观察站上线前，怎样抓住错配的证据</h2><p>重放五条观鸟请求，查出调包和漏包，核对上下文预算与完整回答时限，再用同一份清单复验修复。</p><a href="../classrooms/320/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-320-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>五次提问都应该看到什么？</h3><details><summary>查看第 1 格代码</summary><pre class="code">names=list(&quot;ABCDE&quot;)
+slots=(0,1)
+truth={&quot;A&quot;:(1,0),&quot;B&quot;:(0,1),&quot;C&quot;:(1,1),&quot;D&quot;:(1,0),&quot;E&quot;:(0,0)}
+def source(q,s):
+    return q+str(s)
+manifest={q:[source(q,s) for s in slots] for q in names}
+print(manifest,truth[&quot;B&quot;])
+assert set(truth)==set(names) and truth[&quot;B&quot;]==(0,1)
+assert len({m for pair in manifest.values() for m in pair})==10</pre></details><pre>{&#x27;A&#x27;: [&#x27;A0&#x27;, &#x27;A1&#x27;], &#x27;B&#x27;: [&#x27;B0&#x27;, &#x27;B1&#x27;], &#x27;C&#x27;: [&#x27;C0&#x27;, &#x27;C1&#x27;], &#x27;D&#x27;: [&#x27;D0&#x27;, &#x27;D1&#x27;], &#x27;E&#x27;: [&#x27;E0&#x27;, &#x27;E1&#x27;]} (0, 1)</pre><p><strong>核对要点</strong>　先写独立答案，再看系统回包</p></section>
+<section><h3><b>02</b>两边都有三个数就对了吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">flags={&quot;A0&quot;:1,&quot;A1&quot;:0,&quot;B0&quot;:0,&quot;B1&quot;:1,&quot;C0&quot;:1,&quot;C1&quot;:1,
+       &quot;D0&quot;:1,&quot;D1&quot;:0,&quot;E0&quot;:0,&quot;E1&quot;:0}
+def packet(slot,media):
+    return slot,media,(0,flags[media],0)
+def replay(q,broken):
+    result=[]
+    for slot in (1,0):
+        if broken and q==&quot;D&quot; and slot==0:
+            continue
+        media_slot=1-slot if broken and q==&quot;B&quot; else slot
+        result.append(packet(slot,source(q,media_slot)))
+    return result
+def shape(rows):
+    if len(rows)!=2:
+        return False
+    return all(len(row[2])==3 for row in rows)
+old={q:replay(q,True) for q in names}
+passed=[q for q in names if shape(old[q])]
+print(old[&quot;B&quot;],passed)
+assert passed==list(&quot;ABCE&quot;) and len(old[&quot;D&quot;])==1</pre></details><pre>[(1, &#x27;B0&#x27;, (0, 0, 0)), (0, &#x27;B1&#x27;, (0, 1, 0))] [&#x27;A&#x27;, &#x27;B&#x27;, &#x27;C&#x27;, &#x27;E&#x27;]</pre><p><strong>核对要点</strong>　形状一致也可能指向错误图片</p></section>
+<section><h3><b>03</b>哪一条证据跑错了栏？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def assemble(q,rows):
+    ids=sorted(s for s,m,x in rows)
+    if ids!=[0,1]:
+        return &quot;slots&quot;,None
+    if not shape(rows):
+        return &quot;shape&quot;,None
+    by_slot={}
+    for s,m,x in rows:
+        if m!=manifest[q][s]:
+            return &quot;source&quot;,None
+        by_slot[s]=x
+    return &quot;ok&quot;,[by_slot[s] for s in slots]
+audit={q:assemble(q,old[q])[0] for q in names}
+print(audit)
+assert list(audit.values())==[&quot;ok&quot;,&quot;source&quot;,&quot;ok&quot;,&quot;slots&quot;,&quot;ok&quot;]
+a=old[&quot;A&quot;]
+assert assemble(&quot;A&quot;,a)==assemble(&quot;A&quot;,a[::-1])
+assert assemble(&quot;A&quot;,a+a[:1])[0]==&quot;slots&quot;
+assert assemble(&quot;A&quot;,[a[0],packet(0,&quot;B0&quot;)])[0]==&quot;source&quot;</pre></details><pre>{&#x27;A&#x27;: &#x27;ok&#x27;, &#x27;B&#x27;: &#x27;source&#x27;, &#x27;C&#x27;: &#x27;ok&#x27;, &#x27;D&#x27;: &#x27;slots&#x27;, &#x27;E&#x27;: &#x27;ok&#x27;}</pre><p><strong>核对要点</strong>　先查原始槽号，再对照来源</p></section>
+<section><h3><b>04</b>两张图展开后还装得下提问吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def answer(q,rows,window=12):
+    reason,items=assemble(q,rows)
+    if reason!=&quot;ok&quot;:
+        return reason,None
+    n=4+sum(map(len,items))
+    if n+2&gt;window:
+        return &quot;budget&quot;,None
+    return &quot;ok&quot;,tuple(int(any(item)) for item in items)
+print(answer(&quot;A&quot;,a),answer(&quot;A&quot;,a,11),answer(&quot;D&quot;,old[&quot;D&quot;]))
+assert answer(&quot;A&quot;,a)==(&quot;ok&quot;,(1,0))
+assert answer(&quot;A&quot;,a,11)==(&quot;budget&quot;,None)
+assert answer(&quot;D&quot;,old[&quot;D&quot;])==(&quot;slots&quot;,None)
+assert answer(&quot;E&quot;,old[&quot;E&quot;])==(&quot;ok&quot;,(0,0))</pre></details><pre>(&#x27;ok&#x27;, (1, 0)) (&#x27;budget&#x27;, None) (&#x27;slots&#x27;, None)</pre><p><strong>核对要点</strong>　先验收完整证据，再检查长度</p></section>
+<section><h3><b>05</b>五条回放能按时答对几条？</h3><details><summary>查看第 5 格代码</summary><pre class="code">elapsed=dict(zip(names,[760,800,980,790,730]))
+new={q:replay(q,False) for q in names}
+def score(records,deadline):
+    passed=[]
+    for q in names:
+        reason,y=answer(q,records.get(q,[]))
+        ok=y==truth[q]
+        timely=elapsed[q]&lt;=deadline
+        if reason==&quot;ok&quot; and ok and timely:
+            passed.append(q)
+    return passed,len(passed)/len(names)
+before=score(old,800)
+after=score(new,800)
+print(before,after,score(new,799),score(new,980))
+assert before==([&quot;A&quot;,&quot;E&quot;],0.4)
+assert after==([&quot;A&quot;,&quot;B&quot;,&quot;D&quot;,&quot;E&quot;],0.8)
+assert score(new,799)==([&quot;A&quot;,&quot;D&quot;,&quot;E&quot;],0.6)
+assert score(new,980)==(names,1.0)
+assert score({},800)==([],0.0)</pre></details><pre>([&#x27;A&#x27;, &#x27;E&#x27;], 0.4) ([&#x27;A&#x27;, &#x27;B&#x27;, &#x27;D&#x27;, &#x27;E&#x27;], 0.8) ([&#x27;A&#x27;, &#x27;D&#x27;, &#x27;E&#x27;], 0.6) ([&#x27;A&#x27;, &#x27;B&#x27;, &#x27;C&#x27;, &#x27;D&#x27;, &#x27;E&#x27;], 1.0)</pre><p><strong>核对要点</strong>　用同一发起清单计算联合达标率</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>
