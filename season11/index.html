@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Infra 第十一季｜Triton 高性能算子</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123640;font:16px/1.65 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:auto}header,nav,.start,.buttons,footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px}
+a{color:#006e61;text-underline-offset:4px;font-weight:650}nav,footer{font-size:15px}a:hover{text-decoration:underline}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;padding:clamp(22px,4vw,44px);border-radius:24px;background:#0e1d39;color:#fff;align-items:center;gap:1%}
+.intro>div{z-index:1}.intro img{width:100%;display:block}.intro p{color:#cce3db;max-width:39em}.intro a{color:#fff}.intro .cta{background:#ffc089;padding:10px 16px;color:#0c2932;border-radius:10px;text-decoration:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.5vw,55px);line-height:1.23;margin:14px 0 17px;letter-spacing:-1.5px}h1 span{color:#ffd37e}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.38;margin:7px 0}h3{font-size:19px;line-height:1.5}h3 a{color:#163b43;text-decoration:none}
+.start{margin-top:22px;font-size:15px}section{margin:42px 0;scroll-margin-top:18px}.unit{font-size:14px;color:#057265;font-weight:bold;letter-spacing:1px}.intro .unit{color:#b2e9d7;font-size:14px}
+section>p{margin-bottom:18px;color:#46616a}article{display:grid;grid-template-columns:max-content minmax(0,1fr) 225px;gap:18px;border-top:1px solid #cdd9d5;padding:19px 0;align-items:center}
+.number{white-space:nowrap;min-width:2.2em;font-variant-numeric:tabular-nums;font-size:32px;font-weight:750;color:#006657;text-align:center;line-height:1.25}.number small{display:block;font:13px monospace;color:#44636a;margin-top:6px}
+article p{color:#506970;font-size:15px;margin-top:6px}.buttons{font-size:14px;gap:6px 11px;justify-content:flex-end}.buttons a{padding:3px 0;text-decoration:none}.buttons .enter{background:#d5ede4;border-radius:9px;padding:6px 11px}.buttons a:hover{color:#a03e15;text-decoration:underline}
+.report{padding:24px;background:#fff;border-radius:18px}.report a{display:inline-block;margin-right:19px}footer{border-top:1px solid #c4d5d2;padding:16px 0 36px;justify-content:space-between}
+@media(max-width:780px){article{grid-template-columns:max-content minmax(0,1fr);gap:10px}.buttons{grid-column:2;justify-content:flex-start}h3{font-size:17px}.number{font-size:26px}.intro{grid-template-columns:1fr}.intro img{display:none}nav{font-size:14px}.start{font-size:14px;gap:13px}.intro .unit{font-size:13px}.buttons{gap:6px 12px}.text p{font-size:14px}.number{align-self:start}.unit{font-size:13px}}
+
+.intro .bili-full,.buttons a,.intro .runtime{white-space:nowrap}
+.intro .bili-full{color:#ffd59d}
+.buttons .bili-part{background:#e5f2ed;padding:6px 9px;border-radius:9px}
+.buttons .local-files{display:flex;align-items:center;justify-content:flex-end;gap:6px 11px;flex-wrap:wrap;flex-basis:100%}
+@media(max-width:780px){.buttons .local-files{justify-content:flex-start}.buttons a{padding-top:6px;padding-bottom:6px}}
+@media(max-width:485px){.intro .unit{letter-spacing:0}.intro .runtime{display:inline-block}.intro .start{column-gap:17px}}
+@media(max-width:365px){.buttons{font-size:13px}}
+
+nav[id^="plan"]{margin:24px 0;gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav[id^="plan"] a{background:#e5f2ed;padding:11px;border-radius:10px;text-decoration:none;text-align:center}
+nav[id^="plan"] a:hover{background:#c9e9dc}
+article:target{background:#e7f3eb;outline:2px solid #008174;border-radius:12px;padding-inline:10px}
+article{scroll-margin-top:10px}
+@media(max-width:900px){nav[id^="plan"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:415px){nav[id^="plan"] a{padding:9px 5px;font-size:13px}header nav{gap:10px}}
+@media(max-width:370px){nav[id^="plan"]{grid-template-columns:1fr}}
+.intro img{height:auto;border-radius:14px}
+.intro h1{text-wrap:balance}
+.intro h1 span{display:block;text-wrap:balance}
+.intro>div{min-width:0}
+.report p{margin:8px 0 14px}
+.report .files{display:flex;flex-wrap:wrap;gap:8px 0;font-size:14px;margin-top:12px}
+</style></head><body><main id="top">
+<header><strong>AI Infra　/　Triton 高性能算子</strong><nav><a href="../index.html#season-11">← 第十一季筛选</a><a href="../index.html">课程总目录</a><a href="实验输出对照.html">实验输出对照</a><a href="结课验收台.html">结课验收台</a></nav></header>
+<div class="intro"><div><div class="unit">第十一季 · 第 201–220 课　/　20 课　/　<span class="runtime">1 小时 43 分 24 秒</span></div>
+<h1>Triton 高性能算子<span>把球馆推荐分数变成一份可靠的概率表</span></h1>
+<p>一块没填满的数据，怎样不读过头？先把程序和数据块配对，逐格检查掩码、归约、矩阵乘和数值误差，再判断算子是否值得替换。</p>
+<div class="start" id="plan"><a class="cta" href="../classrooms/201/index.html">从第 201 课开始</a><a class="bili-full" href="https://www.bilibili.com/video/BV1E7UXzHEyM/" target="_blank" rel="noopener noreferrer">B 站全集 ↗</a><a href="#results">结课实验</a><a href="#practice">拓展实验</a></div>
+</div><img src="../classrooms/201/poster.jpg" alt="第 201 课封面"></div>
+<nav id="plan11" aria-label="本季单元"><a href="#g1">01 分块读写与算子融合</a><a href="#g2">02 从归一化到矩阵乘法</a><a href="#g3">03 逐块计算注意力</a><a href="#g4">04 调优并验收融合算子</a></nav>
+<section id="g1"><div class="unit">单元 01　 /　 第 201–205 课</div>
+<h2>分块读写与算子融合</h2><p>块式编程　·　掩码读写　·　指针步幅　·　广播加法　·　算子融合</p>
+<article id="lesson-201">
+<div class="number">201<small>04:59</small></div>
+<div class="text"><h3><a href="../classrooms/201/index.html">写一段代码，怎样同时处理一排票</a></h3><p>用程序实例编号构造一组元素下标，给两列费用做向量加法，再验证一次完整的块覆盖。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/201/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=1" target="_blank" rel="noopener noreferrer">B 站 P1 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/201.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-201-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-201">实跑输出</a><a href="../labs/AI-Infra-201-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-201.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-202">
+<div class="number">202<small>04:58</small></div>
+<div class="text"><h3><a href="../classrooms/202/index.html">尾块不满，哪些位置能读又能写</a></h3><p>区分读掩码、替代值和写掩码，在尾块上复现一次越界写入的后果。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/202/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=2" target="_blank" rel="noopener noreferrer">B 站 P2 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/202.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-202-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-202">实跑输出</a><a href="../labs/AI-Infra-202-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-202.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-203">
+<div class="number">203<small>04:43</small></div>
+<div class="text"><h3><a href="../classrooms/203/index.html">同一份座位表，怎样按列取数据</a></h3><p>从行列步幅重建元素位置，用转置视图和带间隔的行验证指针计算。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/203/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=3" target="_blank" rel="noopener noreferrer">B 站 P3 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/203.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-203-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-203">实跑输出</a><a href="../labs/AI-Infra-203-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-203.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-204">
+<div class="number">204<small>04:57</small></div>
+<div class="text"><h3><a href="../classrooms/204/index.html">每个看台打不同的折，怎样少存一张表</a></h3><p>对照行向量与列向量的形状，使用显式扩维实现两种方向的广播。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/204/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=4" target="_blank" rel="noopener noreferrer">B 站 P4 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/204.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-204-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-204">实跑输出</a><a href="../labs/AI-Infra-204-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-204.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-205">
+<div class="number">205<small>05:18</small></div>
+<div class="text"><h3><a href="../classrooms/205/index.html">加价和打折，能不能只写一次结果</a></h3><p>保持运算顺序不变，把两步价格调整写进同一块计算，对照逐项结果和逻辑读写量。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/205/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=5" target="_blank" rel="noopener noreferrer">B 站 P5 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/205.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-205-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-205">实跑输出</a><a href="../labs/AI-Infra-205-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-205.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g2"><div class="unit">单元 02　 /　 第 206–210 课</div>
+<h2>从归一化到矩阵乘法</h2><p>按行归约　·　稳定归一化　·　层归一化　·　均方根缩放　·　分块矩阵乘</p>
+<article id="lesson-206">
+<div class="number">206<small>04:58</small></div>
+<div class="text"><h3><a href="../classrooms/206/index.html">一行票价放不满一块，会多加几次</a></h3><p>选择一行数据的工作块宽度，为求和、最大值和均值分别设计尾块处理。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/206/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=6" target="_blank" rel="noopener noreferrer">B 站 P6 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/206.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-206-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-206">实跑输出</a><a href="../labs/AI-Infra-206-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-206.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-207">
+<div class="number">207<small>05:30</small></div>
+<div class="text"><h3><a href="../classrooms/207/index.html">分数加上一千，概率还能算对吗</a></h3><p>用减去行最大值的办法实现稳定的概率归一化，核对概率总和、平移不变性和尾部处理。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/207/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=7" target="_blank" rel="noopener noreferrer">B 站 P7 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/207.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-207-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-207">实跑输出</a><a href="../labs/AI-Infra-207-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-207.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-208">
+<div class="number">208<small>05:00</small></div>
+<div class="text"><h3><a href="../classrooms/208/index.html">同一排分数差距太小，分母怎么选</a></h3><p>手算每行的均值与总体方差，加入稳定项，再检查缩放和平移对输出的影响。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/208/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=8" target="_blank" rel="noopener noreferrer">B 站 P8 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/208.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-208-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-208">实跑输出</a><a href="../labs/AI-Infra-208-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-208.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-209">
+<div class="number">209<small>05:12</small></div>
+<div class="text"><h3><a href="../classrooms/209/index.html">不减平均数，输出会偏向哪一边</a></h3><p>用三、四、零手算均方根尺度，再对比常量行、平移和逐元素权重的影响。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/209/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=9" target="_blank" rel="noopener noreferrer">B 站 P9 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/209.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-209-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-209">实跑输出</a><a href="../labs/AI-Infra-209-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-209.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-210">
+<div class="number">210<small>04:54</small></div>
+<div class="text"><h3><a href="../classrooms/210/index.html">一块结果怎样找到两边的输入</a></h3><p>从输出块的行列编号还原两张输入切片，并沿共同维度累计局部点积。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/210/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=10" target="_blank" rel="noopener noreferrer">B 站 P10 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/210.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-210-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-210">实跑输出</a><a href="../labs/AI-Infra-210-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-210.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g3"><div class="unit">单元 03　 /　 第 211–215 课</div>
+<h2>逐块计算注意力</h2><p>程序分组　·　分段点积　·　因果掩码　·　在线归一化　·　分块注意力</p>
+<article id="lesson-211">
+<div class="number">211<small>05:00</small></div>
+<div class="text"><h3><a href="../classrooms/211/index.html">先算相邻的哪一块，能多用几次旧数据</a></h3><p>对照逐行与分组遍历，追踪右侧矩阵块的两次引用间距，并验证不满组的尾部。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/211/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=11" target="_blank" rel="noopener noreferrer">B 站 P11 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/211.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-211-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-211">实跑输出</a><a href="../labs/AI-Infra-211-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-211.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-212">
+<div class="number">212<small>05:08</small></div>
+<div class="text"><h3><a href="../classrooms/212/index.html">内积太长，几份结果如何交接</a></h3><p>按共同维度拆出局部乘积，复现覆盖写造成的丢失，再用独立暂存区汇总校验。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/212/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=12" target="_blank" rel="noopener noreferrer">B 站 P12 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/212.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-212-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-212">实跑输出</a><a href="../labs/AI-Infra-212-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-212.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-213">
+<div class="number">213<small>05:19</small></div>
+<div class="text"><h3><a href="../classrooms/213/index.html">第一个词能看见后面的分数吗</a></h3><p>构造含对角线的因果掩码，合并长度限制和块边界，再处理没有可见位置的情形。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/213/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=13" target="_blank" rel="noopener noreferrer">B 站 P13 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/213.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-213-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-213">实跑输出</a><a href="../labs/AI-Infra-213-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-213.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-214">
+<div class="number">214<small>05:25</small></div>
+<div class="text"><h3><a href="../classrooms/214/index.html">分块读分数，旧的概率怎么改</a></h3><p>维护当前最大值和指数和，使用缩放因子合并不同分块，和一次性归一化比较。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/214/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=14" target="_blank" rel="noopener noreferrer">B 站 P14 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/214.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-214-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-214">实跑输出</a><a href="../labs/AI-Infra-214-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-214.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-215">
+<div class="number">215<small>05:08</small></div>
+<div class="text"><h3><a href="../classrooms/215/index.html">不存整张分数表，也能算出加权结果吗</a></h3><p>在在线分母之外增加一个加权分子，用分块方式求出单条查询的注意力输出。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/215/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=15" target="_blank" rel="noopener noreferrer">B 站 P15 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/215.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-215-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-215">实跑输出</a><a href="../labs/AI-Infra-215-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-215.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g4"><div class="unit">单元 04　 /　 第 216–220 课</div>
+<h2>调优并验收融合算子</h2><p>低精度校验　·　自动调优　·　性能基准　·　边界测试　·　第十一季综合实战</p>
+<article id="lesson-216">
+<div class="number">216<small>05:20</small></div>
+<div class="text"><h3><a href="../classrooms/216/index.html">输入先取整，累加时还能救回来吗</a></h3><p>分别模拟半精度存储、逐步半精度累加和高精度累加，建立分层参考。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/216/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=16" target="_blank" rel="noopener noreferrer">B 站 P16 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/216.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-216-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-216">实跑输出</a><a href="../labs/AI-Infra-216-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-216.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-217">
+<div class="number">217<small>05:24</small></div>
+<div class="text"><h3><a href="../classrooms/217/index.html">同一份代码，不同形状该选哪一档</a></h3><p>建立一张教学测量表，按输入形状选择候选配置，检查重复试跑是否污染输出。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/217/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=17" target="_blank" rel="noopener noreferrer">B 站 P17 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/217.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-217-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-217">实跑输出</a><a href="../labs/AI-Infra-217-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-217.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-218">
+<div class="number">218<small>05:31</small></div>
+<div class="text"><h3><a href="../classrooms/218/index.html">只看最好的一次，能选出赢家吗</a></h3><p>用同一组教学样本比较最小值、中位数与尾部时延，再把时延分位数换成有效带宽。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/218/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=18" target="_blank" rel="noopener noreferrer">B 站 P18 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/218.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-218-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-218">实跑输出</a><a href="../labs/AI-Infra-218-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-218.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-219">
+<div class="number">219<small>05:07</small></div>
+<div class="text"><h3><a href="../classrooms/219/index.html">长度刚过整块，哪项检查能抓到漏写</a></h3><p>为逐元素加一设计块宽两侧、非连续布局与错位写入三组反例，用独立参考发现错误。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/219/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=19" target="_blank" rel="noopener noreferrer">B 站 P19 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/219.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-219-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-219">实跑输出</a><a href="../labs/AI-Infra-219-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-219.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-220">
+<div class="number">220<small>05:33</small></div>
+<div class="text"><h3><a href="../classrooms/220/index.html">把球馆推荐分数变成一份可靠的概率表</a></h3><p>完成按行带有效长度的概率归一化，对照独立基准，检查空行、补位、平移与行和。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/220/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=20" target="_blank" rel="noopener noreferrer">B 站 P20 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/220.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-220-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-220">实跑输出</a><a href="../labs/AI-Infra-220-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-220.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="results" class="report"><div id="report11"><div class="unit">第 220 课　 /　综合实战</div>
+<h2>把球馆推荐分数变成一份可靠的概率表</h2><p>完成按行带有效长度的概率归一化，对照独立基准，检查空行、补位、平移与行和。</p>
+<a href="../classrooms/220/index.html">进入结课实验 →</a><a href="结课验收台.html">试一试结课验收台 →</a></div></section>
+<section class="report" id="practice">
+<h2>Triton 高性能算子配套实验</h2>
+<a href="data:application/zip;base64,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" download="AI-Infra-S11-extras.zip">下载本季拓展实验 ↓</a>
+<div class="files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/season11/extras/README.md" target="_blank" rel="noopener noreferrer">README.md ↗</a><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/season11/extras/gate.py" target="_blank" rel="noopener noreferrer">gate.py ↗</a></div></section>
+<footer>橘猫AI实验室　·　AI Infra 第十一季　·　含 AI 辅助制作内容 <a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>

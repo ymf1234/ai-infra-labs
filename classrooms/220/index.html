@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>把球馆推荐分数变成一份可靠的概率表 · AI Infra 第十一季 第 220 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-11" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十一季 · 第 220 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-11"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../219/index.html">← 第 219 课</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第十一季　/　第 220 课</div>
+    <h1>第十一季综合实战<span class="teal">：把球馆推荐分数变成一份可靠的概率表</span></h1>
+    <p>完成按行带有效长度的概率归一化，对照独立基准，检查空行、补位、平移与行和。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s11-bili="220" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=20" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 220 课，把球馆推荐分数变成一份可靠的概率表">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:33</h2>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=20&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=20&amp;t=34" target="_blank" rel="noopener noreferrer"><span>00:34</span>先定输入合同</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=20&amp;t=91" target="_blank" rel="noopener noreferrer"><span>01:31</span>做独立参考</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=20&amp;t=154" target="_blank" rel="noopener noreferrer"><span>02:34</span>拆开两张掩码</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=20&amp;t=209" target="_blank" rel="noopener noreferrer"><span>03:29</span>保护空行</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=20&amp;t=266" target="_blank" rel="noopener noreferrer"><span>04:26</span>验收再计时</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=20" target="_blank" rel="noopener noreferrer">第 220 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-220.srt" download="AI-Infra-220.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/220.md">图文教程</a>
+  <a href="../../season11/实验输出对照.html#lesson-220">实验输出对照</a>
+  <a href="../../season11/index.html">第十一季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-220-Colab.ipynb" download="AI-Infra-220-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-220-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>一个看台只有两张推荐票，另一个看台一张都没有，怎样让同一个算子安全处理两排数据？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 试算通过行数</h2>
+<p style="margin-top:8px">先预测公共偏移1000时的通过行数，再检查另外两种情况。 依次试试「公共偏移0」、「公共偏移100」、「公共偏移1000」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>公共偏移0 → 3行　公共偏移0时，通过行数为3行。与公共偏移100时的3行相比，结果相同。</li><li>公共偏移100 → 3行　公共偏移100时，通过行数为3行。与公共偏移0时的3行相比，结果相同。</li><li>公共偏移1000 → 3行　公共偏移1000时，通过行数为3行。与公共偏移100时的3行相比，结果相同。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">主课用 CPU 对照数学规则。随课真机实验把一行交给一个 Triton 程序实例，限定短行、有限数值和连续存储。确认设备与软件环境后再对比参考实现，没有显卡也能独立核对本课五格实验。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://triton-lang.org/main/getting-started/tutorials/02-fused-softmax.html">Triton · 融合 Softmax ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://triton-lang.org/main/python-api/generated/triton.language.load.html">Triton · 掩码加载 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://triton-lang.org/main/python-api/generated/triton.language.store.html">Triton · 掩码写回 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://triton-lang.org/main/programming-guide/chapter-3/debugging.html">Triton · 调试方法 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season11/extras/README.md">第十一季拓展实验 · Triton 高性能算子 ↗</a></p></details></section>
+<p class="report-link"><a href="../../season11/结课验收台.html">打开结课验收台 →</a></p>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-11"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../219/index.html">← 第 219 课</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第十一季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 220, "starts": [0.0, 33.828, 90.704, 153.628, 209.112, 265.676], "duration": 333.036, "chaps": ["今天的任务", "先定输入合同", "做独立参考", "拆开两张掩码", "保护空行", "验收再计时"], "pauses": [81.115, 140.029, 198.603, 255.399, 312.326], "steps": [{"name": "先定输入合同", "title": "空行应该返回什么？", "note": "真实长度在零和列数之间", "lab": ["试算目标行和", "先预测有效长度0时的目标行和，再检查另外两种情况。", [["有效长度5", "1", "有效长度5时，目标行和为1。与有效长度2时的1相比，结果相同。"], ["有效长度2", "1", "有效长度2时，目标行和为1。与有效长度5时的1相比，结果相同。"], ["有效长度0", "0", "有效长度0时，目标行和为0。与有效长度2时的1相比，结果减少1。"]]], "quiz": ["本例中，有效长度2时，目标行和是多少？", ["0", "1", "2.0"], 1, "有效长度2时，目标行和为1。与有效长度5时的1相比，结果相同。"], "code": "def contract(n):\n    assert 0\u003c=n\u003c=5\n    return int(n>0)\n\ncases = [5, 2, 0]\nanswers = [contract(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [1, 1, 0]", "text": "同一张表有五列，每一行都附带一个真实长度，只有左边这一段参与推荐。真实长度大于零时，有效位置的概率和为一，右侧无效位置都返回零。如果长度为零，就直接约定整行输出为零，避免在空集合上寻找最大值。\n\n把表格按满行、短行和空行分开检查，先写出各自的目标行和。以中间一项为例，有效长度2时的目标行和是1，另外两项按顺序是1和0。本课的真实输入都要是有限数，超出范围的长度应该在入口被拒绝。\n\n主机端检查 0 \u003c= length \u003c= n_cols。此处约定有效区为前缀，不能直接表示中间挖空的数据。"}, {"name": "做独立参考", "title": "高分藏在补位里会怎样？", "note": "切出有效前缀再计算", "lab": ["试算第二项概率", "先预测补位得分2000时的第二项概率，再检查另外两种情况。", [["补位得分0", "73.11%", "补位得分0时，第二项概率为73.11%。与补位得分1002时的73.11%相比，结果相同。"], ["补位得分1002", "73.11%", "补位得分1002时，第二项概率为73.11%。与补位得分0时的73.11%相比，结果相同。"], ["补位得分2000", "73.11%", "补位得分2000时，第二项概率为73.11%。与补位得分1002时的73.11%相比，结果相同。"]]], "quiz": ["本例中，补位得分0时，第二项概率是多少？", ["73.11%", "74.11%", "75.11%"], 0, "补位得分0时，第二项概率为73.11%。与补位得分1002时的73.11%相比，结果相同。"], "code": "from math import exp\ndef reference(pad):\n    x=([1000,1001]+[pad]*3)[:2]\n    w=[exp(i-max(x)) for i in x]\n    return round(100*w[1]/sum(w),2)\n\ncases = [0, 1002, 2000]\nanswers = [reference(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [73.11, 73.11, 73.11]", "text": "拿第一项得分一千、第二项一千零一做有效前缀，把后面三项留给无效数据。先切出前两项，减最大值，求指数，再除以两份权重之和。无论后面补的数比真实得分高多少，它都不应该参与最大值或分母。\n\n刻意给补位塞进两千分，再检查第二个活动拿到的概率是否改变。沿着输入顺序读出来，小白记录的三个结果是73.11%、73.11%、73.11%。基准实现要尽量直观，避免和核函数共享同一套容易出错的索引代码。\n\n参考路径先用 row[:length] 缩短输入，随后才做稳定归一化和右侧补零。"}, {"name": "拆开两张掩码", "title": "无效位置为什么还要写零？", "note": "输入长度与输出宽度不能混用", "lab": ["试算要写零的项数", "先预测有效长度0时的要写零的项数，再检查另外两种情况。", [["有效长度5", "0个", "有效长度5时，要写零的项数为0个。与有效长度2时的3个相比，结果减少3个。"], ["有效长度2", "3个", "有效长度2时，要写零的项数为3个。与有效长度5时的0个相比，结果增加3个。"], ["有效长度0", "5个", "有效长度0时，要写零的项数为5个。与有效长度2时的3个相比，结果增加2个。"]]], "quiz": ["本例中，有效长度0时，要写零的项数是多少？", ["0个", "3个", "5个"], 2, "有效长度0时，要写零的项数为5个。与有效长度2时的3个相比，结果增加2个。"], "code": "def zeros(n):\n    slots=range(8)\n    return sum(i\u003c5 and i>=n for i in slots)\n\ncases = [5, 2, 0]\nanswers = [zeros(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [0, 3, 5]", "text": "把一行放进八格工作块，输出数组实际只分配五格。读取和参与计算的范围看真实长度，输出写回的范围看实际列数。短行里有几个位置无需读取，却属于输出的一部分，要明确写成零。\n\n把每行五个位置分成真实项和需要主动清零的项，数一数后者有几个。最后那组的要写零的项数是5个，向前看，第一组是0个，第二组是3个。若写回只用读取掩码，这些位置就可能保留上一次调用留下的旧概率。\n\n普通指针向量的读条件为 cols \u003c length，写条件为 cols \u003c n_cols。最后三个越界位置不允许写入。"}, {"name": "保护空行", "title": "分母为零时该从哪一步改？", "note": "为空行选择安全的参考值和分母", "lab": ["试算有限输出数", "先预测有效长度5时的有限输出数，再检查另外两种情况。", [["有效长度0", "5个", "有效长度0时，有限输出数为5个。与有效长度2时的5个相比，结果相同。"], ["有效长度2", "5个", "有效长度2时，有限输出数为5个。与有效长度0时的5个相比，结果相同。"], ["有效长度5", "5个", "有效长度5时，有限输出数为5个。与有效长度2时的5个相比，结果相同。"]]], "quiz": ["本例中，有效长度2时，有限输出数是多少？", ["6.0个", "5个", "7.0个"], 1, "有效长度2时，有限输出数为5个。与有效长度0时的5个相比，结果相同。"], "code": "from math import exp,inf,isfinite,isclose\ndef block(n):\n    x=[1000,1001,1002,1003,1004]\n    row=[x[i] if i\u003cn else -inf for i in range(8)]\n    m=max(row) if n else 0\n    w=[exp(v-m) for v in row]\n    den=sum(w) if n else 1\n    out=[v/den for v in w[:5]]\n    assert isclose(sum(out),float(n>0))\n    assert out[n:]==[0]*(5-n)\n    return sum(isfinite(p) for p in out)\n\ncases = [0, 2, 5]\nanswers = [block(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [5, 5, 5]", "text": "空行如果整排先填成负无穷，取最大值以后再相减，就会产生无效运算。为它单独指定零作为参考点，并让分母使用一，所有权重都保持为零。非空行按原来的稳定公式执行，最终每个结果都要通过有限数检查。\n\n运行下面的完整块模拟，同时检查最后三个补位没有写进返回数组。核对一下橘子写在纸上的结果，有效长度0对应5个，有效长度2对应5个，有效长度5对应5个。只有分母安全还不够，空行的参考点也要先处理好。\n\n设备实现可用 tl.where(length > 0, maximum, 0.0) 选择安全参考点，并用同样的条件选择分母。"}, {"name": "验收再计时", "title": "能经得住平移和空行测试吗？", "note": "同时检查归一化、补位和数值稳定", "lab": ["试算通过行数", "先预测公共偏移1000时的通过行数，再检查另外两种情况。", [["公共偏移0", "3行", "公共偏移0时，通过行数为3行。与公共偏移100时的3行相比，结果相同。"], ["公共偏移100", "3行", "公共偏移100时，通过行数为3行。与公共偏移0时的3行相比，结果相同。"], ["公共偏移1000", "3行", "公共偏移1000时，通过行数为3行。与公共偏移100时的3行相比，结果相同。"]]], "quiz": ["本例中，公共偏移0时，通过行数是多少？", ["3行", "4.0行", "5.0行"], 0, "公共偏移0时，通过行数为3行。与公共偏移100时的3行相比，结果相同。"], "code": "from math import exp,isclose\ndef audit(delta):\n    def ref(n,shift):\n        x=[i+shift for i in range(n)]\n        w=[exp(i-max(x)) for i in x]\n        return [v/sum(w) for v in w]+[0]*(5-n)\n    count=0\n    for n in [5,2,0]:\n        got=ref(n,delta)\n        assert got[n:]==[0]*(5-n)\n        assert isclose(sum(got),int(n>0))\n        assert all(isclose(x,y) for x,y in zip(got,ref(n,0)))\n        count+=1\n    return count\n\ncases = [0, 100, 1000]\nanswers = [audit(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [3, 3, 3]", "text": "最后把五个候选从低到高排好，再给真实位置统一增加一份分数。用两种偏移分别运行参考公式，结果应当只取决于相对分差。真实位置全部有效时检查总和，只有两个活动时还要查无效位置，空行则逐项查零。\n\n观察每种偏移下，有几行能同时通过数值和布局两类检查。三组的通过行数依次是3行、3行和3行，要和卡片里的输入一一对应。把同一批边界样本交给真机实验，结果通过后才开始记录时间和配置。\n\n随课的选做程序会把 GPU 输出移回主机并和独立参考逐项比较。代码通过 CPU 校验不等于已经获得显卡测试结果。"}], "outputs": ["[(5, 1), (2, 1), (0, 0)]", "[(0, 73.11), (1002, 73.11), (2000, 73.11)]", "[(5, 0), (2, 3), (0, 5)]", "[(0, 5), (2, 5), (5, 5)]", "[(0, 3), (100, 3), (1000, 3)]"]};
+const key='aiinfra11-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/220.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator("均分机会的有效候选","真实候选同分，位置从零开始。空行和无效位置都返回零。",[["有效数", 0, 8, 2], ["位置", 0, 7, 1]],(a,b)=>[a>b?(100/a).toFixed(2)+'%':'0%',a?'真实候选的总概率为一。':'没有候选，整行返回零。',Math.min(1,Math.max(0,a>b?1/a:0))])
+</script></body></html>

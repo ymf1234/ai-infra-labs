@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>不存整张分数表，也能算出加权结果吗 · AI Infra 第十一季 第 215 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-11" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十一季 · 第 215 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-11"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../214/index.html">← 第 214 课</a><a href="../216/index.html">第 216 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第十一季　/　第 215 课</div>
+    <h1>分块注意力<span class="teal">：不存整张分数表，也能算出加权结果吗</span></h1>
+    <p>在在线分母之外增加一个加权分子，用分块方式求出单条查询的注意力输出。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s11-bili="215" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=15" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 215 课，不存整张分数表，也能算出加权结果吗">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:08</h2>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=15&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=15&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>先算参考</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=15&amp;t=87" target="_blank" rel="noopener noreferrer"><span>01:27</span>保留旧分子</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=15&amp;t=136" target="_blank" rel="noopener noreferrer"><span>02:16</span>重标定旧贡献</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=15&amp;t=192" target="_blank" rel="noopener noreferrer"><span>03:12</span>把新值并入</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=15&amp;t=244" target="_blank" rel="noopener noreferrer"><span>04:04</span>逐块对照</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=15" target="_blank" rel="noopener noreferrer">第 215 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-215.srt" download="AI-Infra-215.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/215.md">图文教程</a>
+  <a href="../../season11/实验输出对照.html#lesson-215">实验输出对照</a>
+  <a href="../../season11/index.html">第十一季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-215-Colab.ipynb" download="AI-Infra-215-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-215-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>广告位只要最后的加权评分，还需要把每个候选人的概率全部存下来吗？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 试算分块输出</h2>
+<p style="margin-top:8px">先预测块宽3时的分块输出，再检查另外两种情况。 依次试试「块宽1」、「块宽2」、「块宽3」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>块宽1 → 8　块宽1时，分块输出为8。与块宽2时的8相比，结果相同。</li><li>块宽2 → 8　块宽2时，分块输出为8。与块宽1时的8相比，结果相同。</li><li>块宽3 → 8　块宽3时，分块输出为8。与块宽2时的8相比，结果相同。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">本课使用预先给定的一行注意力分数与标量取值。实际分数还要从查询和键做缩放点积，值向量有几列就要同步更新几个分子。主课没有运行完整的注意力内核，也没有实测显存峰值。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://triton-lang.org/main/getting-started/tutorials/06-fused-attention.html">Triton · 融合注意力 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/1805.02867">Milakov 与 Gimelshein · 在线归一化 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html">PyTorch · 缩放点积注意力 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season11/extras/README.md">第十一季拓展实验 · Triton 高性能算子 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-11"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../214/index.html">← 第 214 课</a><a href="../216/index.html">第 216 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第十一季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 215, "starts": [0.0, 31.164, 86.648, 135.94, 192.12, 243.716], "duration": 307.956, "chaps": ["今天的任务", "先算参考", "保留旧分子", "重标定旧贡献", "把新值并入", "逐块对照"], "pauses": [75.989, 126.173, 181.29, 233.332, 290.029], "steps": [{"name": "先算参考", "title": "概率和评分分别装在哪儿？", "note": "每个权重只乘对应的值", "lab": ["试算单项贡献", "先预测候选下标2时的单项贡献，再检查另外两种情况。", [["候选下标0", "0.5", "候选下标0时，单项贡献为0.5。与候选下标1时的1.5相比，结果减少1。"], ["候选下标1", "1.5", "候选下标1时，单项贡献为1.5。与候选下标0时的0.5相比，结果增加1。"], ["候选下标2", "6", "候选下标2时，单项贡献为6。与候选下标1时的1.5相比，结果增加4.5。"]]], "quiz": ["本例中，候选下标2时，单项贡献是多少？", ["0.5", "1.5", "6"], 2, "候选下标2时，单项贡献为6。与候选下标1时的1.5相比，结果增加4.5。"], "code": "def contribution(i):\n    w=[1,1,2]\n    v=[2,6,12]\n    return w[i]*v[i]/sum(w)\n\ncases = [0, 1, 2]\nanswers = [contribution(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [0.5, 1.5, 6]", "text": "三项未归一的权重是一、一、二，对应的取值分别为二、六、十二。先把权重除以总数四，再用各自的概率乘上对应取值。每项贡献相加就是最终输出，它应该落在最小值二和最大值十二之间。\n\n先看三个候选位置分别贡献多少，再把三笔合成一份参考值。沿着输入顺序读出来，小白记录的三个结果是0.5、1.5、6。分数决定应该看谁，取值决定真正带走的内容，两个数组不能混在一起。\n\n本例使用预先算好的自然对数分数 [0, 0, log(2)]，对应的未归一权重为 [1, 1, 2]。"}, {"name": "保留旧分子", "title": "前两项需要留下几个数？", "note": "保存当前最大值、分母与分子", "lab": ["试算旧分子", "先预测第二项取值10时的旧分子，再检查另外两种情况。", [["第二项取值2", "4", "第二项取值2时，旧分子为4。与第二项取值6时的8相比，结果减少4。"], ["第二项取值6", "8", "第二项取值6时，旧分子为8。与第二项取值2时的4相比，结果增加4。"], ["第二项取值10", "12", "第二项取值10时，旧分子为12。与第二项取值6时的8相比，结果增加4。"]]], "quiz": ["本例中，第二项取值6时，旧分子是多少？", ["4", "8", "12"], 1, "第二项取值6时，旧分子为8。与第二项取值2时的4相比，结果增加4。"], "code": "def previous(v):\n    weights=[1,1]\n    return weights[0]*2+weights[1]*v\n\ncases = [2, 6, 10]\nanswers = [previous(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [4, 8, 12]", "text": "先处理两个零分，它们的相对权重都是一。分母等于二，分子是对应两个取值的和，最大值仍是零。暂时不做最后的除法，下一块可能会改变统一的参考最大值。\n\n把第一个值固定为二，只改第二个值，观察未归一的加权分子。最后那组的旧分子是12，向前看，第一组是4，第二组是8。分子和分母要使用同一种相对尺度，否则相除时无法消掉共同因子。\n\n每列值向量都要各自累加。完整块式注意力中可用概率块与值块做矩阵乘。"}, {"name": "重标定旧贡献", "title": "分母缩小一半，分子呢？", "note": "旧分子也乘同一个缩放因子", "lab": ["试算调整后旧分子", "先预测第三项权重4时的调整后旧分子，再检查另外两种情况。", [["第三项权重1", "8", "第三项权重1时，调整后旧分子为8。与第三项权重2时的4相比，结果增加4。"], ["第三项权重2", "4", "第三项权重2时，调整后旧分子为4。与第三项权重1时的8相比，结果减少4。"], ["第三项权重4", "2", "第三项权重4时，调整后旧分子为2。与第三项权重2时的4相比，结果减少2。"]]], "quiz": ["本例中，第三项权重1时，调整后旧分子是多少？", ["8", "4", "2"], 0, "第三项权重1时，调整后旧分子为8。与第三项权重2时的4相比，结果增加4。"], "code": "from math import exp,log\ndef rescale(w):\n    alpha=exp(0-log(w))\n    return round(8*alpha,5)\n\ncases = [1, 2, 4]\nanswers = [rescale(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [8, 4, 2]", "text": "第三项的未归一权重是二，所以新的最大分数是二的自然对数。把参考点从零移到这里，前两项的相对权重都要缩小一半。原先分母二变成一，分子八也必须同步变成四。\n\n把第三项权重换成几种不同倍数，单独看旧分子折算以后还有多少。核对一下橘子写在纸上的结果，第三项权重1对应8，第三项权重2对应4，第三项权重4对应2。如果只调分母，原先两项就会在加权结果里占去双倍的份额。\n\n旧分子更新为 acc * exp(m_old - m_new)，旧分母要使用同一个系数。"}, {"name": "把新值并入", "title": "最后一次除法在何时？", "note": "全部分块合并后再相除", "lab": ["试算最终输出", "先预测第三项取值12时的最终输出，再检查另外两种情况。", [["第三项取值4", "4", "第三项取值4时，最终输出为4。与第三项取值8时的6相比，结果减少2。"], ["第三项取值8", "6", "第三项取值8时，最终输出为6。与第三项取值4时的4相比，结果增加2。"], ["第三项取值12", "8", "第三项取值12时，最终输出为8。与第三项取值8时的6相比，结果增加2。"]]], "quiz": ["本例中，第三项取值12时，最终输出是多少？", ["4", "6", "8"], 2, "第三项取值12时，最终输出为8。与第三项取值8时的6相比，结果增加2。"], "code": "def finish(v):\n    numerator=4+v\n    denominator=1+1\n    return numerator/denominator\n\ncases = [4, 8, 12]\nanswers = [finish(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [4, 6, 8]", "text": "保持第三项权重为二，它在新零点的相对权重就是一。旧分母一加上新权重一，最后得到二，旧分子四再加上第三项的值。把两份累计值相除，第三项取十二时，结果正好是八。\n\n让第三个看台交出不同的评价，比较它对最后结果的影响。三组的最终输出依次是4、6和8，要和卡片里的输入一一对应。最后除一次可以避免逐块把归一化后的结果再还原成加权和。\n\n对于每行一个分母的二维输出，最后一步可表示为 acc / l[:, None]。"}, {"name": "逐块对照", "title": "改变块宽还能对上吗？", "note": "和显式概率表计算的结果比较", "lab": ["试算分块输出", "先预测块宽3时的分块输出，再检查另外两种情况。", [["块宽1", "8", "块宽1时，分块输出为8。与块宽2时的8相比，结果相同。"], ["块宽2", "8", "块宽2时，分块输出为8。与块宽1时的8相比，结果相同。"], ["块宽3", "8", "块宽3时，分块输出为8。与块宽2时的8相比，结果相同。"]]], "quiz": ["本例中，块宽2时，分块输出是多少？", ["9.0", "8", "10.0"], 1, "块宽2时，分块输出为8。与块宽1时的8相比，结果相同。"], "code": "from math import exp,log,isclose\ndef streamed(b):\n    scores=[0,0,log(2)]\n    v=[2,6,12]\n    m=None\n    z=acc=0\n    for i in range(0,3,b):\n        row=scores[i:i+b]\n        new=max(row) if m is None else max(m,max(row))\n        alpha=0 if m is None else exp(m-new)\n        p=[exp(x-new) for x in row]\n        acc=alpha*acc+sum(a*t for a,t in zip(p,v[i:i+b]))\n        z=alpha*z+sum(p)\n        m=new\n    assert isclose(acc/z,(2+6+2*12)/4)\n    return round(acc/z,5)\n\ncases = [1, 2, 3]\nanswers = [streamed(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [8, 8, 8]", "text": "最后按真实的对数分数和三个取值再跑一遍，逐块更新最大值、分母与分子。每轮先把旧量换到新尺度，再把新块相对权重和它贡献的分数加入。整行对照用完整权重表计算，流式版本只留下累计状态和正在处理的块。\n\n改变分块宽度，让第三项单独到来或随其他项一起到来。块宽1时得到8，块宽2时得到8，轮到块宽3时答案是8。程序检查的是单条查询的数学结果，不能从几行循环直接推断显卡加速倍数。\n\n这里使用自然指数。若改用以二为底的快速指数，需要相应转换分数尺度。"}], "outputs": ["[(0, 0.5), (1, 1.5), (2, 6.0)]", "[(2, 4), (6, 8), (10, 12)]", "[(1, 8.0), (2, 4.0), (4, 2.0)]", "[(4, 4.0), (8, 6.0), (12, 8.0)]", "[(1, 8.0), (2, 8.0), (3, 8.0)]"]};
+const key='aiinfra11-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/215.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator("给第三个看台加权","前两个看台的值为 2 和 6，未归一权重均为 1。调整第三项的值和权重。",[["第三项取值", 0, 20, 12], ["第三项权重", 1, 8, 2]],(a,b)=>['加权结果 '+((8+a*b)/(2+b)).toFixed(3),'分子 '+(8+a*b)+'，分母 '+(2+b)+'。',Math.min(1,Math.max(0,(8+a*b)/(2+b)/20))])
+</script></body></html>

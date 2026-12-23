@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同一份座位表，怎样按列取数据 · AI Infra 第十一季 第 203 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-11" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十一季 · 第 203 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-11"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../202/index.html">← 第 202 课</a><a href="../204/index.html">第 204 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第十一季　/　第 203 课</div>
+    <h1>指针步幅<span class="teal">：同一份座位表，怎样按列取数据</span></h1>
+    <p>从行列步幅重建元素位置，用转置视图和带间隔的行验证指针计算。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s11-bili="203" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=3" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 203 课，同一份座位表，怎样按列取数据">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 04:43</h2>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=3&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=3&amp;t=29" target="_blank" rel="noopener noreferrer"><span>00:29</span>找行的起点</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=3&amp;t=76" target="_blank" rel="noopener noreferrer"><span>01:16</span>走到目标列</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=3&amp;t=125" target="_blank" rel="noopener noreferrer"><span>02:05</span>交换步幅</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=3&amp;t=178" target="_blank" rel="noopener noreferrer"><span>02:58</span>复现错误</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=3&amp;t=225" target="_blank" rel="noopener noreferrer"><span>03:45</span>留一格哨兵</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=3" target="_blank" rel="noopener noreferrer">第 203 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-203.srt" download="AI-Infra-203.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/203.md">图文教程</a>
+  <a href="../../season11/实验输出对照.html#lesson-203">实验输出对照</a>
+  <a href="../../season11/index.html">第十一季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-203-Colab.ipynb" download="AI-Infra-203-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-203-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>明明是三列数字，为什么走到下一行却要跨五格？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 试算本行总和</h2>
+<p style="margin-top:8px">先预测行号2时的本行总和，再检查另外两种情况。 依次试试「行号0」、「行号1」、「行号2」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>行号0 → 6　行号0时，本行总和为6。与行号1时的15相比，结果减少9。</li><li>行号1 → 15　行号1时，本行总和为15。与行号0时的6相比，结果增加9。</li><li>行号2 → 24　行号2时，本行总和为24。与行号1时的15相比，结果增加9。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">步幅按元素计，操作合法视图前先确定起点、形状和步幅。本课只处理正步幅、没有重叠写入的例子。若核函数只接受连续张量，就在入口检查该约束或明确转换。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://triton-lang.org/main/getting-started/tutorials/03-matrix-multiplication.html">Triton · 矩阵乘法 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://triton-lang.org/main/python-api/generated/triton.language.load.html">Triton · 掩码加载 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season11/extras/README.md">第十一季拓展实验 · Triton 高性能算子 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-11"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../202/index.html">← 第 202 课</a><a href="../204/index.html">第 204 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第十一季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 203, "starts": [0.0, 28.62, 75.608, 125.476, 177.504, 225.356], "duration": 283.068, "chaps": ["今天的任务", "找行的起点", "走到目标列", "交换步幅", "复现错误", "留一格哨兵"], "pauses": [66.657, 116.158, 167.238, 215.754, 264.768], "steps": [{"name": "找行的起点", "title": "底层每行放几个数？", "note": "步幅记录移动一格跨越的元素数", "lab": ["试算行首偏移", "先预测行号2时的行首偏移，再检查另外两种情况。", [["行号0", "0", "行号0时，行首偏移为0。与行号1时的5相比，结果减少5。"], ["行号1", "5", "行号1时，行首偏移为5。与行号0时的0相比，结果增加5。"], ["行号2", "10", "行号2时，行首偏移为10。与行号1时的5相比，结果增加5。"]]], "quiz": ["本例中，行号2时，行首偏移是多少？", ["0", "5", "10"], 2, "行号2时，行首偏移为10。与行号1时的5相比，结果增加5。"], "code": "def start(r):\n    stride=5\n    return r*stride\n\ncases = [0, 1, 2]\nanswers = [start(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [0, 5, 10]", "text": "每一行只有三张真票，行尾另外留了两个空位。从一行走到下一行的同一列，要越过五个元素，这就是行步幅。把行号乘以五，得到这一行开头相对首元素的位置。\n\n小白按编号把每排第一个位置圈出来，空位也被算进了距离。行号0时得到0，行号1时得到5，轮到行号2时答案是10。不能因为显示出来只有三列，就假设底下对应的行步幅也等于三。\n\nPyTorch 中可用 x.stride(0) 取得行步幅。本课传给核函数的步幅按元素计。"}, {"name": "走到目标列", "title": "一行里怎样隔列取票？", "note": "沿列方向再加一份偏移", "lab": ["试算元素下标", "先预测目标列2时的元素下标，再检查另外两种情况。", [["目标列0", "5", "目标列0时，元素下标为5。与目标列1时的6相比，结果减少1。"], ["目标列1", "6", "目标列1时，元素下标为6。与目标列0时的5相比，结果增加1。"], ["目标列2", "7", "目标列2时，元素下标为7。与目标列1时的6相比，结果增加1。"]]], "quiz": ["本例中，目标列1时，元素下标是多少？", ["5", "6", "7"], 1, "目标列1时，元素下标为6。与目标列0时的5相比，结果增加1。"], "code": "def index(c):\n    row=1\n    sr,sc=5,1\n    return row*sr+c*sc\n\ncases = [0, 1, 2]\nanswers = [index(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [5, 6, 7]", "text": "在第二行的起点停下，接下来每走一格要向右跨一个元素。行号乘行步幅，再加列号乘列步幅，两段位移合成一个元素下标。若视图只选隔列的元素，列步幅也要按真实格距修改。\n\n看着第二行的三个数，判断下标是在底层数组中的哪个位置。从第一项读到最后一项，元素下标分别为5、6和7。列步幅这一项同样重要，写死为一会限制这个核函数能够接收的布局。\n\n偏移公式为 row * stride_r + col * stride_c。指针若已指向视图首项，不要再重复加起点。"}, {"name": "交换步幅", "title": "转置能不搬数据吗？", "note": "交换行列的形状和步幅", "lab": ["试算读到的值", "先预测转置列号2时的读到的值，再检查另外两种情况。", [["转置列号0", "100", "转置列号0时，读到的值为100。与转置列号1时的105相比，结果减少5。"], ["转置列号1", "105", "转置列号1时，读到的值为105。与转置列号0时的100相比，结果增加5。"], ["转置列号2", "110", "转置列号2时，读到的值为110。与转置列号1时的105相比，结果增加5。"]]], "quiz": ["本例中，转置列号0时，读到的值是多少？", ["100", "105", "110"], 0, "转置列号0时，读到的值为100。与转置列号1时的105相比，结果减少5。"], "code": "def transposed(c):\n    backing=list(range(100,115))\n    return backing[c*5]\n\ncases = [0, 1, 2]\nanswers = [transposed(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [100, 105, 110]", "text": "让新表的第一行分别读出旧表每一行的第一项。原来往下走才用的步幅五，转置后就成了往右走的列步幅。新表沿行方向只跨一个原元素，因此两条步幅恰好互换。\n\n把底层数组设成从一百开始的连续数字，直接读出转置后第一排的值。开头和末尾分别给出100和110，中间这组的读到的值为105。建立这种视图可以共享原来的存储，后续读取的访问模式也跟着变了。\n\n如果原步幅是 (5, 1)，转置视图的步幅就是 (1, 5)。"}, {"name": "复现错误", "title": "哪一行最容易蒙混过关？", "note": "核对连续假设与真实布局", "lab": ["试算下标误差", "先预测行号2时的下标误差，再检查另外两种情况。", [["行号0", "0格", "行号0时，下标误差为0格。与行号1时的2格相比，结果减少2格。"], ["行号1", "2格", "行号1时，下标误差为2格。与行号0时的0格相比，结果增加2格。"], ["行号2", "4格", "行号2时，下标误差为4格。与行号1时的2格相比，结果增加2格。"]]], "quiz": ["本例中，行号2时，下标误差是多少？", ["0格", "2格", "4格"], 2, "行号2时，下标误差为4格。与行号1时的2格相比，结果增加2格。"], "code": "def gap(i):\n    wanted=i*5+2\n    return wanted-(i*3+2)\n\ncases = [0, 1, 2]\nanswers = [gap(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [0, 2, 4]", "text": "忘记行尾空位的旧程序仍按三列连续存储来寻址。把真正的末列位置减去旧程序的位置，就得到偏差。第一行还没有跨过任何空位，所有列看上去都正确。\n\n如果只用一排票做单元测试，这种错误会躲过所有断言。以中间一项为例，行号1时的下标误差是2格，另外两项按顺序是0格和4格。测试非连续输入时必须实际访问第二行以后的位置。\n\n对比 i * stride_r + j 和 i * n_cols + j，这里列步幅固定为一。"}, {"name": "留一格哨兵", "title": "能把空位悄悄读进来吗？", "note": "用不同值标记真实区和空隙", "lab": ["试算本行总和", "先预测行号2时的本行总和，再检查另外两种情况。", [["行号0", "6", "行号0时，本行总和为6。与行号1时的15相比，结果减少9。"], ["行号1", "15", "行号1时，本行总和为15。与行号0时的6相比，结果增加9。"], ["行号2", "24", "行号2时，本行总和为24。与行号1时的15相比，结果增加9。"]]], "quiz": ["本例中，行号1时，本行总和是多少？", ["6", "15", "24"], 1, "行号1时，本行总和为15。与行号0时的6相比，结果增加9。"], "code": "def verify(r):\n    data=[1,2,3,-1,-1,4,5,6,-1,-1,7,8,9,-1,-1]\n    row=[data[r*5+c] for c in range(3)]\n    assert -1 not in row\n    return sum(row)\n\ncases = [0, 1, 2]\nanswers = [verify(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [6, 15, 24]", "text": "把每行的三项分别放入一到九，空位全都填成负一。程序按真实步幅读取每一行，再检查有没有读进特殊标记。每一排都能取出三个连续的正数，求和还能帮助定位错行。\n\n选第一行、中间行和末行，逐行检查访问的内容。沿着输入顺序读出来，小白记录的三个结果是6、15、24。如果负一本身可能是合法数据，可以另存一份有效位置表来核对。\n\n用 tl.load(base + offsets, mask=valid, other=0) 时仍需正确构造步幅，掩码不能纠正错误地址。"}], "outputs": ["[(0, 0), (1, 5), (2, 10)]", "[(0, 5), (1, 6), (2, 7)]", "[(0, 100), (1, 105), (2, 110)]", "[(0, 0), (1, 2), (2, 4)]", "[(0, 6), (1, 15), (2, 24)]"]};
+const key='aiinfra11-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/203.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator("取哪一个座位？","三行三列，底层每行五格，首项在偏移零。",[["行号", 0, 2, 2], ["列号", 0, 2, 1]],(a,b)=>['元素偏移 '+(a*5+b),'按连续布局误算会差 '+(2*a)+' 格。',Math.min(1,Math.max(0,(a*5+b)/12))])
+</script></body></html>

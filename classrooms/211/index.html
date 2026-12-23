@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>先算相邻的哪一块，能多用几次旧数据 · AI Infra 第十一季 第 211 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-11" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十一季 · 第 211 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-11"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../210/index.html">← 第 210 课</a><a href="../212/index.html">第 212 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第十一季　/　第 211 课</div>
+    <h1>程序分组<span class="teal">：先算相邻的哪一块，能多用几次旧数据</span></h1>
+    <p>对照逐行与分组遍历，追踪右侧矩阵块的两次引用间距，并验证不满组的尾部。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s11-bili="211" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=11" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 211 课，先算相邻的哪一块，能多用几次旧数据">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:00</h2>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=11&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=11&amp;t=32" target="_blank" rel="noopener noreferrer"><span>00:32</span>先排成一行</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=11&amp;t=89" target="_blank" rel="noopener noreferrer"><span>01:29</span>再看右边表</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=11&amp;t=137" target="_blank" rel="noopener noreferrer"><span>02:17</span>两排一组</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=11&amp;t=186" target="_blank" rel="noopener noreferrer"><span>03:06</span>处理残组</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=11&amp;t=238" target="_blank" rel="noopener noreferrer"><span>03:58</span>证明没漏块</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=11" target="_blank" rel="noopener noreferrer">第 211 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-211.srt" download="AI-Infra-211.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/211.md">图文教程</a>
+  <a href="../../season11/实验输出对照.html#lesson-211">实验输出对照</a>
+  <a href="../../season11/index.html">第十一季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-211-Colab.ipynb" download="AI-Infra-211-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-211-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>结果总共是十二块，换个编号方法，能让同一块输入更早被再次用到吗？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 试算遗漏块数</h2>
+<p style="margin-top:8px">先预测分组上限4时的遗漏块数，再检查另外两种情况。 依次试试「分组上限1」、「分组上限2」、「分组上限4」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>分组上限1 → 0个　分组上限1时，遗漏块数为0个。与分组上限2时的0个相比，结果相同。</li><li>分组上限2 → 0个　分组上限2时，遗漏块数为0个。与分组上限1时的0个相比，结果相同。</li><li>分组上限4 → 0个　分组上限4时，遗漏块数为0个。与分组上限2时的0个相比，结果相同。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">本例研究程序编号映射，距离按排出的编号计算。实际执行先后受硬件调度影响，是否提高缓存命中率、能否提速都要在目标形状和设备上验证。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://triton-lang.org/main/getting-started/tutorials/03-matrix-multiplication.html">Triton · 矩阵乘法 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://triton-lang.org/main/python-api/triton.language.html">Triton · 语言接口 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season11/extras/README.md">第十一季拓展实验 · Triton 高性能算子 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-11"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../210/index.html">← 第 210 课</a><a href="../212/index.html">第 212 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第十一季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 211, "starts": [0.0, 31.692, 88.88, 136.588, 185.856, 238.388], "duration": 299.964, "chaps": ["今天的任务", "先排成一行", "再看右边表", "两排一组", "处理残组", "证明没漏块"], "pauses": [77.73, 126.63, 176.15, 227.706, 280.913], "steps": [{"name": "先排成一行", "title": "连续几个实例共用左表？", "note": "逐行映射让同一块行相邻", "lab": ["试算不同块行数", "先预测查看实例数6时的不同块行数，再检查另外两种情况。", [["查看实例数3", "1种", "查看实例数3时，不同块行数为1种。与查看实例数4时的2种相比，结果减少1种。"], ["查看实例数4", "2种", "查看实例数4时，不同块行数为2种。与查看实例数3时的1种相比，结果增加1种。"], ["查看实例数6", "2种", "查看实例数6时，不同块行数为2种。与查看实例数4时的2种相比，结果相同。"]]], "quiz": ["本例中，查看实例数4时，不同块行数是多少？", ["1种", "2种", "3.0种"], 1, "查看实例数4时，不同块行数为2种。与查看实例数3时的1种相比，结果增加1种。"], "code": "def rows(count):\n    used={pid//3 for pid in range(count)}\n    return len(used)\n\ncases = [3, 4, 6]\nanswers = [rows(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [1, 2, 2]", "text": "把四排三列的结果块先按行编号，一共十二块。编号除以三的商就是块行号，排在同一行的程序引用相同的左侧输入行块。先数连续几个编号里出现过多少种左表行块，越少说明这一小段里重复引用越集中。\n\n请把前六个编号写出来，看看行号在哪个位置发生变化。查看实例数3时得到1种，查看实例数4时得到2种，轮到查看实例数6时答案是2种。这是同一个内积阶段的访问分析，换了阶段，输入切片也会改变。\n\n第一版映射为 row = pid // 3 和 col = pid % 3。"}, {"name": "再看右边表", "title": "同一列多久才轮到下一次？", "note": "按行遍历的列号会周期重复", "lab": ["试算编号之差", "先预测每排块数8时的编号之差，再检查另外两种情况。", [["每排块数2", "2", "每排块数2时，编号之差为2。与每排块数3时的3相比，结果减少1。"], ["每排块数3", "3", "每排块数3时，编号之差为3。与每排块数2时的2相比，结果增加1。"], ["每排块数8", "8", "每排块数8时，编号之差为8。与每排块数3时的3相比，结果增加5。"]]], "quiz": ["本例中，每排块数2时，编号之差是多少？", ["2", "3", "8"], 0, "每排块数2时，编号之差为2。与每排块数3时的3相比，结果减少1。"], "code": "def distance(cols):\n    same=[p for p in range(cols*2) if p%cols==0]\n    return same[1]-same[0]\n\ncases = [2, 3, 8]\nanswers = [distance(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [2, 3, 8]", "text": "固定右表的第一列，第一排使用它的是零号实例。下一排再使用这一列时，已经走过了一整排的所有列。所以连续两次引用的程序编号之差恰好等于一排的块数。\n\n让场馆每一排多开几个看台，检查距离是否也随之增长。从第一项读到最后一项，编号之差分别为2、3和8。这道题数的是编号之差，如果数中间隔了几个程序还要再减一。\n\n本例定义的距离是 next_pid - previous_pid，不代表缓存命中或运行时间。"}, {"name": "两排一组", "title": "怎样先算同一列的下一排？", "note": "组内先走行号再换列", "lab": ["试算对应列号", "先预测组内编号5时的对应列号，再检查另外两种情况。", [["组内编号1", "0", "组内编号1时，对应列号为0。与组内编号3时的1相比，结果减少1。"], ["组内编号3", "1", "组内编号3时，对应列号为1。与组内编号1时的0相比，结果增加1。"], ["组内编号5", "2", "组内编号5时，对应列号为2。与组内编号3时的1相比，结果增加1。"]]], "quiz": ["本例中，组内编号5时，对应列号是多少？", ["0", "1", "2"], 2, "组内编号5时，对应列号为2。与组内编号3时的1相比，结果增加1。"], "code": "def column(local):\n    group=2\n    return local//group\n\ncases = [1, 3, 5]\nanswers = [column(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [0, 1, 2]", "text": "把相邻两排组成一组，先算这两排的第一列，再去第二列。让组内编号除以二的商表示列号，余数表示组内行号。这样每一列的两个程序编号挨在一起，右表同一块很快就会再次被引用。\n\n观察前六个实例里的奇数编号，它们都在同一组的第二排。开头和末尾分别给出0和2，中间这组的对应列号为1。左表的连续引用关系也随之改变，修改顺序时要同时看两边。\n\n对于完整两行组，local_row = local_pid % 2，col = local_pid // 2。"}, {"name": "处理残组", "title": "只有一排时还除以二吗？", "note": "末组必须用实际高度", "lab": ["试算末组程序数", "先预测分组上限5时的末组程序数，再检查另外两种情况。", [["分组上限2", "3个", "分组上限2时，末组程序数为3个。与分组上限3时的6个相比，结果减少3个。"], ["分组上限3", "6个", "分组上限3时，末组程序数为6个。与分组上限2时的3个相比，结果增加3个。"], ["分组上限5", "15个", "分组上限5时，末组程序数为15个。与分组上限3时的6个相比，结果增加9个。"]]], "quiz": ["本例中，分组上限3时，末组程序数是多少？", ["3个", "6个", "15个"], 1, "分组上限3时，末组程序数为6个。与分组上限2时的3个相比，结果增加3个。"], "code": "def last(group):\n    remaining=(5-1)%group+1\n    return remaining*3\n\ncases = [2, 3, 5]\nanswers = [last(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [3, 6, 15]", "text": "现在考虑五排三列的表，前两组各两排，末组只剩一排。用分组上限和剩余行数中较小的值，作为真实组高。末组的组高为一，三个程序都要留在最后一排，分别去三列。\n\n这次多试几种分组上限，看看五排最后剩多少程序。以中间一项为例，分组上限3时的末组程序数是6个，另外两项按顺序是3个和15个。若继续拿组高二做取余，第二个程序会跑到根本不存在的下一排。\n\n末组高度可用 min(group_m, num_rows - first_row)，组内取余和整除都使用同一个实际高度。"}, {"name": "证明没漏块", "title": "换了编号还能一一对应吗？", "note": "检查完整坐标集合和总长度", "lab": ["试算遗漏块数", "先预测分组上限4时的遗漏块数，再检查另外两种情况。", [["分组上限1", "0个", "分组上限1时，遗漏块数为0个。与分组上限2时的0个相比，结果相同。"], ["分组上限2", "0个", "分组上限2时，遗漏块数为0个。与分组上限1时的0个相比，结果相同。"], ["分组上限4", "0个", "分组上限4时，遗漏块数为0个。与分组上限2时的0个相比，结果相同。"]]], "quiz": ["本例中，分组上限1时，遗漏块数是多少？", ["0个", "1.0个", "2.0个"], 0, "分组上限1时，遗漏块数为0个。与分组上限2时的0个相比，结果相同。"], "code": "def missing(group):\n    expected={(i,j) for i in range(5) for j in range(3)}\n    got=[]\n    for p in range(15):\n        start=p//(group*3)*group\n        h=min(group,5-start)\n        k=p%(group*3)\n        got.append((start+k%h,k//h))\n    assert len(got)==len(set(got))==15\n    return len(expected-set(got))\n\ncases = [1, 2, 4]\nanswers = [missing(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [0, 0, 0]", "text": "橘子先用普通双循环列出所有十五个目标坐标。再让程序按组计算行号和列号，逐个把坐标记进一份清单。只看去重数可能掩盖额外访问，所以要一起比较总长度和完整集合。\n\n同一张表从一排一组改成四排一组，检查坐标表还能不能完全对应。沿着输入顺序读出来，小白记录的三个结果是0个、0个、0个。覆盖检查通过以后再做性能测试，保留原来的逐行版本作为比较对象。\n\n这个检查器只验证映射关系。真实矩阵乘还要逐元素核对数值和边界。"}], "outputs": ["[(3, 1), (4, 2), (6, 2)]", "[(2, 2), (3, 3), (8, 8)]", "[(1, 0), (3, 1), (5, 2)]", "[(2, 3), (3, 6), (5, 15)]", "[(1, 0), (2, 0), (4, 0)]"]};
+const key='aiinfra11-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/211.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator("分组末尾剩下几排？","一共三列输出块。分组按块行计算，最后一组可能不满。",[["总块行", 1, 40, 5], ["分组高度", 1, 8, 2]],(a,b)=>['末组 '+((a-1)%b+1)+' 排','末组 '+3*((a-1)%b+1)+' 个程序，所有组共 '+3*a+' 个程序。',Math.min(1,Math.max(0,((a-1)%b+1)/b))])
+</script></body></html>

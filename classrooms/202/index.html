@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>尾块不满，哪些位置能读又能写 · AI Infra 第十一季 第 202 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-11" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十一季 · 第 202 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-11"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../201/index.html">← 第 201 课</a><a href="../203/index.html">第 203 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第十一季　/　第 202 课</div>
+    <h1>掩码读写<span class="teal">：尾块不满，哪些位置能读又能写</span></h1>
+    <p>区分读掩码、替代值和写掩码，在尾块上复现一次越界写入的后果。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s11-bili="202" href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=2" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 202 课，尾块不满，哪些位置能读又能写">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 04:58</h2>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=2&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=2&amp;t=30" target="_blank" rel="noopener noreferrer"><span>00:30</span>画出遮挡线</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=2&amp;t=79" target="_blank" rel="noopener noreferrer"><span>01:19</span>控制读取</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=2&amp;t=132" target="_blank" rel="noopener noreferrer"><span>02:12</span>补零也会变</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=2&amp;t=181" target="_blank" rel="noopener noreferrer"><span>03:01</span>守住写边界</a>
+    <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=2&amp;t=236" target="_blank" rel="noopener noreferrer"><span>03:56</span>两头一起试</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1E7UXzHEyM/?p=2" target="_blank" rel="noopener noreferrer">第 202 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-202.srt" download="AI-Infra-202.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/202.md">图文教程</a>
+  <a href="../../season11/实验输出对照.html#lesson-202">实验输出对照</a>
+  <a href="../../season11/index.html">第十一季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-202-Colab.ipynb" download="AI-Infra-202-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-202-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>十张票占了十二个位置，空出来的两个要填零，还是根本不管？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 试算末项金额</h2>
+<p style="margin-top:8px">先预测数组长度12时的末项金额，再检查另外两种情况。 依次试试「数组长度9」、「数组长度10」、「数组长度12」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>数组长度9 → 9元　数组长度9时，末项金额为9元。与数组长度10时的10元相比，结果减少1元。</li><li>数组长度10 → 10元　数组长度10时，末项金额为10元。与数组长度9时的9元相比，结果增加1元。</li><li>数组长度12 → 12元　数组长度12时，末项金额为12元。与数组长度10时的10元相比，结果增加2元。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">把掩码直接加到访存操作上。这里用额外预留的合法空间模拟邻区，不能为了观察效果而在设备上真的执行越界访问。主课用 CPU 测规则，真机另外查边界。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://triton-lang.org/main/python-api/generated/triton.language.load.html">Triton · 掩码加载 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://triton-lang.org/main/python-api/generated/triton.language.store.html">Triton · 掩码写回 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://triton-lang.org/main/getting-started/tutorials/01-vector-add.html">Triton · 向量加法 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season11/extras/README.md">第十一季拓展实验 · Triton 高性能算子 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-11"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../201/index.html">← 第 201 课</a><a href="../203/index.html">第 203 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第十一季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 202, "starts": [0.0, 29.82, 79.424, 132.004, 180.648, 235.604], "duration": 298.452, "chaps": ["今天的任务", "画出遮挡线", "控制读取", "补零也会变", "守住写边界", "两头一起试"], "pauses": [68.82, 121.799, 169.654, 224.861, 278.679], "steps": [{"name": "画出遮挡线", "title": "最后一排哪几格是真的？", "note": "逐项比较下标和实际长度", "lab": ["试算有效位置数", "先预测数组长度12时的有效位置数，再检查另外两种情况。", [["数组长度9", "1个", "数组长度9时，有效位置数为1个。与数组长度10时的2个相比，结果减少1个。"], ["数组长度10", "2个", "数组长度10时，有效位置数为2个。与数组长度9时的1个相比，结果增加1个。"], ["数组长度12", "4个", "数组长度12时，有效位置数为4个。与数组长度10时的2个相比，结果增加2个。"]]], "quiz": ["本例中，数组长度10时，有效位置数是多少？", ["1个", "2个", "4个"], 1, "数组长度10时，有效位置数为2个。与数组长度9时的1个相比，结果增加1个。"], "code": "def valid(n):\n    mask=[i\u003cn for i in range(8,12)]\n    return sum(mask)\n\ncases = [9, 10, 12]\nanswers = [valid(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [1, 2, 4]", "text": "固定最后一排从八号位置开始，每排四格。下标必须严格小于长度，这样每个位置都会得到一个真或假的标记。当长度等于十，八和九放行，十和十一被挡住。\n\n先把每排四个布尔值画出来，再统计其中真的个数。最后那组的有效位置数是4个，向前看，第一组是1个，第二组是2个。下标等于长度时就已经超出数组，不能在这里使用小于等于。\n\n对应写法为 mask = offsets \u003c n。它的形状与下标向量一致。"}, {"name": "控制读取", "title": "给空位填什么才能求和？", "note": "被遮挡的读取显式补零", "lab": ["试算尾块合计", "先预测数组长度12时的尾块合计，再检查另外两种情况。", [["数组长度9", "8", "数组长度9时，尾块合计为8。与数组长度10时的17相比，结果减少9。"], ["数组长度10", "17", "数组长度10时，尾块合计为17。与数组长度9时的8相比，结果增加9。"], ["数组长度12", "38", "数组长度12时，尾块合计为38。与数组长度10时的17相比，结果增加21。"]]], "quiz": ["本例中，数组长度9时，尾块合计是多少？", ["8", "17", "38"], 0, "数组长度9时，尾块合计为8。与数组长度10时的17相比，结果减少9。"], "code": "def loaded(n):\n    x=list(range(n))\n    row=[x[i] if i\u003cn else 0 for i in range(8,12)]\n    return sum(row)\n\ncases = [9, 10, 12]\nanswers = [loaded(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [8, 17, 38]", "text": "令每个有效位置的值恰好等于自己的下标。读取时用掩码挡住无效地址，并明确令这些位置返回零。这样一整排都可以交给求和操作，空位不会改变结果。\n\n比一比长度九和长度十的两行，新增数字恰好是九。核对一下橘子写在纸上的结果，数组长度9对应8，数组长度10对应17，数组长度12对应38。如果省略替代值，后面又把无效位置带进计算，结果就没有保证。\n\n对普通指针向量可用 tl.load(ptr + offsets, mask=mask, other=0.0)。"}, {"name": "补零也会变", "title": "加上手续费后还是零吗？", "note": "逐元素变换可能改变填充值", "lab": ["试算误加服务费", "先预测数组长度12时的误加服务费，再检查另外两种情况。", [["数组长度9", "3元", "数组长度9时，误加服务费为3元。与数组长度10时的2元相比，结果增加1元。"], ["数组长度10", "2元", "数组长度10时，误加服务费为2元。与数组长度9时的3元相比，结果减少1元。"], ["数组长度12", "0元", "数组长度12时，误加服务费为0元。与数组长度10时的2元相比，结果减少2元。"]]], "quiz": ["本例中，数组长度12时，误加服务费是多少？", ["3元", "2元", "0元"], 2, "数组长度12时，误加服务费为0元。与数组长度10时的2元相比，结果减少2元。"], "code": "def extra(n):\n    missing=[0 for i in range(8,12) if i>=n]\n    return sum(x+1 for x in missing)\n\ncases = [9, 10, 12]\nanswers = [extra(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [3, 2, 0]", "text": "现在假定每张票加一元服务费，空位先用零填充。只要整排统一加一，刚才补上的零也会变成一。把无效位置误贡献的金额单独加起来，就能看到问题。\n\n这一次只追踪空位，真实票价全部留在一旁。三组的误加服务费依次是3元、2元和0元，要和卡片里的输入一一对应。如果之后还要做归约，应在归约前重新处理无效位置。\n\n可以在值已经安全加载的前提下，用 tl.where(mask, x + 1, 0) 恢复加法中性值。"}, {"name": "守住写边界", "title": "输入检查过了还要检查输出吗？", "note": "写操作也要带掩码", "lab": ["试算标记破坏数", "先预测数组长度12时的标记破坏数，再检查另外两种情况。", [["数组长度9", "3个", "数组长度9时，标记破坏数为3个。与数组长度10时的2个相比，结果增加1个。"], ["数组长度10", "2个", "数组长度10时，标记破坏数为2个。与数组长度9时的3个相比，结果减少1个。"], ["数组长度12", "0个", "数组长度12时，标记破坏数为0个。与数组长度10时的2个相比，结果减少2个。"]]], "quiz": ["本例中，数组长度10时，标记破坏数是多少？", ["3个", "2个", "0个"], 1, "数组长度10时，标记破坏数为2个。与数组长度9时的3个相比，结果减少1个。"], "code": "def clobbered(n):\n    out=[-1]*(n+4)\n    out[8:12]=[0]*4\n    return sum(v!=-1 for v in out[n:])\n\ncases = [9, 10, 12]\nanswers = [clobbered(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [3, 2, 0]", "text": "橘子在实际输出区域后面额外留出四个合法位置，预填负一。故意把最后一整个块写入预留数组，再看尾部有几个标记被覆盖。哪怕非法位置写下的是零，隔壁原本的数据也已经被改掉了。\n\n观察整块刚好填满的测试，为什么它完全暴露不了漏写掩码的问题。数组长度9时得到3个，数组长度10时得到2个，轮到数组长度12时答案是0个。真实核函数要给写操作直接加上限制，不能只保护输入。\n\n对应写回为 tl.store(out + offsets, values, mask=mask)。本文演示的标记都在已分配空间内。"}, {"name": "两头一起试", "title": "怎样确认每笔金额都写对？", "note": "核对有效区和预留区", "lab": ["试算末项金额", "先预测数组长度12时的末项金额，再检查另外两种情况。", [["数组长度9", "9元", "数组长度9时，末项金额为9元。与数组长度10时的10元相比，结果减少1元。"], ["数组长度10", "10元", "数组长度10时，末项金额为10元。与数组长度9时的9元相比，结果增加1元。"], ["数组长度12", "12元", "数组长度12时，末项金额为12元。与数组长度10时的10元相比，结果增加2元。"]]], "quiz": ["本例中，数组长度9时，末项金额是多少？", ["9元", "10元", "12元"], 0, "数组长度9时，末项金额为9元。与数组长度10时的10元相比，结果减少1元。"], "code": "def guarded(n):\n    out=[-1]*(n+4)\n    for i in range(12):\n        if i\u003cn:\n            out[i]=i+1\n    assert out[:n]==list(range(1,n+1))\n    assert out[n:]==[-1]*4\n    return out[n-1]\n\ncases = [9, 10, 12]\nanswers = [guarded(x) for x in cases]\nprint(list(zip(cases, answers)))\nassert answers == [9, 10, 12]", "text": "最终版本给读写都加上掩码，在空位产生的中间值也不能越界落笔。检查前面一段等于逐项加一的结果，后面一段还保留全部标记。最后一个有效值恰好等于数组长度，可以拿来作简单的人工复核。\n\n看最后一笔金额，也要留意程序对保护区做出的断言。从第一项读到最后一项，末项金额分别为9元、10元和12元。把同一条比较规则分别放在读取和写回处，修改长度后再试一次。\n\n两边长度相同才能直接复用同一个 mask，若输出发生压缩需要重算写入条件。"}], "outputs": ["[(9, 1), (10, 2), (12, 4)]", "[(9, 8), (10, 17), (12, 38)]", "[(9, 3), (10, 2), (12, 0)]", "[(9, 3), (10, 2), (12, 0)]", "[(9, 9), (10, 10), (12, 12)]"]};
+const key='aiinfra11-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/202.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator("尾块有几个有效位置？","数据不为空，块宽是二的幂。读写都只允许有效位置通过。",[["长度", 1, 256, 10], ["块宽指数", 1, 6, 2]],(a,b)=>[((a-1)%(2**b)+1)+' 个有效位置','需要屏蔽 '+(Math.ceil(a/(2**b))*2**b-a)+' 个位置。',Math.min(1,Math.max(0,((a-1)%(2**b)+1)/(2**b)))])
+</script></body></html>
