@@ -1,0 +1,53 @@
+{
+  "deployment": {
+    "apiVersion": "apps/v1",
+    "kind": "Deployment",
+    "metadata": {"namespace": "arena", "name": "guide"},
+    "spec": {
+      "replicas": 6,
+      "selector": {"matchLabels": {"app": "guide"}},
+      "template": {
+        "metadata": {"labels": {"app": "guide"}},
+        "spec": {
+          "nodeSelector": {"pool": "live"},
+          "tolerations": [
+            {"key": "dedicated", "operator": "Equal", "value": "live", "effect": "NoSchedule"}
+          ],
+          "topologySpreadConstraints": [
+            {
+              "maxSkew": 1,
+              "topologyKey": "topology.kubernetes.io/zone",
+              "whenUnsatisfiable": "DoNotSchedule",
+              "labelSelector": {"matchLabels": {"app": "guide"}}
+            }
+          ],
+          "containers": [
+            {
+              "name": "guide",
+              "image": "example.invalid/guide:v1",
+              "resources": {"limits": {"nvidia.com/gpu": 1}}
+            }
+          ]
+        }
+      }
+    }
+  },
+  "quota": {
+    "apiVersion": "v1",
+    "kind": "ResourceQuota",
+    "metadata": {"namespace": "arena", "name": "guide-cards"},
+    "spec": {"hard": {"requests.nvidia.com/gpu": "8", "pods": "8"}}
+  },
+  "snapshot": {
+    "usedByOtherPodsInArena": {"requests.nvidia.com/gpu": 0, "pods": 0},
+    "nodes": [
+      {"name": "A1", "zone": "A", "pool": "live", "allocatable": 4, "booked": 1, "dedicated": "live"},
+      {"name": "B1", "zone": "B", "pool": "live", "allocatable": 4, "booked": 1, "dedicated": "live"},
+      {"name": "C1", "zone": "C", "pool": "live", "allocatable": 4, "booked": 1, "dedicated": "live"},
+      {"name": "D1", "zone": "D", "pool": "public", "allocatable": 8, "booked": 0, "dedicated": null}
+    ],
+    "workPerReadyReplicaPerSecond": 6,
+    "arrivalsPerSecond": 28,
+    "recoverySeconds": 45
+  }
+}

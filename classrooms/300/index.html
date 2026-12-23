@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>如何验收一套能扛故障的推理集群 · AI Infra 第十五季 第 300 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-15" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十五季 · 第 300 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-15"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../299/index.html">← 第 299 课</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第十五季　/　第 300 课</div>
+    <h1>第十五季综合实战<span class="teal">：如何验收一套能扛故障的推理集群</span></h1>
+    <p>联检部署、服务和配额，计算每区有效位置，逐区模拟就绪失败与恢复，用反例验证验收程序真的会拒绝。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s15-bili="300" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=20" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 300 课，如何验收一套能扛故障的推理集群">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:20</h2>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=20&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=20&amp;t=33" target="_blank" rel="noopener noreferrer"><span>00:33</span>先把入口接对</a>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=20&amp;t=101" target="_blank" rel="noopener noreferrer"><span>01:41</span>核准六份申请</a>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=20&amp;t=167" target="_blank" rel="noopener noreferrer"><span>02:47</span>逐区验算空位</a>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=20&amp;t=236" target="_blank" rel="noopener noreferrer"><span>03:56</span>让一个区短暂停工</a>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=20&amp;t=302" target="_blank" rel="noopener noreferrer"><span>05:02</span>给验收单挑错</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=20" target="_blank" rel="noopener noreferrer">第 300 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-300.srt" download="AI-Infra-300.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/300.md">图文教程</a>
+  <a href="../../season15/实验输出对照.html#lesson-300">实验输出对照</a>
+  <a href="../../season15/index.html">第十五季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-300-Colab.ipynb" download="AI-Infra-300-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-300-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>决赛开场前，能用一份可重跑的验收单拦住一次错误上线吗？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 拆开验收结论</h2>
+<p style="margin-top:8px">每次只破坏原始配置的一项，其余条件恢复原样，先判断失败位置。 依次试试「目标端口改九千」、「丙区只剩一张可分配卡」、「停工延长至十一秒」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>目标端口改九千 → 入口不符　数值端口不再对应。</li><li>丙区只剩一张可分配卡 → 布局不符　指定布局在丙区需要两张。</li><li>停工延长至十一秒 → 回放超限　配置合格但过程中多积两单。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">把验收函数里写死的快照替换成同一时刻采集的配额、节点和就绪记录，保留几组应该失败的输入做回归。上线前还要在隔离环境验证真实镜像、探针、路由切换和端到端延迟。这次只在内存里回放合成负载，全部通过说明算例自洽，不能据此签发生产放行单。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Kubernetes · Deployment 选择器与模板 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://kubernetes.io/docs/concepts/services-networking/service/">Kubernetes · Service 选择器和端口 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://kubernetes.io/docs/concepts/policy/resource-quotas/">Kubernetes · 扩展资源配额 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins/">Kubernetes · 设备健康与可分配量 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://kubernetes.io/docs/concepts/workloads/pods/probes/">Kubernetes · 就绪探针 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season15/extras/README.md">第十五季拓展实验 · GPU 集群与 Kubernetes ↗</a></p></details></section>
+<p class="report-link"><a href="../../season15/结课验收台.html">打开结课验收台 →</a></p>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-15"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../299/index.html">← 第 299 课</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第十五季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 300, "starts": [0.0, 32.988, 100.712, 167.164, 235.944, 301.604], "duration": 380.268, "chaps": ["今天的任务", "先把入口接对", "核准六份申请", "逐区验算空位", "让一个区短暂停工", "给验收单挑错"], "pauses": [92.063, 159.524, 227.651, 292.694, 359.479], "steps": [{"name": "先把入口接对", "title": "六个副本给谁提供服务？", "note": "联查选择器、目标端口与探针", "lab": ["从入口找错字", "应用标签为 clip，容器监听八零八零，先检查哪份入口配置能通过本例核对。", [["选择 clips", "标签失败", "末尾多了一个字母。"], ["选择 clip 转九千", "端口失败", "目标与声明的监听端口不一致。"], ["选择 clip 转八零八零", "静态通过", "还需用真实请求验证应用。"]]], "quiz": ["部署选择器正确，服务选择器却多了一个字母，会怎样？", ["自动改回标签", "入口选不中这组副本", "副本数变成零"], 1, "两个选择器分别生效，部署能创建副本不等于服务能选中它们。"], "code": "gpu=\"nvidia.com/gpu\"\nprobe={\"httpGet\":{\"path\":\"/ready\",\"port\":8080},\"periodSeconds\":2,\"failureThreshold\":1}\nworker={\"name\":\"clip\",\"image\":\"registry.example/clip:v1\",\"ports\":[{\"containerPort\":8080}],\n        \"resources\":{\"requests\":{gpu:1},\"limits\":{gpu:1}},\"readinessProbe\":probe}\nzone=\"topology.kubernetes.io/zone\"\nspread={\"maxSkew\":1,\"topologyKey\":zone,\"whenUnsatisfiable\":\"DoNotSchedule\",\n        \"labelSelector\":{\"matchLabels\":{\"app\":\"clip\"}}}\ntpl={\"metadata\":{\"labels\":{\"app\":\"clip\"}},\"spec\":{\"containers\":[worker],\"topologySpreadConstraints\":[spread]}}\ndep={\"apiVersion\":\"apps/v1\",\"kind\":\"Deployment\",\"metadata\":{\"name\":\"clip\",\"namespace\":\"arena\"},\n     \"spec\":{\"replicas\":6,\"selector\":{\"matchLabels\":{\"app\":\"clip\"}},\"template\":tpl}}\nsvc={\"apiVersion\":\"v1\",\"kind\":\"Service\",\"metadata\":{\"name\":\"clip\",\"namespace\":\"arena\"},\n     \"spec\":{\"selector\":{\"app\":\"clip\"},\"ports\":[{\"port\":80,\"targetPort\":8080}]}}\nfrom copy import deepcopy\ndef routes(d,s):\n    ds,ss=d[\"spec\"],s[\"spec\"]\n    template=ds[\"template\"]\n    tags=template[\"metadata\"][\"labels\"]\n    c=template[\"spec\"][\"containers\"][0]\n    selectors=[ds[\"selector\"][\"matchLabels\"],ss[\"selector\"]]\n    port=c[\"ports\"][0][\"containerPort\"]\n    dest=ss[\"ports\"][0][\"targetPort\"]\n    http=c[\"readinessProbe\"][\"httpGet\"]\n    return (d[\"metadata\"][\"namespace\"]==s[\"metadata\"][\"namespace\"]\n            and all(sel and sel.items()\u003c=tags.items() for sel in selectors)\n            and port==dest==http[\"port\"] and http[\"path\"]==\"/ready\")\nbad=deepcopy(svc)\nsel=bad[\"spec\"][\"selector\"]\nsel[\"app\"]=\"clips\"\nprint(dep,svc,routes(dep,svc),routes(dep,bad))\nassert routes(dep,svc) and not routes(dep,bad)", "text": "按同一命名空间内的六份识别服务检查两组选择器。部署和服务都应匹配模板里的 app=clip。服务端口 80 映射到容器的 8080，示例探针也用该端口的 /ready。仅将服务选择器改成 clips，routes 就返回假。这里验证声明之间的关系，仍要实测端口监听与模型就绪。"}, {"name": "核准六份申请", "title": "配额八张能再发六张吗？", "note": "扣除同命名空间已有请求", "lab": ["改变旧任务用量", "配额固定八张，新任务共六张，先估提交前的可用余额。", [["已用一张", "还可申请七张", "全部创建后余一张。"], ["已用两张", "还可申请六张", "刚好达到上限。"], ["已用四张", "还可申请四张", "有两份拿不到额度。"]]], "quiz": ["原有任务改成三张申请，新服务还能全部获准吗？", ["能，八大于六", "能，配额只查单份", "不能，还差一张"], 2, "八减三只剩五张，逐份准入也无法容纳全部六份。"], "code": "key=\"requests.\"+gpu\nquota={\"apiVersion\":\"v1\",\"kind\":\"ResourceQuota\",\"metadata\":{\"name\":\"cards\",\"namespace\":\"arena\"},\n       \"spec\":{\"hard\":{key:\"8\"}},\"status\":{\"used\":{key:\"2\"}}}\ndef admitted(d,q):\n    t=d[\"spec\"][\"template\"]\n    r=t[\"spec\"][\"containers\"][0][\"resources\"]\n    a=r.get(\"requests\",{}).get(gpu)\n    b=r.get(\"limits\",{}).get(gpu)\n    hard=int(q[\"spec\"][\"hard\"][key])\n    used=int(q[\"status\"][\"used\"][key])\n    return (d[\"metadata\"][\"namespace\"]==q[\"metadata\"][\"namespace\"]\n            and type(a) is type(b) is int and a==b==1\n            and used+d[\"spec\"][\"replicas\"]*a\u003c=hard)\nbusy=deepcopy(quota)\nbusy[\"status\"][\"used\"][key]=\"3\"\nprint(quota,admitted(dep,quota),admitted(dep,busy))\nassert admitted(dep,quota) and not admitted(dep,busy)", "text": "取出 requests.nvidia.com/gpu 的硬配额八张和已用两张，差额刚好覆盖六个新副本。本次验收单还要求每份请求与限制都显式写为整数一。把已用数改成三，整批检查会失败，控制器逐份创建时则可能只缺最后一份。真实 API 也允许只写限制，本例显式双填是为方便核对。"}, {"name": "逐区验算空位", "title": "九张实体卡怎样变成六个位置？", "note": "可分配量还要扣已申请量", "lab": ["核对甲区的空卡", "甲区报告可分配三张，每个新副本一张，计划固定放两份。先判断该区能否通过。", [["已占零张", "通过", "还有三个位置。"], ["已占一张", "通过", "刚好剩两个位置。"], ["已占两张", "失败", "只剩一个位置。"]]], "quiz": ["丙区容量三张、可分配两张、没有已占用请求，能放几份？", ["两份", "三份", "一份"], 0, "新任务按可分配量核算，硬件总数里还有一张不健康的卡。"], "code": "zones=(\"a\",\"b\",\"c\")\ndef snapshot(c):\n    return [{\"metadata\":{\"labels\":{zone:z}},\n             \"status\":{\"capacity\":{gpu:\"3\"},\"allocatable\":{gpu:str(g)}},\n             \"claimed\":x} for z,g,x in zip(zones,[3,3,c],[1,1,0])]\ndef free(nodes):\n    result={}\n    for node in nodes:\n        z=node[\"metadata\"][\"labels\"][zone]\n        a=node[\"status\"][\"allocatable\"]\n        g=int(a.get(gpu,0))\n        used=node[\"claimed\"]\n        result[z]=max(0,g-used)\n    return result\nnodes=snapshot(2)\nlayout={z:2 for z in zones}\ndef fits(d,ns):\n    available=free(ns)\n    return (sum(layout.values())==d[\"spec\"][\"replicas\"]\n            and all(available.get(z,0)>=n for z,n in layout.items()))\nprint(free(nodes),free(snapshot(1)))\nassert free(nodes)==layout and fits(dep,nodes) and not fits(dep,snapshot(1))", "text": "每区一台节点，每台容量三张。丙区少一张健康设备，可分配量合计为八。甲乙各有一个旧请求，扣除后三区各剩两张，满足指定的两份、两份、两份布局。再让丙区的可分配量降为一，fits 将拒绝原布局。这里的 claimed 是拼入快照的已申请量，并非标准节点状态字段。"}, {"name": "让一个区短暂停工", "title": "十秒故障会压住多少单？", "note": "记录峰值、队尾和最终就绪数", "lab": ["给停工按秒计时", "每秒二十二单，正常每秒三十单，失一区每秒二十单。观察十五秒。", [["停工九秒", "最高十八单", "每秒累积两单，九秒后开始清账。"], ["停工十秒", "最高二十单", "恢复后还剩五秒可追平。"], ["停工十五秒", "期末三十单", "尚未恢复，仍只有四份服务。"]]], "quiz": ["某区停工十一秒，积压最高有几单？", ["二十单", "二十二单", "零单"], 1, "故障时每秒净添两单，十一秒积二十二单，恢复后才开始减少。"], "code": "def play(zone_out,seconds,arrival=22):\n    assert zone_out in layout and 0\u003c=seconds\u003c=15\n    count=sum(layout.values())\n    q=peak=0\n    for i in range(15):\n        missing=layout[zone_out] if i\u003cseconds else 0\n        ready=count-missing\n        q=max(0,q+arrival-ready*5)\n        peak=max(peak,q)\n    return peak,q,ready\nlogs=[play(z,10) for z in zones]\nprint(logs,play(\"a\",11))\nassert logs==[(20,0,6)]*3\nassert play(\"a\",11)==(22,0,6) and play(\"b\",15)==(30,30,4)", "text": "依次让每个区的两份副本退出十秒，假定其他区立刻接走流量。每秒来二十二单，四份合计只能做二十单，十秒积压二十单。恢复六份后，每秒净消化八单，第三秒就能清空。检查第十五秒的就绪数和队尾，再看整个过程的峰值。超出峰值门槛的场景即使最终清空仍要判失败。"}, {"name": "给验收单挑错", "title": "全绿的脚本真能拦下故障吗？", "note": "每次只改一项并核对拒绝原因", "lab": ["拆开验收结论", "每次只破坏原始配置的一项，其余条件恢复原样，先判断失败位置。", [["目标端口改九千", "入口不符", "数值端口不再对应。"], ["丙区只剩一张可分配卡", "布局不符", "指定布局在丙区需要两张。"], ["停工延长至十一秒", "回放超限", "配置合格但过程中多积两单。"]]], "quiz": ["十一秒停工后队尾也清空了，为什么仍失败？", ["入口标签不符", "配额少了一张", "过程中积压超过二十单"], 2, "峰值、期末积压和最终就绪数要一起满足要求，只看最后一秒会漏掉超限。"], "code": "def audit(d,s,q,ns,seconds):\n    if not routes(d,s):\n        return \"入口\"\n    if not admitted(d,q):\n        return \"配额\"\n    if not fits(d,ns):\n        return \"布局\"\n    for z in zones:\n        p,q,r=play(z,seconds)\n        if p>20 or q or r!=6:\n            return \"回放\"\n    return \"通过\"\ntrials=[(svc,quota,nodes,10),(bad,quota,nodes,10),(svc,busy,nodes,10),\n        (svc,quota,snapshot(1),10),(svc,quota,nodes,11)]\nresults=[audit(dep,*args) for args in trials]\nprint(results)\nassert results==[\"通过\",\"入口\",\"配额\",\"布局\",\"回放\"]", "text": "先用正确清单运行 audit，再分别换错标签、减少配额余量、减少丙区健康卡和延长故障时间。输出依次定位到入口、配额、布局和回放。故障由十秒延长到十一秒时，峰值达到二十二单，超过二十单上限，即使第十五秒队列已清空也要拒绝。这是对教学门槛的回归检查，不会连接真实集群。"}], "outputs": ["{'apiVersion': 'apps/v1', 'kind': 'Deployment', 'metadata': {'name': 'clip', 'namespace': 'arena'}, 'spec': {'replicas': 6, 'selector': {'matchLabels': {'app': 'clip'}}, 'template': {'metadata': {'labels': {'app': 'clip'}}, 'spec': {'containers': [{'name': 'clip', 'image': 'registry.example/clip:v1', 'ports': [{'containerPort': 8080}], 'resources': {'requests': {'nvidia.com/gpu': 1}, 'limits': {'nvidia.com/gpu': 1}}, 'readinessProbe': {'httpGet': {'path': '/ready', 'port': 8080}, 'periodSeconds': 2, 'failureThreshold': 1}}], 'topologySpreadConstraints': [{'maxSkew': 1, 'topologyKey': 'topology.kubernetes.io/zone', 'whenUnsatisfiable': 'DoNotSchedule', 'labelSelector': {'matchLabels': {'app': 'clip'}}}]}}}} {'apiVersion': 'v1', 'kind': 'Service', 'metadata': {'name': 'clip', 'namespace': 'arena'}, 'spec': {'selector': {'app': 'clip'}, 'ports': [{'port': 80, 'targetPort': 8080}]}} True False", "{'apiVersion': 'v1', 'kind': 'ResourceQuota', 'metadata': {'name': 'cards', 'namespace': 'arena'}, 'spec': {'hard': {'requests.nvidia.com/gpu': '8'}}, 'status': {'used': {'requests.nvidia.com/gpu': '2'}}} True False", "{'a': 2, 'b': 2, 'c': 2} {'a': 2, 'b': 2, 'c': 1}", "[(20, 0, 6), (20, 0, 6), (20, 0, 6)] (22, 0, 6)", "['通过', '入口', '配额', '布局', '回放']"]};
+const key='aiinfra15-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/300.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('故障回放能通过吗？','六份各每秒五单，一区两份暂时退出，随后全部恢复。十五秒内峰值积压至多二十单，期末须清零且六份恢复。',[['每秒新单数',16,32,22],['退出时长秒',0,15,10]],(a,t)=>{let q=0,peak=0;for(let i=0;i<15;i++){q=Math.max(0,q+a-(i<t?20:30));peak=Math.max(peak,q)}let ok=peak<=20&&q===0&&t<15;return [ok?'回放通过':'回放未通过','峰值 '+peak+' 单，期末 '+q+' 单，最后一秒有 '+(t<15?6:4)+' 份就绪。',Math.min(1,peak/20)]})
+</script></body></html>

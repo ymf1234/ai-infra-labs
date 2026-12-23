@@ -1,0 +1,1185 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第十五季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第十五季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。不同设备和版本可能产生数值差异，优先检查形状、趋势和断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-281">第 281 课　整卡申请</option><option value="lesson-282">第 282 课　设备上报</option><option value="lesson-283">第 283 课　节点筛选</option><option value="lesson-284">第 284 课　专用节点</option><option value="lesson-285">第 285 课　跨区摆放</option><option value="lesson-286">第 286 课　命名空间配额</option><option value="lesson-287">第 287 课　容器边界</option><option value="lesson-288">第 288 课　显卡分区</option><option value="lesson-289">第 289 课　分时共享</option><option value="lesson-290">第 290 课　排队入场</option><option value="lesson-291">第 291 课　抢占推演</option><option value="lesson-292">第 292 课　故障定位</option><option value="lesson-293">第 293 课　节点维护</option><option value="lesson-294">第 294 课　失败重试</option><option value="lesson-295">第 295 课　滚动升级</option><option value="lesson-296">第 296 课　副本扩缩</option><option value="lesson-297">第 297 课　扩缩节奏</option><option value="lesson-298">第 298 课　节点扩容</option><option value="lesson-299">第 299 课　容量演练</option><option value="lesson-300">第 300 课　第十五季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-281"><div class="eyebrow">第 281 课　整卡申请</div><h2>只写一行限制就能申请显卡吗</h2><p>给球馆的两个容器编一份整卡申请，找出三种错误填法，再算出三个副本合计要几张卡。</p><a href="../classrooms/281/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-281-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>瓶盖到底代表什么？</h3><details><summary>查看第 1 格代码</summary><pre class="code">gpu = &quot;nvidia.com/gpu&quot;
+node = {&quot;status&quot;: {&quot;allocatable&quot;: {gpu: &quot;4&quot;}}}
+stock = node[&quot;status&quot;][&quot;allocatable&quot;]
+short = gpu.split(&quot;/&quot;)[-1]
+print(stock.get(gpu), stock.get(short))
+assert int(stock[gpu]) == 4 and short not in stock</pre></details><pre>4 None</pre><p><strong>核对要点</strong>　用节点实际公布的完整资源名</p></section>
+<section><h3><b>02</b>上限二会留下几张卡？</h3><details><summary>查看第 2 格代码</summary><pre class="code">res = {&quot;limits&quot;: {gpu: 2}}
+cap = res[&quot;limits&quot;][gpu]
+asked = res.get(&quot;requests&quot;, {}).get(gpu, cap)
+print(res, asked)
+assert asked == 2 and &quot;requests&quot; not in res</pre></details><pre>{&#x27;limits&#x27;: {&#x27;nvidia.com/gpu&#x27;: 2}} 2</pre><p><strong>核对要点</strong>　默认按限制补齐请求</p></section>
+<section><h3><b>03</b>只写请求能交单吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def check(limit, request=None):
+    if limit is None:
+        return &quot;缺限制&quot;
+    if request is not None and request != limit:
+        return &quot;数量冲突&quot;
+    if limit &lt; 0 or limit % 1:
+        return &quot;非整卡&quot;
+    return &quot;通过&quot;
+orders = [(None, 1), (2, 1), (0.5, None), (2, 2)]
+result = [check(*pair) for pair in orders]
+print(result)
+assert result == [&quot;缺限制&quot;, &quot;数量冲突&quot;, &quot;非整卡&quot;, &quot;通过&quot;]
+assert check(2) == check(1, 1) == &quot;通过&quot;</pre></details><pre>[&#x27;缺限制&#x27;, &#x27;数量冲突&#x27;, &#x27;非整卡&#x27;, &#x27;通过&#x27;]</pre><p><strong>核对要点</strong>　整卡数量必须为整数且两栏相等</p></section>
+<section><h3><b>04</b>记分也要再领两张卡吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">containers = [
+    {&quot;name&quot;: &quot;track&quot;, &quot;image&quot;: &quot;example.invalid/track:v1&quot;, &quot;resources&quot;: res},
+    {&quot;name&quot;: &quot;score&quot;, &quot;image&quot;: &quot;example.invalid/score:v1&quot;,
+     &quot;resources&quot;: {&quot;requests&quot;: {&quot;cpu&quot;: &quot;250m&quot;}}},
+]
+def cards(c):
+    r = c[&quot;resources&quot;]
+    limits = r.get(&quot;limits&quot;, {})
+    return limits.get(gpu, 0)
+counts = [cards(c) for c in containers]
+print(counts, sum(counts))
+assert counts == [2, 0] and sum(counts) == 2</pre></details><pre>[2, 0] 2</pre><p><strong>核对要点</strong>　普通并行容器逐个相加</p></section>
+<section><h3><b>05</b>三组程序能挤进四卡机吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">import json
+pod = {&quot;apiVersion&quot;: &quot;v1&quot;, &quot;kind&quot;: &quot;Pod&quot;, &quot;metadata&quot;: {&quot;name&quot;: &quot;camera&quot;},
+       &quot;spec&quot;: {&quot;containers&quot;: containers}}
+copies = 3
+per = sum(counts)
+total = copies * per
+fit = int(stock[gpu]) // per
+print(json.dumps(pod, indent=2))
+print(&quot;总张数&quot;, total, &quot;单机上限&quot;, fit, &quot;等待份数&quot;, max(0, copies - fit))
+assert (total, fit, copies - fit) == (6, 2, 1)
+assert json.loads(json.dumps(pod)) == pod</pre></details><pre>{
+  &quot;apiVersion&quot;: &quot;v1&quot;,
+  &quot;kind&quot;: &quot;Pod&quot;,
+  &quot;metadata&quot;: {
+    &quot;name&quot;: &quot;camera&quot;
+  },
+  &quot;spec&quot;: {
+    &quot;containers&quot;: [
+      {
+        &quot;name&quot;: &quot;track&quot;,
+        &quot;image&quot;: &quot;example.invalid/track:v1&quot;,
+        &quot;resources&quot;: {
+          &quot;limits&quot;: {
+            &quot;nvidia.com/gpu&quot;: 2
+          }
+        }
+      },
+      {
+        &quot;name&quot;: &quot;score&quot;,
+        &quot;image&quot;: &quot;example.invalid/score:v1&quot;,
+        &quot;resources&quot;: {
+          &quot;requests&quot;: {
+            &quot;cpu&quot;: &quot;250m&quot;
+          }
+        }
+      }
+    ]
+  }
+}
+总张数 6 单机上限 2 等待份数 1</pre><p><strong>核对要点</strong>　总需求和单机上限分开看</p></section>
+</article>
+<article id="lesson-282"><div class="eyebrow">第 282 课　设备上报</div><h2>机器插着四张卡，为什么只能分三张</h2><p>回放设备插件的两份健康报告，构造节点状态，算出新任务余量并定位受故障影响的容器。</p><a href="../classrooms/282/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-282-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>谁把卡号交给节点？</h3><details><summary>查看第 1 格代码</summary><pre class="code">gpu = &quot;nvidia.com/gpu&quot;
+ids = list(&quot;ABCD&quot;)
+report = [(i, &quot;Healthy&quot;) for i in ids]
+def unique(rows):
+    names = [i for i, state in rows]
+    return len(names) == len(set(names))
+extra = report + [report[1]]
+print(report, unique(report), unique(extra))
+assert unique(report) and not unique(extra)</pre></details><pre>[(&#x27;A&#x27;, &#x27;Healthy&#x27;), (&#x27;B&#x27;, &#x27;Healthy&#x27;), (&#x27;C&#x27;, &#x27;Healthy&#x27;), (&#x27;D&#x27;, &#x27;Healthy&#x27;)] True False</pre><p><strong>核对要点</strong>　先看插件报告的设备身份</p></section>
+<section><h3><b>02</b>设备丁为什么还在名单上？</h3><details><summary>查看第 2 格代码</summary><pre class="code">fault = report[:-1] + [(&quot;D&quot;, &quot;Unhealthy&quot;)]
+def status(rows):
+    assert unique(rows)
+    capacity = len(rows)
+    ok = sum(s == &quot;Healthy&quot; for i, s in rows)
+    return {&quot;capacity&quot;: {gpu: str(capacity)}, &quot;allocatable&quot;: {gpu: str(ok)}}
+before = status(report)
+now = status(fault)
+print(before, now)
+assert before[&quot;capacity&quot;] == now[&quot;capacity&quot;] == {gpu: &quot;4&quot;}
+assert before[&quot;allocatable&quot;][gpu] == &quot;4&quot; and now[&quot;allocatable&quot;][gpu] == &quot;3&quot;</pre></details><pre>{&#x27;capacity&#x27;: {&#x27;nvidia.com/gpu&#x27;: &#x27;4&#x27;}, &#x27;allocatable&#x27;: {&#x27;nvidia.com/gpu&#x27;: &#x27;4&#x27;}} {&#x27;capacity&#x27;: {&#x27;nvidia.com/gpu&#x27;: &#x27;4&#x27;}, &#x27;allocatable&#x27;: {&#x27;nvidia.com/gpu&#x27;: &#x27;3&#x27;}}</pre><p><strong>核对要点</strong>　状态改变与设备消失分开处理</p></section>
+<section><h3><b>03</b>看到三就能再接三份吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">requests = {&quot;east&quot;: 1, &quot;west&quot;: 1}
+def space(snapshot, booked):
+    quota = int(snapshot[&quot;allocatable&quot;][gpu])
+    used = sum(booked.values())
+    delta = quota - used
+    return delta, max(0, delta)
+old, current = [space(s, requests) for s in (before, now)]
+over = space(now, {&quot;wide&quot;: 4})
+print(old, current, over)
+assert (old, current, over) == ((2, 2), (1, 1), (-1, 0))</pre></details><pre>(2, 2) (1, 1) (-1, 0)</pre><p><strong>核对要点</strong>　可分配总额还要扣除已有请求</p></section>
+<section><h3><b>04</b>哪位解说员会先发现故障？</h3><details><summary>查看第 4 格代码</summary><pre class="code">assigned = {&quot;east&quot;: &quot;A&quot;, &quot;west&quot;: &quot;D&quot;}
+health = dict(fault)
+bad = {i for i in ids if health[i] == &quot;Unhealthy&quot;}
+def impacted(broken):
+    return {k: v for k, v in assigned.items() if v in broken}
+hit = impacted(bad)
+print(assigned, hit, impacted({&quot;C&quot;}))
+assert hit == {&quot;west&quot;: &quot;D&quot;} and not impacted({&quot;C&quot;})
+assert assigned[&quot;west&quot;] == &quot;D&quot; and impacted({&quot;A&quot;, &quot;D&quot;}) == assigned</pre></details><pre>{&#x27;east&#x27;: &#x27;A&#x27;, &#x27;west&#x27;: &#x27;D&#x27;} {&#x27;west&#x27;: &#x27;D&#x27;} {}</pre><p><strong>核对要点</strong>　按设备映射定位已有任务</p></section>
+<section><h3><b>05</b>两张健康卡闲着，为何只接一份？</h3><details><summary>查看第 5 格代码</summary><pre class="code">healthy = set(ids) - bad
+def free_cards(mapping):
+    return sorted(healthy - set(mapping.values()))
+remaining = {&quot;east&quot;: &quot;A&quot;}
+after = space(now, {&quot;east&quot;: 1})
+print(free_cards(assigned), current[1], after[1])
+assert free_cards(assigned) == free_cards(remaining) == [&quot;B&quot;, &quot;C&quot;]
+assert (current[1], after[1]) == (1, 2)
+assert free_cards({&quot;west&quot;: &quot;D&quot;}) == [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;]</pre></details><pre>[&#x27;B&#x27;, &#x27;C&#x27;] 1 2</pre><p><strong>核对要点</strong>　空卡数与账面余量要分别核对</p></section>
+</article>
+<article id="lesson-283"><div class="eyebrow">第 283 课　节点筛选</div><h2>集群空着六张卡，四卡任务为何排队</h2><p>从三台节点逐项扣除已有请求，给四卡任务列出淘汰理由，再用反例比较两种小任务摆法。</p><a href="../classrooms/283/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-283-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>六张空卡是怎样算出的？</h3><details><summary>查看第 1 格代码</summary><pre class="code">cap = dict(A=4, B=4, C=4)
+used = dict(A=2, B=2, C=2)
+free = {n: cap[n] - used[n] for n in cap}
+total = sum(free.values())
+print(free, total)
+assert free == {&quot;A&quot;: 2, &quot;B&quot;: 2, &quot;C&quot;: 2} and total == 6</pre></details><pre>{&#x27;A&#x27;: 2, &#x27;B&#x27;: 2, &#x27;C&#x27;: 2} 6</pre><p><strong>核对要点</strong>　逐台扣除已经记账的请求</p></section>
+<section><h3><b>02</b>一份任务能跨几个碗取卡？</h3><details><summary>查看第 2 格代码</summary><pre class="code">gpu = &quot;nvidia.com/gpu&quot;
+spec = {&quot;containers&quot;: [{&quot;name&quot;: &quot;replay&quot;, &quot;resources&quot;: {&quot;limits&quot;: {gpu: 4}}}]}
+need = spec[&quot;containers&quot;][0][&quot;resources&quot;][&quot;limits&quot;][gpu]
+def eligible(slots, g):
+    return [n for n, left in slots.items() if left &gt;= g]
+peak = max(free.values())
+print(need, peak, eligible(free, need), eligible(free, 2))
+assert peak == 2 and not eligible(free, need)
+assert eligible(free, 2) == [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;]</pre></details><pre>4 2 [] [&#x27;A&#x27;, &#x27;B&#x27;, &#x27;C&#x27;]</pre><p><strong>核对要点</strong>　同一个调度单元落在同一节点</p></section>
+<section><h3><b>03</b>换个摆法能多放几份？</h3><details><summary>查看第 3 格代码</summary><pre class="code">packed = dict(A=4, B=2, C=0)
+def jobs(slots, size):
+    return sum(x // size for x in slots.values())
+loose = jobs(free, need)
+tight = jobs(packed, need)
+print(loose, tight, total // need)
+assert sum(packed.values()) == total
+assert (loose, tight, total // need) == (0, 1, 1)</pre></details><pre>0 1 1</pre><p><strong>核对要点</strong>　单机分别整除以后再求和</p></section>
+<section><h3><b>04</b>甲有四张卡，为什么还过不去？</h3><details><summary>查看第 4 格代码</summary><pre class="code">cores = dict(A=3, B=8, C=8)
+want = {gpu: need, &quot;cpu&quot;: 4}
+def missing(n, cpus):
+    left = {gpu: packed[n], &quot;cpu&quot;: cpus[n]}
+    return [k for k in want if left[k] &lt; want[k]]
+reasons = {n: missing(n, cores) for n in packed}
+fixed = dict(cores, A=4)
+print(reasons, missing(&quot;A&quot;, fixed))
+assert reasons == {&quot;A&quot;: [&quot;cpu&quot;], &quot;B&quot;: [gpu], &quot;C&quot;: [gpu]}
+assert missing(&quot;A&quot;, fixed) == []</pre></details><pre>{&#x27;A&#x27;: [&#x27;cpu&#x27;], &#x27;B&#x27;: [&#x27;nvidia.com/gpu&#x27;], &#x27;C&#x27;: [&#x27;nvidia.com/gpu&#x27;]} []</pre><p><strong>核对要点</strong>　所有资源必须在同一台达标</p></section>
+<section><h3><b>05</b>先来一份小任务该放哪儿？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def replay(first):
+    g = packed.copy()
+    c = fixed.copy()
+    assert g[first] &gt;= 1 and c[first] &gt;= 1
+    g[first] -= 1
+    c[first] -= 1
+    return sum(g.values()), [n for n in g if g[n] &gt;= need and c[n] &gt;= want[&quot;cpu&quot;]]
+print(replay(&quot;A&quot;), replay(&quot;B&quot;))
+assert replay(&quot;A&quot;) == (5, []) and replay(&quot;B&quot;) == (5, [&quot;A&quot;])
+assert packed[&quot;A&quot;] == fixed[&quot;A&quot;] == 4</pre></details><pre>(5, []) (5, [&#x27;A&#x27;])</pre><p><strong>核对要点</strong>　在候选中比较放置后的完整空位</p></section>
+</article>
+<article id="lesson-284"><div class="eyebrow">第 284 课　专用节点</div><h2>给任务发了通行证，怎么还跑错机器</h2><p>分别实现明确相等的污点容忍和节点标签筛选，逐台列出可选节点，找出漏掉的第二道限制。</p><a href="../classrooms/284/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-284-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>门牌和门禁各写在哪儿？</h3><details><summary>查看第 1 格代码</summary><pre class="code">effect = &quot;NoSchedule&quot;
+key = &quot;dedicated&quot;
+gate = {&quot;key&quot;: key, &quot;value&quot;: &quot;live&quot;, &quot;effect&quot;: effect}
+def node(pool, taints):
+    return {&quot;metadata&quot;: {&quot;labels&quot;: {&quot;pool&quot;: pool}}, &quot;spec&quot;: {&quot;taints&quot;: taints}}
+blue = node(&quot;live&quot;, [gate])
+gray = node(&quot;public&quot;, [])
+nodes = {&quot;blue&quot;: blue, &quot;gray&quot;: gray}
+print(nodes)
+assert blue[&quot;spec&quot;][&quot;taints&quot;] == [gate] and not gray[&quot;spec&quot;][&quot;taints&quot;]</pre></details><pre>{&#x27;blue&#x27;: {&#x27;metadata&#x27;: {&#x27;labels&#x27;: {&#x27;pool&#x27;: &#x27;live&#x27;}}, &#x27;spec&#x27;: {&#x27;taints&#x27;: [{&#x27;key&#x27;: &#x27;dedicated&#x27;, &#x27;value&#x27;: &#x27;live&#x27;, &#x27;effect&#x27;: &#x27;NoSchedule&#x27;}]}}, &#x27;gray&#x27;: {&#x27;metadata&#x27;: {&#x27;labels&#x27;: {&#x27;pool&#x27;: &#x27;public&#x27;}}, &#x27;spec&#x27;: {&#x27;taints&#x27;: []}}}</pre><p><strong>核对要点</strong>　标签描述节点，污点限制调度</p></section>
+<section><h3><b>02</b>只对上键名就够吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">permit = dict(gate, operator=&quot;Equal&quot;)
+assert permit[&quot;value&quot;] == &quot;live&quot;
+def matches(t, p):
+    assert p[&quot;operator&quot;] == &quot;Equal&quot; and p[&quot;effect&quot;]
+    fields = (&quot;key&quot;, &quot;value&quot;, &quot;effect&quot;)
+    return all(t[k] == p[k] for k in fields)
+wrong = dict(permit, value=&quot;replay&quot;)
+other = dict(permit, effect=&quot;NoExecute&quot;)
+checks = [matches(gate, p) for p in [permit, wrong, other]]
+print(permit, checks)
+assert checks == [True, False, False]</pre></details><pre>{&#x27;key&#x27;: &#x27;dedicated&#x27;, &#x27;value&#x27;: &#x27;live&#x27;, &#x27;effect&#x27;: &#x27;NoSchedule&#x27;, &#x27;operator&#x27;: &#x27;Equal&#x27;} [True, False, False]</pre><p><strong>核对要点</strong>　本例要求键值和效果都对应</p></section>
+<section><h3><b>03</b>有证为什么能去两个厅？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def passes(n, papers):
+    taints = n[&quot;spec&quot;][&quot;taints&quot;]
+    assert all(t[&quot;effect&quot;] == effect for t in taints)
+    return all(any(matches(t, p) for p in papers) for t in taints)
+def rooms(papers):
+    return [k for k, n in nodes.items() if passes(n, papers)]
+print(rooms([]), rooms([permit]))
+assert rooms([]) == rooms([wrong]) == [&quot;gray&quot;]
+assert rooms([permit]) == [&quot;blue&quot;, &quot;gray&quot;]</pre></details><pre>[&#x27;gray&#x27;] [&#x27;blue&#x27;, &#x27;gray&#x27;]</pre><p><strong>核对要点</strong>　容忍只消除对应污点的阻挡</p></section>
+<section><h3><b>04</b>只写门牌能去蓝厅吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">dest = {&quot;pool&quot;: &quot;live&quot;}
+only = {&quot;nodeSelector&quot;: dest}
+full = dict(only, tolerations=[permit])
+def accepts(n, spec):
+    labels = n[&quot;metadata&quot;][&quot;labels&quot;]
+    match = all(labels.get(k) == v for k, v in spec.get(&quot;nodeSelector&quot;, {}).items())
+    return match and passes(n, spec.get(&quot;tolerations&quot;, []))
+def choose(spec):
+    return [k for k, n in nodes.items() if accepts(n, spec)]
+print(full, choose(only), choose(full))
+assert choose(only) == [] and choose(full) == [&quot;blue&quot;]
+assert choose(dict(full, nodeSelector={&quot;pool&quot;: &quot;public&quot;})) == [&quot;gray&quot;]
+assert not choose(dict(full, nodeSelector=dict(dest, model=&quot;x&quot;)))</pre></details><pre>{&#x27;nodeSelector&#x27;: {&#x27;pool&#x27;: &#x27;live&#x27;}, &#x27;tolerations&#x27;: [{&#x27;key&#x27;: &#x27;dedicated&#x27;, &#x27;value&#x27;: &#x27;live&#x27;, &#x27;effect&#x27;: &#x27;NoSchedule&#x27;, &#x27;operator&#x27;: &#x27;Equal&#x27;}]} [] [&#x27;blue&#x27;]</pre><p><strong>核对要点</strong>　选中标签还需要容忍相应污点</p></section>
+<section><h3><b>05</b>直播证能顺便放行检修吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">repair = {&quot;key&quot;: &quot;maintenance&quot;, &quot;value&quot;: &quot;yes&quot;, &quot;effect&quot;: effect}
+gates = [gate, repair]
+closed = node(&quot;live&quot;, gates)
+restored = node(&quot;live&quot;, [gate])
+left = [t[&quot;key&quot;] for t in gates if not matches(t, permit)]
+timeline = [accepts(n, full) for n in (blue, closed, restored)]
+print(left, timeline)
+assert left == [&quot;maintenance&quot;] and timeline == [True, False, True]
+assert not accepts(closed, dict(full, tolerations=[dict(repair, operator=&quot;Equal&quot;)]))</pre></details><pre>[&#x27;maintenance&#x27;] [True, False, True]</pre><p><strong>核对要点</strong>　逐条核实剩余的阻挡</p></section>
+</article>
+<article id="lesson-285"><div class="eyebrow">第 285 课　跨区摆放</div><h2>六个副本怎样分散到三个机房</h2><p>按机房标签统计同组副本，逐个计算新副本的目标域偏差，再验证缺少机房和缺少空卡的不同后果。</p><a href="../classrooms/285/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-285-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>哪些绿灯才该一起数</h3><details><summary>查看第 1 格代码</summary><pre class="code">zone=&quot;topology.kubernetes.io/zone&quot;
+nodes={&quot;n1&quot;:{zone:&quot;A&quot;},&quot;n2&quot;:{zone:&quot;B&quot;},&quot;n3&quot;:{zone:&quot;C&quot;}}
+rows=[(&quot;arena&quot;,&quot;guide&quot;,n) for n in [&quot;n1&quot;,&quot;n1&quot;,&quot;n2&quot;,&quot;n2&quot;,&quot;n3&quot;]]
+rows.extend([(&quot;arena&quot;,&quot;log&quot;,&quot;n3&quot;),(&quot;other&quot;,&quot;guide&quot;,&quot;n3&quot;)])
+counts={&quot;A&quot;:0,&quot;B&quot;:0,&quot;C&quot;:0}
+for ns,app,n in rows:
+    if ns==&quot;arena&quot; and app==&quot;guide&quot;:
+        counts[nodes[n][zone]]+=1
+print(len(rows),counts)
+assert len(rows)==7 and counts=={&quot;A&quot;:2,&quot;B&quot;:2,&quot;C&quot;:1}</pre></details><pre>7 {&#x27;A&#x27;: 2, &#x27;B&#x27;: 2, &#x27;C&#x27;: 1}</pre><p><strong>核对要点</strong>　节点标签定区域，任务标签定分组</p></section>
+<section><h3><b>02</b>偏差应当拿谁和谁比</h3><details><summary>查看第 2 格代码</summary><pre class="code">rule={&quot;topologyKey&quot;:zone,&quot;maxSkew&quot;:1,&quot;whenUnsatisfiable&quot;:&quot;DoNotSchedule&quot;,
+      &quot;labelSelector&quot;:{&quot;matchLabels&quot;:{&quot;app&quot;:&quot;guide&quot;}}}
+template={&quot;metadata&quot;:{&quot;labels&quot;:{&quot;app&quot;:&quot;guide&quot;}},
+          &quot;spec&quot;:{&quot;topologySpreadConstraints&quot;:[rule]}}
+assert template[&quot;metadata&quot;][&quot;labels&quot;]==rule[&quot;labelSelector&quot;][&quot;matchLabels&quot;]
+def skews(now,minimum=1):
+    low=min(now.values()) if len(now)&gt;=minimum else 0
+    return {k:n+1-low for k,n in now.items()}
+limit=rule[&quot;maxSkew&quot;]
+diff=skews(counts)
+ok=[k for k,d in diff.items() if d&lt;=limit]
+print(template,diff,ok)
+assert diff=={&quot;A&quot;:2,&quot;B&quot;:2,&quot;C&quot;:1} and ok==[&quot;C&quot;]</pre></details><pre>{&#x27;metadata&#x27;: {&#x27;labels&#x27;: {&#x27;app&#x27;: &#x27;guide&#x27;}}, &#x27;spec&#x27;: {&#x27;topologySpreadConstraints&#x27;: [{&#x27;topologyKey&#x27;: &#x27;topology.kubernetes.io/zone&#x27;, &#x27;maxSkew&#x27;: 1, &#x27;whenUnsatisfiable&#x27;: &#x27;DoNotSchedule&#x27;, &#x27;labelSelector&#x27;: {&#x27;matchLabels&#x27;: {&#x27;app&#x27;: &#x27;guide&#x27;}}}]}} {&#x27;A&#x27;: 2, &#x27;B&#x27;: 2, &#x27;C&#x27;: 1} [&#x27;C&#x27;]</pre><p><strong>核对要点</strong>　目标区加一，减去当前全局最小值</p></section>
+<section><h3><b>03</b>六盏灯能经得起断一区吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">now=dict.fromkeys(counts,0)
+history=[]
+for _ in range(6):
+    options=[k for k,d in skews(now).items() if d&lt;=limit]
+    pick=options[0]
+    now[pick]+=1
+    history.append(tuple(now.values()))
+left=sum(now.values())-max(now.values())
+print(history,left)
+assert history[2]==(1,1,1) and history[-1]==(2,2,2)
+assert left==4 and sum([5,1,0])-5==1</pre></details><pre>[(1, 0, 0), (1, 1, 0), (1, 1, 1), (2, 1, 1), (2, 2, 1), (2, 2, 2)] 4</pre><p><strong>核对要点</strong>　每次放完都要重算最小值</p></section>
+<section><h3><b>04</b>只剩两区为什么补不上位</h3><details><summary>查看第 4 格代码</summary><pre class="code">two={&quot;A&quot;:2,&quot;B&quot;:2}
+strict=dict(rule,minDomains=3)
+normal=skews(two)
+few=skews(two,strict[&quot;minDomains&quot;])
+print(strict,normal,few)
+assert normal=={&quot;A&quot;:1,&quot;B&quot;:1} and few=={&quot;A&quot;:3,&quot;B&quot;:3}
+assert skews({&quot;A&quot;:0,&quot;B&quot;:0},3)[&quot;A&quot;]==1</pre></details><pre>{&#x27;topologyKey&#x27;: &#x27;topology.kubernetes.io/zone&#x27;, &#x27;maxSkew&#x27;: 1, &#x27;whenUnsatisfiable&#x27;: &#x27;DoNotSchedule&#x27;, &#x27;labelSelector&#x27;: {&#x27;matchLabels&#x27;: {&#x27;app&#x27;: &#x27;guide&#x27;}}, &#x27;minDomains&#x27;: 3} {&#x27;A&#x27;: 1, &#x27;B&#x27;: 1} {&#x27;A&#x27;: 3, &#x27;B&#x27;: 3}</pre><p><strong>核对要点</strong>　合格域数不足时基准会归零</p></section>
+<section><h3><b>05</b>丙区还在，只有甲乙有卡怎么办</h3><details><summary>查看第 5 格代码</summary><pre class="code">free={&quot;A&quot;:1,&quot;B&quot;:1,&quot;C&quot;:0}
+def candidates(stock,policy):
+    enough=[k for k,n in stock.items() if n&gt;=1]
+    if policy==&quot;ScheduleAnyway&quot;:
+        return enough
+    return [k for k in enough if k in ok]
+hard=rule[&quot;whenUnsatisfiable&quot;]
+soft=&quot;ScheduleAnyway&quot;
+fixed=candidates(dict(free,C=1),hard)
+print(ok,candidates(free,soft),candidates(free,hard),fixed)
+assert candidates(free,hard)==[] and fixed==[&quot;C&quot;]
+assert candidates(free,soft)==[&quot;A&quot;,&quot;B&quot;]</pre></details><pre>[&#x27;C&#x27;] [&#x27;A&#x27;, &#x27;B&#x27;] [] [&#x27;C&#x27;]</pre><p><strong>核对要点</strong>　拓扑和余量要分别过关</p></section>
+</article>
+<article id="lesson-286"><div class="eyebrow">第 286 课　命名空间配额</div><h2>组里还有预算，为什么新副本被拒</h2><p>从命名空间的配额表、任务状态和容器请求，算出能创建的副本数，并区分准入拒绝与调度等待。</p><a href="../classrooms/286/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-286-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>哪张表管得着导览组</h3><details><summary>查看第 1 格代码</summary><pre class="code">gpu=&quot;nvidia.com/gpu&quot;
+key=&quot;requests.&quot;+gpu
+quota={&quot;apiVersion&quot;:&quot;v1&quot;,&quot;kind&quot;:&quot;ResourceQuota&quot;,
+       &quot;metadata&quot;:{&quot;name&quot;:&quot;match&quot;,&quot;namespace&quot;:&quot;guide&quot;},
+       &quot;spec&quot;:{&quot;hard&quot;:{key:&quot;4&quot;,&quot;pods&quot;:&quot;5&quot;}}}
+hard=quota[&quot;spec&quot;][&quot;hard&quot;]
+cap,slots=int(hard[key]),int(hard[&quot;pods&quot;])
+print(quota[&quot;metadata&quot;],hard,cap,slots)
+assert (cap,slots)==(4,5)</pre></details><pre>{&#x27;name&#x27;: &#x27;match&#x27;, &#x27;namespace&#x27;: &#x27;guide&#x27;} {&#x27;requests.nvidia.com/gpu&#x27;: &#x27;4&#x27;, &#x27;pods&#x27;: &#x27;5&#x27;} 4 5</pre><p><strong>核对要点</strong>　按命名空间核对配额上限</p></section>
+<section><h3><b>02</b>还没用上卡也会占额度吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows=[(&quot;guide-a&quot;,&quot;Running&quot;,1),(&quot;guide-b&quot;,&quot;Running&quot;,1),
+      (&quot;train&quot;,&quot;Pending&quot;,2),(&quot;log&quot;,&quot;Running&quot;,0),(&quot;eval&quot;,&quot;Succeeded&quot;,1)]
+end={&quot;Succeeded&quot;,&quot;Failed&quot;}
+def usage(records):
+    live=[g for _,state,g in records if state not in end]
+    return sum(live),len(live)
+used=usage(rows)
+running=sum(g for _,s,g in rows if s==&quot;Running&quot;)
+print(used,running)
+assert used==(4,4) and running==2</pre></details><pre>(4, 4) 2</pre><p><strong>核对要点</strong>　按请求记账，排除终态</p></section>
+<section><h3><b>03</b>改了副本数就有新任务吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">container={&quot;resources&quot;:{&quot;limits&quot;:{gpu:1}}}
+limits=container[&quot;resources&quot;][&quot;limits&quot;]
+need=limits[gpu]
+def check(now,n):
+    total=(now[0]+n,now[1]+1)
+    over=[k for k,v in zip((key,&quot;pods&quot;),total) if v&gt;int(hard[k])]
+    return total,over
+total,over=check(used,need)
+print(total,over,used)
+assert total==(5,5) and over==[key] and used==(4,4)
+assert check(used,0)[1]==[]</pre></details><pre>(5, 5) [&#x27;requests.nvidia.com/gpu&#x27;] (4, 4)</pre><p><strong>核对要点</strong>　检查创建时的每一项增量</p></section>
+<section><h3><b>04</b>两张额度够开两个副本吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">done=[(n,&quot;Succeeded&quot; if n==&quot;train&quot; else s,g) for n,s,g in rows]
+def rollout(now):
+    history=[]
+    for _ in range(2):
+        nxt,bad=check(now,need)
+        if not bad:
+            now=nxt
+        history.append(bad)
+    return now,history
+now,history=rollout(usage(done+[(&quot;log-b&quot;,&quot;Running&quot;,0)]))
+print(usage(done),now,history)
+assert now==(3,5) and history==[[],[&quot;pods&quot;]]
+assert rollout(usage(done))==((4,5),[[],[]])</pre></details><pre>(2, 3) (3, 5) [[], [&#x27;pods&#x27;]]</pre><p><strong>核对要点</strong>　同时受卡数和任务数约束</p></section>
+<section><h3><b>05</b>额度够了就能用上卡吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">base=usage(done)
+bill,blocked=check(base,2)
+def fits(free):
+    return [i for i,n in enumerate(free) if n&gt;=2]
+a,b=fits([1,1]),fits([2,0])
+print(bill,blocked,a,b)
+assert bill==(4,4) and blocked==[] and a==[] and b==[0]</pre></details><pre>(4, 4) [] [] [0]</pre><p><strong>核对要点</strong>　准入之后还要找到合适节点</p></section>
+</article>
+<article id="lesson-287"><div class="eyebrow">第 287 课　容器边界</div><h2>显卡够用，为什么容器还会被杀</h2><p>读出主机内存的请求和限制，定位超限风险属于哪个容器，再用退出原因和样本峰值复核。</p><a href="../classrooms/287/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-287-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一张卡和一吉分别约束什么</h3><details><summary>查看第 1 格代码</summary><pre class="code">gpu=&quot;nvidia.com/gpu&quot;
+main={&quot;name&quot;:&quot;classify&quot;,&quot;resources&quot;:{&quot;requests&quot;:{&quot;memory&quot;:&quot;512Mi&quot;},
+      &quot;limits&quot;:{&quot;memory&quot;:&quot;1Gi&quot;,gpu:1}}}
+def mib(q):
+    return int(q[:-2])*{&quot;Mi&quot;:1,&quot;Gi&quot;:1024}[q[-2:]]
+r=main[&quot;resources&quot;]
+req=mib(r[&quot;requests&quot;][&quot;memory&quot;])
+limit=mib(r[&quot;limits&quot;][&quot;memory&quot;])
+print(req,limit,r[&quot;limits&quot;][gpu])
+assert (req,limit,r[&quot;limits&quot;][gpu])==(512,1024,1)</pre></details><pre>512 1024 1</pre><p><strong>核对要点</strong>　主机内存与显存分开记录</p></section>
+<section><h3><b>02</b>主容器能放下就能调度吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">logger={&quot;name&quot;:&quot;log&quot;,&quot;resources&quot;:{&quot;requests&quot;:{&quot;memory&quot;:&quot;256Mi&quot;},
+        &quot;limits&quot;:{&quot;memory&quot;:&quot;512Mi&quot;}}}
+containers=[main,logger]
+def total(field):
+    return sum(mib(c[&quot;resources&quot;][field][&quot;memory&quot;]) for c in containers)
+reserved=total(&quot;requests&quot;)
+ceiling=total(&quot;limits&quot;)
+room=900
+print(reserved,ceiling,room-reserved)
+assert reserved==768 and ceiling==1536 and reserved&lt;=room&lt;ceiling</pre></details><pre>768 1536 132</pre><p><strong>核对要点</strong>　并行普通容器的请求相加</p></section>
+<section><h3><b>03</b>采集器没用完的能借过来吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">def demand(batch):
+    return 400+60*batch
+peak=demand(12)
+combined=peak+100
+print(demand(8),peak,combined,peak-limit)
+assert demand(8)==880 and peak-limit==96
+assert combined==1220 and combined&lt;ceiling</pre></details><pre>880 1120 1220 96</pre><p><strong>核对要点</strong>　逐容器核对自己的限制</p></section>
+<section><h3><b>04</b>退出码一三七就能定案吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">def record(reason):
+    return {&quot;lastState&quot;:{&quot;terminated&quot;:{&quot;exitCode&quot;:137,&quot;reason&quot;:reason}}}
+def signal(status):
+    last=status.get(&quot;lastState&quot;,{})
+    old=last.get(&quot;terminated&quot;,{})
+    return old.get(&quot;exitCode&quot;),old.get(&quot;reason&quot;)==&quot;OOMKilled&quot;
+a=signal(record(&quot;OOMKilled&quot;))
+b=signal(record(&quot;Error&quot;))
+print(a,b,signal({}))
+assert a==(137,True) and b==(137,False) and signal({})==(None,False)</pre></details><pre>(137, True) (137, False) (None, False)</pre><p><strong>核对要点</strong>　结合终止原因和节点事件</p></section>
+<section><h3><b>05</b>批量调回多少值得试跑</h3><details><summary>查看第 5 格代码</summary><pre class="code">spare=128
+budget=limit-spare
+batch=(budget-400)//60
+print(batch,limit-demand(batch),limit-demand(batch+1))
+assert batch==8 and demand(batch)&lt;=budget&lt;demand(batch+1)
+assert demand(batch+1)&lt;limit</pre></details><pre>8 144 84</pre><p><strong>核对要点</strong>　先留余量，再向下取整</p></section>
+</article>
+<article id="lesson-288"><div class="eyebrow">第 288 课　显卡分区</div><h2>一张大卡能切出几种独立工位</h2><p>对照指定型号的 MIG 规格表，检查混合布局的资源名称和剩余实例，找出显存总和会误导的地方。</p><a href="../classrooms/288/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-288-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>八份显存为什么只能开七份</h3><details><summary>查看第 1 格代码</summary><pre class="code">small=&quot;1g.5gb&quot;
+mid=&quot;2g.10gb&quot;
+large=&quot;3g.20gb&quot;
+profiles={small:(1,1,7),mid:(2,2,3),large:(3,4,2)}
+c,m,maximum=profiles[small]
+bounds=(7//c,8//m)
+print(&quot;A100-SXM4-40GB&quot;,bounds,maximum)
+assert bounds==(7,8) and min(bounds)==maximum==7</pre></details><pre>A100-SXM4-40GB (7, 8) 7</pre><p><strong>核对要点</strong>　先认准型号和两种切片</p></section>
+<section><h3><b>02</b>三种服务怎样各占一块</h3><details><summary>查看第 2 格代码</summary><pre class="code">layout=[large,mid,small]
+def bill(parts):
+    compute=sum(profiles[p][0] for p in parts)
+    memory=sum(profiles[p][1] for p in parts)
+    return compute,memory
+x,y=bill(layout)
+print(layout,(x,y),(7-x,8-y))
+assert (x,y)==(6,7) and bill(layout[:-1])==(5,6)</pre></details><pre>[&#x27;3g.20gb&#x27;, &#x27;2g.10gb&#x27;, &#x27;1g.5gb&#x27;] (6, 7) (1, 1)</pre><p><strong>核对要点</strong>　只复现文档给出的已知布局</p></section>
+<section><h3><b>03</b>容器怎样点名要中分区</h3><details><summary>查看第 3 格代码</summary><pre class="code">from collections import Counter
+plugin={&quot;version&quot;:&quot;v1&quot;,&quot;flags&quot;:{&quot;migStrategy&quot;:&quot;mixed&quot;}}
+prefix=&quot;nvidia.com/mig-&quot;
+name=prefix+mid
+stock=Counter(prefix+p for p in layout)
+resources={&quot;limits&quot;:{name:1}}
+print(plugin,dict(stock),resources)
+assert stock[name]==resources[&quot;limits&quot;][name]==1
+assert stock[&quot;nvidia.com/gpu&quot;]==stock[prefix+&quot;4g.20gb&quot;]==0</pre></details><pre>{&#x27;version&#x27;: &#x27;v1&#x27;, &#x27;flags&#x27;: {&#x27;migStrategy&#x27;: &#x27;mixed&#x27;}} {&#x27;nvidia.com/mig-3g.20gb&#x27;: 1, &#x27;nvidia.com/mig-2g.10gb&#x27;: 1, &#x27;nvidia.com/mig-1g.5gb&#x27;: 1} {&#x27;limits&#x27;: {&#x27;nvidia.com/mig-2g.10gb&#x27;: 1}}</pre><p><strong>核对要点</strong>　混合策略按规格公布资源</p></section>
+<section><h3><b>04</b>空着更大的分区也会排队吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">free=stock.copy()
+free.subtract(resources[&quot;limits&quot;])
+def fits(p,count=1):
+    return free[prefix+p]&gt;=count
+print(dict(free),fits(mid),fits(large))
+assert stock[name]==1 and free[name]==0
+assert not fits(mid) and fits(large) and fits(small) and not fits(small,2)</pre></details><pre>{&#x27;nvidia.com/mig-3g.20gb&#x27;: 1, &#x27;nvidia.com/mig-2g.10gb&#x27;: 0, &#x27;nvidia.com/mig-1g.5gb&#x27;: 1} False True</pre><p><strong>核对要点</strong>　库存按完整资源键扣减</p></section>
+<section><h3><b>05</b>显存数字相同就能替换吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">alt=&quot;1g.10gb&quot;
+catalog=profiles.copy()
+catalog[alt]=(1,2,4)
+same={p:c for p,(c,m,n) in catalog.items() if m==2}
+print(same,stock[prefix+alt],stock[name])
+assert same=={mid:2,alt:1}
+assert stock[prefix+alt]==0 and stock[name]==1</pre></details><pre>{&#x27;2g.10gb&#x27;: 2, &#x27;1g.10gb&#x27;: 1} 0 1</pre><p><strong>核对要点</strong>　把型号和规格一起存档</p></section>
+</article>
+<article id="lesson-289"><div class="eyebrow">第 289 课　分时共享</div><h2>广告里的八张卡能同时跑满吗</h2><p>读出分时共享插件的配置和上报名称，复现多份请求失败，再检查同卡进程竞争与显存峰值。</p><a href="../classrooms/289/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-289-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一张卡为什么能报八个名额</h3><details><summary>查看第 1 格代码</summary><pre class="code">gpu=&quot;nvidia.com/gpu&quot;
+ts={&quot;renameByDefault&quot;:True,&quot;failRequestsGreaterThanOne&quot;:True,
+    &quot;resources&quot;:[{&quot;name&quot;:gpu,&quot;replicas&quot;:8}]}
+config={&quot;version&quot;:&quot;v1&quot;,&quot;sharing&quot;:{&quot;timeSlicing&quot;:ts}}
+item=config[&quot;sharing&quot;][&quot;timeSlicing&quot;][&quot;resources&quot;][0]
+cards=1
+slots=cards*item[&quot;replicas&quot;]
+print(config,cards,slots)
+assert (cards,slots)==(1,8)</pre></details><pre>{&#x27;version&#x27;: &#x27;v1&#x27;, &#x27;sharing&#x27;: {&#x27;timeSlicing&#x27;: {&#x27;renameByDefault&#x27;: True, &#x27;failRequestsGreaterThanOne&#x27;: True, &#x27;resources&#x27;: [{&#x27;name&#x27;: &#x27;nvidia.com/gpu&#x27;, &#x27;replicas&#x27;: 8}]}}} 1 8</pre><p><strong>核对要点</strong>　共享倍数只放大访问名额</p></section>
+<section><h3><b>02</b>旧配置怎么找不到卡了</h3><details><summary>查看第 2 格代码</summary><pre class="code">rename=ts[&quot;renameByDefault&quot;]
+suffix=&quot;.shared&quot; if rename else &quot;&quot;
+name=item[&quot;name&quot;]+suffix
+stock={name:slots}
+request={&quot;limits&quot;:{name:1}}
+print(stock,request,stock.get(gpu,0))
+assert name==&quot;nvidia.com/gpu.shared&quot;
+assert stock.get(gpu,0)==0 and stock[name]&gt;=request[&quot;limits&quot;][name]</pre></details><pre>{&#x27;nvidia.com/gpu.shared&#x27;: 8} {&#x27;limits&#x27;: {&#x27;nvidia.com/gpu.shared&#x27;: 1}} 0</pre><p><strong>核对要点</strong>　开启重命名后对齐资源键</p></section>
+<section><h3><b>03</b>有八个名额为什么还会失败</h3><details><summary>查看第 3 格代码</summary><pre class="code">guard=ts[&quot;failRequestsGreaterThanOne&quot;]
+def allocate(count,strict):
+    enough=count&lt;=stock[name]
+    deny=strict and count&gt;1
+    return enough,enough and not deny
+print(allocate(2,guard),allocate(2,False))
+assert allocate(2,guard)==(True,False)
+assert allocate(2,False)==allocate(1,guard)==(True,True)
+assert allocate(9,guard)==(False,False)</pre></details><pre>(True, False) (True, True)</pre><p><strong>核对要点</strong>　设备分配也能拒绝请求</p></section>
+<section><h3><b>04</b>各拿一票就各占一半吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">from collections import Counter
+turns=[&quot;A&quot;]+[&quot;B&quot;]*3
+timeline=turns*3
+counts=Counter(timeline)
+print(timeline,dict(counts))
+assert counts=={&quot;A&quot;:3,&quot;B&quot;:9}
+assert counts[&quot;A&quot;]/len(timeline)==0.25</pre></details><pre>[&#x27;A&#x27;, &#x27;B&#x27;, &#x27;B&#x27;, &#x27;B&#x27;, &#x27;A&#x27;, &#x27;B&#x27;, &#x27;B&#x27;, &#x27;B&#x27;, &#x27;A&#x27;, &#x27;B&#x27;, &#x27;B&#x27;, &#x27;B&#x27;] {&#x27;A&#x27;: 3, &#x27;B&#x27;: 9}</pre><p><strong>核对要点</strong>　用简化轮转检验比例猜想</p></section>
+<section><h3><b>05</b>还有两个空位就能进人吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">groups,each,budget=6,5,24
+margin=budget-groups*each
+first=groups//2
+split=max(first,groups-first)*each
+print(slots-groups,margin,split)
+assert slots-groups==2 and margin==-6
+assert split==15 and budget-split==9</pre></details><pre>2 -6 15</pre><p><strong>核对要点</strong>　并发峰值要按底层卡核对</p></section>
+</article>
+<article id="lesson-290"><div class="eyebrow">第 290 课　排队入场</div><h2>训练要凑齐八张卡，先放四张行吗</h2><p>沿着 Kueue 的本地队列查到集群配额，分辨预留、准入和就绪三种状态，再演练超时重排。</p><a href="../classrooms/290/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-290-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>四个并行任务到底要几张卡</h3><details><summary>查看第 1 格代码</summary><pre class="code">gpu=&quot;nvidia.com/gpu&quot;
+label=&quot;kueue.x-k8s.io/queue-name&quot;
+worker={&quot;name&quot;:&quot;train&quot;,&quot;image&quot;:&quot;registry.example/train:v1&quot;,&quot;resources&quot;:{&quot;limits&quot;:{gpu:2}}}
+job={&quot;apiVersion&quot;:&quot;batch/v1&quot;,&quot;kind&quot;:&quot;Job&quot;,
+     &quot;metadata&quot;:{&quot;name&quot;:&quot;flow&quot;,&quot;namespace&quot;:&quot;arena&quot;,&quot;labels&quot;:{label:&quot;night&quot;}},
+     &quot;spec&quot;:{&quot;parallelism&quot;:4,&quot;completions&quot;:4,
+             &quot;template&quot;:{&quot;spec&quot;:{&quot;containers&quot;:[worker],&quot;restartPolicy&quot;:&quot;Never&quot;}}}}
+spec=job[&quot;spec&quot;]
+pod=spec[&quot;template&quot;][&quot;spec&quot;]
+one=pod[&quot;containers&quot;][0][&quot;resources&quot;][&quot;limits&quot;][gpu]
+count=spec[&quot;parallelism&quot;]
+need=count*one
+qname=job[&quot;metadata&quot;][&quot;labels&quot;][label]
+print(qname,one,need)
+assert (qname,one,need)==(&quot;night&quot;,2,8)</pre></details><pre>night 2 8</pre><p><strong>核对要点</strong>　从单份请求算整组需求</p></section>
+<section><h3><b>02</b>夜班队列的卡从哪儿来</h3><details><summary>查看第 2 格代码</summary><pre class="code">api=&quot;kueue.x-k8s.io/v1beta2&quot;
+local={&quot;apiVersion&quot;:api,&quot;kind&quot;:&quot;LocalQueue&quot;,&quot;metadata&quot;:{&quot;name&quot;:&quot;night&quot;,&quot;namespace&quot;:&quot;arena&quot;},
+       &quot;spec&quot;:{&quot;clusterQueue&quot;:&quot;pool&quot;}}
+amount={&quot;name&quot;:gpu,&quot;nominalQuota&quot;:12}
+group={&quot;coveredResources&quot;:[gpu],&quot;flavors&quot;:[{&quot;name&quot;:&quot;arena-card&quot;,&quot;resources&quot;:[amount]}]}
+checks={&quot;admissionChecks&quot;:[{&quot;name&quot;:&quot;data-ready&quot;}]}
+queue={&quot;apiVersion&quot;:api,&quot;kind&quot;:&quot;ClusterQueue&quot;,&quot;metadata&quot;:{&quot;name&quot;:&quot;pool&quot;},
+       &quot;spec&quot;:{&quot;namespaceSelector&quot;:{},&quot;resourceGroups&quot;:[group],&quot;admissionChecksStrategy&quot;:checks}}
+up=local[&quot;spec&quot;][&quot;clusterQueue&quot;]
+flavor=queue[&quot;spec&quot;][&quot;resourceGroups&quot;][0][&quot;flavors&quot;][0]
+entry=flavor[&quot;resources&quot;][0]
+cap=entry[&quot;nominalQuota&quot;]
+print(qname,up,cap)
+assert job[&quot;metadata&quot;][&quot;namespace&quot;]==local[&quot;metadata&quot;][&quot;namespace&quot;]
+assert qname==local[&quot;metadata&quot;][&quot;name&quot;] and up==queue[&quot;metadata&quot;][&quot;name&quot;]
+assert entry[&quot;name&quot;]==gpu and cap==12</pre></details><pre>night pool 12</pre><p><strong>核对要点</strong>　本地队列指向集群队列</p></section>
+<section><h3><b>03</b>空着四张要先占下来吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">def reserve(used):
+    free=cap-used
+    held=need if free&gt;=need else 0
+    return held,free-held
+before=reserve(8)
+after=reserve(8-4)
+print(before,after)
+assert before==(0,4) and after==(8,0)
+assert reserve(5)==(0,7) and reserve(2)==(8,2)</pre></details><pre>(0, 4) (8, 0)</pre><p><strong>核对要点</strong>　固定规模按整组检查额度</p></section>
+<section><h3><b>04</b>预留完成后谁还没签字</h3><details><summary>查看第 4 格代码</summary><pre class="code">def admit(held,state):
+    ok=state==&quot;Ready&quot;
+    return held==need and ok
+cases=[(before[0],&quot;Ready&quot;),(after[0],&quot;Pending&quot;),(after[0],&quot;Ready&quot;)]
+result=[admit(n,s) for n,s in cases]
+print(checks,list(zip(cases,result)))
+assert result==[False,False,True]</pre></details><pre>{&#x27;admissionChecks&#x27;: [{&#x27;name&#x27;: &#x27;data-ready&#x27;}]} [((0, &#x27;Ready&#x27;), False), ((8, &#x27;Pending&#x27;), False), ((8, &#x27;Ready&#x27;), True)]</pre><p><strong>核对要点</strong>　额外准入检查也要通过</p></section>
+<section><h3><b>05</b>获准上场却只到了三人怎么办</h3><details><summary>查看第 5 格代码</summary><pre class="code">config={&quot;waitForPodsReady&quot;:{&quot;timeout&quot;:&quot;5m&quot;}}
+deadline=int(config[&quot;waitForPodsReady&quot;][&quot;timeout&quot;][:-1])
+def seats(free):
+    return sum(n//one for n in free)
+def action(ready,minute):
+    if ready==count:
+        return &quot;ready&quot;
+    return &quot;requeue&quot; if minute&gt;=deadline else &quot;wait&quot;
+a,b=seats([3,3,2]),seats([4,2,2])
+events=[action(a,4),action(a,6),action(b,4)]
+print(config,a,b,events)
+assert (a,b)==(3,4) and events==[&quot;wait&quot;,&quot;requeue&quot;,&quot;ready&quot;]</pre></details><pre>{&#x27;waitForPodsReady&#x27;: {&#x27;timeout&#x27;: &#x27;5m&#x27;}} 3 4 [&#x27;wait&#x27;, &#x27;requeue&#x27;, &#x27;ready&#x27;]</pre><p><strong>核对要点</strong>　整组就绪超时后按策略重排</p></section>
+</article>
+<article id="lesson-291"><div class="eyebrow">第 291 课　抢占推演</div><h2>高优先级来了，腾出几张卡才够</h2><p>用优先级和逐机余量找出抢占候选，再从提名与绑定字段判断新任务是否已有落点。</p><a href="../classrooms/291/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-291-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>排在前面就能赶走别人吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">gpu=&quot;nvidia.com/gpu&quot;
+pc={&quot;apiVersion&quot;:&quot;scheduling.k8s.io/v1&quot;,&quot;kind&quot;:&quot;PriorityClass&quot;,
+    &quot;metadata&quot;:{&quot;name&quot;:&quot;replay&quot;},&quot;value&quot;:100,
+    &quot;preemptionPolicy&quot;:&quot;PreemptLowerPriority&quot;}
+quiet=dict(pc,metadata={&quot;name&quot;:&quot;q&quot;},
+           preemptionPolicy=&quot;Never&quot;)
+spec={&quot;priorityClassName&quot;:&quot;replay&quot;,&quot;containers&quot;:[
+      {&quot;name&quot;:&quot;serve&quot;,&quot;image&quot;:&quot;example.invalid/replay:v1&quot;,&quot;resources&quot;:{&quot;limits&quot;:{gpu:3}}}]}
+classes={p[&quot;metadata&quot;][&quot;name&quot;]:p for p in (pc,quiet)}
+name=spec[&quot;priorityClassName&quot;]
+chosen=classes[name]
+print(chosen[&quot;value&quot;],chosen[&quot;preemptionPolicy&quot;],quiet[&quot;preemptionPolicy&quot;])
+assert chosen[&quot;value&quot;]==quiet[&quot;value&quot;]==100 and chosen[&quot;preemptionPolicy&quot;]!=quiet[&quot;preemptionPolicy&quot;]</pre></details><pre>100 PreemptLowerPriority Never</pre><p><strong>核对要点</strong>　队列顺序与抢占权限分开读</p></section>
+<section><h3><b>02</b>两台各空一张，可以拼起来吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">need=spec[&quot;containers&quot;][0][&quot;resources&quot;][&quot;limits&quot;][gpu]
+jobs={&quot;A&quot;:{&quot;cut&quot;:(10,1),&quot;tag&quot;:(20,1),&quot;live&quot;:(150,1)},
+      &quot;B&quot;:{&quot;test&quot;:(10,1),&quot;cam&quot;:(100,1),&quot;gate&quot;:(100,1)}}
+def free_cards(row):
+    pairs=row.values()
+    used=sum(n for p,n in pairs)
+    return 4-used
+free={k:free_cards(row) for k,row in jobs.items()}
+gap={k:max(0,need-n) for k,n in free.items()}
+print(need,free,gap)
+assert gap=={&quot;A&quot;:2,&quot;B&quot;:2} and max(free.values())+1&lt;need</pre></details><pre>3 {&#x27;A&#x27;: 1, &#x27;B&#x27;: 1} {&#x27;A&#x27;: 2, &#x27;B&#x27;: 2}</pre><p><strong>核对要点</strong>　同一 Pod 的请求需在一台放下</p></section>
+<section><h3><b>03</b>同分任务可以被请走吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def lower(row,policy):
+    if policy[&quot;preemptionPolicy&quot;]==&quot;Never&quot;:
+        return {}
+    level=policy[&quot;value&quot;]
+    return {k:n for k,(p,n) in row.items()
+            if p&lt;level}
+low={k:lower(row,chosen) for k,row in jobs.items()}
+blocked={k:lower(row,quiet) for k,row in jobs.items()}
+print(low,blocked)
+assert low=={&quot;A&quot;:{&quot;cut&quot;:1,&quot;tag&quot;:1},&quot;B&quot;:{&quot;test&quot;:1}}
+assert not any(blocked.values())</pre></details><pre>{&#x27;A&#x27;: {&#x27;cut&#x27;: 1, &#x27;tag&#x27;: 1}, &#x27;B&#x27;: {&#x27;test&#x27;: 1}} {&#x27;A&#x27;: {}, &#x27;B&#x27;: {}}</pre><p><strong>核对要点</strong>　只数严格低于新任务的申请量</p></section>
+<section><h3><b>04</b>哪台机器值得继续评估？</h3><details><summary>查看第 4 格代码</summary><pre class="code">cap={}
+for k,row in low.items():
+    cap[k]=free[k]+sum(row.values())
+def candidates(n):
+    return [k for k in cap
+            if cap[k]&gt;=n]
+print(cap,candidates(need),candidates(4))
+assert cap=={&quot;A&quot;:3,&quot;B&quot;:2} and candidates(need)==[&quot;A&quot;]
+assert candidates(2)==[&quot;A&quot;,&quot;B&quot;] and not candidates(4)</pre></details><pre>{&#x27;A&#x27;: 3, &#x27;B&#x27;: 2} [&#x27;A&#x27;] []</pre><p><strong>核对要点</strong>　移走所有低分任务再看缺口</p></section>
+<section><h3><b>05</b>提名了甲就一定在甲运行吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">first={&quot;status&quot;:{&quot;nominatedNodeName&quot;:&quot;A&quot;},&quot;spec&quot;:{}}
+last={&quot;status&quot;:{},&quot;spec&quot;:{&quot;nodeName&quot;:&quot;B&quot;}}
+def read(p):
+    a=p[&quot;status&quot;].get(&quot;nominatedNodeName&quot;)
+    b=p[&quot;spec&quot;].get(&quot;nodeName&quot;)
+    return a,b
+later=free[&quot;B&quot;]+sum(jobs[&quot;B&quot;][k][1] for k in (&quot;cam&quot;,&quot;gate&quot;))
+print(read(first),read(last),later)
+assert read(first)==(&quot;A&quot;,None) and read(last)==(None,&quot;B&quot;) and later&gt;=need</pre></details><pre>(&#x27;A&#x27;, None) (None, &#x27;B&#x27;) 3</pre><p><strong>核对要点</strong>　提名和最终节点分别查证</p></section>
+</article>
+<article id="lesson-292"><div class="eyebrow">第 292 课　故障定位</div><h2>任务迟迟没启动，该先查哪条事件</h2><p>读懂绑定节点、事件对象和上次退出状态，把三种启动故障分别交给合适的排查环节。</p><a href="../classrooms/292/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-292-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>同一个等待阶段有几种来历？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def pending(name,uid,node):
+    return {&quot;metadata&quot;:{&quot;name&quot;:name,&quot;uid&quot;:uid,&quot;namespace&quot;:&quot;arena&quot;},&quot;spec&quot;:{&quot;nodeName&quot;:node,&quot;containers&quot;:[{&quot;name&quot;:&quot;serve&quot;,&quot;image&quot;:&quot;example.invalid/arena:v2&quot;,&quot;resources&quot;:{&quot;limits&quot;:{&quot;nvidia.com/gpu&quot;:1}}},{&quot;name&quot;:&quot;logger&quot;,&quot;image&quot;:&quot;example.invalid/log:v1&quot;}]},
+            &quot;status&quot;:{&quot;phase&quot;:&quot;Pending&quot;}}
+a=pending(&quot;replay-a&quot;,&quot;u2&quot;,&quot;&quot;)
+b=pending(&quot;replay-b&quot;,&quot;u3&quot;,&quot;gpu-2&quot;)
+def route(p):
+    node=p[&quot;spec&quot;].get(&quot;nodeName&quot;)
+    return &quot;启动&quot; if node else &quot;调度&quot;
+rows=[(p[&quot;metadata&quot;][&quot;name&quot;],p[&quot;status&quot;][&quot;phase&quot;],route(p)) for p in (a,b)]
+print(rows)
+assert [r[2] for r in rows]==[&quot;调度&quot;,&quot;启动&quot;] and rows[0][1]==rows[1][1]</pre></details><pre>[(&#x27;replay-a&#x27;, &#x27;Pending&#x27;, &#x27;调度&#x27;), (&#x27;replay-b&#x27;, &#x27;Pending&#x27;, &#x27;启动&#x27;)]</pre><p><strong>核对要点</strong>　已绑定与未绑定分开排查</p></section>
+<section><h3><b>02</b>同名告警都属于这次发布吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def event(uid,reason,msg):
+    return {&quot;involvedObject&quot;:{&quot;name&quot;:&quot;replay-a&quot;,&quot;uid&quot;:uid},&quot;reason&quot;:reason,&quot;message&quot;:msg}
+events=[event(&quot;u1&quot;,&quot;Failed&quot;,&quot;image not found&quot;),
+        event(&quot;u2&quot;,&quot;FailedScheduling&quot;,&quot;Insufficient nvidia.com/gpu&quot;)]
+uid=a[&quot;metadata&quot;][&quot;uid&quot;]
+key=&quot;involvedObject&quot;
+mine=[e for e in events
+      if e[key][&quot;uid&quot;]==uid]
+print([(e[&quot;reason&quot;],e[&quot;message&quot;]) for e in mine])
+assert len(mine)==1 and mine[0][&quot;reason&quot;]==&quot;FailedScheduling&quot;</pre></details><pre>[(&#x27;FailedScheduling&#x27;, &#x27;Insufficient nvidia.com/gpu&#x27;)]</pre><p><strong>核对要点</strong>　按唯一标识筛选相关事件</p></section>
+<section><h3><b>03</b>已经有落点，为什么还在等？</h3><details><summary>查看第 3 格代码</summary><pre class="code">states=[{&quot;name&quot;:&quot;logger&quot;,&quot;state&quot;:{&quot;running&quot;:{}}},
+        {&quot;name&quot;:&quot;serve&quot;,&quot;state&quot;:{&quot;waiting&quot;:{&quot;reason&quot;:&quot;ImagePullBackOff&quot;}}}]
+b[&quot;status&quot;][&quot;containerStatuses&quot;]=states
+named={x[&quot;name&quot;]:x for x in states}
+state=named[&quot;serve&quot;][&quot;state&quot;]
+reason=state[&quot;waiting&quot;][&quot;reason&quot;]
+ev={&quot;involvedObject&quot;:{&quot;uid&quot;:&quot;u3&quot;},&quot;reason&quot;:&quot;Failed&quot;,&quot;message&quot;:&quot;pull: unauthorized&quot;}
+print(reason,ev[&quot;message&quot;])
+assert ev[&quot;involvedObject&quot;][&quot;uid&quot;]==b[&quot;metadata&quot;][&quot;uid&quot;]
+assert reason==&quot;ImagePullBackOff&quot; and &quot;unauthorized&quot; in ev[&quot;message&quot;]</pre></details><pre>ImagePullBackOff pull: unauthorized</pre><p><strong>核对要点</strong>　镜像拉取退避要找原始错误</p></section>
+<section><h3><b>04</b>镜像拿到了又为什么反复重启？</h3><details><summary>查看第 4 格代码</summary><pre class="code">snap={&quot;name&quot;:&quot;serve&quot;,&quot;restartCount&quot;:3,&quot;state&quot;:{&quot;waiting&quot;:{&quot;reason&quot;:&quot;CrashLoopBackOff&quot;}},
+      &quot;lastState&quot;:{&quot;terminated&quot;:{&quot;reason&quot;:&quot;OOMKilled&quot;,&quot;exitCode&quot;:137}}}
+now=snap[&quot;state&quot;][&quot;waiting&quot;]
+past=snap[&quot;lastState&quot;][&quot;terminated&quot;]
+cmd=&quot;kubectl logs -n arena replay-b -c serve --previous&quot;
+print(now[&quot;reason&quot;],past[&quot;reason&quot;],cmd)
+assert now[&quot;reason&quot;]==&quot;CrashLoopBackOff&quot; and past[&quot;reason&quot;]==&quot;OOMKilled&quot;
+assert &quot;--previous&quot; in cmd</pre></details><pre>CrashLoopBackOff OOMKilled kubectl logs -n arena replay-b -c serve --previous</pre><p><strong>核对要点</strong>　当前等待和上次退出分开查</p></section>
+<section><h3><b>05</b>进程活着就可以收工吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def check(ready,reply):
+    status={&quot;phase&quot;:&quot;Running&quot;,&quot;conditions&quot;:[{&quot;type&quot;:&quot;Ready&quot;,&quot;status&quot;:ready}]}
+    flags={x[&quot;type&quot;]:x[&quot;status&quot;] for x in status[&quot;conditions&quot;]}
+    ok=flags.get(&quot;Ready&quot;)==&quot;True&quot;
+    return ok and reply==7
+audit=[check(&quot;False&quot;,None),check(&quot;True&quot;,8),check(&quot;True&quot;,7)]
+print(audit)
+assert audit==[False,False,True]</pre></details><pre>[False, False, True]</pre><p><strong>核对要点</strong>　核对就绪条件和业务返回值</p></section>
+</article>
+<article id="lesson-293"><div class="eyebrow">第 293 课　节点维护</div><h2>轮到第二台检修，为什么驱逐被挡住</h2><p>从标签、健康数和预算状态重放两次驱逐，并算清三副本下百分比取整造成的差异。</p><a href="../classrooms/293/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-293-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>这份预算究竟保护谁？</h3><details><summary>查看第 1 格代码</summary><pre class="code">pdb={&quot;apiVersion&quot;:&quot;policy/v1&quot;,&quot;kind&quot;:&quot;PodDisruptionBudget&quot;,
+     &quot;metadata&quot;:{&quot;name&quot;:&quot;gate-floor&quot;,&quot;namespace&quot;:&quot;arena&quot;},
+     &quot;spec&quot;:{&quot;minAvailable&quot;:2,&quot;selector&quot;:{&quot;matchLabels&quot;:{&quot;app&quot;:&quot;gate&quot;}}}}
+pods=[(&quot;a&quot;,&quot;arena&quot;,&quot;gate&quot;),(&quot;b&quot;,&quot;arena&quot;,&quot;gate&quot;),(&quot;c&quot;,&quot;arena&quot;,&quot;gate&quot;),
+      (&quot;d&quot;,&quot;arena&quot;,&quot;drink&quot;),(&quot;e&quot;,&quot;test&quot;,&quot;gate&quot;)]
+ns=pdb[&quot;metadata&quot;][&quot;namespace&quot;]
+sel=pdb[&quot;spec&quot;][&quot;selector&quot;]
+app=sel[&quot;matchLabels&quot;][&quot;app&quot;]
+group=[k for k,space,label in pods if space==ns and label==app]
+print(group,pdb[&quot;spec&quot;])
+assert group==[&quot;a&quot;,&quot;b&quot;,&quot;c&quot;]</pre></details><pre>[&#x27;a&#x27;, &#x27;b&#x27;, &#x27;c&#x27;] {&#x27;minAvailable&#x27;: 2, &#x27;selector&#x27;: {&#x27;matchLabels&#x27;: {&#x27;app&#x27;: &#x27;gate&#x27;}}}</pre><p><strong>核对要点</strong>　命名空间和标签要一起对齐</p></section>
+<section><h3><b>02</b>三份都在跑就能挪走一份吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">floor=pdb[&quot;spec&quot;][&quot;minAvailable&quot;]
+def snapshot(flags):
+    return [{&quot;phase&quot;:&quot;Running&quot;,&quot;conditions&quot;:[{&quot;type&quot;:&quot;Ready&quot;,&quot;status&quot;:s}]} for s in flags]
+def count(rows):
+    running=sum(x[&quot;phase&quot;]==&quot;Running&quot; for x in rows)
+    ready=sum(any(c[&quot;type&quot;]==&quot;Ready&quot; and c[&quot;status&quot;]==&quot;True&quot; for c in x[&quot;conditions&quot;]) for x in rows)
+    spare=max(0,ready-floor)
+    return running,ready,spare
+all_ok=snapshot([&quot;True&quot;]*3)
+warming=snapshot([&quot;True&quot;,&quot;True&quot;,&quot;False&quot;])
+print(count(all_ok),count(warming))
+assert count(all_ok)==(3,3,1) and count(warming)==(3,2,0)</pre></details><pre>(3, 3, 1) (3, 2, 0)</pre><p><strong>核对要点</strong>　按就绪条件统计健康数</p></section>
+<section><h3><b>03</b>为什么第二台排不空？</h3><details><summary>查看第 3 格代码</summary><pre class="code">states=[{&quot;currentHealthy&quot;:h,&quot;desiredHealthy&quot;:floor,&quot;disruptionsAllowed&quot;:k}
+        for h,k in [(3,1),(2,0),(3,1)]]
+def review(s):
+    n=s[&quot;disruptionsAllowed&quot;]
+    return &quot;允许&quot; if n else &quot;暂缓&quot;
+decisions=[review(s) for s in states]
+print(states,decisions)
+assert decisions==[&quot;允许&quot;,&quot;暂缓&quot;,&quot;允许&quot;]
+assert all(s[&quot;disruptionsAllowed&quot;]==max(0,s[&quot;currentHealthy&quot;]-s[&quot;desiredHealthy&quot;]) for s in states)</pre></details><pre>[{&#x27;currentHealthy&#x27;: 3, &#x27;desiredHealthy&#x27;: 2, &#x27;disruptionsAllowed&#x27;: 1}, {&#x27;currentHealthy&#x27;: 2, &#x27;desiredHealthy&#x27;: 2, &#x27;disruptionsAllowed&#x27;: 0}, {&#x27;currentHealthy&#x27;: 3, &#x27;desiredHealthy&#x27;: 2, &#x27;disruptionsAllowed&#x27;: 1}] [&#x27;允许&#x27;, &#x27;暂缓&#x27;, &#x27;允许&#x27;]</pre><p><strong>核对要点</strong>　每次驱逐前重读预算状态</p></section>
+<section><h3><b>04</b>保留六成和允许少四成一样吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def ceil_pct(n,p):
+    return (n*p+99)//100
+def pair(n):
+    keep=ceil_pct(n,60)
+    lose=ceil_pct(n,40)
+    return n-keep,lose
+table={n:pair(n) for n in (1,3,5)}
+print(table)
+assert table=={1:(0,1),3:(1,2),5:(2,2)}</pre></details><pre>{1: (0, 1), 3: (1, 2), 5: (2, 2)}</pre><p><strong>核对要点</strong>　预算两种百分比都向上取整</p></section>
+<section><h3><b>05</b>断电也会等额度恢复吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">start=states[1][&quot;currentHealthy&quot;]
+planned=start-int(start&gt;floor)
+outage=start-1
+short=max(0,floor-outage)
+print(planned,outage,short)
+assert (planned,outage,short)==(2,1,1)
+assert max(0,outage-floor)==0</pre></details><pre>2 1 1</pre><p><strong>核对要点</strong>　意外掉线会消耗可用余量</p></section>
+</article>
+<article id="lesson-294"><div class="eyebrow">第 294 课　失败重试</div><h2>同一份分片跑了两次，结果怎么算</h2><p>配置带索引的批任务，用内存数据库复现重复提交，拦住冲突结果，并按完整分片集合验收。</p><a href="../classrooms/294/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-294-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>三片录像需要三台机器吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from contextlib import closing
+import sqlite3
+worker={&quot;name&quot;:&quot;clip&quot;,&quot;image&quot;:&quot;example.invalid/clip:v1&quot;,
+        &quot;resources&quot;:{&quot;limits&quot;:{&quot;nvidia.com/gpu&quot;:1}}}
+job={&quot;apiVersion&quot;:&quot;batch/v1&quot;,&quot;kind&quot;:&quot;Job&quot;,&quot;metadata&quot;:{&quot;name&quot;:&quot;final-v1&quot;},
+     &quot;spec&quot;:{&quot;completionMode&quot;:&quot;Indexed&quot;,&quot;completions&quot;:3,&quot;parallelism&quot;:2,
+             &quot;backoffLimitPerIndex&quot;:1,&quot;template&quot;:{&quot;spec&quot;:{
+             &quot;restartPolicy&quot;:&quot;Never&quot;,&quot;containers&quot;:[worker]}}}}
+cfg=job[&quot;spec&quot;]
+count=cfg[&quot;completions&quot;]
+parts=list(range(count))
+env={&quot;JOB_COMPLETION_INDEX&quot;:&quot;1&quot;}
+print(parts,cfg[&quot;parallelism&quot;],cfg[&quot;backoffLimitPerIndex&quot;],cfg[&quot;template&quot;][&quot;spec&quot;][&quot;restartPolicy&quot;])
+assert parts==[0,1,2] and int(env[&quot;JOB_COMPLETION_INDEX&quot;]) in parts
+assert cfg[&quot;parallelism&quot;]==2 and cfg[&quot;backoffLimitPerIndex&quot;]==1
+assert cfg[&quot;template&quot;][&quot;spec&quot;][&quot;restartPolicy&quot;]==&quot;Never&quot;</pre></details><pre>[0, 1, 2] 2 1 Never</pre><p><strong>核对要点</strong>　完成索引和并行目标分开设</p></section>
+<section><h3><b>02</b>写完结果却没报成功会怎样？</h3><details><summary>查看第 2 格代码</summary><pre class="code">truth=[3,5,4]
+writes=[(0,&quot;a&quot;,3),(1,&quot;b&quot;,5),(1,&quot;c&quot;,5),(2,&quot;d&quot;,4)]
+naive=sum(n for i,p,n in writes)
+ids={i for i,p,n in writes}
+workers={p for i,p,n in writes}
+print(sum(truth),naive,len(workers),sorted(ids))
+assert len(workers)==4 and sorted(ids)==parts
+assert naive==17 and naive-sum(truth)==5</pre></details><pre>12 17 4 [0, 1, 2]</pre><p><strong>核对要点</strong>　提交次数可能超过完成索引数</p></section>
+<section><h3><b>03</b>怎样让重复交卷不改总数？</h3><details><summary>查看第 3 格代码</summary><pre class="code">run=job[&quot;metadata&quot;][&quot;name&quot;]
+schema=&#x27;&#x27;&#x27;CREATE TABLE clips(batch TEXT NOT NULL, part INTEGER NOT NULL,
+          n INTEGER NOT NULL, PRIMARY KEY(batch,part))&#x27;&#x27;&#x27;
+insert=&#x27;&#x27;&#x27;INSERT INTO clips VALUES(?,?,?)
+          ON CONFLICT(batch,part) DO NOTHING&#x27;&#x27;&#x27;
+with closing(sqlite3.connect(&quot;:memory:&quot;)) as db:
+    db.execute(schema)
+    changes=[]
+    for i,p,n in writes:
+        row=(run,i,n)
+        cur=db.execute(insert,row)
+        changes.append(cur.rowcount)
+    db.commit()
+    rows=db.execute(&quot;SELECT part,n FROM clips WHERE batch=? ORDER BY part&quot;,(run,)).fetchall()
+total=sum(n for i,n in rows)
+print(changes,rows,total)
+assert changes==[1,1,0,1] and total==12
+assert rows==list(enumerate(truth))</pre></details><pre>[1, 1, 0, 1] [(0, 3), (1, 5), (2, 4)] 12</pre><p><strong>核对要点</strong>　批次和片号合起来做主键</p></section>
+<section><h3><b>04</b>同一片一次五段一次六段呢？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def put(db,key,n):
+    cur=db.execute(insert,(*key,n))
+    saved=db.execute(&quot;SELECT n FROM clips WHERE batch=? AND part=?&quot;,key).fetchone()[0]
+    if cur.rowcount==1:
+        return &quot;新增&quot;
+    same=saved==n
+    return &quot;重复&quot; if same else &quot;冲突&quot;
+with closing(sqlite3.connect(&quot;:memory:&quot;)) as db:
+    db.execute(schema)
+    checks=[put(db,(run,1),n) for n in (5,5,6)]
+    checks.append(put(db,(&quot;next-v1&quot;,1),6))
+    db.commit()
+    kept=db.execute(&quot;SELECT n FROM clips WHERE batch=? AND part=1&quot;,(run,)).fetchone()[0]
+print(checks,kept)
+assert checks==[&quot;新增&quot;,&quot;重复&quot;,&quot;冲突&quot;,&quot;新增&quot;] and kept==5</pre></details><pre>[&#x27;新增&#x27;, &#x27;重复&#x27;, &#x27;冲突&#x27;, &#x27;新增&#x27;] 5</pre><p><strong>核对要点</strong>　重复键还要回读内容</p></section>
+<section><h3><b>05</b>三行结果就一定齐了吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def audit(actual,conflict):
+    plan=set(parts)
+    lost=sorted(plan-actual)
+    extra=sorted(actual-plan)
+    return lost,extra,not (lost or extra or conflict)
+good={i for i,n in rows}
+bad=audit({0,1,3},False)
+blocked=audit(good,&quot;冲突&quot; in checks)
+clean=audit(good,False)
+print(bad,blocked,clean)
+assert bad==([2],[3],False) and blocked==([],[],False)
+assert clean==([],[],True)</pre></details><pre>([2], [3], False) ([], [], False) ([], [], True)</pre><p><strong>核对要点</strong>　逐片核对缺失和越界索引</p></section>
+</article>
+<article id="lesson-295"><div class="eyebrow">第 295 课　滚动升级</div><h2>显卡全占满，新版本怎么接班</h2><p>算清滚动策略的取整和额外显卡需求，回放一次逐个替换，并核对就绪、可用和进度条件。</p><a href="../classrooms/295/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-295-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>四分之一份副本怎么取整？</h3><details><summary>查看第 1 格代码</summary><pre class="code">gpu=&quot;nvidia.com/gpu&quot;
+labels={&quot;app&quot;:&quot;replay&quot;}
+serve={&quot;name&quot;:&quot;replay&quot;,&quot;image&quot;:&quot;example.invalid/replay:v2&quot;,
+       &quot;resources&quot;:{&quot;limits&quot;:{gpu:1}},
+       &quot;readinessProbe&quot;:{&quot;httpGet&quot;:{&quot;path&quot;:&quot;/ready&quot;,&quot;port&quot;:8080},&quot;periodSeconds&quot;:5,&quot;failureThreshold&quot;:1}}
+roll={&quot;maxSurge&quot;:&quot;25%&quot;,&quot;maxUnavailable&quot;:&quot;25%&quot;}
+cfg={&quot;replicas&quot;:3,&quot;selector&quot;:{&quot;matchLabels&quot;:labels},
+     &quot;strategy&quot;:{&quot;type&quot;:&quot;RollingUpdate&quot;,&quot;rollingUpdate&quot;:roll},
+     &quot;minReadySeconds&quot;:10,&quot;progressDeadlineSeconds&quot;:180,
+     &quot;template&quot;:{&quot;metadata&quot;:{&quot;labels&quot;:labels},&quot;spec&quot;:{&quot;containers&quot;:[serve]}}}
+deploy={&quot;apiVersion&quot;:&quot;apps/v1&quot;,&quot;kind&quot;:&quot;Deployment&quot;,&quot;metadata&quot;:{&quot;name&quot;:&quot;replay&quot;},&quot;spec&quot;:cfg}
+def limits(n):
+    s=int(roll[&quot;maxSurge&quot;][:-1])
+    u=int(roll[&quot;maxUnavailable&quot;][:-1])
+    add=(n*s+99)//100
+    down=n*u//100
+    return add,down
+target=cfg[&quot;replicas&quot;]
+print(limits(target),limits(4),limits(5))
+assert limits(target)==(1,0) and limits(4)==(1,1) and limits(5)==(2,1)</pre></details><pre>(1, 0) (1, 1) (2, 1)</pre><p><strong>核对要点</strong>　额外创建向上取整，不可用向下取整</p></section>
+<section><h3><b>02</b>第四个副本为什么只会等？</h3><details><summary>查看第 2 格代码</summary><pre class="code">lean={&quot;maxSurge&quot;:0,&quot;maxUnavailable&quot;:1}
+def first(cards,add,down):
+    assert add+down&gt;0 and cards&gt;=target
+    if add and cards&gt;target:
+        return &quot;先起&quot;
+    return &quot;先退&quot; if down else &quot;等待&quot;
+actions=[first(3,*limits(target)),first(4,*limits(target)),
+         first(3,lean[&quot;maxSurge&quot;],lean[&quot;maxUnavailable&quot;])]
+print(actions)
+assert actions==[&quot;等待&quot;,&quot;先起&quot;,&quot;先退&quot;]</pre></details><pre>[&#x27;等待&#x27;, &#x27;先起&#x27;, &#x27;先退&#x27;]</pre><p><strong>核对要点</strong>　创建名额还要配合实际空卡</p></section>
+<section><h3><b>03</b>就绪后为什么还要多等十秒？</h3><details><summary>查看第 3 格代码</summary><pre class="code">probe=serve[&quot;readinessProbe&quot;]
+span=cfg[&quot;minReadySeconds&quot;]
+start=None
+trace=[]
+for i,ok in enumerate([False,True,False,False,True,True,True]):
+    t=i*probe[&quot;periodSeconds&quot;]
+    if not ok:
+        start=None
+    elif start is None:
+        start=t
+    trace.append((t,ok,ok and t-start&gt;=span))
+print(probe[&quot;httpGet&quot;],trace)
+assert probe[&quot;failureThreshold&quot;]==1
+assert trace[1]==(5,True,False) and trace[-2]==(25,True,False)
+assert [t for t,r,v in trace if v]==[30]</pre></details><pre>{&#x27;path&#x27;: &#x27;/ready&#x27;, &#x27;port&#x27;: 8080} [(0, False, False), (5, True, False), (10, False, False), (15, False, False), (20, True, False), (25, True, False), (30, True, True)]</pre><p><strong>核对要点</strong>　就绪和部署可用是两道检查</p></section>
+<section><h3><b>04</b>先退一份后何时能退第二份？</h3><details><summary>查看第 4 格代码</summary><pre class="code">floor=target-lean[&quot;maxUnavailable&quot;]
+history=[(target,0,0)]
+old,new=target,0
+while old:
+    old-=1
+    history.append((old,new,1))
+    new+=1
+    history.append((old,new,0))
+print(history)
+assert all(o+n&gt;=floor and o+n+w&lt;=3 for o,n,w in history)
+assert min(o+n for o,n,w in history)==2 and history[-1]==(0,3,0)</pre></details><pre>[(3, 0, 0), (2, 0, 1), (2, 1, 0), (1, 1, 1), (1, 2, 0), (0, 2, 1), (0, 3, 0)]</pre><p><strong>核对要点</strong>　恢复可用数再开始下一轮</p></section>
+<section><h3><b>05</b>超过期限会自动回滚吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">generation=7
+def report(s):
+    if s[&quot;observedGeneration&quot;]!=generation:
+        return &quot;待同步&quot;
+    if any(c[&quot;type&quot;]==&quot;Progressing&quot; and c[&quot;status&quot;]==&quot;False&quot; and
+           c[&quot;reason&quot;]==&quot;ProgressDeadlineExceeded&quot; for c in s[&quot;conditions&quot;]):
+        return &quot;停滞&quot;
+    keys=[&quot;replicas&quot;,
+          &quot;updatedReplicas&quot;,
+          &quot;availableReplicas&quot;]
+    return &quot;数量达标&quot; if all(s.get(k,0)==target for k in keys) else &quot;继续观察&quot;
+stuck={&quot;observedGeneration&quot;:7,&quot;replicas&quot;:3,&quot;updatedReplicas&quot;:1,&quot;availableReplicas&quot;:2,
+       &quot;conditions&quot;:[{&quot;type&quot;:&quot;Progressing&quot;,&quot;status&quot;:&quot;False&quot;,&quot;reason&quot;:&quot;ProgressDeadlineExceeded&quot;}]}
+done={&quot;observedGeneration&quot;:7,&quot;replicas&quot;:3,&quot;updatedReplicas&quot;:3,&quot;availableReplicas&quot;:3,
+      &quot;conditions&quot;:[{&quot;type&quot;:&quot;Progressing&quot;,&quot;status&quot;:&quot;True&quot;,&quot;reason&quot;:&quot;NewReplicaSetAvailable&quot;}]}
+print(cfg[&quot;progressDeadlineSeconds&quot;],report(stuck),report(done))
+assert cfg[&quot;progressDeadlineSeconds&quot;]&gt;span
+assert report(stuck)==&quot;停滞&quot; and report(done)==&quot;数量达标&quot;
+assert report(dict(done,observedGeneration=6))==&quot;待同步&quot;</pre></details><pre>180 停滞 数量达标</pre><p><strong>核对要点</strong>　检查进度条件和版本实况</p></section>
+</article>
+<article id="lesson-296"><div class="eyebrow">第 296 课　副本扩缩</div><h2>每个副本该接多少排队请求</h2><p>从两条队列分片读数算出副本建议，检查外部指标的选择器、容差、扩缩上下限与缺失值。</p><a href="../classrooms/296/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-296-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>三秒的工作量有多少张？</h3><details><summary>查看第 1 格代码</summary><pre class="code">rate=4
+seconds=3
+target=rate*seconds
+print(target,rate*2)
+assert (target,rate*2)==(12,8)</pre></details><pre>12 8</pre><p><strong>核对要点</strong>　先把处理速率换成待办张数</p></section>
+<section><h3><b>02</b>两条分片能直接求和吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">metric={&quot;name&quot;:&quot;queue_messages_ready&quot;,&quot;selector&quot;:{&quot;matchLabels&quot;:{&quot;queue&quot;:&quot;live&quot;}}}
+samples=[(&quot;live&quot;,&quot;east&quot;,21),(&quot;live&quot;,&quot;west&quot;,26),(&quot;archive&quot;,&quot;old&quot;,53)]
+tag=metric[&quot;selector&quot;][&quot;matchLabels&quot;][&quot;queue&quot;]
+vals=[v for q,s,v in samples
+      if q==tag]
+total=sum(vals)
+all_queues=sum(v for q,s,v in samples)
+print(vals,total,all_queues)
+assert (vals,total,all_queues)==([21,26],47,100)</pre></details><pre>[21, 26] 47 100</pre><p><strong>核对要点</strong>　先用标签圈定互不重复的工作</p></section>
+<section><h3><b>03</b>四十七除以十二怎么取整？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from math import ceil
+ext={&quot;metric&quot;:metric,&quot;target&quot;:{&quot;type&quot;:&quot;AverageValue&quot;,&quot;averageValue&quot;:str(target)}}
+spec={&quot;scaleTargetRef&quot;:{&quot;apiVersion&quot;:&quot;apps/v1&quot;,&quot;kind&quot;:&quot;Deployment&quot;,&quot;name&quot;:&quot;album&quot;},
+      &quot;minReplicas&quot;:1,&quot;maxReplicas&quot;:5,&quot;metrics&quot;:[{&quot;type&quot;:&quot;External&quot;,&quot;external&quot;:ext}]}
+hpa={&quot;apiVersion&quot;:&quot;autoscaling/v2&quot;,&quot;kind&quot;:&quot;HorizontalPodAutoscaler&quot;,
+     &quot;metadata&quot;:{&quot;name&quot;:&quot;album&quot;},&quot;spec&quot;:spec}
+cfg=hpa[&quot;spec&quot;][&quot;metrics&quot;][0][&quot;external&quot;]
+t=int(cfg[&quot;target&quot;][&quot;averageValue&quot;])
+raw=ceil(total/t)
+current=2
+print(hpa,raw,raw-current)
+assert cfg[&quot;target&quot;][&quot;type&quot;]==&quot;AverageValue&quot; and (raw,raw-current)==(4,2)</pre></details><pre>{&#x27;apiVersion&#x27;: &#x27;autoscaling/v2&#x27;, &#x27;kind&#x27;: &#x27;HorizontalPodAutoscaler&#x27;, &#x27;metadata&#x27;: {&#x27;name&#x27;: &#x27;album&#x27;}, &#x27;spec&#x27;: {&#x27;scaleTargetRef&#x27;: {&#x27;apiVersion&#x27;: &#x27;apps/v1&#x27;, &#x27;kind&#x27;: &#x27;Deployment&#x27;, &#x27;name&#x27;: &#x27;album&#x27;}, &#x27;minReplicas&#x27;: 1, &#x27;maxReplicas&#x27;: 5, &#x27;metrics&#x27;: [{&#x27;type&#x27;: &#x27;External&#x27;, &#x27;external&#x27;: {&#x27;metric&#x27;: {&#x27;name&#x27;: &#x27;queue_messages_ready&#x27;, &#x27;selector&#x27;: {&#x27;matchLabels&#x27;: {&#x27;queue&#x27;: &#x27;live&#x27;}}}, &#x27;target&#x27;: {&#x27;type&#x27;: &#x27;AverageValue&#x27;, &#x27;averageValue&#x27;: &#x27;12&#x27;}}}]}} 4 2</pre><p><strong>核对要点</strong>　外部总数配每副本平均目标</p></section>
+<section><h3><b>04</b>多排一张就得加副本吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def recommend(q,n,tol=0.1):
+    base=n*t
+    if abs(q-base)&lt;=tol*base:
+        return n
+    return ceil(q/t)
+test=[recommend(q,current) for q in (25,27)]
+print(test,recommend(25,current,0))
+assert test==[2,3] and recommend(25,current,0)==3</pre></details><pre>[2, 3] 3</pre><p><strong>核对要点</strong>　先比较相对偏差再决定取整</p></section>
+<section><h3><b>05</b>指标没回来能按零处理吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">lo=spec[&quot;minReplicas&quot;]
+hi=spec[&quot;maxReplicas&quot;]
+def bounded(q):
+    if q is None:
+        return None
+    need=recommend(q,current)
+    return max(lo,min(hi,need))
+report=[bounded(q) for q in (0,total,80,None)]
+print(report)
+assert report==[1,4,5,None]
+assert recommend(80,current)==7</pre></details><pre>[1, 4, 5, None]</pre><p><strong>核对要点</strong>　没有读数就不给出本轮建议</p></section>
+</article>
+<article id="lesson-297"><div class="eyebrow">第 297 课　扩缩节奏</div><h2>队列刚清空就缩容，下一波怎么办</h2><p>回放七个带时间戳的副本建议，分别用稳定窗口和滚动速率限制解释每一次缩容及其代价。</p><a href="../classrooms/297/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-297-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>九十秒和六十秒各管什么？</h3><details><summary>查看第 1 格代码</summary><pre class="code">rule={&quot;type&quot;:&quot;Pods&quot;,&quot;value&quot;:2,&quot;periodSeconds&quot;:60}
+behavior={&quot;scaleDown&quot;:{&quot;stabilizationWindowSeconds&quot;:90,&quot;policies&quot;:[rule]}}
+down=behavior[&quot;scaleDown&quot;]
+w=down[&quot;stabilizationWindowSeconds&quot;]
+p=down[&quot;policies&quot;][0]
+period,cap=p[&quot;periodSeconds&quot;],p[&quot;value&quot;]
+print(w,period,cap)
+assert (w,period,cap)==(90,60,2) and p[&quot;type&quot;]==&quot;Pods&quot;</pre></details><pre>90 60 2</pre><p><strong>核对要点</strong>　建议历史和缩容记录分开存</p></section>
+<section><h3><b>02</b>过了一百秒为何还建议三份？</h3><details><summary>查看第 2 格代码</summary><pre class="code">times=[0,30,60,100,130,165,231]
+raw=[8,3,2,2,2,2,2]
+history=list(zip(times,raw))
+def peak(now):
+    return max(n for t,n in history
+               if now-w&lt;t&lt;=now)
+stable=[peak(t) for t in times]
+print(stable)
+assert stable==[8,8,8,3,2,2,2]</pre></details><pre>[8, 8, 8, 3, 2, 2, 2]</pre><p><strong>核对要点</strong>　取近期最高建议且不偷看未来</p></section>
+<section><h3><b>03</b>三十秒后又能减两个吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def left(now,events):
+    used=sum(k for t,k in events
+             if now-period&lt;t&lt;=now)
+    return max(0,cap-used)
+events=[(100,2)]
+available=[left(t,events) for t in (130,165)]
+print(available,left(130,[(100,1)]))
+assert available==[0,2] and left(130,[(100,1)])==1</pre></details><pre>[0, 2] 1</pre><p><strong>核对要点</strong>　滚动周期不会随轮询重置</p></section>
+<section><h3><b>04</b>为什么要到第二百三十一秒？</h3><details><summary>查看第 4 格代码</summary><pre class="code">n=8
+log=[]
+path=[]
+for now,want in zip(times,stable):
+    gap=max(0,n-want)
+    cut=min(gap,left(now,log))
+    if cut:
+        log.append((now,cut))
+    n-=cut
+    path.append(n)
+print(path,log)
+assert path==[8,8,8,6,6,4,2] and log==[(100,2),(165,2),(231,2)]</pre></details><pre>[8, 8, 8, 6, 6, 4, 2] [(100, 2), (165, 2), (231, 2)]</pre><p><strong>核对要点</strong>　用本次实际减少量更新事件簿</p></section>
+<section><h3><b>05</b>留住热副本多用了多少？</h3><details><summary>查看第 5 格代码</summary><pre class="code">dt=[b-a for a,b in
+    zip(times,times[1:])]
+def area(line):
+    return sum(n*d for n,d in
+               zip(line,dt))
+fast,slow=area(raw),area(path)
+print(fast,slow,slow-fast)
+assert (fast,slow,slow-fast)==(672,1454,782)</pre></details><pre>672 1454 782</pre><p><strong>核对要点</strong>　每段副本数乘以停留秒数</p></section>
+</article>
+<article id="lesson-298"><div class="eyebrow">第 298 课　节点扩容</div><h2>加了机器，为什么任务依然排队</h2><p>从待调度条件筛出扩容需求，用节点模板逐项验算标签、整卡和处理器余量，再对照节点池上限与设备上报。</p><a href="../classrooms/298/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-298-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>六个等待副本都需要新机器吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">blocked={&quot;type&quot;:&quot;PodScheduled&quot;,&quot;status&quot;:&quot;False&quot;,&quot;reason&quot;:&quot;Unschedulable&quot;}
+bound={&quot;type&quot;:&quot;PodScheduled&quot;,&quot;status&quot;:&quot;True&quot;}
+rows=[{&quot;phase&quot;:&quot;Pending&quot;,&quot;conditions&quot;:[c]} for c in [blocked]*5+[bound]]
+def needs_node(c):
+    return (c[&quot;type&quot;]==&quot;PodScheduled&quot; and c[&quot;status&quot;]==&quot;False&quot;
+            and c.get(&quot;reason&quot;)==&quot;Unschedulable&quot;)
+def waiting(row):
+    return any(needs_node(c)
+        for c in row[&quot;conditions&quot;])
+jobs=sum(map(waiting,rows))
+print(len(rows),jobs)
+assert jobs==5 and not waiting(rows[-1])</pre></details><pre>6 5</pre><p><strong>核对要点</strong>　看调度条件及失败原因</p></section>
+<section><h3><b>02</b>有八张卡的节点为什么出局？</h3><details><summary>查看第 2 格代码</summary><pre class="code">gpu=&quot;nvidia.com/gpu&quot;
+res={&quot;requests&quot;:{&quot;cpu&quot;:&quot;4&quot;,gpu:2},&quot;limits&quot;:{gpu:2}}
+pod={&quot;nodeSelector&quot;:{&quot;role&quot;:&quot;replay&quot;},&quot;containers&quot;:[
+    {&quot;name&quot;:&quot;worker&quot;,&quot;image&quot;:&quot;registry.example/replay:v1&quot;,&quot;resources&quot;:res}]}
+req=pod[&quot;containers&quot;][0][&quot;resources&quot;][&quot;requests&quot;]
+cpu,cards=int(req[&quot;cpu&quot;]),req[gpu]
+pools=[{&quot;labels&quot;:{&quot;role&quot;:&quot;train&quot;},&quot;cpu&quot;:16,&quot;gpu&quot;:8,&quot;daemon&quot;:3},
+       {&quot;labels&quot;:{&quot;role&quot;:&quot;replay&quot;},&quot;cpu&quot;:10,&quot;gpu&quot;:4,&quot;daemon&quot;:3}]
+wanted=pod[&quot;nodeSelector&quot;]
+def matches(pool):
+    tags=pool[&quot;labels&quot;]
+    return all(tags.get(k)==v
+        for k,v in wanted.items())
+valid=[p for p in pools if matches(p)]
+print(cpu,cards,valid)
+assert valid==[pools[1]] and (cpu,cards)==(4,2)
+assert cards==res[&quot;limits&quot;][gpu]</pre></details><pre>4 2 [{&#x27;labels&#x27;: {&#x27;role&#x27;: &#x27;replay&#x27;}, &#x27;cpu&#x27;: 10, &#x27;gpu&#x27;: 4, &#x27;daemon&#x27;: 3}]</pre><p><strong>核对要点</strong>　硬性标签必须先匹配</p></section>
+<section><h3><b>03</b>四卡机器真能放两份吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">pool=valid[0]
+def slots(p):
+    free=p[&quot;cpu&quot;]-p[&quot;daemon&quot;]
+    by_cpu=max(0,free//cpu)
+    by_gpu=p[&quot;gpu&quot;]//cards
+    return min(by_cpu,by_gpu)
+s=slots(pool)
+print(pool[&quot;gpu&quot;]//cards,s,slots(dict(pool,cpu=11)))
+assert s==slots(dict(pool,gpu=8))==1
+assert slots(dict(pool,cpu=11))==2</pre></details><pre>2 1 2</pre><p><strong>核对要点</strong>　各资源分别整除再取最小值</p></section>
+<section><h3><b>04</b>为什么还剩三个副本排队？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import ceil
+def expansion(s,size,limit):
+    if not s:
+        return None,0,jobs
+    need=ceil(jobs/s)
+    room=max(0,limit-size)
+    add=min(need,room)
+    return need,add,max(0,jobs-add*s)
+small=expansion(s,3,5)
+large=expansion(slots(dict(pool,cpu=11)),3,5)
+print(small,large,expansion(0,3,5))
+assert small==(5,2,3) and large==(3,2,1) and expansion(0,3,5)==(None,0,5)</pre></details><pre>(5, 2, 3) (3, 2, 1) (None, 0, 5)</pre><p><strong>核对要点</strong>　池上限减现有台数才是增量</p></section>
+<section><h3><b>05</b>节点到了，设备也报到了吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">new=dict(pool,cpu=11)
+assert expansion(slots(new),3,6)==(3,3,0)
+def check(last):
+    snapshots=[{gpu:&quot;4&quot;},{gpu:&quot;4&quot;},last]
+    def count(a):
+        g=int(a.get(gpu,0))
+        return slots(dict(new,gpu=g))
+    capacity=sum(map(count,snapshots))
+    return capacity,max(0,jobs-capacity)
+print(check({}),check({gpu:&quot;4&quot;}))
+assert check({})==(4,1) and check({gpu:&quot;4&quot;})==(6,0)</pre></details><pre>(4, 1) (6, 0)</pre><p><strong>核对要点</strong>　核对每台实际可分配设备数</p></section>
+</article>
+<article id="lesson-299"><div class="eyebrow">第 299 课　容量演练</div><h2>少一个机房，还能接住晚高峰吗</h2><p>枚举单区故障后的最低处理能力，逐秒回放冷启动与积压消退，找出三地均衡摆放所需的最少热副本。</p><a href="../classrooms/299/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-299-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>平均分散就能抵御故障吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">spread={&quot;maxSkew&quot;:1,&quot;topologyKey&quot;:&quot;topology.kubernetes.io/zone&quot;,
+        &quot;whenUnsatisfiable&quot;:&quot;DoNotSchedule&quot;,&quot;labelSelector&quot;:{&quot;matchLabels&quot;:{&quot;app&quot;:&quot;poster&quot;}}}
+template={&quot;metadata&quot;:{&quot;labels&quot;:{&quot;app&quot;:&quot;poster&quot;}},&quot;spec&quot;:{&quot;topologySpreadConstraints&quot;:[spread]}}
+zones=[2,2,2]
+rate,arrival=6,28
+full=sum(zones)*rate
+skew=max(zones)-min(zones)
+print(template,skew,full,full-arrival)
+assert skew&lt;=spread[&quot;maxSkew&quot;] and (full,full-arrival)==(36,8)</pre></details><pre>{&#x27;metadata&#x27;: {&#x27;labels&#x27;: {&#x27;app&#x27;: &#x27;poster&#x27;}}, &#x27;spec&#x27;: {&#x27;topologySpreadConstraints&#x27;: [{&#x27;maxSkew&#x27;: 1, &#x27;topologyKey&#x27;: &#x27;topology.kubernetes.io/zone&#x27;, &#x27;whenUnsatisfiable&#x27;: &#x27;DoNotSchedule&#x27;, &#x27;labelSelector&#x27;: {&#x27;matchLabels&#x27;: {&#x27;app&#x27;: &#x27;poster&#x27;}}}]}} 0 36 8</pre><p><strong>核对要点</strong>　分布约束与处理能力分别验算</p></section>
+<section><h3><b>02</b>故障时最低还能做多少张？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def survives(layout):
+    total=sum(layout)
+    return [(total-x)*rate
+            for x in layout]
+low=min(survives(zones))
+deficit=max(0,arrival-low)
+print(survives(zones),survives([3,2,1]),deficit)
+assert survives([3,2,1])==[18,24,30]
+assert (low,deficit)==(24,4)</pre></details><pre>[24, 24, 24] [18, 24, 30] 4</pre><p><strong>核对要点</strong>　逐区移除后取最低处理能力</p></section>
+<section><h3><b>03</b>等四十五秒会积多少单？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def tick(q,capacity):
+    total=q+arrival
+    done=min(total,capacity)
+    return total-done
+delay=45
+queue=[0]
+for _ in range(delay):
+    queue.append(tick(queue[-1],low))
+peak=queue[-1]
+print(queue[1],queue[10],peak)
+assert peak==delay*deficit==180 and tick(0,full)==0</pre></details><pre>4 40 180</pre><p><strong>核对要点</strong>　每秒先收单再扣实际完成量</p></section>
+<section><h3><b>04</b>恢复后五秒能追平吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import ceil
+def drain(q,capacity):
+    if q==0:
+        return 0
+    spare=capacity-arrival
+    if spare&lt;=0:
+        return None
+    return ceil(q/spare)
+extra=drain(peak,full)
+for _ in range(extra):
+    queue.append(tick(queue[-1],full))
+print(queue[-3:],extra,delay+extra)
+assert queue[-3:]==[12,4,0] and delay+extra==68
+assert drain(peak,arrival) is None</pre></details><pre>[12, 4, 0] 23 68</pre><p><strong>核对要点</strong>　新单还在来，只能用剩余能力</p></section>
+<section><h3><b>05</b>每区都要加一个热副本吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def layout(n):
+    base,r=divmod(n,3)
+    return [base+int(i&lt;r)
+            for i in range(3)]
+def minimum(load,min_per_zone=1):
+    # 默认每区至少一份常驻副本。设为零可比较允许空区的方案。
+    assert load&gt;=0 and min_per_zone&gt;=0 and rate&gt;0
+    n=3*min_per_zone
+    while min(survives(layout(n)))&lt;load:
+        n+=1
+    return n
+best=minimum(arrival)
+print(best,layout(best),survives(layout(best)))
+assert (best,layout(best))==(8,[3,3,2])
+assert minimum(6)==3 and minimum(6,min_per_zone=0)==2
+assert [minimum(a) for a in (24,30,31)]==[6,8,9]</pre></details><pre>8 [3, 3, 2] [30, 30, 36]</pre><p><strong>核对要点</strong>　均衡摆放后检查最坏单区损失</p></section>
+</article>
+<article id="lesson-300"><div class="eyebrow">第 300 课　第十五季综合实战</div><h2>如何验收一套能扛故障的推理集群</h2><p>联检部署、服务和配额，计算每区有效位置，逐区模拟就绪失败与恢复，用反例验证验收程序真的会拒绝。</p><a href="../classrooms/300/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-300-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>六个副本给谁提供服务？</h3><details><summary>查看第 1 格代码</summary><pre class="code">gpu=&quot;nvidia.com/gpu&quot;
+probe={&quot;httpGet&quot;:{&quot;path&quot;:&quot;/ready&quot;,&quot;port&quot;:8080},&quot;periodSeconds&quot;:2,&quot;failureThreshold&quot;:1}
+worker={&quot;name&quot;:&quot;clip&quot;,&quot;image&quot;:&quot;registry.example/clip:v1&quot;,&quot;ports&quot;:[{&quot;containerPort&quot;:8080}],
+        &quot;resources&quot;:{&quot;requests&quot;:{gpu:1},&quot;limits&quot;:{gpu:1}},&quot;readinessProbe&quot;:probe}
+zone=&quot;topology.kubernetes.io/zone&quot;
+spread={&quot;maxSkew&quot;:1,&quot;topologyKey&quot;:zone,&quot;whenUnsatisfiable&quot;:&quot;DoNotSchedule&quot;,
+        &quot;labelSelector&quot;:{&quot;matchLabels&quot;:{&quot;app&quot;:&quot;clip&quot;}}}
+tpl={&quot;metadata&quot;:{&quot;labels&quot;:{&quot;app&quot;:&quot;clip&quot;}},&quot;spec&quot;:{&quot;containers&quot;:[worker],&quot;topologySpreadConstraints&quot;:[spread]}}
+dep={&quot;apiVersion&quot;:&quot;apps/v1&quot;,&quot;kind&quot;:&quot;Deployment&quot;,&quot;metadata&quot;:{&quot;name&quot;:&quot;clip&quot;,&quot;namespace&quot;:&quot;arena&quot;},
+     &quot;spec&quot;:{&quot;replicas&quot;:6,&quot;selector&quot;:{&quot;matchLabels&quot;:{&quot;app&quot;:&quot;clip&quot;}},&quot;template&quot;:tpl}}
+svc={&quot;apiVersion&quot;:&quot;v1&quot;,&quot;kind&quot;:&quot;Service&quot;,&quot;metadata&quot;:{&quot;name&quot;:&quot;clip&quot;,&quot;namespace&quot;:&quot;arena&quot;},
+     &quot;spec&quot;:{&quot;selector&quot;:{&quot;app&quot;:&quot;clip&quot;},&quot;ports&quot;:[{&quot;port&quot;:80,&quot;targetPort&quot;:8080}]}}
+from copy import deepcopy
+def routes(d,s):
+    ds,ss=d[&quot;spec&quot;],s[&quot;spec&quot;]
+    template=ds[&quot;template&quot;]
+    tags=template[&quot;metadata&quot;][&quot;labels&quot;]
+    c=template[&quot;spec&quot;][&quot;containers&quot;][0]
+    selectors=[ds[&quot;selector&quot;][&quot;matchLabels&quot;],ss[&quot;selector&quot;]]
+    port=c[&quot;ports&quot;][0][&quot;containerPort&quot;]
+    dest=ss[&quot;ports&quot;][0][&quot;targetPort&quot;]
+    http=c[&quot;readinessProbe&quot;][&quot;httpGet&quot;]
+    return (d[&quot;metadata&quot;][&quot;namespace&quot;]==s[&quot;metadata&quot;][&quot;namespace&quot;]
+            and all(sel and sel.items()&lt;=tags.items() for sel in selectors)
+            and port==dest==http[&quot;port&quot;] and http[&quot;path&quot;]==&quot;/ready&quot;)
+bad=deepcopy(svc)
+sel=bad[&quot;spec&quot;][&quot;selector&quot;]
+sel[&quot;app&quot;]=&quot;clips&quot;
+print(dep,svc,routes(dep,svc),routes(dep,bad))
+assert routes(dep,svc) and not routes(dep,bad)</pre></details><pre>{&#x27;apiVersion&#x27;: &#x27;apps/v1&#x27;, &#x27;kind&#x27;: &#x27;Deployment&#x27;, &#x27;metadata&#x27;: {&#x27;name&#x27;: &#x27;clip&#x27;, &#x27;namespace&#x27;: &#x27;arena&#x27;}, &#x27;spec&#x27;: {&#x27;replicas&#x27;: 6, &#x27;selector&#x27;: {&#x27;matchLabels&#x27;: {&#x27;app&#x27;: &#x27;clip&#x27;}}, &#x27;template&#x27;: {&#x27;metadata&#x27;: {&#x27;labels&#x27;: {&#x27;app&#x27;: &#x27;clip&#x27;}}, &#x27;spec&#x27;: {&#x27;containers&#x27;: [{&#x27;name&#x27;: &#x27;clip&#x27;, &#x27;image&#x27;: &#x27;registry.example/clip:v1&#x27;, &#x27;ports&#x27;: [{&#x27;containerPort&#x27;: 8080}], &#x27;resources&#x27;: {&#x27;requests&#x27;: {&#x27;nvidia.com/gpu&#x27;: 1}, &#x27;limits&#x27;: {&#x27;nvidia.com/gpu&#x27;: 1}}, &#x27;readinessProbe&#x27;: {&#x27;httpGet&#x27;: {&#x27;path&#x27;: &#x27;/ready&#x27;, &#x27;port&#x27;: 8080}, &#x27;periodSeconds&#x27;: 2, &#x27;failureThreshold&#x27;: 1}}], &#x27;topologySpreadConstraints&#x27;: [{&#x27;maxSkew&#x27;: 1, &#x27;topologyKey&#x27;: &#x27;topology.kubernetes.io/zone&#x27;, &#x27;whenUnsatisfiable&#x27;: &#x27;DoNotSchedule&#x27;, &#x27;labelSelector&#x27;: {&#x27;matchLabels&#x27;: {&#x27;app&#x27;: &#x27;clip&#x27;}}}]}}}} {&#x27;apiVersion&#x27;: &#x27;v1&#x27;, &#x27;kind&#x27;: &#x27;Service&#x27;, &#x27;metadata&#x27;: {&#x27;name&#x27;: &#x27;clip&#x27;, &#x27;namespace&#x27;: &#x27;arena&#x27;}, &#x27;spec&#x27;: {&#x27;selector&#x27;: {&#x27;app&#x27;: &#x27;clip&#x27;}, &#x27;ports&#x27;: [{&#x27;port&#x27;: 80, &#x27;targetPort&#x27;: 8080}]}} True False</pre><p><strong>核对要点</strong>　联查选择器、目标端口与探针</p></section>
+<section><h3><b>02</b>配额八张能再发六张吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">key=&quot;requests.&quot;+gpu
+quota={&quot;apiVersion&quot;:&quot;v1&quot;,&quot;kind&quot;:&quot;ResourceQuota&quot;,&quot;metadata&quot;:{&quot;name&quot;:&quot;cards&quot;,&quot;namespace&quot;:&quot;arena&quot;},
+       &quot;spec&quot;:{&quot;hard&quot;:{key:&quot;8&quot;}},&quot;status&quot;:{&quot;used&quot;:{key:&quot;2&quot;}}}
+def admitted(d,q):
+    t=d[&quot;spec&quot;][&quot;template&quot;]
+    r=t[&quot;spec&quot;][&quot;containers&quot;][0][&quot;resources&quot;]
+    a=r.get(&quot;requests&quot;,{}).get(gpu)
+    b=r.get(&quot;limits&quot;,{}).get(gpu)
+    hard=int(q[&quot;spec&quot;][&quot;hard&quot;][key])
+    used=int(q[&quot;status&quot;][&quot;used&quot;][key])
+    return (d[&quot;metadata&quot;][&quot;namespace&quot;]==q[&quot;metadata&quot;][&quot;namespace&quot;]
+            and type(a) is type(b) is int and a==b==1
+            and used+d[&quot;spec&quot;][&quot;replicas&quot;]*a&lt;=hard)
+busy=deepcopy(quota)
+busy[&quot;status&quot;][&quot;used&quot;][key]=&quot;3&quot;
+print(quota,admitted(dep,quota),admitted(dep,busy))
+assert admitted(dep,quota) and not admitted(dep,busy)</pre></details><pre>{&#x27;apiVersion&#x27;: &#x27;v1&#x27;, &#x27;kind&#x27;: &#x27;ResourceQuota&#x27;, &#x27;metadata&#x27;: {&#x27;name&#x27;: &#x27;cards&#x27;, &#x27;namespace&#x27;: &#x27;arena&#x27;}, &#x27;spec&#x27;: {&#x27;hard&#x27;: {&#x27;requests.nvidia.com/gpu&#x27;: &#x27;8&#x27;}}, &#x27;status&#x27;: {&#x27;used&#x27;: {&#x27;requests.nvidia.com/gpu&#x27;: &#x27;2&#x27;}}} True False</pre><p><strong>核对要点</strong>　扣除同命名空间已有请求</p></section>
+<section><h3><b>03</b>九张实体卡怎样变成六个位置？</h3><details><summary>查看第 3 格代码</summary><pre class="code">zones=(&quot;a&quot;,&quot;b&quot;,&quot;c&quot;)
+def snapshot(c):
+    return [{&quot;metadata&quot;:{&quot;labels&quot;:{zone:z}},
+             &quot;status&quot;:{&quot;capacity&quot;:{gpu:&quot;3&quot;},&quot;allocatable&quot;:{gpu:str(g)}},
+             &quot;claimed&quot;:x} for z,g,x in zip(zones,[3,3,c],[1,1,0])]
+def free(nodes):
+    result={}
+    for node in nodes:
+        z=node[&quot;metadata&quot;][&quot;labels&quot;][zone]
+        a=node[&quot;status&quot;][&quot;allocatable&quot;]
+        g=int(a.get(gpu,0))
+        used=node[&quot;claimed&quot;]
+        result[z]=max(0,g-used)
+    return result
+nodes=snapshot(2)
+layout={z:2 for z in zones}
+def fits(d,ns):
+    available=free(ns)
+    return (sum(layout.values())==d[&quot;spec&quot;][&quot;replicas&quot;]
+            and all(available.get(z,0)&gt;=n for z,n in layout.items()))
+print(free(nodes),free(snapshot(1)))
+assert free(nodes)==layout and fits(dep,nodes) and not fits(dep,snapshot(1))</pre></details><pre>{&#x27;a&#x27;: 2, &#x27;b&#x27;: 2, &#x27;c&#x27;: 2} {&#x27;a&#x27;: 2, &#x27;b&#x27;: 2, &#x27;c&#x27;: 1}</pre><p><strong>核对要点</strong>　可分配量还要扣已申请量</p></section>
+<section><h3><b>04</b>十秒故障会压住多少单？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def play(zone_out,seconds,arrival=22):
+    assert zone_out in layout and 0&lt;=seconds&lt;=15
+    count=sum(layout.values())
+    q=peak=0
+    for i in range(15):
+        missing=layout[zone_out] if i&lt;seconds else 0
+        ready=count-missing
+        q=max(0,q+arrival-ready*5)
+        peak=max(peak,q)
+    return peak,q,ready
+logs=[play(z,10) for z in zones]
+print(logs,play(&quot;a&quot;,11))
+assert logs==[(20,0,6)]*3
+assert play(&quot;a&quot;,11)==(22,0,6) and play(&quot;b&quot;,15)==(30,30,4)</pre></details><pre>[(20, 0, 6), (20, 0, 6), (20, 0, 6)] (22, 0, 6)</pre><p><strong>核对要点</strong>　记录峰值、队尾和最终就绪数</p></section>
+<section><h3><b>05</b>全绿的脚本真能拦下故障吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def audit(d,s,q,ns,seconds):
+    if not routes(d,s):
+        return &quot;入口&quot;
+    if not admitted(d,q):
+        return &quot;配额&quot;
+    if not fits(d,ns):
+        return &quot;布局&quot;
+    for z in zones:
+        p,q,r=play(z,seconds)
+        if p&gt;20 or q or r!=6:
+            return &quot;回放&quot;
+    return &quot;通过&quot;
+trials=[(svc,quota,nodes,10),(bad,quota,nodes,10),(svc,busy,nodes,10),
+        (svc,quota,snapshot(1),10),(svc,quota,nodes,11)]
+results=[audit(dep,*args) for args in trials]
+print(results)
+assert results==[&quot;通过&quot;,&quot;入口&quot;,&quot;配额&quot;,&quot;布局&quot;,&quot;回放&quot;]</pre></details><pre>[&#x27;通过&#x27;, &#x27;入口&#x27;, &#x27;配额&#x27;, &#x27;布局&#x27;, &#x27;回放&#x27;]</pre><p><strong>核对要点</strong>　每次只改一项并核对拒绝原因</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>

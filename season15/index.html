@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Infra 第十五季｜GPU 集群与 Kubernetes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123640;font:16px/1.65 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:auto}header,nav,.start,.buttons,footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px}
+a{color:#006e61;text-underline-offset:4px;font-weight:650}nav,footer{font-size:15px}a:hover{text-decoration:underline}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;padding:clamp(22px,4vw,44px);border-radius:24px;background:#0e1d39;color:#fff;align-items:center;gap:1%}
+.intro>div{z-index:1}.intro img{width:100%;display:block}.intro p{color:#cce3db;max-width:39em}.intro a{color:#fff}.intro .cta{background:#ffc089;padding:10px 16px;color:#0c2932;border-radius:10px;text-decoration:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.5vw,55px);line-height:1.23;margin:14px 0 17px;letter-spacing:-1.5px}h1 span{color:#ffd37e}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.38;margin:7px 0}h3{font-size:19px;line-height:1.5}h3 a{color:#163b43;text-decoration:none}
+.start{margin-top:22px;font-size:15px}section{margin:42px 0;scroll-margin-top:18px}.unit{font-size:14px;color:#057265;font-weight:bold;letter-spacing:1px}.intro .unit{color:#b2e9d7;font-size:14px}
+section>p{margin-bottom:18px;color:#46616a}article{display:grid;grid-template-columns:max-content minmax(0,1fr) 225px;gap:18px;border-top:1px solid #cdd9d5;padding:19px 0;align-items:center}
+.number{white-space:nowrap;min-width:2.2em;font-variant-numeric:tabular-nums;font-size:32px;font-weight:750;color:#006657;text-align:center;line-height:1.25}.number small{display:block;font:13px monospace;color:#44636a;margin-top:6px}
+article p{color:#506970;font-size:15px;margin-top:6px}.buttons{font-size:14px;gap:6px 11px;justify-content:flex-end}.buttons a{padding:3px 0;text-decoration:none}.buttons .enter{background:#d5ede4;border-radius:9px;padding:6px 11px}.buttons a:hover{color:#a03e15;text-decoration:underline}
+.report{padding:24px;background:#fff;border-radius:18px}.report a{display:inline-block;margin-right:19px}footer{border-top:1px solid #c4d5d2;padding:16px 0 36px;justify-content:space-between}
+@media(max-width:780px){article{grid-template-columns:max-content minmax(0,1fr);gap:10px}.buttons{grid-column:2;justify-content:flex-start}h3{font-size:17px}.number{font-size:26px}.intro{grid-template-columns:1fr}.intro img{display:none}nav{font-size:14px}.start{font-size:14px;gap:13px}.intro .unit{font-size:13px}.buttons{gap:6px 12px}.text p{font-size:14px}.number{align-self:start}.unit{font-size:13px}}
+
+.intro .bili-full,.buttons a,.intro .runtime{white-space:nowrap}
+.intro .bili-full{color:#ffd59d}
+.buttons .bili-part{background:#e5f2ed;padding:6px 9px;border-radius:9px}
+.buttons .local-files{display:flex;align-items:center;justify-content:flex-end;gap:6px 11px;flex-wrap:wrap;flex-basis:100%}
+@media(max-width:780px){.buttons .local-files{justify-content:flex-start}.buttons a{padding-top:6px;padding-bottom:6px}}
+@media(max-width:485px){.intro .unit{letter-spacing:0}.intro .runtime{display:inline-block}.intro .start{column-gap:17px}}
+@media(max-width:365px){.buttons{font-size:13px}}
+
+nav[id^="plan"]{margin:24px 0;gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav[id^="plan"] a{background:#e5f2ed;padding:11px;border-radius:10px;text-decoration:none;text-align:center}
+nav[id^="plan"] a:hover{background:#c9e9dc}
+article:target{background:#e7f3eb;outline:2px solid #008174;border-radius:12px;padding-inline:10px}
+article{scroll-margin-top:10px}
+@media(max-width:900px){nav[id^="plan"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:415px){nav[id^="plan"] a{padding:9px 5px;font-size:13px}header nav{gap:10px}}
+@media(max-width:370px){nav[id^="plan"]{grid-template-columns:1fr}}
+.intro img{height:auto;border-radius:14px}
+.intro h1{text-wrap:balance}
+.intro h1 span{display:block;text-wrap:balance}
+.intro>div{min-width:0}
+.report p{margin:8px 0 14px}
+.report .files{display:flex;flex-wrap:wrap;gap:8px 0;font-size:14px;margin-top:12px}
+</style></head><body><main id="top">
+<header><strong>AI Infra　/　GPU 集群与 Kubernetes</strong><nav><a href="../index.html#season-15">← 第十五季筛选</a><a href="../index.html">课程总目录</a><a href="实验输出对照.html">实验输出对照</a><a href="结课验收台.html">结课验收台</a></nav></header>
+<div class="intro"><div><div class="unit">第十五季 · 第 281–300 课　/　20 课　/　<span class="runtime">2 小时 2 分 0 秒</span></div>
+<h1>GPU 集群与 Kubernetes<span>如何验收一套能扛故障的推理集群</span></h1>
+<p>集群明明还有空卡，任务为什么排队？从整卡申请出发，核对节点、配额、抢占与扩缩容，用一份调度记录定位卡住的条件。</p>
+<div class="start" id="plan"><a class="cta" href="../classrooms/281/index.html">从第 281 课开始</a><a class="bili-full" href="https://www.bilibili.com/video/BV1pMUXztE6z/" target="_blank" rel="noopener noreferrer">B 站全集 ↗</a><a href="#results">结课实验</a><a href="#practice">拓展实验</a></div>
+</div><img src="../classrooms/281/poster.jpg" alt="第 281 课封面"></div>
+<nav id="plan15" aria-label="本季单元"><a href="#g1">01 申请显卡与选择节点</a><a href="#g2">02 分配配额与共享显卡</a><a href="#g3">03 故障恢复与滚动升级</a><a href="#g4">04 扩缩容与故障演练</a></nav>
+<section id="g1"><div class="unit">单元 01　 /　 第 281–285 课</div>
+<h2>申请显卡与选择节点</h2><p>整卡申请　·　设备上报　·　节点筛选　·　专用节点　·　跨区摆放</p>
+<article id="lesson-281">
+<div class="number">281<small>05:51</small></div>
+<div class="text"><h3><a href="../classrooms/281/index.html">只写一行限制就能申请显卡吗</a></h3><p>给球馆的两个容器编一份整卡申请，找出三种错误填法，再算出三个副本合计要几张卡。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/281/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=1" target="_blank" rel="noopener noreferrer">B 站 P1 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/281.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-281-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-281">实跑输出</a><a href="../labs/AI-Infra-281-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-281.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-282">
+<div class="number">282<small>05:58</small></div>
+<div class="text"><h3><a href="../classrooms/282/index.html">机器插着四张卡，为什么只能分三张</a></h3><p>回放设备插件的两份健康报告，构造节点状态，算出新任务余量并定位受故障影响的容器。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/282/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=2" target="_blank" rel="noopener noreferrer">B 站 P2 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/282.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-282-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-282">实跑输出</a><a href="../labs/AI-Infra-282-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-282.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-283">
+<div class="number">283<small>05:55</small></div>
+<div class="text"><h3><a href="../classrooms/283/index.html">集群空着六张卡，四卡任务为何排队</a></h3><p>从三台节点逐项扣除已有请求，给四卡任务列出淘汰理由，再用反例比较两种小任务摆法。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/283/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=3" target="_blank" rel="noopener noreferrer">B 站 P3 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/283.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-283-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-283">实跑输出</a><a href="../labs/AI-Infra-283-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-283.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-284">
+<div class="number">284<small>05:59</small></div>
+<div class="text"><h3><a href="../classrooms/284/index.html">给任务发了通行证，怎么还跑错机器</a></h3><p>分别实现明确相等的污点容忍和节点标签筛选，逐台列出可选节点，找出漏掉的第二道限制。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/284/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=4" target="_blank" rel="noopener noreferrer">B 站 P4 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/284.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-284-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-284">实跑输出</a><a href="../labs/AI-Infra-284-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-284.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-285">
+<div class="number">285<small>06:16</small></div>
+<div class="text"><h3><a href="../classrooms/285/index.html">六个副本怎样分散到三个机房</a></h3><p>按机房标签统计同组副本，逐个计算新副本的目标域偏差，再验证缺少机房和缺少空卡的不同后果。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/285/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=5" target="_blank" rel="noopener noreferrer">B 站 P5 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/285.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-285-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-285">实跑输出</a><a href="../labs/AI-Infra-285-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-285.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g2"><div class="unit">单元 02　 /　 第 286–290 课</div>
+<h2>分配配额与共享显卡</h2><p>命名空间配额　·　容器边界　·　显卡分区　·　分时共享　·　排队入场</p>
+<article id="lesson-286">
+<div class="number">286<small>05:59</small></div>
+<div class="text"><h3><a href="../classrooms/286/index.html">组里还有预算，为什么新副本被拒</a></h3><p>从命名空间的配额表、任务状态和容器请求，算出能创建的副本数，并区分准入拒绝与调度等待。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/286/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=6" target="_blank" rel="noopener noreferrer">B 站 P6 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/286.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-286-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-286">实跑输出</a><a href="../labs/AI-Infra-286-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-286.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-287">
+<div class="number">287<small>06:06</small></div>
+<div class="text"><h3><a href="../classrooms/287/index.html">显卡够用，为什么容器还会被杀</a></h3><p>读出主机内存的请求和限制，定位超限风险属于哪个容器，再用退出原因和样本峰值复核。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/287/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=7" target="_blank" rel="noopener noreferrer">B 站 P7 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/287.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-287-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-287">实跑输出</a><a href="../labs/AI-Infra-287-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-287.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-288">
+<div class="number">288<small>06:09</small></div>
+<div class="text"><h3><a href="../classrooms/288/index.html">一张大卡能切出几种独立工位</a></h3><p>对照指定型号的 MIG 规格表，检查混合布局的资源名称和剩余实例，找出显存总和会误导的地方。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/288/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=8" target="_blank" rel="noopener noreferrer">B 站 P8 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/288.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-288-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-288">实跑输出</a><a href="../labs/AI-Infra-288-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-288.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-289">
+<div class="number">289<small>06:10</small></div>
+<div class="text"><h3><a href="../classrooms/289/index.html">广告里的八张卡能同时跑满吗</a></h3><p>读出分时共享插件的配置和上报名称，复现多份请求失败，再检查同卡进程竞争与显存峰值。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/289/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=9" target="_blank" rel="noopener noreferrer">B 站 P9 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/289.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-289-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-289">实跑输出</a><a href="../labs/AI-Infra-289-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-289.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-290">
+<div class="number">290<small>06:12</small></div>
+<div class="text"><h3><a href="../classrooms/290/index.html">训练要凑齐八张卡，先放四张行吗</a></h3><p>沿着 Kueue 的本地队列查到集群配额，分辨预留、准入和就绪三种状态，再演练超时重排。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/290/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=10" target="_blank" rel="noopener noreferrer">B 站 P10 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/290.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-290-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-290">实跑输出</a><a href="../labs/AI-Infra-290-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-290.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g3"><div class="unit">单元 03　 /　 第 291–295 课</div>
+<h2>故障恢复与滚动升级</h2><p>抢占推演　·　故障定位　·　节点维护　·　失败重试　·　滚动升级</p>
+<article id="lesson-291">
+<div class="number">291<small>06:01</small></div>
+<div class="text"><h3><a href="../classrooms/291/index.html">高优先级来了，腾出几张卡才够</a></h3><p>用优先级和逐机余量找出抢占候选，再从提名与绑定字段判断新任务是否已有落点。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/291/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=11" target="_blank" rel="noopener noreferrer">B 站 P11 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/291.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-291-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-291">实跑输出</a><a href="../labs/AI-Infra-291-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-291.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-292">
+<div class="number">292<small>06:06</small></div>
+<div class="text"><h3><a href="../classrooms/292/index.html">任务迟迟没启动，该先查哪条事件</a></h3><p>读懂绑定节点、事件对象和上次退出状态，把三种启动故障分别交给合适的排查环节。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/292/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=12" target="_blank" rel="noopener noreferrer">B 站 P12 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/292.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-292-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-292">实跑输出</a><a href="../labs/AI-Infra-292-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-292.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-293">
+<div class="number">293<small>06:20</small></div>
+<div class="text"><h3><a href="../classrooms/293/index.html">轮到第二台检修，为什么驱逐被挡住</a></h3><p>从标签、健康数和预算状态重放两次驱逐，并算清三副本下百分比取整造成的差异。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/293/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=13" target="_blank" rel="noopener noreferrer">B 站 P13 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/293.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-293-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-293">实跑输出</a><a href="../labs/AI-Infra-293-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-293.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-294">
+<div class="number">294<small>06:12</small></div>
+<div class="text"><h3><a href="../classrooms/294/index.html">同一份分片跑了两次，结果怎么算</a></h3><p>配置带索引的批任务，用内存数据库复现重复提交，拦住冲突结果，并按完整分片集合验收。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/294/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=14" target="_blank" rel="noopener noreferrer">B 站 P14 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/294.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-294-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-294">实跑输出</a><a href="../labs/AI-Infra-294-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-294.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-295">
+<div class="number">295<small>06:21</small></div>
+<div class="text"><h3><a href="../classrooms/295/index.html">显卡全占满，新版本怎么接班</a></h3><p>算清滚动策略的取整和额外显卡需求，回放一次逐个替换，并核对就绪、可用和进度条件。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/295/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=15" target="_blank" rel="noopener noreferrer">B 站 P15 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/295.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-295-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-295">实跑输出</a><a href="../labs/AI-Infra-295-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-295.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g4"><div class="unit">单元 04　 /　 第 296–300 课</div>
+<h2>扩缩容与故障演练</h2><p>副本扩缩　·　扩缩节奏　·　节点扩容　·　容量演练　·　第十五季综合实战</p>
+<article id="lesson-296">
+<div class="number">296<small>05:47</small></div>
+<div class="text"><h3><a href="../classrooms/296/index.html">每个副本该接多少排队请求</a></h3><p>从两条队列分片读数算出副本建议，检查外部指标的选择器、容差、扩缩上下限与缺失值。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/296/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=16" target="_blank" rel="noopener noreferrer">B 站 P16 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/296.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-296-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-296">实跑输出</a><a href="../labs/AI-Infra-296-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-296.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-297">
+<div class="number">297<small>05:57</small></div>
+<div class="text"><h3><a href="../classrooms/297/index.html">队列刚清空就缩容，下一波怎么办</a></h3><p>回放七个带时间戳的副本建议，分别用稳定窗口和滚动速率限制解释每一次缩容及其代价。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/297/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=17" target="_blank" rel="noopener noreferrer">B 站 P17 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/297.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-297-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-297">实跑输出</a><a href="../labs/AI-Infra-297-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-297.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-298">
+<div class="number">298<small>06:13</small></div>
+<div class="text"><h3><a href="../classrooms/298/index.html">加了机器，为什么任务依然排队</a></h3><p>从待调度条件筛出扩容需求，用节点模板逐项验算标签、整卡和处理器余量，再对照节点池上限与设备上报。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/298/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=18" target="_blank" rel="noopener noreferrer">B 站 P18 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/298.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-298-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-298">实跑输出</a><a href="../labs/AI-Infra-298-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-298.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-299">
+<div class="number">299<small>06:06</small></div>
+<div class="text"><h3><a href="../classrooms/299/index.html">少一个机房，还能接住晚高峰吗</a></h3><p>枚举单区故障后的最低处理能力，逐秒回放冷启动与积压消退，找出三地均衡摆放所需的最少热副本。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/299/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=19" target="_blank" rel="noopener noreferrer">B 站 P19 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/299.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-299-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-299">实跑输出</a><a href="../labs/AI-Infra-299-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-299.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-300">
+<div class="number">300<small>06:20</small></div>
+<div class="text"><h3><a href="../classrooms/300/index.html">如何验收一套能扛故障的推理集群</a></h3><p>联检部署、服务和配额，计算每区有效位置，逐区模拟就绪失败与恢复，用反例验证验收程序真的会拒绝。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/300/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=20" target="_blank" rel="noopener noreferrer">B 站 P20 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/300.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-300-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-300">实跑输出</a><a href="../labs/AI-Infra-300-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-300.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="results" class="report"><div id="report15"><div class="unit">第 300 课　 /　综合实战</div>
+<h2>如何验收一套能扛故障的推理集群</h2><p>联检部署、服务和配额，计算每区有效位置，逐区模拟就绪失败与恢复，用反例验证验收程序真的会拒绝。</p>
+<a href="../classrooms/300/index.html">进入结课实验 →</a><a href="结课验收台.html">试一试结课验收台 →</a></div></section>
+<section class="report" id="practice">
+<h2>GPU 集群与 Kubernetes配套实验</h2>
+<a href="data:application/zip;base64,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" download="AI-Infra-S15-extras.zip">下载本季拓展实验 ↓</a>
+<div class="files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/season15/extras/README.md" target="_blank" rel="noopener noreferrer">README.md ↗</a><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/season15/extras/arena.json" target="_blank" rel="noopener noreferrer">arena.json ↗</a><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/season15/extras/rehearse.py" target="_blank" rel="noopener noreferrer">rehearse.py ↗</a></div></section>
+<footer>橘猫AI实验室　·　AI Infra 第十五季　·　含 AI 辅助制作内容 <a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>

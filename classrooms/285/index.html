@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六个副本怎样分散到三个机房 · AI Infra 第十五季 第 285 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-15" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十五季 · 第 285 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-15"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../284/index.html">← 第 284 课</a><a href="../286/index.html">第 286 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第十五季　/　第 285 课</div>
+    <h1>跨区摆放<span class="teal">：六个副本怎样分散到三个机房</span></h1>
+    <p>按机房标签统计同组副本，逐个计算新副本的目标域偏差，再验证缺少机房和缺少空卡的不同后果。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s15-bili="285" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=5" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 285 课，六个副本怎样分散到三个机房">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:16</h2>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=5&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=5&amp;t=32" target="_blank" rel="noopener noreferrer"><span>00:32</span>同一张图数副本</a>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=5&amp;t=97" target="_blank" rel="noopener noreferrer"><span>01:37</span>试放第六块磁铁</a>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=5&amp;t=163" target="_blank" rel="noopener noreferrer"><span>02:43</span>从零摆到六份</a>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=5&amp;t=229" target="_blank" rel="noopener noreferrer"><span>03:49</span>少了一个可用区</a>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=5&amp;t=297" target="_blank" rel="noopener noreferrer"><span>04:57</span>没空卡算不算一区</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=5" target="_blank" rel="noopener noreferrer">第 285 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-285.srt" download="AI-Infra-285.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/285.md">图文教程</a>
+  <a href="../../season15/实验输出对照.html#lesson-285">实验输出对照</a>
+  <a href="../../season15/index.html">第十五季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-285-Colab.ipynb" download="AI-Infra-285-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-285-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>六个推理副本分到三间机房，怎样让一次断电少带走几个副本？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 给第六份找空位</h2>
+<p style="margin-top:8px">仍是二二一，其他条件满足，软约束场景不设置最少区域数。 依次试试「硬约束，仅甲乙有卡」、「硬约束，丙也有卡」、「软约束，仅甲乙有卡」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>硬约束，仅甲乙有卡 → 继续等待　两类条件没有共同候选。</li><li>硬约束，丙也有卡 → 仅丙可选　偏差和卡数同时达标。</li><li>软约束，仅甲乙有卡 → 甲乙有机会　分布影响评分，仍要满足卡请求。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">给需要跨区容灾的服务查两张清单，先核实节点的可用区标签和真实供电边界，再核实每区还有多少合适的卡。用副本模板回放一台机房退出后的补位过程。拓扑约束会影响新副本的去向，旧副本未必自动重新分布，剩下的实例能否扛住流量还得压测。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/">Kubernetes · 拓扑分布约束与偏差计算 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://kubernetes.io/docs/reference/kubernetes-api/core/pod-v1/">Kubernetes · Pod 接口中的拓扑约束字段 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://kubernetes.io/docs/reference/labels-annotations-taints/">Kubernetes · 节点可用区标签 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season15/extras/README.md">第十五季拓展实验 · GPU 集群与 Kubernetes ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-15"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../284/index.html">← 第 284 课</a><a href="../286/index.html">第 286 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第十五季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 285, "starts": [0.0, 32.172, 97.136, 163.036, 229.104, 297.044], "duration": 375.876, "chaps": ["今天的任务", "同一张图数副本", "试放第六块磁铁", "从零摆到六份", "少了一个可用区", "没空卡算不算一区"], "pauses": [88.66, 154.948, 221.686, 288.791, 357.194], "steps": [{"name": "同一张图数副本", "title": "哪些绿灯才该一起数", "note": "节点标签定区域，任务标签定分组", "lab": ["给丙区多亮一盏灯", "丙区原有一份球馆导览，先猜哪种新增记录会改变它的计数。", [["球馆空间的导览", "变两份", "命名空间和应用标签都匹配。"], ["球馆空间的日志", "仍一份", "应用标签不同。"], ["其他空间的导览", "仍一份", "不在这次计数范围内。"]]], "quiz": ["另一命名空间也有同名导览副本，本例是否计入？", ["计入，应用名相同", "不计入，空间不同", "计入，只要在丙区"], 1, "拓扑分布统计的是与新副本同命名空间且匹配选择器的任务。"], "code": "zone=\"topology.kubernetes.io/zone\"\nnodes={\"n1\":{zone:\"A\"},\"n2\":{zone:\"B\"},\"n3\":{zone:\"C\"}}\nrows=[(\"arena\",\"guide\",n) for n in [\"n1\",\"n1\",\"n2\",\"n2\",\"n3\"]]\nrows.extend([(\"arena\",\"log\",\"n3\"),(\"other\",\"guide\",\"n3\")])\ncounts={\"A\":0,\"B\":0,\"C\":0}\nfor ns,app,n in rows:\n    if ns==\"arena\" and app==\"guide\":\n        counts[nodes[n][zone]]+=1\nprint(len(rows),counts)\nassert len(rows)==7 and counts=={\"A\":2,\"B\":2,\"C\":1}", "text": "假设每间机房独占一个可用区。先按 topology.kubernetes.io/zone 把节点分为甲、乙、丙，再按命名空间和服务标签筛选已有副本。七条样本中，一条属于日志服务，一条在别的命名空间，最终计数为二、二、一。先为每个合格区建零值，才能保留暂时没有副本的区。"}, {"name": "试放第六块磁铁", "title": "偏差应当拿谁和谁比", "note": "目标区加一，减去当前全局最小值", "lab": ["转动允许偏差旋钮", "甲乙丙当前是二、二、一，三个区都满足其他条件，按硬约束判断。", [["上限一", "只选丙", "甲乙的试放偏差都是二。"], ["上限二", "三个区都可选", "二刚好被允许。"], ["上限三", "仍是三个区", "继续放宽并不会多出机房。"]]], "quiz": ["第六份试放丙区，调度检查用的偏差是几？", ["零", "二", "一"], 2, "丙区试放后为二，减去放置前的全局最小值一，得到一。"], "code": "rule={\"topologyKey\":zone,\"maxSkew\":1,\"whenUnsatisfiable\":\"DoNotSchedule\",\n      \"labelSelector\":{\"matchLabels\":{\"app\":\"guide\"}}}\ntemplate={\"metadata\":{\"labels\":{\"app\":\"guide\"}},\n          \"spec\":{\"topologySpreadConstraints\":[rule]}}\nassert template[\"metadata\"][\"labels\"]==rule[\"labelSelector\"][\"matchLabels\"]\ndef skews(now,minimum=1):\n    low=min(now.values()) if len(now)>=minimum else 0\n    return {k:n+1-low for k,n in now.items()}\nlimit=rule[\"maxSkew\"]\ndiff=skews(counts)\nok=[k for k,d in diff.items() if d\u003c=limit]\nprint(template,diff,ok)\nassert diff=={\"A\":2,\"B\":2,\"C\":1} and ok==[\"C\"]", "text": "在 topologySpreadConstraints 中把 maxSkew 设为一，采用硬约束。新副本也匹配导览标签，所以目标区先加一，再减去放置前的全局最小值一。依次试放得到二、二、一，只有丙合格。完成后三区数量均为二，最终极差为零，和试放时使用的偏差一含义不同。"}, {"name": "从零摆到六份", "title": "六盏灯能经得起断一区吗", "note": "每次放完都要重算最小值", "lab": ["比较最坏一次断电", "三种历史分布都有六份，假设断电发生在最拥挤的机房。", [["五一零", "剩一份", "单区损失五份。"], ["三二一", "剩三份", "从总数六减去三。"], ["二二二", "剩四份", "任意一区都只带走两份。"]]], "quiz": ["理想摆放结束后，任意一个区完全退出，至少还剩几份？", ["四份", "三份", "五份"], 0, "每区两份，丢失任意一个区都会从六份减到四份。"], "code": "now=dict.fromkeys(counts,0)\nhistory=[]\nfor _ in range(6):\n    options=[k for k,d in skews(now).items() if d\u003c=limit]\n    pick=options[0]\n    now[pick]+=1\n    history.append(tuple(now.values()))\nleft=sum(now.values())-max(now.values())\nprint(history,left)\nassert history[2]==(1,1,1) and history[-1]==(2,2,2)\nassert left==4 and sum([5,1,0])-5==1", "text": "让三个区从零开始，每次更新前都重新寻找可选区。这里按字典顺序取第一个合格区，第三次应得到一、一、一，第六次得到二、二、二。用六减去最大区域副本数，得到单区失效后的存活下界四。改用五、一、零作对照，这个下界只有一份。结果只衡量副本数量，不代表相应的服务吞吐。"}, {"name": "少了一个可用区", "title": "只剩两区为什么补不上位", "note": "合格域数不足时基准会归零", "lab": ["在两个合格区里试放甲区", "最少区域数三，允许偏差一，预测不同快照下的结果。", [["甲零乙零", "允许", "一减零等于一。"], ["甲零乙一", "允许", "甲仍能接第一份。"], ["甲一乙零", "不允许", "甲试放后为二，减零超过一。"]]], "quiz": ["只剩两区各有两份，最少区域数设三，试放甲区的偏差是多少？", ["一", "三", "零"], 1, "符合条件的区域数不足三，基准取零，甲区试放后为三。"], "code": "two={\"A\":2,\"B\":2}\nstrict=dict(rule,minDomains=3)\nnormal=skews(two)\nfew=skews(two,strict[\"minDomains\"])\nprint(strict,normal,few)\nassert normal=={\"A\":1,\"B\":1} and few=={\"A\":3,\"B\":3}\nassert skews({\"A\":0,\"B\":0},3)[\"A\"]==1", "text": "假设丙已离开合格区清单，甲乙各有两份。默认 minDomains 按一计算，当前最小值为二，试放偏差是一。把这个参数改成三后，合格区域数不足，计算基准改为零，试放偏差变成三。如果两区起初都为空，首份仍能通过。这个参数用于硬约束，影响新增副本的判断。"}, {"name": "没空卡算不算一区", "title": "丙区还在，只有甲乙有卡怎么办", "note": "拓扑和余量要分别过关", "lab": ["给第六份找空位", "仍是二二一，其他条件满足，软约束场景不设置最少区域数。", [["硬约束，仅甲乙有卡", "继续等待", "两类条件没有共同候选。"], ["硬约束，丙也有卡", "仅丙可选", "偏差和卡数同时达标。"], ["软约束，仅甲乙有卡", "甲乙有机会", "分布影响评分，仍要满足卡请求。"]]], "quiz": ["保留硬约束和现有计数，补一张卡到哪里能恢复候选？", ["甲区", "乙区", "丙区"], 2, "丙区是唯一满足本次偏差限制的区域，补到其他区域不会改变拓扑判断。"], "code": "free={\"A\":1,\"B\":1,\"C\":0}\ndef candidates(stock,policy):\n    enough=[k for k,n in stock.items() if n>=1]\n    if policy==\"ScheduleAnyway\":\n        return enough\n    return [k for k in enough if k in ok]\nhard=rule[\"whenUnsatisfiable\"]\nsoft=\"ScheduleAnyway\"\nfixed=candidates(dict(free,C=1),hard)\nprint(ok,candidates(free,soft),candidates(free,hard),fixed)\nassert candidates(free,hard)==[] and fixed==[\"C\"]\nassert candidates(free,soft)==[\"A\",\"B\"]", "text": "丙区没有空卡，仍有满足拓扑统计条件的节点，和整个区域退出有不同后果。当前二、二、一的布局只允许向丙增补，甲乙有空卡却不满足硬约束，两张名单没有交集。给丙补一张卡后候选恢复。改为 ScheduleAnyway 时分散程度参与评分，资源仍需满足，甲乙都有机会入选。"}], "outputs": ["7 {'A': 2, 'B': 2, 'C': 1}", "{'metadata': {'labels': {'app': 'guide'}}, 'spec': {'topologySpreadConstraints': [{'topologyKey': 'topology.kubernetes.io/zone', 'maxSkew': 1, 'whenUnsatisfiable': 'DoNotSchedule', 'labelSelector': {'matchLabels': {'app': 'guide'}}}]}} {'A': 2, 'B': 2, 'C': 1} ['C']", "[(1, 0, 0), (1, 1, 0), (1, 1, 1), (2, 1, 1), (2, 2, 1), (2, 2, 2)] 4", "{'topologyKey': 'topology.kubernetes.io/zone', 'maxSkew': 1, 'whenUnsatisfiable': 'DoNotSchedule', 'labelSelector': {'matchLabels': {'app': 'guide'}}, 'minDomains': 3} {'A': 1, 'B': 1} {'A': 3, 'B': 3}", "['C'] ['A', 'B'] [] ['C']"]};
+const key='aiinfra15-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/285.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('下个导览副本可以放哪儿？','甲乙各有两份，三间机房均参与统计。新副本匹配选择器，使用硬约束，仅检查拓扑。',[['丙区已有副本',0,5,1],['允许偏差',1,4,1]],(a,b)=>{let n=[2,2,a],m=Math.min(...n),s=n.map(x=>x+1-m),ok=['甲','乙','丙'].filter((x,i)=>s[i]<=b);return ['可选 '+ok.join('、'),'当前最小值为 '+m+'，试放甲、乙、丙的偏差依次为 '+s.join('、')+'。',ok.length/3]})
+</script></body></html>

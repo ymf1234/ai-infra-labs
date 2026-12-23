@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>加了机器，为什么任务依然排队 · AI Infra 第十五季 第 298 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-15" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十五季 · 第 298 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-15"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../297/index.html">← 第 297 课</a><a href="../299/index.html">第 299 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第十五季　/　第 298 课</div>
+    <h1>节点扩容<span class="teal">：加了机器，为什么任务依然排队</span></h1>
+    <p>从待调度条件筛出扩容需求，用节点模板逐项验算标签、整卡和处理器余量，再对照节点池上限与设备上报。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s15-bili="298" href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=18" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 298 课，加了机器，为什么任务依然排队">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:13</h2>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=18&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=18&amp;t=34" target="_blank" rel="noopener noreferrer"><span>00:34</span>先分清谁在等</a>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=18&amp;t=100" target="_blank" rel="noopener noreferrer"><span>01:40</span>把模板摊开</a>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=18&amp;t=167" target="_blank" rel="noopener noreferrer"><span>02:47</span>减去常驻请求</a>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=18&amp;t=232" target="_blank" rel="noopener noreferrer"><span>03:52</span>算池子的余量</a>
+    <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=18&amp;t=296" target="_blank" rel="noopener noreferrer"><span>04:56</span>验收到货机器</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1pMUXztE6z/?p=18" target="_blank" rel="noopener noreferrer">第 298 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-298.srt" download="AI-Infra-298.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/298.md">图文教程</a>
+  <a href="../../season15/实验输出对照.html#lesson-298">实验输出对照</a>
+  <a href="../../season15/index.html">第十五季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-298-Colab.ipynb" download="AI-Infra-298-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-298-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>五个双卡副本还在排队，为什么再开两台四卡机器只能接走两个？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 模拟第三台逐步上报</h2>
+<p style="margin-top:8px">前两台已有四个位置，第三台剩八个可用核心，五份待放。先估总位置数。 依次试试「只报一张」、「报两张」、「报四张」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>只报一张 → 四个　一张凑不成一份。</li><li>报两张 → 五个　新增一个位置，刚好够用。</li><li>报四张 → 六个　新增两个位置，余一个。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">拿一条调度失败记录，照着真实节点池模板扣掉常驻组件请求，再和首台新机器的标签、可分配量逐项对照。本课用同构节点和相同副本估算可放数量，未模拟存储、污点、可用区及云端库存。池上限允许增加节点，也不能保证机器可买到或服务能启动。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/">Kubernetes · 节点自动扩容与副本扩缩联动 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/FAQ.md">Cluster Autoscaler FAQ · 节点模板与扩容模拟 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/">Kubernetes · GPU 申请与节点标签 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season15/extras/README.md">第十五季拓展实验 · GPU 集群与 Kubernetes ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-15"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../297/index.html">← 第 297 课</a><a href="../299/index.html">第 299 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第十五季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 298, "starts": [0.0, 34.068, 100.112, 166.876, 232.08, 296.372], "duration": 372.924, "chaps": ["今天的任务", "先分清谁在等", "把模板摊开", "减去常驻请求", "算池子的余量", "验收到货机器"], "pauses": [90.856, 157.962, 224.688, 288.267, 354.722], "steps": [{"name": "先分清谁在等", "title": "六个等待副本都需要新机器吗？", "note": "看调度条件及失败原因", "lab": ["挑出扩容候选", "给同一批六个等待副本换一组调度记录，先数需要试放的份数。", [["全已绑定", "零份", "等待的原因在调度之后。"], ["两份无法调度", "两份", "其余四份已有节点。"], ["全都无法调度", "六份", "还要核实模板是否能解决。"]]], "quiz": ["为什么不把拉镜像的副本也算成缺机器？", ["它已经绑定了节点", "镜像不占空间", "它总会自动恢复"], 0, "已有落脚点的副本需要排查启动环节，等待阶段本身不能证明调度失败。"], "code": "blocked={\"type\":\"PodScheduled\",\"status\":\"False\",\"reason\":\"Unschedulable\"}\nbound={\"type\":\"PodScheduled\",\"status\":\"True\"}\nrows=[{\"phase\":\"Pending\",\"conditions\":[c]} for c in [blocked]*5+[bound]]\ndef needs_node(c):\n    return (c[\"type\"]==\"PodScheduled\" and c[\"status\"]==\"False\"\n            and c.get(\"reason\")==\"Unschedulable\")\ndef waiting(row):\n    return any(needs_node(c)\n        for c in row[\"conditions\"])\njobs=sum(map(waiting,rows))\nprint(len(rows),jobs)\nassert jobs==5 and not waiting(rows[-1])", "text": "六个快照的阶段都是 Pending，只有五个同时满足调度条件为假且原因为 Unschedulable。把这两项连同条件类型一起核对，避免把等待拉取镜像的已绑定副本重复列入扩容申请。这里按已经创建的 Pod 试放，队列内尚未生成的工作不会出现在这六条记录中。"}, {"name": "把模板摊开", "title": "有八张卡的节点为什么出局？", "note": "硬性标签必须先匹配", "lab": ["只改模板标签", "机器规格固定八卡，任务只接受回放用途，先判断能否进入资源检查。", [["用途为训练", "排除", "标签值不同。"], ["没有用途键", "排除", "所需的键不存在。"], ["用途为回放", "继续试放", "标签吻合，随后还需核算资源。"]]], "quiz": ["八卡训练池没入选，直接原因是什么？", ["卡数太多", "用途标签不符", "必须先扩回放池"], 1, "节点选择器要求用途为回放，多余的卡不能覆盖这条硬性条件。"], "code": "gpu=\"nvidia.com/gpu\"\nres={\"requests\":{\"cpu\":\"4\",gpu:2},\"limits\":{gpu:2}}\npod={\"nodeSelector\":{\"role\":\"replay\"},\"containers\":[\n    {\"name\":\"worker\",\"image\":\"registry.example/replay:v1\",\"resources\":res}]}\nreq=pod[\"containers\"][0][\"resources\"][\"requests\"]\ncpu,cards=int(req[\"cpu\"]),req[gpu]\npools=[{\"labels\":{\"role\":\"train\"},\"cpu\":16,\"gpu\":8,\"daemon\":3},\n       {\"labels\":{\"role\":\"replay\"},\"cpu\":10,\"gpu\":4,\"daemon\":3}]\nwanted=pod[\"nodeSelector\"]\ndef matches(pool):\n    tags=pool[\"labels\"]\n    return all(tags.get(k)==v\n        for k,v in wanted.items())\nvalid=[p for p in pools if matches(p)]\nprint(cpu,cards,valid)\nassert valid==[pools[1]] and (cpu,cards)==(4,2)\nassert cards==res[\"limits\"][gpu]", "text": "沿容器资源请求读取四核、两张整卡，再核对 GPU 限制与请求相同。虽然训练池有八张卡，其用途标签却不能满足 nodeSelector 指定的回放要求。运行 matches，结果只留下四卡回放池。清单里的池标签和常驻请求是教学输入，实际扩容要向节点组配置核实模板。"}, {"name": "减去常驻请求", "title": "四卡机器真能放两份吗？", "note": "各资源分别整除再取最小值", "lab": ["寻找短板", "固定十核四卡和四核两卡的副本，先猜常驻组件会挤掉几个位置。", [["占两核", "可放两份", "剩八核，卡也够。"], ["占三核", "可放一份", "七核凑不齐两组四核。"], ["占七核", "可放零份", "只剩三核，首份也放不下。"]]], "quiz": ["常驻请求不变，单台至少有多少可分配核心才能放两份？", ["八核", "十核", "十一核"], 2, "两个副本合计八核，加上常驻三核，需要十一核。"], "code": "pool=valid[0]\ndef slots(p):\n    free=p[\"cpu\"]-p[\"daemon\"]\n    by_cpu=max(0,free//cpu)\n    by_gpu=p[\"gpu\"]//cards\n    return min(by_cpu,by_gpu)\ns=slots(pool)\nprint(pool[\"gpu\"]//cards,s,slots(dict(pool,cpu=11)))\nassert s==slots(dict(pool,gpu=8))==1\nassert slots(dict(pool,cpu=11))==2", "text": "回放节点的可分配十核已经扣除系统预留，再减三核常驻请求只剩七核。按四核两卡一份，处理器能放一份，卡数能放两份，取较小值一。把卡数加到八，结果仍是一。只把可分配核心补到十一，扣除常驻请求后剩八，才足够两份。用两次单变量修改可以识别真正短缺的资源。"}, {"name": "算池子的余量", "title": "为什么还剩三个副本排队？", "note": "池上限减现有台数才是增量", "lab": ["改变回放池上限", "已有三台且都满载，新节点每台放一份，五份等待。先猜还有几份放不下。", [["总上限三台", "剩五份", "没有新增名额。"], ["总上限六台", "剩两份", "可再加三台。"], ["总上限八台", "全部放下", "新增五台恰好接完。"]]], "quiz": ["池里已有三台且上限五台，最多还能增加几台？", ["两台", "三台", "五台"], 0, "总量上限要扣掉现有台数，五减三只剩两个新增名额。"], "code": "from math import ceil\ndef expansion(s,size,limit):\n    if not s:\n        return None,0,jobs\n    need=ceil(jobs/s)\n    room=max(0,limit-size)\n    add=min(need,room)\n    return need,add,max(0,jobs-add*s)\nsmall=expansion(s,3,5)\nlarge=expansion(slots(dict(pool,cpu=11)),3,5)\nprint(small,large,expansion(0,3,5))\nassert small==(5,2,3) and large==(3,2,1) and expansion(0,3,5)==(None,0,5)", "text": "五个相同副本等待，原有三台都已满载，池上限为五台。先按每台可放份数向上取整，再用剩余两台名额限制新增量。十核模板的结果为需五、加二、剩三，十一核为需三、加二、剩一。若单台连一份都容纳不了，expansion 返回空需求值，增加同规格机器也无助于放置。"}, {"name": "验收到货机器", "title": "节点到了，设备也报到了吗？", "note": "核对每台实际可分配设备数", "lab": ["模拟第三台逐步上报", "前两台已有四个位置，第三台剩八个可用核心，五份待放。先估总位置数。", [["只报一张", "四个", "一张凑不成一份。"], ["报两张", "五个", "新增一个位置，刚好够用。"], ["报四张", "六个", "新增两个位置，余一个。"]]], "quiz": ["三台新节点都已出现，一台还没报卡，当前能放几份？", ["六份", "四份", "五份"], 1, "两台报卡的机器各放两份，未上报卡的机器暂时不能承担双卡任务。"], "code": "new=dict(pool,cpu=11)\nassert expansion(slots(new),3,6)==(3,3,0)\ndef check(last):\n    snapshots=[{gpu:\"4\"},{gpu:\"4\"},last]\n    def count(a):\n        g=int(a.get(gpu,0))\n        return slots(dict(new,gpu=g))\n    capacity=sum(map(count,snapshots))\n    return capacity,max(0,jobs-capacity)\nprint(check({}),check({gpu:\"4\"}))\nassert check({})==(4,1) and check({gpu:\"4\"})==(6,0)", "text": "扩大假设上限，允许新来三台十一核机器。前两台各报告四张卡，第三台暂未上报，按零计入当前调度能力，合计四个位置。等第三台也报出四张后，合计六个位置，五份全部能放下。检查 check 的两组输出，再查设备插件和应用状态。节点出现、设备上报与服务可用要分别确认。"}], "outputs": ["6 5", "4 2 [{'labels': {'role': 'replay'}, 'cpu': 10, 'gpu': 4, 'daemon': 3}]", "2 1 2", "(5, 2, 3) (3, 2, 1) (None, 0, 5)", "(4, 1) (6, 0)"]};
+const key='aiinfra15-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/298.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('再加几台能接完？','五个相同副本各要四核两卡，四卡节点先扣三核常驻请求。现有节点全满，仅计算允许新增的节点。',[['单台可分配核数',3,20,10],['允许新增台数',0,6,2]],(c,k)=>{let s=Math.min(2,Math.floor((c-3)/4)),n=s?Math.min(k,Math.ceil(5/s)):0,m=Math.min(5,n*s);return [s?'试加 '+n+' 台':'单台放不下一份','每台可放 '+s+' 份，还剩 '+(5-m)+' 份等待。',m/5]})
+</script></body></html>
