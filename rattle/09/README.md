@@ -1,10 +1,11 @@
 # Rattle 09 · 总数是偶数，操作就对了吗？
 
-[第 9 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/09/) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/09/lab/09.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+[第 9 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/09/) · [B 站 P9](https://www.bilibili.com/video/BV1GbUDzKEBA/?p=9) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/09/lab/09.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+
+[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [字幕](09.srt)
 
 杯子成对入库。用官方 Even 例子把“总是偶数”和“这次加了两个”分别交给类型和方法。
 
-[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/09/) · [字幕](09.srt)
 
 ## 1　原样不动也能过关吗　00:00
 

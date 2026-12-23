@@ -1,12 +1,13 @@
 # Rattle 入门｜只订一席，票怎么没了？
 
-[第 1 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/01/) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/01/lab/tickets.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/01/practice.zip)
+[第 1 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/01/) · [B 站 P1](https://www.bilibili.com/video/BV1GbUDzKEBA/?p=1) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/01/lab/tickets.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/01/practice.zip)
+
+[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [配套字幕](01.srt) · [Python 实验](../examples/01/lab/README.md) · [原生工程](../examples/01/native/README.md)
 
 球馆还剩 **8 席**。橘子买了一张票，系统却把余票清成了 **0**。开发者给扣票函数写了一句要求——“买完之后，余票要比原来少”。你能找到一句更准确、又能让机器检查的要求吗？
 
 从一个函数开始，先找出这句话漏掉的情况，再写出契约、读懂证明失败，最后把它改成一次订多席。读过一点代码就能跟上，无需学过 Rust 或数学证明。
 
-[打开互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/01/) · [配套字幕](01.srt) · [Python 实验](../examples/01/lab/README.md) · [原生工程](../examples/01/native/README.md)
 
 ## 先看懂一个函数
 

@@ -1,10 +1,11 @@
 # Rattle 04 · 一张取餐券能用几次？
 
-[第 4 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/04/) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/04/lab/04.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+[第 4 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/04/) · [B 站 P4](https://www.bilibili.com/video/BV1GbUDzKEBA/?p=4) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/04/lab/04.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+
+[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [字幕](04.srt)
 
 同一个号码可以抄两份，取餐的权利能抄两份吗？用咖啡店的取餐券，区分借用、移动和丢弃。
 
-[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/04/) · [字幕](04.srt)
 
 ## 1　杯子还在，券却丢了　00:00
 

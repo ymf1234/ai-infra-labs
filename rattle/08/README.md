@@ -1,10 +1,11 @@
 # Rattle 08 · 整份菜单怎样稳定出报表？
 
-[第 8 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/08/) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/08/lab/08.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+[第 8 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/08/) · [B 站 P8](https://www.bilibili.com/video/BV1GbUDzKEBA/?p=8) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/08/lab/08.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+
+[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [字幕](08.srt)
 
 把单项计数扩展到整份菜单。比较逐项查询和一次聚合，给溢出的饮品报错，再让每次打印的顺序相同。
 
-[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/08/) · [字幕](08.srt)
 
 ## 1　店长要的是整张表　00:00
 

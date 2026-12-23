@@ -1,10 +1,11 @@
 # Rattle 13 · 四个计数器一起加一
 
-[第 13 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/13/) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/13/lab/13.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+[第 13 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/13/) · [B 站 P13](https://www.bilibili.com/video/BV1GbUDzKEBA/?p=13) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/13/lab/13.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+
+[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [字幕](13.srt)
 
 把同一笔加法放进标量和四条车道，比较回绕、拒绝、异常与证明义务。最后检查汇编和外部函数各自能保证什么。
 
-[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/13/) · [字幕](13.srt)
 
 ## 1　又见第二百五十六杯　00:00
 

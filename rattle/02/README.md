@@ -1,6 +1,6 @@
 # Rattle 第 2 课 · 小票上有两杯茶，怎么只算了一杯？
 
-[第 2 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/02/) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/02/lab/counter.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/02-03/practice.zip)
+[第 2 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/02/) · [B 站 P2](https://www.bilibili.com/video/BV1GbUDzKEBA/?p=2) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/02/lab/counter.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/02-03/practice.zip)
 
 [回到全课目录](https://ymf1234.github.io/ai-infra-labs/rattle/) · [字幕](02.srt) · [笔记本](lab/counter.ipynb)
 

@@ -1,10 +1,11 @@
 # Rattle 10 · 循环走到一半，凭什么相信它？
 
-[第 10 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/10/) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/10/lab/10.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+[第 10 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/10/) · [B 站 P10](https://www.bilibili.com/video/BV1GbUDzKEBA/?p=10) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/10/lab/10.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+
+[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [字幕](10.srt)
 
 把小票从任意位置撕开，找出每一步都成立的等式。用官方阈值计数示例检验它，再故意删去一个上界。
 
-[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/10/) · [字幕](10.srt)
 
 ## 1　两个计数器之间差一步　00:00
 

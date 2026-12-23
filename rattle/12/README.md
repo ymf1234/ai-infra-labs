@@ -1,10 +1,11 @@
 # Rattle 12 · 两把锁与两张回执
 
-[第 12 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/12/) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/12/lab/12.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+[第 12 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/12/) · [B 站 P12](https://www.bilibili.com/video/BV1GbUDzKEBA/?p=12) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/12/lab/12.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+
+[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [字幕](12.srt)
 
 两位店员同时出餐，怎样避免互相等下去？亲手排一次拿锁顺序，再轮询两个独立的异步任务。
 
-[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/12/) · [字幕](12.srt)
 
 ## 1　两杯库存，两个店员　00:00
 

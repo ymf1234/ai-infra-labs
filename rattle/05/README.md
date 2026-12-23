@@ -1,10 +1,11 @@
 # Rattle 05 · 第 3 项的下标为什么是 2？
 
-[第 5 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/05/) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/05/lab/05.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+[第 5 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/05/) · [B 站 P5](https://www.bilibili.com/video/BV1GbUDzKEBA/?p=5) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/05/lab/05.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+
+[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [字幕](05.srt)
 
 同一张小票，界面从 1 开始编号，程序从 0 开始。把越界处理放到调用者或函数里，看看两种接口各要求什么。
 
-[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/05/) · [字幕](05.srt)
 
 ## 1　昨天的号码还有效吗　00:00
 

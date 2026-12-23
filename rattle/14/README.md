@@ -1,10 +1,11 @@
 # Rattle 14 · 证明走到机器码的哪一步？
 
-[第 14 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/14/) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/14/lab/14.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+[第 14 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/14/) · [B 站 P14](https://www.bilibili.com/video/BV1GbUDzKEBA/?p=14) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/14/lab/14.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+
+[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [字幕](14.srt)
 
 跟着一笔被拒绝的订单穿过中间表示和机器模型，读清后端定理的方向、成立条件和无法保证的事情。
 
-[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/14/) · [字幕](14.srt)
 
 ## 1　再看第三课的那笔订单　00:00
 

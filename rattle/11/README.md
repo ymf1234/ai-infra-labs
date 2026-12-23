@@ -1,10 +1,11 @@
 # Rattle 11 · 只取第一项，第二项去哪了？
 
-[第 11 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/11/) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/11/lab/11.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+[第 11 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/11/) · [B 站 P11](https://www.bilibili.com/video/BV1GbUDzKEBA/?p=11) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/11/lab/11.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+
+[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [字幕](11.srt)
 
 从一个返回数对首项的函数，读懂 Drop 约束、泛型布局和闭包契约。再用两种商品排序理解命名实现。
 
-[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/11/) · [字幕](11.srt)
 
 ## 1　这个小函数丢了什么　00:00
 

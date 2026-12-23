@@ -1,6 +1,6 @@
 # Rattle 第 3 课 · 第 256 杯，收银机该怎么答？
 
-[第 3 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/03/) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/03/lab/quota.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/02-03/practice.zip)
+[第 3 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/03/) · [B 站 P3](https://www.bilibili.com/video/BV1GbUDzKEBA/?p=3) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/03/lab/quota.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/02-03/practice.zip)
 
 [回到全课目录](https://ymf1234.github.io/ai-infra-labs/rattle/) · [字幕](03.srt) · [笔记本](lab/quota.ipynb)
 

@@ -1,10 +1,11 @@
 # Rattle 06 · 接班前已经卖了七杯
 
-[第 6 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/06/) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/06/lab/06.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+[第 6 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/06/) · [B 站 P6](https://www.bilibili.com/video/BV1GbUDzKEBA/?p=6) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/06/lab/06.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+
+[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [字幕](06.srt)
 
 从一笔交接账读懂归纳。把同一句数学承诺分别写给 Lean 和 AnTT，再看它能覆盖程序的哪一层。
 
-[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/06/) · [字幕](06.srt)
 
 ## 1　换班之后怎么数　00:00
 

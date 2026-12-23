@@ -1,10 +1,11 @@
 # Rattle 15 · 毕业项目：一次接两杯，接不接？
 
-[第 15 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/15/) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/15/lab/15.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+[第 15 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/15/) · [B 站 P15](https://www.bilibili.com/video/BV1GbUDzKEBA/?p=15) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/15/lab/15.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+
+[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [字幕](15.srt)
 
 把单杯柜台扩成批量接口，写出三个分支，穷举两个字节的全部组合，最后给接班的人留一份可复核的记录。
 
-[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/15/) · [字幕](15.srt)
 
 ## 1　接班前最后一个改动　00:00
 

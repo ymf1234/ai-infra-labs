@@ -1,10 +1,11 @@
 # Rattle 07 · 证明失败，先打开哪个文件？
 
-[第 7 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/07/) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/07/lab/07.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+[第 7 课互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/07/) · [B 站 P7](https://www.bilibili.com/video/BV1GbUDzKEBA/?p=7) · [在 Colab 运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/rattle/07/lab/07.ipynb) · [下载实验代码](https://ymf1234.github.io/ai-infra-labs/rattle/examples/04-15/practice.zip)
+
+[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [字幕](07.srt)
 
 跟着官方 max 例子读源码、规格和证明。故意交换返回值，顺着目标定位错误，再用 prove! 留下一条可复用的事实。
 
-[全 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/) · [互动课堂](https://ymf1234.github.io/ai-infra-labs/rattle/07/) · [字幕](07.srt)
 
 ## 1　最小的工程地图　00:00
 
