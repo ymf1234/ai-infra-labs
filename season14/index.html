@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Infra 第十四季｜大模型推理框架</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123640;font:16px/1.65 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:auto}header,nav,.start,.buttons,footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px}
+a{color:#006e61;text-underline-offset:4px;font-weight:650}nav,footer{font-size:15px}a:hover{text-decoration:underline}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;padding:clamp(22px,4vw,44px);border-radius:24px;background:#0e1d39;color:#fff;align-items:center;gap:1%}
+.intro>div{z-index:1}.intro img{width:100%;display:block}.intro p{color:#cce3db;max-width:39em}.intro a{color:#fff}.intro .cta{background:#ffc089;padding:10px 16px;color:#0c2932;border-radius:10px;text-decoration:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.5vw,55px);line-height:1.23;margin:14px 0 17px;letter-spacing:-1.5px}h1 span{color:#ffd37e}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.38;margin:7px 0}h3{font-size:19px;line-height:1.5}h3 a{color:#163b43;text-decoration:none}
+.start{margin-top:22px;font-size:15px}section{margin:42px 0;scroll-margin-top:18px}.unit{font-size:14px;color:#057265;font-weight:bold;letter-spacing:1px}.intro .unit{color:#b2e9d7;font-size:14px}
+section>p{margin-bottom:18px;color:#46616a}article{display:grid;grid-template-columns:max-content minmax(0,1fr) 225px;gap:18px;border-top:1px solid #cdd9d5;padding:19px 0;align-items:center}
+.number{white-space:nowrap;min-width:2.2em;font-variant-numeric:tabular-nums;font-size:32px;font-weight:750;color:#006657;text-align:center;line-height:1.25}.number small{display:block;font:13px monospace;color:#44636a;margin-top:6px}
+article p{color:#506970;font-size:15px;margin-top:6px}.buttons{font-size:14px;gap:6px 11px;justify-content:flex-end}.buttons a{padding:3px 0;text-decoration:none}.buttons .enter{background:#d5ede4;border-radius:9px;padding:6px 11px}.buttons a:hover{color:#a03e15;text-decoration:underline}
+.report{padding:24px;background:#fff;border-radius:18px}.report a{display:inline-block;margin-right:19px}footer{border-top:1px solid #c4d5d2;padding:16px 0 36px;justify-content:space-between}
+@media(max-width:780px){article{grid-template-columns:max-content minmax(0,1fr);gap:10px}.buttons{grid-column:2;justify-content:flex-start}h3{font-size:17px}.number{font-size:26px}.intro{grid-template-columns:1fr}.intro img{display:none}nav{font-size:14px}.start{font-size:14px;gap:13px}.intro .unit{font-size:13px}.buttons{gap:6px 12px}.text p{font-size:14px}.number{align-self:start}.unit{font-size:13px}}
+
+.intro .bili-full,.buttons a,.intro .runtime{white-space:nowrap}
+.intro .bili-full{color:#ffd59d}
+.buttons .bili-part{background:#e5f2ed;padding:6px 9px;border-radius:9px}
+.buttons .local-files{display:flex;align-items:center;justify-content:flex-end;gap:6px 11px;flex-wrap:wrap;flex-basis:100%}
+@media(max-width:780px){.buttons .local-files{justify-content:flex-start}.buttons a{padding-top:6px;padding-bottom:6px}}
+@media(max-width:485px){.intro .unit{letter-spacing:0}.intro .runtime{display:inline-block}.intro .start{column-gap:17px}}
+@media(max-width:365px){.buttons{font-size:13px}}
+
+nav[id^="plan"]{margin:24px 0;gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav[id^="plan"] a{background:#e5f2ed;padding:11px;border-radius:10px;text-decoration:none;text-align:center}
+nav[id^="plan"] a:hover{background:#c9e9dc}
+article:target{background:#e7f3eb;outline:2px solid #008174;border-radius:12px;padding-inline:10px}
+article{scroll-margin-top:10px}
+@media(max-width:900px){nav[id^="plan"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:415px){nav[id^="plan"] a{padding:9px 5px;font-size:13px}header nav{gap:10px}}
+@media(max-width:370px){nav[id^="plan"]{grid-template-columns:1fr}}
+.intro img{height:auto;border-radius:14px}
+.intro h1{text-wrap:balance}
+.intro h1 span{display:block;text-wrap:balance}
+.intro>div{min-width:0}
+.report p{margin:8px 0 14px}
+.report .files{display:flex;flex-wrap:wrap;gap:8px 0;font-size:14px;margin-top:12px}
+</style></head><body><main id="top">
+<header><strong>AI Infra　/　大模型推理框架</strong><nav><a href="../index.html#season-14">← 第十四季筛选</a><a href="../index.html">课程总目录</a><a href="实验输出对照.html">实验输出对照</a><a href="结课验收台.html">结课验收台</a></nav></header>
+<div class="intro"><div><div class="unit">第十四季 · 第 261–280 课　/　20 课　/　<span class="runtime">1 小时 36 分 4 秒</span></div>
+<h1>大模型推理框架<span>给球馆问答站选一套推理配置</span></h1>
+<p>两套配置谁更快？从请求到达一路跟到最后一个词元，用同一组样本检查缓存、批处理和并行拓扑，再比较期限内正确完成的请求。</p>
+<div class="start" id="plan"><a class="cta" href="../classrooms/261/index.html">从第 261 课开始</a><a class="bili-full" href="https://www.bilibili.com/video/BV1YSUQz6ENj/" target="_blank" rel="noopener noreferrer">B 站全集 ↗</a><a href="#results">结课实验</a></div>
+</div><img src="../classrooms/261/poster.jpg" alt="第 261 课封面"></div>
+<nav id="plan14" aria-label="本季单元"><a href="#g1">01 跟踪一次推理请求</a><a href="#g2">02 分配与复用缓存</a><a href="#g3">03 调度请求与控制生成</a><a href="#g4">04 对比框架，选择配置</a></nav>
+<section id="g1"><div class="unit">单元 01　 /　 第 261–265 课</div>
+<h2>跟踪一次推理请求</h2><p>推理接口　·　输入计量　·　解码约束　·　流式回包　·　服务延迟</p>
+<article id="lesson-261">
+<div class="number">261<small>04:45</small></div>
+<div class="text"><h3><a href="../classrooms/261/index.html">同一句请求为何得到了不同回答</a></h3><p>构造两份聊天请求并逐字段核对，用本地候选串复现输出上限不同造成的截断。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/261/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=1" target="_blank" rel="noopener noreferrer">B 站 P1 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/261.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-261-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-261">实跑输出</a><a href="../labs/AI-Infra-261-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-261.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-262">
+<div class="number">262<small>04:43</small></div>
+<div class="text"><h3><a href="../classrooms/262/index.html">用户只写了十个字，账单为何更长</a></h3><p>把消息模板也计入输入，核对请求是否能在指定上下文窗口里完整执行。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/262/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=2" target="_blank" rel="noopener noreferrer">B 站 P2 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/262.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-262-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-262">实跑输出</a><a href="../labs/AI-Infra-262-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-262.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-263">
+<div class="number">263<small>04:35</small></div>
+<div class="text"><h3><a href="../classrooms/263/index.html">助手什么时候应该停止生成</a></h3><p>回放逐词生成，用命中的停止序列和长度上限区分两类提前结束。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/263/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=3" target="_blank" rel="noopener noreferrer">B 站 P3 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/263.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-263-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-263">实跑输出</a><a href="../labs/AI-Infra-263-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-263.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-264">
+<div class="number">264<small>04:48</small></div>
+<div class="text"><h3><a href="../classrooms/264/index.html">一条回复被拆成三段，怎样还原</a></h3><p>按字节切开一段合成事件流，复原中文内容，并验证缺失终止信号会被发现。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/264/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=4" target="_blank" rel="noopener noreferrer">B 站 P4 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/264.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-264-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-264">实跑输出</a><a href="../labs/AI-Infra-264-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-264.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-265">
+<div class="number">265<small>04:50</small></div>
+<div class="text"><h3><a href="../classrooms/265/index.html">首字很快，整段回复也快吗</a></h3><p>从一条请求的五个输出时间戳，分别计算首词延迟、平均词间隔和总时长。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/265/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=5" target="_blank" rel="noopener noreferrer">B 站 P5 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/265.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-265-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-265">实跑输出</a><a href="../labs/AI-Infra-265-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-265.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g2"><div class="unit">单元 02　 /　 第 266–270 课</div>
+<h2>分配与复用缓存</h2><p>缓存账本　·　分页分配　·　前缀复用　·　树形缓存　·　缓存淘汰</p>
+<article id="lesson-266">
+<div class="number">266<small>04:58</small></div>
+<div class="text"><h3><a href="../classrooms/266/index.html">一条长对话到底占多少缓存</a></h3><p>拆开层数、键值头数和数据类型，估算一条请求所需的键值缓存字节。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/266/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=6" target="_blank" rel="noopener noreferrer">B 站 P6 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/266.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-266-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-266">实跑输出</a><a href="../labs/AI-Infra-266-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-266.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-267">
+<div class="number">267<small>04:28</small></div>
+<div class="text"><h3><a href="../classrooms/267/index.html">最后一个词为什么又占一整页</a></h3><p>把逻辑位置映射到不连续的物理页，核对页数、尾页空位和再加一个词元的变化。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/267/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=7" target="_blank" rel="noopener noreferrer">B 站 P7 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/267.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-267-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-267">实跑输出</a><a href="../labs/AI-Infra-267-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-267.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-268">
+<div class="number">268<small>04:43</small></div>
+<div class="text"><h3><a href="../classrooms/268/index.html">同一份球馆公告能少算几页</a></h3><p>用连续完整块匹配规则计算共享长度，区分文本重合、缓存复用与待处理位置。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/268/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=8" target="_blank" rel="noopener noreferrer">B 站 P8 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/268.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-268-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-268">实跑输出</a><a href="../labs/AI-Infra-268-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-268.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-269">
+<div class="number">269<small>04:37</small></div>
+<div class="text"><h3><a href="../classrooms/269/index.html">三条问法能共用多长的前缀</a></h3><p>把三条问题放进前缀树，统计共享节点、最长重合路径和逻辑位置的节省。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/269/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=9" target="_blank" rel="noopener noreferrer">B 站 P9 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/269.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-269-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-269">实跑输出</a><a href="../labs/AI-Infra-269-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-269.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-270">
+<div class="number">270<small>04:39</small></div>
+<div class="text"><h3><a href="../classrooms/270/index.html">缓存满了，哪段前缀能先腾出来</a></h3><p>先排除仍被请求引用的缓存页，再按最久未用顺序回收并判断是否足够。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/270/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=10" target="_blank" rel="noopener noreferrer">B 站 P10 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/270.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-270-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-270">实跑输出</a><a href="../labs/AI-Infra-270-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-270.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g3"><div class="unit">单元 03　 /　 第 271–275 课</div>
+<h2>调度请求与控制生成</h2><p>连续批处理　·　分块预填充　·　抢占重算　·　约束生成　·　推测解码</p>
+<article id="lesson-271">
+<div class="number">271<small>04:45</small></div>
+<div class="text"><h3><a href="../classrooms/271/index.html">短请求先结束，空位何时补上</a></h3><p>逐轮模拟两个槽位的固定批次和连续补位，给出相同工作量下的完成轮次。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/271/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=11" target="_blank" rel="noopener noreferrer">B 站 P11 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/271.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-271-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-271">实跑输出</a><a href="../labs/AI-Infra-271-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-271.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-272">
+<div class="number">272<small>04:35</small></div>
+<div class="text"><h3><a href="../classrooms/272/index.html">长公告进来时怎样让短回复继续</a></h3><p>让活跃请求优先解码，把剩余词元预算分给一条长提示并核对尾块。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/272/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=12" target="_blank" rel="noopener noreferrer">B 站 P12 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/272.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-272-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-272">实跑输出</a><a href="../labs/AI-Infra-272-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-272.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-273">
+<div class="number">273<small>04:44</small></div>
+<div class="text"><h3><a href="../classrooms/273/index.html">缓存不够，把谁请回队列</a></h3><p>枚举两条请求的抢占方式，在满足释放需求的候选中选择重算词元最少的一组。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/273/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=13" target="_blank" rel="noopener noreferrer">B 站 P13 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/273.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-273-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-273">实跑输出</a><a href="../labs/AI-Infra-273-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-273.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-274">
+<div class="number">274<small>04:44</small></div>
+<div class="text"><h3><a href="../classrooms/274/index.html">怎样让助手只报合法的座区编号</a></h3><p>用有限候选集合实现逐字符约束，分开检查座位编号格式和真实可订状态。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/274/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=14" target="_blank" rel="noopener noreferrer">B 站 P14 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/274.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-274-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-274">实跑输出</a><a href="../labs/AI-Infra-274-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-274.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-275">
+<div class="number">275<small>05:16</small></div>
+<div class="text"><h3><a href="../classrooms/275/index.html">草稿写了四个词，能留下几个</a></h3><p>在独立同接受率的算例中计算连续通过的期望长度，并演示拒绝采样的修正分布。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/275/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=15" target="_blank" rel="noopener noreferrer">B 站 P15 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/275.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-275-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-275">实跑输出</a><a href="../labs/AI-Infra-275-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-275.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g4"><div class="unit">单元 04　 /　 第 276–280 课</div>
+<h2>对比框架，选择配置</h2><p>并行拓扑　·　多副本路由　·　过载保护　·　框架对测　·　第十四季综合实战</p>
+<article id="lesson-276">
+<div class="number">276<small>04:47</small></div>
+<div class="text"><h3><a href="../classrooms/276/index.html">四个设备应该组成几份模型</a></h3><p>确定张量并行组的组成，核对完整副本数、闲置设备与单卡权重预算。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/276/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=16" target="_blank" rel="noopener noreferrer">B 站 P16 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/276.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-276-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-276">实跑输出</a><a href="../labs/AI-Infra-276-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-276.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-277">
+<div class="number">277<small>04:59</small></div>
+<div class="text"><h3><a href="../classrooms/277/index.html">有缓存的副本一定更快吗</a></h3><p>把前缀命中节省的计算和排队时间放在同一单位，算出副本选择发生翻转的条件。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/277/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=17" target="_blank" rel="noopener noreferrer">B 站 P17 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/277.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-277-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-277">实跑输出</a><a href="../labs/AI-Infra-277-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-277.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-278">
+<div class="number">278<small>04:55</small></div>
+<div class="text"><h3><a href="../classrooms/278/index.html">排队多久就该停止接单</a></h3><p>给请求预留执行时间，用同一个截止预算比较立即接收、继续等待和拒绝。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/278/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=18" target="_blank" rel="noopener noreferrer">B 站 P18 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/278.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-278-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-278">实跑输出</a><a href="../labs/AI-Infra-278-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-278.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-279">
+<div class="number">279<small>05:03</small></div>
+<div class="text"><h3><a href="../classrooms/279/index.html">总吞吐领先就该选这套框架吗</a></h3><p>审核两份同请求集合的模拟日志，比较总输出速率和同时满足两项延迟目标的请求数。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/279/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=19" target="_blank" rel="noopener noreferrer">B 站 P19 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/279.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-279-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-279">实跑输出</a><a href="../labs/AI-Infra-279-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-279.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-280">
+<div class="number">280<small>05:08</small></div>
+<div class="text"><h3><a href="../classrooms/280/index.html">给球馆问答站选一套推理配置</a></h3><p>逐条重放球馆问答站的两份教学日志，先检查内容，再用达标吞吐和稳定规则选配置。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/280/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1YSUQz6ENj/?p=20" target="_blank" rel="noopener noreferrer">B 站 P20 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/280.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-280-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-280">实跑输出</a><a href="../labs/AI-Infra-280-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-280.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="results" class="report"><div id="report14"><div class="unit">第 280 课　 /　综合实战</div>
+<h2>给球馆问答站选一套推理配置</h2><p>逐条重放球馆问答站的两份教学日志，先检查内容，再用达标吞吐和稳定规则选配置。</p>
+<a href="../classrooms/280/index.html">进入结课实验 →</a><a href="结课验收台.html">试一试结课验收台 →</a></div></section>
+
+<footer>橘猫AI实验室　·　AI Infra 第十四季　·　含 AI 辅助制作内容 <a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>

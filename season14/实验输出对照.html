@@ -1,0 +1,751 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第十四季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第十四季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。不同设备和版本可能产生数值差异，优先检查形状、趋势和断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-261">第 261 课　推理接口</option><option value="lesson-262">第 262 课　输入计量</option><option value="lesson-263">第 263 课　解码约束</option><option value="lesson-264">第 264 课　流式回包</option><option value="lesson-265">第 265 课　服务延迟</option><option value="lesson-266">第 266 课　缓存账本</option><option value="lesson-267">第 267 课　分页分配</option><option value="lesson-268">第 268 课　前缀复用</option><option value="lesson-269">第 269 课　树形缓存</option><option value="lesson-270">第 270 课　缓存淘汰</option><option value="lesson-271">第 271 课　连续批处理</option><option value="lesson-272">第 272 课　分块预填充</option><option value="lesson-273">第 273 课　抢占重算</option><option value="lesson-274">第 274 课　约束生成</option><option value="lesson-275">第 275 课　推测解码</option><option value="lesson-276">第 276 课　并行拓扑</option><option value="lesson-277">第 277 课　多副本路由</option><option value="lesson-278">第 278 课　过载保护</option><option value="lesson-279">第 279 课　框架对测</option><option value="lesson-280">第 280 课　第十四季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-261"><div class="eyebrow">第 261 课　推理接口</div><h2>同一句请求为何得到了不同回答</h2><p>构造两份聊天请求并逐字段核对，用本地候选串复现输出上限不同造成的截断。</p><a href="../classrooms/261/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-261-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>组装对话请求，核算甲允许输出</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示甲输出上限，y 表示乙输出上限
+x, y = (4, 8)
+def request(k):
+    msg = {&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;今晚几点进场&quot;}
+    return dict(model=&quot;arena-demo&quot;,messages=[msg],temperature=0,max_tokens=k)
+a = request(x)
+budget = a[&quot;max_tokens&quot;]
+print(&quot;甲允许输出&quot;, round(budget, 4))
+if (x, y) == (4, 8):
+    assert isclose(budget, 4, abs_tol=0.000051)</pre></details><pre>甲允许输出 4</pre><p><strong>核对要点</strong>　甲允许输出约为 4个</p></section>
+<section><h3><b>02</b>对照第二份配置，核对不同字段</h3><details><summary>查看第 2 格代码</summary><pre class="code">b = request(y)
+diff = [k for k in a if a[k]!=b[k]]
+mismatch = len(diff)
+print(&quot;不同字段&quot;, round(mismatch, 4))
+if (x, y) == (4, 8):
+    assert isclose(mismatch, 1, abs_tol=0.000051)</pre></details><pre>不同字段 1</pre><p><strong>核对要点</strong>　不同字段约为 1项</p></section>
+<section><h3><b>03</b>锁住候选内容，先看甲返回长度</h3><details><summary>查看第 3 格代码</summary><pre class="code">source = [&#x27;今晚&#x27;,&#x27;六&#x27;,&#x27;点&#x27;,&#x27;起&#x27;,&#x27;可&#x27;,&#x27;进场&#x27;]
+left = source[:budget]
+a_len = len(left)
+print(&quot;甲返回长度&quot;, round(a_len, 4))
+if (x, y) == (4, 8):
+    assert isclose(a_len, 4, abs_tol=0.000051)</pre></details><pre>甲返回长度 4</pre><p><strong>核对要点</strong>　甲返回长度约为 4个</p></section>
+<section><h3><b>04</b>对比输出残缺，记录乙多返回</h3><details><summary>查看第 4 格代码</summary><pre class="code">right = source[:b[&quot;max_tokens&quot;]]
+extra = len(right)-a_len
+print(&quot;乙多返回&quot;, round(extra, 4))
+if (x, y) == (4, 8):
+    assert isclose(extra, 2, abs_tol=0.000051)</pre></details><pre>乙多返回 2</pre><p><strong>核对要点</strong>　乙多返回约为 2个</p></section>
+<section><h3><b>05</b>建立同条件回放，共同返回长度怎么算？</h3><details><summary>查看第 5 格代码</summary><pre class="code">same = min(x,y)
+a2 = request(same)
+b2 = request(same)
+assert a2==b2
+replayed = len(source[:same])
+print(&quot;共同返回长度&quot;, round(replayed, 4))
+if (x, y) == (4, 8):
+    assert isclose(replayed, 4, abs_tol=0.000051)</pre></details><pre>共同返回长度 4</pre><p><strong>核对要点</strong>　确认输入等价后，才值得到真实框架上测速度</p></section>
+</article>
+<article id="lesson-262"><div class="eyebrow">第 262 课　输入计量</div><h2>用户只写了十个字，账单为何更长</h2><p>把消息模板也计入输入，核对请求是否能在指定上下文窗口里完整执行。</p><a href="../classrooms/262/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-262-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>还原用户正文，裸输入长度是多少？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示正文词元，y 表示预留生成数
+x, y = (6, 4)
+body = [1]*x
+raw = len(body)
+print(&quot;裸输入长度&quot;, round(raw, 4))
+if (x, y) == (6, 4):
+    assert isclose(raw, 6, abs_tol=0.000051)</pre></details><pre>裸输入长度 6</pre><p><strong>核对要点</strong>　只用界面上的字数做服务准入会漏算很多东西</p></section>
+<section><h3><b>02</b>补全角色标记，比较包装开销</h3><details><summary>查看第 2 格代码</summary><pre class="code">sys_msg = [80,2,3,81]
+wrapper = len(sys_msg)+3
+print(&quot;包装开销&quot;, round(wrapper, 4))
+if (x, y) == (6, 4):
+    assert isclose(wrapper, 7, abs_tol=0.000051)</pre></details><pre>包装开销 7</pre><p><strong>核对要点</strong>　包装开销约为 7个</p></section>
+<section><h3><b>03</b>组装最终输入，追踪提示总长</h3><details><summary>查看第 3 格代码</summary><pre class="code">prompt = sys_msg+[82]+body+[83,84]
+size = len(prompt)
+assert size==raw+wrapper
+print(&quot;提示总长&quot;, round(size, 4))
+if (x, y) == (6, 4):
+    assert isclose(size, 13, abs_tol=0.000051)</pre></details><pre>提示总长 13</pre><p><strong>核对要点</strong>　先保留实际编码后的编号，后续才能复查</p></section>
+<section><h3><b>04</b>计算剩余空间，核算剩余窗口</h3><details><summary>查看第 4 格代码</summary><pre class="code">window = 16
+room = window-size
+print(&quot;剩余窗口&quot;, round(room, 4))
+if (x, y) == (6, 4):
+    assert isclose(room, 3, abs_tol=0.000051)</pre></details><pre>剩余窗口 3</pre><p><strong>核对要点</strong>　不要把上下文容量和单独的最大输出长度混为一谈</p></section>
+<section><h3><b>05</b>决定能否接单，核对预算缺口</h3><details><summary>查看第 5 格代码</summary><pre class="code">gap = max(0,y-room)
+assert (gap==0)==(size+y&lt;=window)
+print(&quot;预算缺口&quot;, round(gap, 4))
+if (x, y) == (6, 4):
+    assert isclose(gap, 1, abs_tol=0.000051)</pre></details><pre>预算缺口 1</pre><p><strong>核对要点</strong>　预算缺口约为 1个</p></section>
+</article>
+<article id="lesson-263"><div class="eyebrow">第 263 课　解码约束</div><h2>助手什么时候应该停止生成</h2><p>回放逐词生成，用命中的停止序列和长度上限区分两类提前结束。</p><a href="../classrooms/263/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-263-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>指定停止模式，先看序列起点</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示停止位置，y 表示长度上限
+x, y = (5, 7)
+pattern = [8,9]
+position = x
+stream = [1]*(x-2)+pattern+[2]*8
+first = position-1
+print(&quot;序列起点&quot;, round(first, 4))
+if (x, y) == (5, 7):
+    assert isclose(first, 4, abs_tol=0.000051)</pre></details><pre>序列起点 4</pre><p><strong>核对要点</strong>　只读到八的时候还不能决定已经停止</p></section>
+<section><h3><b>02</b>检查长度限制，记录最多检查</h3><details><summary>查看第 2 格代码</summary><pre class="code">visible = stream[:y]
+budget = len(visible)
+print(&quot;最多检查&quot;, round(budget, 4))
+if (x, y) == (5, 7):
+    assert isclose(budget, 7, abs_tol=0.000051)</pre></details><pre>最多检查 7</pre><p><strong>核对要点</strong>　这个列表是可检查的候选区间</p></section>
+<section><h3><b>03</b>逐步匹配末尾，实际读取怎么算？</h3><details><summary>查看第 3 格代码</summary><pre class="code">read = []
+for token in visible:
+    read.append(token)
+    if read[-2:]==pattern:
+        break
+count = len(read)
+print(&quot;实际读取&quot;, round(count, 4))
+if (x, y) == (5, 7):
+    assert isclose(count, 5, abs_tol=0.000051)</pre></details><pre>实际读取 5</pre><p><strong>核对要点</strong>　判断停止需要保留前面读到的部分状态</p></section>
+<section><h3><b>04</b>区分结束原因，停止命中标记是多少？</h3><details><summary>查看第 4 格代码</summary><pre class="code">matched = read[-2:]==pattern
+reason = &quot;stop&quot; if matched else &quot;length&quot;
+hit = int(matched)
+print(&quot;停止命中标记&quot;, round(hit, 4))
+if (x, y) == (5, 7):
+    assert isclose(hit, 1, abs_tol=0.000051)</pre></details><pre>停止命中标记 1</pre><p><strong>核对要点</strong>　使用真实框架时应核对它实际报告的原因</p></section>
+<section><h3><b>05</b>决定展示内容，比较最终展示</h3><details><summary>查看第 5 格代码</summary><pre class="code">returned = read[:-2] if matched else read
+shown = len(returned)
+assert shown==count-2*hit
+print(&quot;最终展示&quot;, round(shown, 4))
+if (x, y) == (5, 7):
+    assert isclose(shown, 3, abs_tol=0.000051)</pre></details><pre>最终展示 3</pre><p><strong>核对要点</strong>　排查短答要同时保留这两列</p></section>
+</article>
+<article id="lesson-264"><div class="eyebrow">第 264 课　流式回包</div><h2>一条回复被拆成三段，怎样还原</h2><p>按字节切开一段合成事件流，复原中文内容，并验证缺失终止信号会被发现。</p><a href="../classrooms/264/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-264-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>准备内容事件，追踪事件载荷数</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose, ceil
+# x 表示网络分片字节，y 表示内容事件数
+x, y = (5, 3)
+parts = list(&quot;欢迎入场&quot;)[:y]
+frames = parts+[&quot;[DONE]&quot;]
+total = len(frames)
+print(&quot;事件载荷数&quot;, round(total, 4))
+if (x, y) == (5, 3):
+    assert isclose(total, 4, abs_tol=0.000051)</pre></details><pre>事件载荷数 4</pre><p><strong>核对要点</strong>　这里的内容是演示用纯文本</p></section>
+<section><h3><b>02</b>拼成字节序列，核算总字节数</h3><details><summary>查看第 2 格代码</summary><pre class="code">wire = &quot;&quot;.join(&quot;data: &quot;+s+&quot;\n\n&quot; for s in frames).encode(&quot;utf-8&quot;)
+size = len(wire)
+print(&quot;总字节数&quot;, round(size, 4))
+if (x, y) == (5, 3):
+    assert isclose(size, 47, abs_tol=0.000051)</pre></details><pre>总字节数 47</pre><p><strong>核对要点</strong>　网络传输的长度自然不同于可见文字数</p></section>
+<section><h3><b>03</b>按固定字节数分片，核对分片数</h3><details><summary>查看第 3 格代码</summary><pre class="code">chunks = [wire[i:i+x] for i in range(0,size,x)]
+pieces = len(chunks)
+assert pieces==ceil(size/x)
+print(&quot;分片数&quot;, round(pieces, 4))
+if (x, y) == (5, 3):
+    assert isclose(pieces, 10, abs_tol=0.000051)</pre></details><pre>分片数 10</pre><p><strong>核对要点</strong>　分片数约为 10片</p></section>
+<section><h3><b>04</b>缓存后再解码，先看恢复文字数</h3><details><summary>查看第 4 格代码</summary><pre class="code">buffer = b&quot;&quot;
+events = []
+for chunk in chunks:
+    buffer += chunk
+    while b&quot;\n\n&quot; in buffer:
+        frame,buffer = buffer.split(b&quot;\n\n&quot;,1)
+        events.append(frame[6:].decode(&quot;utf-8&quot;))
+assert not buffer and events==frames
+answer = &quot;&quot;.join(events[:-1])
+chars = len(answer)
+print(&quot;恢复文字数&quot;, round(chars, 4))
+if (x, y) == (5, 3):
+    assert isclose(chars, 3, abs_tol=0.000051)</pre></details><pre>恢复文字数 3</pre><p><strong>核对要点</strong>　最后只拼接内容部分，去掉完成通知</p></section>
+<section><h3><b>05</b>识别半途断线，记录断线完成标记</h3><details><summary>查看第 5 格代码</summary><pre class="code">def complete(rows):
+    if not rows:
+        return False
+    return rows[-1]==&quot;[DONE]&quot;
+assert complete(events)
+interrupted = int(complete(events[:-1]))
+print(&quot;断线完成标记&quot;, round(interrupted, 4))
+if (x, y) == (5, 3):
+    assert isclose(interrupted, 0, abs_tol=0.000051)</pre></details><pre>断线完成标记 0</pre><p><strong>核对要点</strong>　正式客户端还要处理超时、错误事件和重复请求</p></section>
+</article>
+<article id="lesson-265"><div class="eyebrow">第 265 课　服务延迟</div><h2>首字很快，整段回复也快吗</h2><p>从一条请求的五个输出时间戳，分别计算首词延迟、平均词间隔和总时长。</p><a href="../classrooms/265/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-265-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>建立时间轴，末词时刻怎么算？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示首词时刻毫秒，y 表示后续间隔毫秒
+x, y = (45, 6)
+t0 = 0
+times = [x,x+y,x+2*y,x+5*y,x+6*y]
+end = times[-1]
+print(&quot;末词时刻&quot;, round(end, 4))
+if (x, y) == (45, 6):
+    assert isclose(end, 81, abs_tol=0.000051)</pre></details><pre>末词时刻 81</pre><p><strong>核对要点</strong>　末词时刻约为 81毫秒</p></section>
+<section><h3><b>02</b>找第一条内容，首词延迟是多少？</h3><details><summary>查看第 2 格代码</summary><pre class="code">first = times[0]-t0
+print(&quot;首词延迟&quot;, round(first, 4))
+if (x, y) == (45, 6):
+    assert isclose(first, 45, abs_tol=0.000051)</pre></details><pre>首词延迟 45</pre><p><strong>核对要点</strong>　只记录首词时间并不能说明后面是否顺畅</p></section>
+<section><h3><b>03</b>逐对相减，比较最长停顿</h3><details><summary>查看第 3 格代码</summary><pre class="code">gaps = [b-a for a,b in zip(times,times[1:])]
+peak = max(gaps)
+print(&quot;最长停顿&quot;, round(peak, 4))
+if (x, y) == (45, 6):
+    assert isclose(peak, 18, abs_tol=0.000051)</pre></details><pre>最长停顿 18</pre><p><strong>核对要点</strong>　最长停顿约为 18毫秒</p></section>
+<section><h3><b>04</b>算平均生成间隔，追踪平均词间隔</h3><details><summary>查看第 4 格代码</summary><pre class="code">mean = sum(gaps)/len(gaps)
+assert isclose(mean,(end-times[0])/4)
+print(&quot;平均词间隔&quot;, round(mean, 4))
+if (x, y) == (45, 6):
+    assert isclose(mean, 9, abs_tol=0.000051)</pre></details><pre>平均词间隔 9.0</pre><p><strong>核对要点</strong>　别把等待首词的时间重新算进后续平均</p></section>
+<section><h3><b>05</b>回拼整段延迟，核算请求总长</h3><details><summary>查看第 5 格代码</summary><pre class="code">total = first+mean*len(gaps)
+assert isclose(total,end-t0)
+print(&quot;请求总长&quot;, round(total, 4))
+if (x, y) == (45, 6):
+    assert isclose(total, 81, abs_tol=0.000051)</pre></details><pre>请求总长 81.0</pre><p><strong>核对要点</strong>　评测时首词和持续输出体验值得分开设目标</p></section>
+</article>
+<article id="lesson-266"><div class="eyebrow">第 266 课　缓存账本</div><h2>一条长对话到底占多少缓存</h2><p>拆开层数、键值头数和数据类型，估算一条请求所需的键值缓存字节。</p><a href="../classrooms/266/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-266-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从单头说起，核对单头单词元</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示键值头数，y 表示已缓存词元
+x, y = (2, 8)
+dim = 8
+bytes_per = 2
+one = 2*dim*bytes_per
+print(&quot;单头单词元&quot;, round(one, 4))
+if (x, y) == (2, 8):
+    assert isclose(one, 32, abs_tol=0.000051)</pre></details><pre>单头单词元 32</pre><p><strong>核对要点</strong>　查询向量在这个预算里没有长期保存</p></section>
+<section><h3><b>02</b>乘上键值头数，先看单层单词元</h3><details><summary>查看第 2 格代码</summary><pre class="code">kv_heads = x
+per_layer = one*kv_heads
+print(&quot;单层单词元&quot;, round(per_layer, 4))
+if (x, y) == (2, 8):
+    assert isclose(per_layer, 64, abs_tol=0.000051)</pre></details><pre>单层单词元 64</pre><p><strong>核对要点</strong>　滑杆只变动键值头数，其他模型配置需另行匹配</p></section>
+<section><h3><b>03</b>跨层相加，记录每词元总额</h3><details><summary>查看第 3 格代码</summary><pre class="code">layers = 2
+per_token = per_layer*layers
+print(&quot;每词元总额&quot;, round(per_token, 4))
+if (x, y) == (2, 8):
+    assert isclose(per_token, 128, abs_tol=0.000051)</pre></details><pre>每词元总额 128</pre><p><strong>核对要点</strong>　遇到混合结构时，应先逐层核对配置再相加</p></section>
+<section><h3><b>04</b>扩到整段上下文，单请求缓存怎么算？</h3><details><summary>查看第 4 格代码</summary><pre class="code">length = y
+total = length*per_token
+print(&quot;单请求缓存&quot;, round(total, 4))
+if (x, y) == (2, 8):
+    assert isclose(total, 1024, abs_tol=0.000051)</pre></details><pre>单请求缓存 1024</pre><p><strong>核对要点</strong>　如果两条请求共享前缀，实际物理占用还要去重</p></section>
+<section><h3><b>05</b>估下一步增长，新增三词后是多少？</h3><details><summary>查看第 5 格代码</summary><pre class="code">future = (length+3)*per_token
+assert future-total==3*per_token
+print(&quot;新增三词后&quot;, round(future, 4))
+if (x, y) == (2, 8):
+    assert isclose(future, 1408, abs_tol=0.000051)</pre></details><pre>新增三词后 1408</pre><p><strong>核对要点</strong>　下一课再把页尾空格放进账本</p></section>
+</article>
+<article id="lesson-267"><div class="eyebrow">第 267 课　分页分配</div><h2>最后一个词为什么又占一整页</h2><p>把逻辑位置映射到不连续的物理页，核对页数、尾页空位和再加一个词元的变化。</p><a href="../classrooms/267/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-267-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先数需要几页，比较已分配页数</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示请求长度，y 表示每页容量
+x, y = (9, 4)
+length,cap = x,y
+pages = (length+cap-1)//cap
+print(&quot;已分配页数&quot;, round(pages, 4))
+if (x, y) == (9, 4):
+    assert isclose(pages, 3, abs_tol=0.000051)</pre></details><pre>已分配页数 3</pre><p><strong>核对要点</strong>　长度刚好整除时，这个公式不会多分配一页</p></section>
+<section><h3><b>02</b>看看尾页空位，追踪未用位置</h3><details><summary>查看第 2 格代码</summary><pre class="code">allocated = pages*cap
+waste = allocated-length
+assert 0&lt;=waste&lt;cap
+print(&quot;未用位置&quot;, round(waste, 4))
+if (x, y) == (9, 4):
+    assert isclose(waste, 3, abs_tol=0.000051)</pre></details><pre>未用位置 3</pre><p><strong>核对要点</strong>　把长度调到八，检查这里能不能回到零</p></section>
+<section><h3><b>03</b>定位最后词元，核算逻辑页号</h3><details><summary>查看第 3 格代码</summary><pre class="code">last = length-1
+logical,offset = divmod(last,cap)
+page_id = logical
+print(&quot;逻辑页号&quot;, round(page_id, 4))
+if (x, y) == (9, 4):
+    assert isclose(page_id, 2, abs_tol=0.000051)</pre></details><pre>逻辑页号 2</pre><p><strong>核对要点</strong>　这里的页号也从零开始，第二号其实是第三张页</p></section>
+<section><h3><b>04</b>查一张实际页表，核对物理行号</h3><details><summary>查看第 4 格代码</summary><pre class="code">table = [5,2,8,0,6,1,9][:pages]
+physical = table[logical]
+address = physical*cap+offset
+assert address//cap==physical
+print(&quot;物理行号&quot;, round(address, 4))
+if (x, y) == (9, 4):
+    assert isclose(address, 32, abs_tol=0.000051)</pre></details><pre>物理行号 32</pre><p><strong>核对要点</strong>　物理页分散存放也能保持逻辑次序</p></section>
+<section><h3><b>05</b>追踪下一个词，先看额外页数</h3><details><summary>查看第 5 格代码</summary><pre class="code">next_pages = (length+cap)//cap
+extra = next_pages-pages
+assert extra==int(waste==0)
+print(&quot;额外页数&quot;, round(extra, 4))
+if (x, y) == (9, 4):
+    assert isclose(extra, 0, abs_tol=0.000051)</pre></details><pre>额外页数 0</pre><p><strong>核对要点</strong>　做并发预算时要一起考虑多条请求同时跨页的情况</p></section>
+</article>
+<article id="lesson-268"><div class="eyebrow">第 268 课　前缀复用</div><h2>同一份球馆公告能少算几页</h2><p>用连续完整块匹配规则计算共享长度，区分文本重合、缓存复用与待处理位置。</p><a href="../classrooms/268/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-268-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>生成两份提示，记录新提示长度</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示相同词元数，y 表示每块词元数
+x, y = (7, 4)
+common = list(range(x))
+first = common+[70,71]
+other = common+[80,81,82]
+size = len(other)
+print(&quot;新提示长度&quot;, round(size, 4))
+if (x, y) == (7, 4):
+    assert isclose(size, 10, abs_tol=0.000051)</pre></details><pre>新提示长度 10</pre><p><strong>核对要点</strong>　对比时要看最终词元序列，屏幕文字相似还不够</p></section>
+<section><h3><b>02</b>找第一处分叉，连续重合怎么算？</h3><details><summary>查看第 2 格代码</summary><pre class="code">matches = 0
+for a,b in zip(first,other):
+    if a!=b:
+        break
+    matches += 1
+prefix = matches
+print(&quot;连续重合&quot;, round(prefix, 4))
+if (x, y) == (7, 4):
+    assert isclose(prefix, 7, abs_tol=0.000051)</pre></details><pre>连续重合 7</pre><p><strong>核对要点</strong>　这个数先当作理论共享上限</p></section>
+<section><h3><b>03</b>只拿完整的块，可用整块是多少？</h3><details><summary>查看第 3 格代码</summary><pre class="code">blocks = prefix//y
+print(&quot;可用整块&quot;, round(blocks, 4))
+if (x, y) == (7, 4):
+    assert isclose(blocks, 1, abs_tol=0.000051)</pre></details><pre>可用整块 1</pre><p><strong>核对要点</strong>　缓存存在时整块规则才可能带来实际命中</p></section>
+<section><h3><b>04</b>区分相同与复用，比较实际复用</h3><details><summary>查看第 4 格代码</summary><pre class="code">reuse = blocks*y
+assert first[:reuse]==other[:reuse]
+print(&quot;实际复用&quot;, round(reuse, 4))
+if (x, y) == (7, 4):
+    assert isclose(reuse, 4, abs_tol=0.000051)</pre></details><pre>实际复用 4</pre><p><strong>核对要点</strong>　块越小，边界损失可能越少，管理成本也需要另外测</p></section>
+<section><h3><b>05</b>清点剩余工作，追踪待预填位置</h3><details><summary>查看第 5 格代码</summary><pre class="code">pending = size-reuse
+assert pending==3+x%y
+print(&quot;待预填位置&quot;, round(pending, 4))
+if (x, y) == (7, 4):
+    assert isclose(pending, 6, abs_tol=0.000051)</pre></details><pre>待预填位置 6</pre><p><strong>核对要点</strong>　真实延迟还包括排队和缓存查找</p></section>
+</article>
+<article id="lesson-269"><div class="eyebrow">第 269 课　树形缓存</div><h2>三条问法能共用多长的前缀</h2><p>把三条问题放进前缀树，统计共享节点、最长重合路径和逻辑位置的节省。</p><a href="../classrooms/269/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-269-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>写出三个问题，核算独存总长</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示公共主干，y 表示双人分支
+x, y = (3, 2)
+stem = [1]*x
+branch = [2]*y
+seqs = [stem+branch+[3],stem+branch+[4],stem+[5]]
+total = sum(map(len,seqs))
+print(&quot;独存总长&quot;, round(total, 4))
+if (x, y) == (3, 2):
+    assert isclose(total, 16, abs_tol=0.000051)</pre></details><pre>独存总长 16</pre><p><strong>核对要点</strong>　这是完全不复用时的基线</p></section>
+<section><h3><b>02</b>枚举所有前缀，核对唯一前缀数</h3><details><summary>查看第 2 格代码</summary><pre class="code">def paths(seq):
+    end = range(1,len(seq)+1)
+    prefixes = [seq[:i] for i in end]
+    return set(map(tuple,prefixes))
+nodes = set().union(*(paths(t) for t in seqs))
+unique = len(nodes)
+print(&quot;唯一前缀数&quot;, round(unique, 4))
+if (x, y) == (3, 2):
+    assert isclose(unique, 8, abs_tol=0.000051)</pre></details><pre>唯一前缀数 8</pre><p><strong>核对要点</strong>　唯一前缀数约为 8个</p></section>
+<section><h3><b>03</b>沿共同路径查找，先看第二条命中</h3><details><summary>查看第 3 格代码</summary><pre class="code">existing = paths(seqs[0])
+hits = existing &amp; paths(seqs[1])
+shared = len(hits)
+print(&quot;第二条命中&quot;, round(shared, 4))
+if (x, y) == (3, 2):
+    assert isclose(shared, 5, abs_tol=0.000051)</pre></details><pre>第二条命中 5</pre><p><strong>核对要点</strong>　只保存首段的单一分组方式很容易漏掉更深的共享</p></section>
+<section><h3><b>04</b>处理另一处分叉，记录第三条命中</h3><details><summary>查看第 4 格代码</summary><pre class="code">existing.update(paths(seqs[1]))
+other = len(existing &amp; paths(seqs[2]))
+print(&quot;第三条命中&quot;, round(other, 4))
+if (x, y) == (3, 2):
+    assert isclose(other, 3, abs_tol=0.000051)</pre></details><pre>第三条命中 3</pre><p><strong>核对要点</strong>　前缀的顺序和前文身份都要一致</p></section>
+<section><h3><b>05</b>核算逻辑节省，省下位置怎么算？</h3><details><summary>查看第 5 格代码</summary><pre class="code">saved = total-unique
+assert saved==2*x+y
+print(&quot;省下位置&quot;, round(saved, 4))
+if (x, y) == (3, 2):
+    assert isclose(saved, 8, abs_tol=0.000051)</pre></details><pre>省下位置 8</pre><p><strong>核对要点</strong>　省下位置约为 8个</p></section>
+</article>
+<article id="lesson-270"><div class="eyebrow">第 270 课　缓存淘汰</div><h2>缓存满了，哪段前缀能先腾出来</h2><p>先排除仍被请求引用的缓存页，再按最久未用顺序回收并判断是否足够。</p><a href="../classrooms/270/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-270-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>读出页表状态，空闲候选是多少？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示待申请页数，y 表示正在引用页
+x, y = (3, 2)
+pool = list(range(6))
+refs = [int(i&lt;y) for i in pool]
+idle = refs.count(0)
+print(&quot;空闲候选&quot;, round(idle, 4))
+if (x, y) == (3, 2):
+    assert isclose(idle, 4, abs_tol=0.000051)</pre></details><pre>空闲候选 4</pre><p><strong>核对要点</strong>　引用归零只表示这里可以考虑回收，内容暂时还在</p></section>
+<section><h3><b>02</b>试一次错误驱逐，比较误伤引用页</h3><details><summary>查看第 2 格代码</summary><pre class="code">naive = pool[:x]
+unsafe = sum(refs[i] for i in naive)
+print(&quot;误伤引用页&quot;, round(unsafe, 4))
+if (x, y) == (3, 2):
+    assert isclose(unsafe, 2, abs_tol=0.000051)</pre></details><pre>误伤引用页 2</pre><p><strong>核对要点</strong>　最近有没有新访问和当前有没有人在使用是两个问题</p></section>
+<section><h3><b>03</b>过滤后再排序，追踪可回收首号</h3><details><summary>查看第 3 格代码</summary><pre class="code">eligible = [i for i in pool if refs[i]==0]
+oldest = eligible[0]
+print(&quot;可回收首号&quot;, round(oldest, 4))
+if (x, y) == (3, 2):
+    assert isclose(oldest, 2, abs_tol=0.000051)</pre></details><pre>可回收首号 2</pre><p><strong>核对要点</strong>　可回收首号约为 2</p></section>
+<section><h3><b>04</b>安排实际回收，核算可供页数</h3><details><summary>查看第 4 格代码</summary><pre class="code">chosen = eligible[:x]
+assert all(refs[i]==0 for i in chosen)
+got = len(chosen)
+print(&quot;可供页数&quot;, round(got, 4))
+if (x, y) == (3, 2):
+    assert isclose(got, 3, abs_tol=0.000051)</pre></details><pre>可供页数 3</pre><p><strong>核对要点</strong>　可供页数约为 3页</p></section>
+<section><h3><b>05</b>判断能否入队，核对资源缺口</h3><details><summary>查看第 5 格代码</summary><pre class="code">shortage = x-got
+assert shortage==max(0,x-idle)
+print(&quot;资源缺口&quot;, round(shortage, 4))
+if (x, y) == (3, 2):
+    assert isclose(shortage, 0, abs_tol=0.000051)</pre></details><pre>资源缺口 0</pre><p><strong>核对要点</strong>　资源缺口约为 0页</p></section>
+</article>
+<article id="lesson-271"><div class="eyebrow">第 271 课　连续批处理</div><h2>短请求先结束，空位何时补上</h2><p>逐轮模拟两个槽位的固定批次和连续补位，给出相同工作量下的完成轮次。</p><a href="../classrooms/271/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-271-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>安排三个请求，先看总解码量</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示长请求步数，y 表示补位请求步数
+x, y = (6, 3)
+jobs = [x,2,y]
+tokens = sum(jobs)
+print(&quot;总解码量&quot;, round(tokens, 4))
+if (x, y) == (6, 3):
+    assert isclose(tokens, 11, abs_tol=0.000051)</pre></details><pre>总解码量 11</pre><p><strong>核对要点</strong>　无论怎么排队，总工作量应该保持不变</p></section>
+<section><h3><b>02</b>算固定批次，记录固定批轮次</h3><details><summary>查看第 2 格代码</summary><pre class="code">first = max(jobs[:2])
+fixed = first+jobs[2]
+print(&quot;固定批轮次&quot;, round(fixed, 4))
+if (x, y) == (6, 3):
+    assert isclose(fixed, 9, abs_tol=0.000051)</pre></details><pre>固定批轮次 9</pre><p><strong>核对要点</strong>　这里先不假设单轮实际需要多少毫秒</p></section>
+<section><h3><b>03</b>写出循环补位，连续批轮次怎么算？</h3><details><summary>查看第 3 格代码</summary><pre class="code">queue = jobs.copy()
+live = []
+trace = []
+while queue or live:
+    while queue and len(live)&lt;2:
+        live.append(queue.pop(0))
+    trace.append(tuple(live))
+    live = [r-1 for r in live if r&gt;1]
+rounds = len(trace)
+print(&quot;连续批轮次&quot;, round(rounds, 4))
+if (x, y) == (6, 3):
+    assert isclose(rounds, 6, abs_tol=0.000051)</pre></details><pre>连续批轮次 6</pre><p><strong>核对要点</strong>　一直运行到等待队列和活跃集合同时为空</p></section>
+<section><h3><b>04</b>检查补位时机，补位完成轮是多少？</h3><details><summary>查看第 4 格代码</summary><pre class="code">finish = jobs[1]+jobs[2]
+assert rounds==max(jobs[0],finish)
+print(&quot;补位完成轮&quot;, round(finish, 4))
+if (x, y) == (6, 3):
+    assert isclose(finish, 5, abs_tol=0.000051)</pre></details><pre>补位完成轮 5</pre><p><strong>核对要点</strong>　用这个手算上界核对逐轮模拟的结果</p></section>
+<section><h3><b>05</b>验算没有漏算，比较节省轮数</h3><details><summary>查看第 5 格代码</summary><pre class="code">assert sum(map(len,trace))==tokens
+saved = fixed-rounds
+print(&quot;节省轮数&quot;, round(saved, 4))
+if (x, y) == (6, 3):
+    assert isclose(saved, 3, abs_tol=0.000051)</pre></details><pre>节省轮数 3</pre><p><strong>核对要点</strong>　真实框架要再检查新增调度工作和缓存压力</p></section>
+</article>
+<article id="lesson-272"><div class="eyebrow">第 272 课　分块预填充</div><h2>长公告进来时怎样让短回复继续</h2><p>让活跃请求优先解码，把剩余词元预算分给一条长提示并核对尾块。</p><a href="../classrooms/272/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-272-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>分配每轮预算，追踪可用预填额度</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示每轮预算，y 表示解码条数
+x, y = (6, 2)
+length = 13
+allowance = x-y
+print(&quot;可用预填额度&quot;, round(allowance, 4))
+if (x, y) == (6, 2):
+    assert isclose(allowance, 4, abs_tol=0.000051)</pre></details><pre>可用预填额度 4</pre><p><strong>核对要点</strong>　输入保证每轮至少能留一个位置给预填充</p></section>
+<section><h3><b>02</b>切开长提示，核算预填轮数</h3><details><summary>查看第 2 格代码</summary><pre class="code">chunks = [min(allowance,length-i) for i in range(0,length,allowance)]
+rounds = len(chunks)
+print(&quot;预填轮数&quot;, round(rounds, 4))
+if (x, y) == (6, 2):
+    assert isclose(rounds, 4, abs_tol=0.000051)</pre></details><pre>预填轮数 4</pre><p><strong>核对要点</strong>　预填还未完成时，本例不启动这条请求自己的解码</p></section>
+<section><h3><b>03</b>检查尾块容量，核对末块长度</h3><details><summary>查看第 3 格代码</summary><pre class="code">assert sum(chunks)==length
+tail = chunks[-1]
+print(&quot;末块长度&quot;, round(tail, 4))
+if (x, y) == (6, 2):
+    assert isclose(tail, 1, abs_tol=0.000051)</pre></details><pre>末块长度 1</pre><p><strong>核对要点</strong>　别把求余得到的零误读为需要一个空块</p></section>
+<section><h3><b>04</b>核对原有回复，先看继续解码数</h3><details><summary>查看第 4 格代码</summary><pre class="code">load = [part+y for part in chunks]
+assert max(load)&lt;=x
+continued = rounds*y
+print(&quot;继续解码数&quot;, round(continued, 4))
+if (x, y) == (6, 2):
+    assert isclose(continued, 8, abs_tol=0.000051)</pre></details><pre>继续解码数 8</pre><p><strong>核对要点</strong>　这只说明每轮获得了位置，还没有测量用户等待多久</p></section>
+<section><h3><b>05</b>统计余量，记录剩余额度</h3><details><summary>查看第 5 格代码</summary><pre class="code">unused = rounds*x-length-continued
+assert unused==allowance-tail
+print(&quot;剩余额度&quot;, round(unused, 4))
+if (x, y) == (6, 2):
+    assert isclose(unused, 3, abs_tol=0.000051)</pre></details><pre>剩余额度 3</pre><p><strong>核对要点</strong>　剩余额度约为 3个</p></section>
+</article>
+<article id="lesson-273"><div class="eyebrow">第 273 课　抢占重算</div><h2>缓存不够，把谁请回队列</h2><p>枚举两条请求的抢占方式，在满足释放需求的候选中选择重算词元最少的一组。</p><a href="../classrooms/273/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-273-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>清点可释放资源，可释放页数怎么算？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示请求甲页数，y 表示需要腾出页
+x, y = (4, 3)
+pages = [x,3]
+capacity = sum(pages)
+print(&quot;可释放页数&quot;, round(capacity, 4))
+if (x, y) == (4, 3):
+    assert isclose(capacity, 7, abs_tol=0.000051)</pre></details><pre>可释放页数 7</pre><p><strong>核对要点</strong>　可释放页数约为 7页</p></section>
+<section><h3><b>02</b>估计恢复代价，甲重算长度是多少？</h3><details><summary>查看第 2 格代码</summary><pre class="code">cost = [4*x-1,9]
+replay_a = cost[0]
+print(&quot;甲重算长度&quot;, round(replay_a, 4))
+if (x, y) == (4, 3):
+    assert isclose(replay_a, 15, abs_tol=0.000051)</pre></details><pre>甲重算长度 15</pre><p><strong>核对要点</strong>　这里只数重新处理的词元，没有把它们换成毫秒</p></section>
+<section><h3><b>03</b>筛选可行组合，比较可行方案</h3><details><summary>查看第 3 格代码</summary><pre class="code">subsets = [(0,),(1,),(0,1)]
+plans = [(sum(cost[i] for i in s),sum(pages[i] for i in s)) for s in subsets]
+ok = [(c,p) for c,p in plans if p&gt;=y]
+count = len(ok)
+print(&quot;可行方案&quot;, round(count, 4))
+if (x, y) == (4, 3):
+    assert isclose(count, 3, abs_tol=0.000051)</pre></details><pre>可行方案 3</pre><p><strong>核对要点</strong>　若需要的页数超过两条相加，可行集合会为空</p></section>
+<section><h3><b>04</b>比较最低代价，追踪最低重算量</h3><details><summary>查看第 4 格代码</summary><pre class="code">best = min(ok) if ok else (-1,0)
+effort = best[0]
+print(&quot;最低重算量&quot;, round(effort, 4))
+if (x, y) == (4, 3):
+    assert isclose(effort, 9, abs_tol=0.000051)</pre></details><pre>最低重算量 9</pre><p><strong>核对要点</strong>　最低重算量约为 9个</p></section>
+<section><h3><b>05</b>复核资源缺口，核算仍缺页数</h3><details><summary>查看第 5 格代码</summary><pre class="code">missing = max(0,y-capacity)
+assert (missing&gt;0)==(effort&lt;0)
+assert not ok or best[1]&gt;=y
+print(&quot;仍缺页数&quot;, round(missing, 4))
+if (x, y) == (4, 3):
+    assert isclose(missing, 0, abs_tol=0.000051)</pre></details><pre>仍缺页数 0</pre><p><strong>核对要点</strong>　调度器还要为被撤下的请求预留恢复机会</p></section>
+</article>
+<article id="lesson-274"><div class="eyebrow">第 274 课　约束生成</div><h2>怎样让助手只报合法的座区编号</h2><p>用有限候选集合实现逐字符约束，分开检查座位编号格式和真实可订状态。</p><a href="../classrooms/274/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-274-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>列出合法语言，核对合法编号</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示开放座区数，y 表示每区座位数
+x, y = (2, 3)
+zones = &quot;ABCD&quot;[:x]
+codes = [f&quot;{z}-{i}&quot; for z in zones for i in range(1,y+1)]
+count = len(codes)
+print(&quot;合法编号&quot;, round(count, 4))
+if (x, y) == (2, 3):
+    assert isclose(count, 6, abs_tol=0.000051)</pre></details><pre>合法编号 6</pre><p><strong>核对要点</strong>　这样能在很小的例子里看清逐步约束如何工作</p></section>
+<section><h3><b>02</b>从空前缀开始，先看首字符选择</h3><details><summary>查看第 2 格代码</summary><pre class="code">def allowed(prefix):
+    k = len(prefix)
+    return {c[k] for c in codes if c.startswith(prefix) and len(c)&gt;k}
+start = allowed(&quot;&quot;)
+choices = len(start)
+print(&quot;首字符选择&quot;, round(choices, 4))
+if (x, y) == (2, 3):
+    assert isclose(choices, 2, abs_tol=0.000051)</pre></details><pre>首字符选择 2</pre><p><strong>核对要点</strong>　数字得分再高也不在这一轮的候选里</p></section>
+<section><h3><b>03</b>继续补上分隔符，记录分隔字符数</h3><details><summary>查看第 3 格代码</summary><pre class="code">assert allowed(&quot;A&quot;)=={&quot;-&quot;}
+separators = len(allowed(&quot;A&quot;))
+print(&quot;分隔字符数&quot;, round(separators, 4))
+if (x, y) == (2, 3):
+    assert isclose(separators, 1, abs_tol=0.000051)</pre></details><pre>分隔字符数 1</pre><p><strong>核对要点</strong>　若模型给出其他格式，应检查约束是否真的生效</p></section>
+<section><h3><b>04</b>限制最后一位，可选号码怎么算？</h3><details><summary>查看第 4 格代码</summary><pre class="code">endings = allowed(&quot;A-&quot;)
+options = len(endings)
+assert options==y
+print(&quot;可选号码&quot;, round(options, 4))
+if (x, y) == (2, 3):
+    assert isclose(options, 3, abs_tol=0.000051)</pre></details><pre>可选号码 3</pre><p><strong>核对要点</strong>　可选号码约为 3种</p></section>
+<section><h3><b>05</b>再核对业务状态，可订座位是多少？</h3><details><summary>查看第 5 格代码</summary><pre class="code">sold = {&quot;A-1&quot;}
+open_seats = [c for c in codes if c not in sold]
+assert &quot;A-1&quot; in codes and &quot;A-1&quot; not in open_seats
+free = len(open_seats)
+print(&quot;可订座位&quot;, round(free, 4))
+if (x, y) == (2, 3):
+    assert isclose(free, 5, abs_tol=0.000051)</pre></details><pre>可订座位 5</pre><p><strong>核对要点</strong>　可订座位约为 5个</p></section>
+</article>
+<article id="lesson-275"><div class="eyebrow">第 275 课　推测解码</div><h2>草稿写了四个词，能留下几个</h2><p>在独立同接受率的算例中计算连续通过的期望长度，并演示拒绝采样的修正分布。</p><a href="../classrooms/275/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-275-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>摆出两种分布，比较候选甲接受率</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示单步接受成数，y 表示草稿长度
+x, y = (7, 4)
+a = x/10
+q = [1-a/2,a/2]
+p = [a/2,1-a/2]
+accept = [min(1,t/s) for t,s in zip(p,q)]
+first = 100*accept[0]
+print(&quot;候选甲接受率&quot;, round(first, 4))
+if (x, y) == (7, 4):
+    assert isclose(first, 53.8462, abs_tol=0.000051)</pre></details><pre>候选甲接受率 53.8462</pre><p><strong>核对要点</strong>　候选甲接受率约为 53.8462%</p></section>
+<section><h3><b>02</b>求单步整体接受率，追踪平均接受率</h3><details><summary>查看第 2 格代码</summary><pre class="code">mass = [s*r for s,r in zip(q,accept)]
+avg = sum(mass)
+assert isclose(avg,a)
+average = avg*100
+print(&quot;平均接受率&quot;, round(average, 4))
+if (x, y) == (7, 4):
+    assert isclose(average, 70, abs_tol=0.000051)</pre></details><pre>平均接受率 70.0</pre><p><strong>核对要点</strong>　默认两项各贡献三成半</p></section>
+<section><h3><b>03</b>修正被拒样本，核算修正后甲概率</h3><details><summary>查看第 3 格代码</summary><pre class="code">residual = [max(t-s,0) for t,s in zip(p,q)]
+z = sum(residual)
+corrected = [u+(1-avg)*r/z for u,r in zip(mass,residual)]
+assert all(isclose(t,c) for t,c in zip(p,corrected))
+final_a = 100*corrected[0]
+print(&quot;修正后甲概率&quot;, round(final_a, 4))
+if (x, y) == (7, 4):
+    assert isclose(final_a, 35, abs_tol=0.000051)</pre></details><pre>修正后甲概率 35.0</pre><p><strong>核对要点</strong>　这样才能看出为什么不能拒绝后随便挑一个词补上</p></section>
+<section><h3><b>04</b>计算连续通过概率，核对全段通过率</h3><details><summary>查看第 4 格代码</summary><pre class="code">k = y
+full = 100*avg**k
+print(&quot;全段通过率&quot;, round(full, 4))
+if (x, y) == (7, 4):
+    assert isclose(full, 24.01, abs_tol=0.000051)</pre></details><pre>全段通过率 24.01</pre><p><strong>核对要点</strong>　这条独立性假设只为手算服务</p></section>
+<section><h3><b>05</b>估算一次的进度，先看期望产出</h3><details><summary>查看第 5 格代码</summary><pre class="code">tails = [avg**i for i in range(1,k+1)]
+expected = 1+sum(tails)
+print(&quot;期望产出&quot;, round(expected, 4))
+if (x, y) == (7, 4):
+    assert isclose(expected, 2.7731, abs_tol=0.000051)</pre></details><pre>期望产出 2.7731</pre><p><strong>核对要点</strong>　期望产出约为 2.7731个</p></section>
+</article>
+<article id="lesson-276"><div class="eyebrow">第 276 课　并行拓扑</div><h2>四个设备应该组成几份模型</h2><p>确定张量并行组的组成，核对完整副本数、闲置设备与单卡权重预算。</p><a href="../classrooms/276/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-276-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先算完整分组，记录完整并行组</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示设备总数，y 表示单副本设备
+x, y = (4, 2)
+tp = y
+groups = x//tp
+print(&quot;完整并行组&quot;, round(groups, 4))
+if (x, y) == (4, 2):
+    assert isclose(groups, 2, abs_tol=0.000051)</pre></details><pre>完整并行组 2</pre><p><strong>核对要点</strong>　若设备总数不够一组，分组数量会直接变成零</p></section>
+<section><h3><b>02</b>列出设备归属，已分组设备怎么算？</h3><details><summary>查看第 2 格代码</summary><pre class="code">layout = [list(range(i*tp,(i+1)*tp)) for i in range(groups)]
+members = [d for group in layout for d in group]
+used = len(set(members))
+print(&quot;已分组设备&quot;, round(used, 4))
+if (x, y) == (4, 2):
+    assert isclose(used, 4, abs_tol=0.000051)</pre></details><pre>已分组设备 4</pre><p><strong>核对要点</strong>　这只是逻辑分组，还没考虑物理互联</p></section>
+<section><h3><b>03</b>检查整除余量，未分组设备是多少？</h3><details><summary>查看第 3 格代码</summary><pre class="code">idle = x-used
+assert idle==x%tp
+print(&quot;未分组设备&quot;, round(idle, 4))
+if (x, y) == (4, 2):
+    assert isclose(idle, 0, abs_tol=0.000051)</pre></details><pre>未分组设备 0</pre><p><strong>核对要点</strong>　未分组设备约为 0台</p></section>
+<section><h3><b>04</b>检查单卡容量，比较每卡权重</h3><details><summary>查看第 4 格代码</summary><pre class="code">weights = 12
+allowance = 7
+shard = weights/tp
+print(&quot;每卡权重&quot;, round(shard, 4))
+if (x, y) == (4, 2):
+    assert isclose(shard, 6, abs_tol=0.000051)</pre></details><pre>每卡权重 6.0</pre><p><strong>核对要点</strong>　这张账还没有处理不可分的参数</p></section>
+<section><h3><b>05</b>把两项条件合在一起，追踪容量可行副本</h3><details><summary>查看第 5 格代码</summary><pre class="code">fits = shard&lt;=allowance
+feasible = groups if fits else 0
+assert feasible*tp&lt;=x
+print(&quot;容量可行副本&quot;, round(feasible, 4))
+if (x, y) == (4, 2):
+    assert isclose(feasible, 2, abs_tol=0.000051)</pre></details><pre>容量可行副本 2</pre><p><strong>核对要点</strong>　真正的合适拓扑要靠请求负载和通信实测来选择</p></section>
+</article>
+<article id="lesson-277"><div class="eyebrow">第 277 课　多副本路由</div><h2>有缓存的副本一定更快吗</h2><p>把前缀命中节省的计算和排队时间放在同一单位，算出副本选择发生翻转的条件。</p><a href="../classrooms/277/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-277-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>给两端定成本，核算冷端完成估计</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示热端排队毫秒，y 表示命中前缀块
+x, y = (12, 3)
+blocks = 6
+cost = 2
+cold_queue = 3
+cold = cold_queue+blocks*cost
+print(&quot;冷端完成估计&quot;, round(cold, 4))
+if (x, y) == (12, 3):
+    assert isclose(cold, 15, abs_tol=0.000051)</pre></details><pre>冷端完成估计 15</pre><p><strong>核对要点</strong>　两边一样的下游输出时间暂时不计</p></section>
+<section><h3><b>02</b>给缓存命中计价，核对免去处理时间</h3><details><summary>查看第 2 格代码</summary><pre class="code">saved = y*cost
+print(&quot;免去处理时间&quot;, round(saved, 4))
+if (x, y) == (12, 3):
+    assert isclose(saved, 6, abs_tol=0.000051)</pre></details><pre>免去处理时间 6</pre><p><strong>核对要点</strong>　实际系统的命中信息有时只是路由器拿到的旧快照</p></section>
+<section><h3><b>03</b>核算热端等待，先看热端完成估计</h3><details><summary>查看第 3 格代码</summary><pre class="code">remaining = blocks-y
+hot = x+remaining*cost
+print(&quot;热端完成估计&quot;, round(hot, 4))
+if (x, y) == (12, 3):
+    assert isclose(hot, 18, abs_tol=0.000051)</pre></details><pre>热端完成估计 18</pre><p><strong>核对要点</strong>　两边必须使用相同的计时起点</p></section>
+<section><h3><b>04</b>画出选择边界，记录排队时长阈值</h3><details><summary>查看第 4 格代码</summary><pre class="code">threshold = cold_queue+saved
+assert hot-cold==x-threshold
+print(&quot;排队时长阈值&quot;, round(threshold, 4))
+if (x, y) == (12, 3):
+    assert isclose(threshold, 9, abs_tol=0.000051)</pre></details><pre>排队时长阈值 9</pre><p><strong>核对要点</strong>　低于这个位置，选择甲才更有利</p></section>
+<section><h3><b>05</b>对照只看命中，输入阶段节省时间怎么算？</h3><details><summary>查看第 5 格代码</summary><pre class="code">best = min(hot,cold)
+improvement = hot-best
+print(&quot;输入阶段节省时间&quot;, round(improvement, 4))
+if (x, y) == (12, 3):
+    assert isclose(improvement, 3, abs_tol=0.000051)</pre></details><pre>输入阶段节省时间 3</pre><p><strong>核对要点</strong>　输入阶段节省时间约为 3毫秒</p></section>
+</article>
+<article id="lesson-278"><div class="eyebrow">第 278 课　过载保护</div><h2>排队多久就该停止接单</h2><p>给请求预留执行时间，用同一个截止预算比较立即接收、继续等待和拒绝。</p><a href="../classrooms/278/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-278-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先写下截止线，可等待时长是多少？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示前方工作毫秒，y 表示截止预算毫秒
+x, y = (8, 12)
+work = 5
+limit = y-work
+print(&quot;可等待时长&quot;, round(limit, 4))
+if (x, y) == (8, 12):
+    assert isclose(limit, 7, abs_tol=0.000051)</pre></details><pre>可等待时长 7</pre><p><strong>核对要点</strong>　这里的所有时长都是合成数据</p></section>
+<section><h3><b>02</b>估计完成时刻，比较预计总长</h3><details><summary>查看第 2 格代码</summary><pre class="code">ahead = x
+finish = ahead+work
+print(&quot;预计总长&quot;, round(finish, 4))
+if (x, y) == (8, 12):
+    assert isclose(finish, 13, abs_tol=0.000051)</pre></details><pre>预计总长 13</pre><p><strong>核对要点</strong>　一个很长的请求也可能比十个短请求更难等</p></section>
+<section><h3><b>03</b>判断是否准入，追踪接收标志</h3><details><summary>查看第 3 格代码</summary><pre class="code">can_run = int(finish&lt;=y)
+assert can_run==int(ahead&lt;=limit)
+print(&quot;接收标志&quot;, round(can_run, 4))
+if (x, y) == (8, 12):
+    assert isclose(can_run, 0, abs_tol=0.000051)</pre></details><pre>接收标志 0</pre><p><strong>核对要点</strong>　尚未占满所有队列位置也可以触发这个判断</p></section>
+<section><h3><b>04</b>让时间向前走，核算剩余总预算</h3><details><summary>查看第 4 格代码</summary><pre class="code">elapsed = 2
+remaining = y-elapsed
+print(&quot;剩余总预算&quot;, round(remaining, 4))
+if (x, y) == (8, 12):
+    assert isclose(remaining, 10, abs_tol=0.000051)</pre></details><pre>剩余总预算 10</pre><p><strong>核对要点</strong>　重新给足十二毫秒会让每一层都觉得自己来得及</p></section>
+<section><h3><b>05</b>复查重试价值，核对预计超时量</h3><details><summary>查看第 5 格代码</summary><pre class="code">left = ahead-elapsed
+late = max(0,left+work-remaining)
+assert late==max(0,finish-y)
+print(&quot;预计超时量&quot;, round(late, 4))
+if (x, y) == (8, 12):
+    assert isclose(late, 1, abs_tol=0.000051)</pre></details><pre>预计超时量 1</pre><p><strong>核对要点</strong>　预计超时量约为 1毫秒</p></section>
+</article>
+<article id="lesson-279"><div class="eyebrow">第 279 课　框架对测</div><h2>总吞吐领先就该选这套框架吗</h2><p>审核两份同请求集合的模拟日志，比较总输出速率和同时满足两项延迟目标的请求数。</p><a href="../classrooms/279/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-279-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>确认同一批问题，先看对照请求数</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示首词上限毫秒，y 表示间隔上限毫秒
+x, y = (8, 4)
+a = {1:(7,3,8),2:(10,3,8),3:(7,5,8),4:(6,4,8)}
+b = {1:(6,3,8),2:(7,4,8),3:(8,3,8),4:(9,5,4)}
+assert a.keys()==b.keys()
+count = len(a)
+print(&quot;对照请求数&quot;, round(count, 4))
+if (x, y) == (8, 4):
+    assert isclose(count, 4, abs_tol=0.000051)</pre></details><pre>对照请求数 4</pre><p><strong>核对要点</strong>　这两张表仅用于演示分析方法，没有给真实框架排位</p></section>
+<section><h3><b>02</b>采用同一观察窗，记录甲输出速率</h3><details><summary>查看第 2 格代码</summary><pre class="code">seconds = 1
+def throughput(rows):
+    values = rows.values()
+    counts = [t[2] for t in values]
+    return sum(counts)/seconds
+speed_a = throughput(a)
+print(&quot;甲输出速率&quot;, round(speed_a, 4))
+if (x, y) == (8, 4):
+    assert isclose(speed_a, 32, abs_tol=0.000051)</pre></details><pre>甲输出速率 32.0</pre><p><strong>核对要点</strong>　甲输出速率约为 32个每秒</p></section>
+<section><h3><b>03</b>比较总计数差异，甲多输出怎么算？</h3><details><summary>查看第 3 格代码</summary><pre class="code">speed_b = throughput(b)
+gap = speed_a-speed_b
+print(&quot;甲多输出&quot;, round(gap, 4))
+if (x, y) == (8, 4):
+    assert isclose(gap, 4, abs_tol=0.000051)</pre></details><pre>甲多输出 4.0</pre><p><strong>核对要点</strong>　实际评测必须先核查短回答是不是被上限强行截断</p></section>
+<section><h3><b>04</b>逐条做双项检查，甲达标数是多少？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def passing(rows):
+    return [k for k,(first,gap,n) in rows.items() if first&lt;=x and gap&lt;=y]
+ok_a = passing(a)
+passed = len(ok_a)
+print(&quot;甲达标数&quot;, round(passed, 4))
+if (x, y) == (8, 4):
+    assert isclose(passed, 2, abs_tol=0.000051)</pre></details><pre>甲达标数 2</pre><p><strong>核对要点</strong>　甲达标数约为 2条</p></section>
+<section><h3><b>05</b>回到用户体验，比较乙达标数</h3><details><summary>查看第 5 格代码</summary><pre class="code">ok_b = passing(b)
+passed_b = len(ok_b)
+assert passed_b&lt;=count and passed&lt;=count
+print(&quot;乙达标数&quot;, round(passed_b, 4))
+if (x, y) == (8, 4):
+    assert isclose(passed_b, 3, abs_tol=0.000051)</pre></details><pre>乙达标数 3</pre><p><strong>核对要点</strong>　做选型之前要事先约定用户真正关心的指标</p></section>
+</article>
+<article id="lesson-280"><div class="eyebrow">第 280 课　第十四季综合实战</div><h2>给球馆问答站选一套推理配置</h2><p>逐条重放球馆问答站的两份教学日志，先检查内容，再用达标吞吐和稳定规则选配置。</p><a href="../classrooms/280/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-280-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>建立回放清单，追踪比较请求数</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示首词预算毫秒，y 表示间隔预算毫秒
+x, y = (8, 4)
+a = [(6,3,1),(7,4,1),(5,6,1),(11,2,1),(6,2,0)]
+b = [(8,3,1),(8,4,1),(7,3,1),(9,3,1),(9,4,1)]
+arrivals = [0,120,230,500,810]
+assert len(a)==len(b)==len(arrivals)
+cases = len(arrivals)
+print(&quot;比较请求数&quot;, round(cases, 4))
+if (x, y) == (8, 4):
+    assert isclose(cases, 5, abs_tol=0.000051)</pre></details><pre>比较请求数 5</pre><p><strong>核对要点</strong>　这里统一按毫秒计时，所有请求都落在一秒观察窗内</p></section>
+<section><h3><b>02</b>还原实际时刻，核算甲首题总长</h3><details><summary>查看第 2 格代码</summary><pre class="code">def trace(table):
+    return [([t+first+i*gap for i in range(4)],ok) for t,(first,gap,ok) in zip(arrivals,table)]
+ta,tb = trace(a),trace(b)
+assert max(row[-1] for row,ok in ta+tb)&lt;=1000
+length = ta[0][0][-1]-arrivals[0]
+print(&quot;甲首题总长&quot;, round(length, 4))
+if (x, y) == (8, 4):
+    assert isclose(length, 15, abs_tol=0.000051)</pre></details><pre>甲首题总长 15</pre><p><strong>核对要点</strong>　时间戳齐了就能检查每个用户实际等了多久</p></section>
+<section><h3><b>03</b>过滤低质量答复，核对甲有效答复</h3><details><summary>查看第 3 格代码</summary><pre class="code">correct = [k for k,(_,ok) in enumerate(ta,1) if ok]
+assert 5 not in correct
+valid = len(correct)
+print(&quot;甲有效答复&quot;, round(valid, 4))
+if (x, y) == (8, 4):
+    assert isclose(valid, 4, abs_tol=0.000051)</pre></details><pre>甲有效答复 4</pre><p><strong>核对要点</strong>　这一步把生成速度和答案质量分开记录</p></section>
+<section><h3><b>04</b>合并两项时限，先看甲达标吞吐</h3><details><summary>查看第 4 格代码</summary><pre class="code">def good(rows):
+    ids = []
+    for k,(times,ok) in enumerate(rows):
+        first = times[0]-arrivals[k]
+        avg = (times[-1]-times[0])/3
+        if ok and first&lt;=x and avg&lt;=y:
+            ids.append(k+1)
+    return ids
+good_a = good(ta)
+assert set(good_a)&lt;=set(correct)
+rate_a = len(good_a)/1.0
+print(&quot;甲达标吞吐&quot;, round(rate_a, 4))
+if (x, y) == (8, 4):
+    assert isclose(rate_a, 2, abs_tol=0.000051)</pre></details><pre>甲达标吞吐 2.0</pre><p><strong>核对要点</strong>　甲达标吞吐约为 2条每秒</p></section>
+<section><h3><b>05</b>做出选型决定，记录乙领先吞吐</h3><details><summary>查看第 5 格代码</summary><pre class="code">good_b = good(tb)
+rate_b = len(good_b)/1.0
+winner = &quot;B&quot; if rate_b&gt;rate_a else &quot;A&quot;
+print(winner, good_a, good_b)
+advantage = rate_b-rate_a
+assert (winner==&quot;B&quot;)==(advantage&gt;0)
+print(&quot;乙领先吞吐&quot;, round(advantage, 4))
+if (x, y) == (8, 4):
+    assert isclose(advantage, 1, abs_tol=0.000051)</pre></details><pre>B [1, 2] [1, 2, 3]
+乙领先吞吐 1.0</pre><p><strong>核对要点</strong>　乙领先吞吐约为 1条每秒</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>
