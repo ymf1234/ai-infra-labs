@@ -1,0 +1,1210 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第八季</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="../index.html#season-8">← 第八季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。集合的打印顺序可能不同。先对照编号和单位，再核对每个断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-141">第 141 课　并行工作台</option><option value="lesson-142">第 142 课　请求分配</option><option value="lesson-143">第 143 课　分布式进程</option><option value="lesson-144">第 144 课　集合通信</option><option value="lesson-145">第 145 课　环形归约</option><option value="lesson-146">第 146 课　矩阵切分</option><option value="lesson-147">第 147 课　部分和归并</option><option value="lesson-148">第 148 课　前馈层并行</option><option value="lesson-149">第 149 课　注意力分头</option><option value="lesson-150">第 150 课　词表并行</option><option value="lesson-151">第 151 课　流水线切段</option><option value="lesson-152">第 152 课　微批次</option><option value="lesson-153">第 153 课　流水线平衡</option><option value="lesson-154">第 154 课　混合并行</option><option value="lesson-155">第 155 课　专家并行</option><option value="lesson-156">第 156 课　上下文并行</option><option value="lesson-157">第 157 课　分离式推理</option><option value="lesson-158">第 158 课　通信成本</option><option value="lesson-159">第 159 课　故障与一致性</option><option value="lesson-160">第 160 课　第八季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-141"><a href="../classrooms/141/index.html">← 回到第 141 课互动课堂</a><div class="eyebrow">第 141 课　并行工作台</div><h2>模型放不下，还是排队太久</h2><p>给两种模型算出每张卡的空间余量，再用同一批播报验证复制与切分分别改变了什么。</p><section><h3><b>01</b>能装下权重就能开工吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">capacity=12
+reserve=3
+def left(weight):
+    return capacity-reserve-weight
+old,new=8,14
+print(capacity-reserve,left(old),left(new))
+assert (left(old),left(new))==(1,-5)
+assert left(9)==0 and left(10)==-1</pre></details><pre>9 1 -5</pre><p><strong>核对要点</strong>　先为运行中的数据留位置</p></section><section><h3><b>02</b>复制能解决哪一种排队？</h3><details><summary>查看第 2 格代码</summary><pre class="code">copies=[old,old]
+assert all(left(w)&gt;=0 for w in copies)
+jobs={&quot;甲&quot;:4,&quot;乙&quot;:3}
+serial=sum(jobs.values())
+parallel=max(jobs.values())
+log=[&quot;&quot;.join(k for k,n in jobs.items() if t&lt;n) for t in range(parallel)]
+print(serial,parallel,log)
+assert (serial,parallel)==(7,4)
+assert log==[&quot;甲乙&quot;,&quot;甲乙&quot;,&quot;甲乙&quot;,&quot;甲&quot;]</pre></details><pre>7 4 [&#x27;甲乙&#x27;, &#x27;甲乙&#x27;, &#x27;甲乙&#x27;, &#x27;甲&#x27;]</pre><p><strong>核对要点</strong>　副本独立处理不同请求</p></section><section><h3><b>03</b>两张卡的空位能直接相加吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def split(total):
+    a=total//2
+    return [a,total-a]
+def margins(parts):
+    return [left(w) for w in parts]
+print(margins([new,new]),split(new),margins(split(new)))
+assert margins([new,new])==[-5,-5]
+assert sum(split(new))==new and margins(split(new))==[2,2]
+assert margins(split(18))==[0,0] and margins(split(19))==[0,-1]</pre></details><pre>[-5, -5] [7, 7] [2, 2]</pre><p><strong>核对要点</strong>　先分权重，再逐卡检查容量</p></section><section><h3><b>04</b>各算一半，谁能交出完整答案？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def dot(a,b):
+    assert len(a)==len(b)
+    return sum(x*y for x,y in zip(a,b))
+x=[2,3,1,0]
+w=[1,2,3,4]
+def partial(x):
+    return dot(x[:2],w[:2]),dot(x[2:],w[2:])
+for last in (0,1,2):
+    case=x[:3]+[last]
+    parts=partial(case)
+    print(parts,sum(parts))
+    assert parts==(8,3+4*last)
+    assert sum(parts)==dot(case,w)==11+4*last</pre></details><pre>(8, 3) 11
+(8, 7) 15
+(8, 11) 19</pre><p><strong>核对要点</strong>　同一请求的部分和需要汇总</p></section><section><h3><b>05</b>同样两张卡，先试哪条路？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def choose(weight,n):
+    assert weight&gt;0 and n&gt;0
+    if left(weight)&gt;=0:
+        return &quot;复制&quot; if n&gt;1 else &quot;单卡&quot;
+    space=margins(split(weight))
+    if min(space)&gt;=0:
+        return &quot;切分&quot;
+    return &quot;不足&quot;
+cases=[(old,2),(new,2),(19,2),(old,1)]
+plans=[choose(w,n) for w,n in cases]
+print(plans)
+assert plans==[&quot;复制&quot;,&quot;切分&quot;,&quot;不足&quot;,&quot;单卡&quot;]</pre></details><pre>[&#x27;复制&#x27;, &#x27;切分&#x27;, &#x27;不足&#x27;, &#x27;单卡&#x27;]</pre><p><strong>核对要点</strong>　把空间条件和请求数量分开判断</p></section></article><article id="lesson-142"><a href="../classrooms/142/index.html">← 回到第 142 课互动课堂</a><div class="eyebrow">第 142 课　请求分配</div><h2>同样三条请求，为什么一边先下班</h2><p>用同一批请求比较轮询、按预计工作量分配和空闲后接单，核对等待时间与每份输出。</p><section><h3><b>01</b>三条请求一共要做多少步？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import ceil
+jobs=[&quot;甲&quot;,&quot;乙&quot;,&quot;丙&quot;]
+cost={&quot;甲&quot;:6,&quot;乙&quot;:1,&quot;丙&quot;:5}
+def lower(loads):
+    return max(ceil(sum(loads)/2),max(loads))
+total=sum(cost.values())
+bound=lower(list(cost.values()))
+print(total,bound)
+assert total==12 and bound==6
+assert lower([8,1,1])==8 and lower([5,5,1])==6</pre></details><pre>12 6</pre><p><strong>核对要点</strong>　同一时刻到达，各自长度不同</p></section><section><h3><b>02</b>只差一张单，为什么差十轮？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def replay(route):
+    assert len(route)==len(jobs)
+    clocks=[0,0]
+    trace={}
+    for name,i in zip(jobs,route):
+        start=clocks[i]
+        clocks[i]+=cost[name]
+        trace[name]=(start,clocks[i])
+    return clocks,trace
+rr=[i%2 for i in range(len(jobs))]
+slow,stamp=replay(rr)
+print(rr,slow,stamp)
+assert slow==[11,1] and stamp[&quot;丙&quot;]==(6,11)
+assert replay([1,0,1])[0]==[1,11]
+assert replay([0,0,0])[0]==[12,0]</pre></details><pre>[0, 1, 0] [11, 1] {&#x27;甲&#x27;: (0, 6), &#x27;乙&#x27;: (0, 1), &#x27;丙&#x27;: (6, 11)}</pre><p><strong>核对要点</strong>　轮询不考虑每条的实际长度</p></section><section><h3><b>03</b>如果能提前知道长度呢？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def assign(estimate):
+    load=[0,0]
+    route=[]
+    for name in jobs:
+        i=load.index(min(load))
+        route.append(i)
+        load[i]+=estimate[name]
+    return route,load
+ideal,expected=assign(cost)
+fast,when=replay(ideal)
+print(ideal,expected,when)
+assert ideal==[0,1,1] and fast==expected==[6,6]
+assert max(fast)==bound and when[&quot;丙&quot;]==(1,6)</pre></details><pre>[0, 1, 1] [6, 6] {&#x27;甲&#x27;: (0, 6), &#x27;乙&#x27;: (0, 1), &#x27;丙&#x27;: (1, 6)}</pre><p><strong>核对要点</strong>　把新请求分给预计工作较少的一侧</p></section><section><h3><b>04</b>看起来很均匀，怎么仍要十一轮？</h3><details><summary>查看第 4 格代码</summary><pre class="code">guess={&quot;甲&quot;:1,&quot;乙&quot;:6,&quot;丙&quot;:5}
+wrong,planned=assign(guess)
+real,actual=replay(wrong)
+print(wrong,planned,real,actual[&quot;丙&quot;])
+assert planned==[6,6] and real==[11,1]
+assert actual[&quot;丙&quot;]==(6,11)
+assert assign(dict.fromkeys(jobs,3))[0]==rr</pre></details><pre>[0, 1, 0] [6, 6] [11, 1] (6, 11)</pre><p><strong>核对要点</strong>　用真实工作量回放预测的分配</p></section><section><h3><b>05</b>不知道长度，能让丙少等吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from collections import deque
+def serve(actual):
+    assert all(type(actual[name]) is int and actual[name]&gt;0 for name in jobs)
+    queue=deque(jobs)
+    active=[None,None]
+    records={k:[] for k in jobs}
+    finish=[]
+    turn=0
+    while queue or any(active):
+        for i,name in enumerate(active):
+            if not name and queue:
+                item=queue.popleft()
+                active[i]=item
+        turn+=1
+        for i,name in enumerate(active):
+            if name is None:
+                continue
+            records[name].append((name,len(records[name])+1))
+            if len(records[name])==actual[name]:
+                finish.append((name,turn,i))
+                active[i]=None
+    return records,finish
+out,done=serve(cost)
+answer={k:[(k,j+1) for j in range(cost[k])] for k in jobs}
+print(done,out==answer)
+assert done==[(&quot;乙&quot;,1,1),(&quot;甲&quot;,6,0),(&quot;丙&quot;,6,1)]
+assert out==answer and len(done)==len(jobs)</pre></details><pre>[(&#x27;乙&#x27;, 1, 1), (&#x27;甲&#x27;, 6, 0), (&#x27;丙&#x27;, 6, 1)] True</pre><p><strong>核对要点</strong>　共享队列按完成事件补位</p></section></article><article id="lesson-143"><a href="../classrooms/143/index.html">← 回到第 143 课互动课堂</a><div class="eyebrow">第 143 课　分布式进程</div><h2>两个工作进程怎样认出彼此</h2><p>用标准库启动两个本机子进程，交换带组名和轮次的消息，检查重复、迟到和发错对象的回执。</p><section><h3><b>01</b>两个进程为什么叫零号和一号？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import subprocess,sys,json
+group=&quot;gym&quot;
+size=2
+def peer(rank,n):
+    if not 0&lt;=rank&lt;n:
+        raise ValueError(&quot;rank&quot;)
+    return (rank+1)%n
+print([peer(i,size) for i in range(size)])
+assert peer(0,2)==1 and peer(1,2)==0 and peer(3,4)==0
+try:
+    peer(2,2)
+except ValueError:
+    pass
+else:
+    raise AssertionError(&quot;invalid rank accepted&quot;)</pre></details><pre>[1, 0]</pre><p><strong>核对要点</strong>　组内编号由任务分配</p></section><section><h3><b>02</b>怎样让独立的进程回一份消息？</h3><details><summary>查看第 2 格代码</summary><pre class="code">worker=&#x27;&#x27;&#x27;
+import json,sys
+rank=int(sys.argv[1])
+job=json.load(sys.stdin)
+msg=dict(group=job[&quot;group&quot;],step=job[&quot;step&quot;],src=rank,
+         dst=(rank+1)%job[&quot;size&quot;],value=sum(job[&quot;items&quot;]))
+print(json.dumps(msg))
+&#x27;&#x27;&#x27;
+def command(i):
+    return [sys.executable,&quot;-c&quot;,worker,str(i)]
+def payload(items,step):
+    return json.dumps(dict(group=group,size=size,step=step,items=items))
+data=payload([2,3],1)
+p=subprocess.run(command(0),
+    input=data,text=True,capture_output=True,timeout=10,check=True)
+one=json.loads(p.stdout)
+print(one)
+assert one==dict(group=&quot;gym&quot;,step=1,src=0,dst=1,value=5)</pre></details><pre>{&#x27;group&#x27;: &#x27;gym&#x27;, &#x27;step&#x27;: 1, &#x27;src&#x27;: 0, &#x27;dst&#x27;: 1, &#x27;value&#x27;: 5}</pre><p><strong>核对要点</strong>　参数给身份，标准输入传数据</p></section><section><h3><b>03</b>先收到一号会不会认错人？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def pair(parts,step,order=(1,0)):
+    assert sorted(order)==[0,1] and len(parts)==size
+    ps=[]
+    replies=[]
+    try:
+        for i in range(size):
+            ps.append(subprocess.Popen(command(i),text=True,
+                stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE))
+        assert ps[0].pid!=ps[1].pid
+        for i in order:
+            p=ps[i]
+            data=payload(parts[i],step)
+            out,err=p.communicate(data,timeout=10)
+            if p.returncode:
+                raise RuntimeError(err)
+            replies.append(json.loads(out))
+        return replies
+    finally:
+        for p in ps:
+            if p.poll() is None:
+                p.kill()
+                p.communicate()
+parts=[[2,3],[4,5]]
+messages=pair(parts,1)
+pairs=[(m[&quot;src&quot;],m[&quot;value&quot;]) for m in messages]
+print(pairs)
+assert pairs==[(1,9),(0,5)] and messages[1]==one</pre></details><pre>[(1, 9), (0, 5)]</pre><p><strong>核对要点</strong>　先启动两个子进程，再按编号取回执</p></section><section><h3><b>04</b>两份回执都在就能继续吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def deliver(rows,step):
+    box={}
+    for m in rows:
+        i=m[&quot;src&quot;]
+        if m[&quot;group&quot;]!=group or m[&quot;step&quot;]!=step:
+            raise ValueError(&quot;session&quot;)
+        dst=peer(i,size)
+        if m[&quot;dst&quot;]!=dst or dst in box:
+            raise ValueError(&quot;route&quot;)
+        box[dst]=m[&quot;value&quot;]
+    if len(box)!=size:
+        raise ValueError(&quot;missing&quot;)
+    return [box[i] for i in range(size)]
+inbox=deliver(messages,1)
+m,n=messages
+bad=[[m],[n,n],[dict(m,group=&quot;other&quot;),n],[dict(m,step=2),n],[dict(m,dst=1),n]]
+def rejected(rows):
+    try:
+        deliver(rows,1)
+    except ValueError:
+        return True
+    return False
+print(inbox,[rejected(b) for b in bad])
+assert inbox==[9,5] and all(rejected(b) for b in bad)</pre></details><pre>[9, 5] [True, True, True, True, True]</pre><p><strong>核对要点</strong>　检查组、轮次、来源和目的地</p></section><section><h3><b>05</b>两边都能得到同一个总数吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def exchange(rows,order):
+    received=deliver(rows,1)
+    local={m[&quot;src&quot;]:m[&quot;value&quot;] for m in rows}
+    handoff=[[local[i],received[i]] for i in range(size)]
+    replies=pair(handoff,2,order)
+    return deliver(replies,2)
+target=sum(sum(xs) for xs in parts)
+a=exchange(messages,(1,0))
+b=exchange(pair(parts,1,(0,1)),(0,1))
+print(a,b,target)
+assert a==b==[target,target]==[14,14]</pre></details><pre>[14, 14] [14, 14] 14</pre><p><strong>核对要点</strong>　换顺序重跑，结果仍应相同</p></section></article><article id="lesson-144"><a href="../classrooms/144/index.html">← 回到第 144 课互动课堂</a><div class="eyebrow">第 144 课　集合通信</div><h2>该广播、拼接还是求和</h2><p>用相同的两份输入验证广播、全收集、归约和全归约，再把分散的求和结果拼回原位。</p><section><h3><b>01</b>两人要读同一份配置怎么办？</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows=[[2,5],[7,1]]
+def broadcast(xs,root):
+    if not 0&lt;=root&lt;len(xs):
+        raise ValueError(&quot;root&quot;)
+    src=xs[root]
+    return [src.copy() for _ in xs]
+copies=broadcast(rows,0)
+print(copies,broadcast(rows,1))
+assert copies==[[2,5],[2,5]]
+copies[1][0]=9
+assert copies[0]==rows[0]==[2,5]
+assert broadcast(rows,1)==[[7,1],[7,1]]</pre></details><pre>[[2, 5], [2, 5]] [[7, 1], [7, 1]]</pre><p><strong>核对要点</strong>　广播只采纳指定来源的内容</p></section><section><h3><b>02</b>四个候选怎样排回原来的顺序？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def gather_all(messages):
+    by_id=dict(messages)
+    n=len(messages)
+    assert n and set(by_id)==set(range(n))
+    assert len({len(x) for x in by_id.values()})==1
+    line=[]
+    for i in range(n):
+        line.extend(by_id[i])
+    return [line.copy() for _ in range(n)]
+early=[(1,rows[1]),(0,rows[0])]
+joined=gather_all(early)
+print(joined)
+assert joined==[[2,5,7,1],[2,5,7,1]]
+assert joined==gather_all(early[::-1])
+assert joined[0].index(7)==2</pre></details><pre>[[2, 5, 7, 1], [2, 5, 7, 1]]</pre><p><strong>核对要点</strong>　全收集保留每个输入元素</p></section><section><h3><b>03</b>两张纸怎么只算出两个分数？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def reduce_sum(xs,root):
+    if not 0&lt;=root&lt;len(xs) or len({len(x) for x in xs})!=1:
+        raise ValueError(&quot;shape or root&quot;)
+    out=[None]*len(xs)
+    cols=zip(*xs)
+    out[root]=[sum(c) for c in cols]
+    return out
+reduced=reduce_sum(rows,0)
+print(reduced)
+assert reduced==[[9,6],None]
+assert reduce_sum(rows,1)==[None,[9,6]]
+try:
+    reduce_sum([[2,5],[7]],0)
+except ValueError:
+    print(&quot;拒绝长度不一致&quot;)
+else:
+    raise AssertionError(&quot;shape&quot;)</pre></details><pre>[[9, 6], None]
+拒绝长度不一致</pre><p><strong>核对要点</strong>　按相同含义的位置逐项求和</p></section><section><h3><b>04</b>两个成员都要选词怎么办？</h3><details><summary>查看第 4 格代码</summary><pre class="code">merged=reduce_sum(rows,0)
+both=broadcast(merged,0)
+local=[]
+for line in joined:
+    a,b,c,d=line
+    local.append([a+c,b+d])
+print(both,local)
+assert both==local==[[9,6],[9,6]]
+assert len(both[0])==2 and len(joined[0])==4</pre></details><pre>[[9, 6], [9, 6]] [[9, 6], [9, 6]]</pre><p><strong>核对要点</strong>　全归约让每人得到同样的合并结果</p></section><section><h3><b>05</b>求完和可以只保留自己那段吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def scatter_sum(xs):
+    total=reduce_sum(xs,0)[0]
+    n=len(xs)
+    assert len(total)%n==0
+    width=len(total)//n
+    pieces=[]
+    for i in range(n):
+        pieces.append(total[i*width:(i+1)*width])
+    return pieces
+pieces=scatter_sum(rows)
+back=gather_all(list(enumerate(pieces)))
+print(pieces,back)
+assert pieces==[[9],[6]] and back==both
+assert scatter_sum([[1,2,3,4],[4,3,2,1]])==[[5,5],[5,5]]</pre></details><pre>[[9], [6]] [[9, 6], [9, 6]]</pre><p><strong>核对要点</strong>　归约分散再全收集可还原全归约</p></section></article><article id="lesson-145"><a href="../classrooms/145/index.html">← 回到第 145 课互动课堂</a><div class="eyebrow">第 145 课　环形归约</div><h2>四个伙伴怎样算出同一份总和</h2><p>模拟四人环形全归约，逐轮验证块号、来源和位置，最后分别统计每人的发送量与全组通信量。</p><section><h3><b>01</b>四个总分各自应该是多少？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import Counter
+n=4
+ranks=range(n)
+rows=[[10*r+c+1 for c in ranks] for r in ranks]
+ref=[sum(c) for c in zip(*rows)]
+print(rows,ref)
+assert ref==[64,68,72,76]
+assert all(len(row)==n for row in rows)</pre></details><pre>[[1, 2, 3, 4], [11, 12, 13, 14], [21, 22, 23, 24], [31, 32, 33, 34]] [64, 68, 72, 76]</pre><p><strong>核对要点</strong>　先独立逐列求和</p></section><section><h3><b>02</b>零号发出什么，又收到什么？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def send_index(r,t):
+    return (r-1-t)%n
+first=[]
+for r in ranks:
+    dest=(r+1)%n
+    c=send_index(r,0)
+    first.append((r,dest,c,rows[r][c]))
+def receive(packet):
+    src,dst,c,x=packet
+    return rows[dst][c]+x
+print(first,[receive(p) for p in first])
+assert first[0]==(0,1,3,4) and first[3]==(3,0,2,33)
+assert [receive(p) for p in first]==[18,32,54,36]</pre></details><pre>[(0, 1, 3, 4), (1, 2, 0, 11), (2, 3, 1, 22), (3, 0, 2, 33)] [18, 32, 54, 36]</pre><p><strong>核对要点</strong>　先拍下整轮快照，再统一接收</p></section><section><h3><b>03</b>怎么证明每个人只加了一次？</h3><details><summary>查看第 3 格代码</summary><pre class="code">state=[[(x,{i}) for x in row] for i,row in enumerate(rows)]
+log=[]
+trace=[]
+for t in range(n-1):
+    packets=[]
+    for i in ranks:
+        j=(i+1)%n
+        c=send_index(i,t)
+        x,seen=state[i][c]
+        assert len(seen)==t+1
+        packets.append((i,j,c,x,seen))
+    for i,j,c,x,seen in packets:
+        assert c==send_index(j,t+1)
+        y,here=state[j][c]
+        assert not seen &amp; here
+        owners=seen | here
+        state[j][c]=(x+y,owners)
+        assert len(owners)==t+2
+        assert x+y==sum(rows[k][c] for k in owners)
+        log.append((&quot;sum&quot;,t,i,j,c))
+        if j==0:
+            trace.append((c,x+y))
+parts=[state[r][r][0] for r in ranks]
+print(trace,parts)
+assert trace==[(2,36),(1,56),(0,64)]
+assert parts==ref and all(state[r][r][1]==set(ranks) for r in ranks)</pre></details><pre>[(2, 36), (1, 56), (0, 64)] [64, 68, 72, 76]</pre><p><strong>核对要点</strong>　数值和贡献者一起检查</p></section><section><h3><b>04</b>每人手里只有一块，怎样补齐？</h3><details><summary>查看第 4 格代码</summary><pre class="code">have=[{r:parts[r]} for r in ranks]
+for t in range(n-1):
+    packets=[]
+    for i in ranks:
+        c=(i-t)%n
+        packets.append((i,(i+1)%n,c,have[i][c]))
+    for i,j,c,x in packets:
+        assert c not in have[j]
+        have[j][c]=x
+        assert len(have[j])==t+2
+        log.append((&quot;copy&quot;,t,i,j,c))
+result=[[d[c] for c in ranks] for d in have]
+print(list(have[0]),result)
+assert list(have[0])==[0,3,2,1]
+assert result==[ref]*n</pre></details><pre>[0, 3, 2, 1] [[64, 68, 72, 76], [64, 68, 72, 76], [64, 68, 72, 76], [64, 68, 72, 76]]</pre><p><strong>核对要点</strong>　全收集按块号放回原位</p></section><section><h3><b>05</b>每人六次，全组到底发了多少？</h3><details><summary>查看第 5 格代码</summary><pre class="code">sent=Counter()
+got=Counter()
+rounds=Counter()
+for phase,t,i,j,c in log:
+    sent[i]+=1
+    got[j]+=1
+    rounds[phase,t]+=1
+    assert j==(i+1)%n
+    assert c==(i-t-int(phase==&quot;sum&quot;))%n
+assert len(set(log))==len(log)==24
+assert sent==got==Counter({i:6 for i in ranks})
+assert rounds==Counter({(p,t):4 for p in (&quot;sum&quot;,&quot;copy&quot;) for t in range(3)})
+print(len(rounds),dict(sent),dict(got),4*len(log))
+assert [w*len(log) for w in (1,2,4)]==[24,48,96]</pre></details><pre>6 {0: 6, 1: 6, 2: 6, 3: 6} {1: 6, 2: 6, 3: 6, 0: 6} 96</pre><p><strong>核对要点</strong>　明确轮次、发送量和接收量</p></section></article><article id="lesson-146"><a href="../classrooms/146/index.html">← 回到第 146 课互动课堂</a><div class="eyebrow">第 146 课　矩阵切分</div><h2>切开一张权重表，答案怎么拼回去</h2><p>手写行向量乘矩阵，按输出列切分权重，检查乱序返回和列数不整除时能否还原结果。</p><section><h3><b>01</b>第一列到底要读几个输入</h3><details><summary>查看第 1 格代码</summary><pre class="code">x = [2,-1,3]
+w = [[1,0,2,-1],
+     [0,1,-1,2],
+     [2,-1,0,1]]
+def dot(a,b):
+    assert len(a)==len(b)
+    return sum(u*v for u,v in zip(a,b))
+col = [row[0] for row in w]
+score = dot(x,col)
+print(col,score,dot([2,-1,4],col))
+assert col == [1,0,2] and score == 8
+assert [dot([2,-1,t],col) for t in (0,3,4)] == [2,8,10]</pre></details><pre>[1, 0, 2] 8 10</pre><p><strong>核对要点</strong>　输入排成一行，权重按列取</p></section><section><h3><b>02</b>一张三行四列的表输出几个数</h3><details><summary>查看第 2 格代码</summary><pre class="code">def linear(z, matrix):
+    assert len(z)==len(matrix)&gt;0
+    assert all(len(row)==len(matrix[0]) for row in matrix)
+    return [dot(z,c)
+            for c in zip(*matrix)]
+ref = linear(x,w)
+print(ref,linear([1,0,0],w))
+assert ref == [8,-4,5,-1]
+basis = [[1,0,0],[0,1,0],[0,0,1]]
+assert [linear(z,w) for z in basis] == w</pre></details><pre>[8, -4, 5, -1] [1, 0, 2, -1]</pre><p><strong>核对要点</strong>　每个输出位置对应一整列</p></section><section><h3><b>03</b>拿半张表，还要整份输入吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">left = [r[:2] for r in w]
+right = [r[2:] for r in w]
+a = linear(x,left)
+b = linear(x,right)
+print(left,right,a,b)
+assert all(len(m)==3 and sum(map(len,m))==6 for m in (left,right))
+assert a == [8,-4] and b == [5,-1]
+assert a == ref[:2] and b == ref[2:]</pre></details><pre>[[1, 0], [0, 1], [2, -1]] [[2, -1], [-1, 2], [0, 1]] [8, -4] [5, -1]</pre><p><strong>核对要点</strong>　两边分别得到不同位置的完整值</p></section><section><h3><b>04</b>右半先算完，放在最前面吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">def join(parts,n):
+    out = [None]*n
+    for start,values in parts:
+        for i,v in enumerate(values,start):
+            if not 0&lt;=i&lt;n or out[i] is not None:
+                raise ValueError(&quot;位置错误&quot;)
+            out[i] = v
+    if None in out:
+        raise ValueError(&quot;缺少结果&quot;)
+    return out
+parts = [(2,b),(0,a)]
+got = join(parts,4)
+print(b+a,got)
+assert b+a != ref and got == ref
+for bad in ([(0,a)],[(0,a),(0,b)]):
+    try:
+        join(bad,4)
+    except ValueError as exc:
+        print(str(exc))
+    else:
+        raise AssertionError</pre></details><pre>[5, -1, 8, -4] [8, -4, 5, -1]
+缺少结果
+位置错误</pre><p><strong>核对要点</strong>　按原列号还原，拒绝缺口和重叠</p></section><section><h3><b>05</b>五个候选能分给两边吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">wide = [r+[1] for r in w]
+def column(z, matrix, cut):
+    assert 0&lt;cut&lt;len(matrix[0])
+    l = [r[:cut] for r in matrix]
+    rgt = [r[cut:] for r in matrix]
+    parts = [(0,linear(z,l)),(cut,linear(z,rgt))]
+    return join(parts,len(matrix[0]))
+print(linear(x,[r[:3] for r in wide]),linear(x,[r[3:] for r in wide]))
+print(column(x,wide,3))
+assert column(x,wide,3)==ref+[4]
+for z in [x]+basis:
+    for cut in range(1,5):
+        assert column(z,wide,cut)==linear(z,wide)</pre></details><pre>[8, -4, 5] [-1, 4]
+[8, -4, 5, -1, 4]</pre><p><strong>核对要点</strong>　不等长切片要明确边界</p></section></article><article id="lesson-147"><a href="../classrooms/147/index.html">← 回到第 147 课互动课堂</a><div class="eyebrow">第 147 课　部分和归并</div><h2>两边算出的结果，为什么不能直接拼</h2><p>沿输入方向同步切开向量和矩阵，逐项合并部分和，找出重复加偏置和输入错位造成的误差。</p><section><h3><b>01</b>四个输入为什么只得到两个数</h3><details><summary>查看第 1 格代码</summary><pre class="code">x = [8,-4,5,-1]
+w = [[1,2],[3,-1],[-1,1],[2,1]]
+def linear(z,m):
+    assert len(z)==len(m)&gt;0
+    assert all(len(row)==len(m[0]) for row in m)
+    return [sum(a*b for a,b
+                in zip(z,col))
+            for col in zip(*m)]
+ref = linear(x,w)
+print(ref)
+assert ref == [-11,24]
+assert linear([8,0,0,0],w)==[8,16]</pre></details><pre>[-11, 24]</pre><p><strong>核对要点</strong>　每个输入对应一行权重</p></section><section><h3><b>02</b>谁来负责最后两个输入</h3><details><summary>查看第 2 格代码</summary><pre class="code">cut = 2
+upper = linear(x[:cut],w[:cut])
+lower = linear(x[cut:],w[cut:])
+print(upper,lower)
+assert upper==[-4,20] and lower==[-7,4]
+assert [linear(x[:i],w[:i]) for i in (1,2,3)] == [[8,16],upper,[-9,25]]</pre></details><pre>[-4, 20] [-7, 4]</pre><p><strong>核对要点</strong>　输入和权重行要按同一边界切</p></section><section><h3><b>03</b>两张纸对齐以后怎么合并</h3><details><summary>查看第 3 格代码</summary><pre class="code">def add(a,b):
+    assert len(a)==len(b)
+    return [u+v for u,v in zip(a,b)]
+total = add(upper,lower)
+copies = [total.copy() for _ in range(2)]
+print(upper+lower,total,copies)
+assert len(upper+lower)==4 and total==ref
+assert add(lower,upper)==ref and copies==[ref,ref]</pre></details><pre>[-4, 20, -7, 4] [-11, 24] [[-11, 24], [-11, 24]]</pre><p><strong>核对要点</strong>　按相同输出编号求和</p></section><section><h3><b>04</b>两个正确的局部乘积也会算错吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">bias = [2,-3]
+good = add(total,bias)
+u = add(upper,bias)
+v = add(lower,bias)
+bad = add(u,v)
+delta = [b-g for b,g in zip(bad,good)]
+print(good,bad,delta)
+assert good==[-9,21] and bad==[-7,18] and delta==bias
+zero = linear([0]*4,w)
+print(add(zero,bias),add(bias,bias))
+assert add(zero,bias)==bias and add(bias,bias)==[4,-6]</pre></details><pre>[-9, 21] [-7, 18] [2, -3]
+[2, -3] [4, -6]</pre><p><strong>核对要点</strong>　输出偏置在求和后统一加一次</p></section><section><h3><b>05</b>两张表都能乘，结果就对吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">wrong = add(linear(x[2:],w[:2]),linear(x[:2],w[2:]))
+print(&quot;交换后和基准&quot;,wrong,ref)
+assert wrong == [-14,15] and wrong != ref
+def row_parallel(z,split):
+    a = linear(z[:split],w[:split])
+    b = linear(z[split:],w[split:])
+    return add(add(a,b),bias)
+samples = [x]+[[int(i==j) for i in range(4)] for j in range(4)]
+checks = [row_parallel(z,i)==add(linear(z,w),bias)
+          for z in samples for i in (1,2,3)]
+print(&quot;通过&quot;,sum(checks))
+assert len(checks)==15 and all(checks)</pre></details><pre>交换后和基准 [-14, 15] [-11, 24]
+通过 15</pre><p><strong>核对要点</strong>　用多组输入核对切分边界</p></section></article><article id="lesson-148"><a href="../classrooms/148/index.html">← 回到第 148 课互动课堂</a><div class="eyebrow">第 148 课　前馈层并行</div><h2>连着两层，能少传一次数据吗</h2><p>组合列并行和行并行，在分片内逐项激活，验证前馈层的输出并统计可省下的中间传递。</p><section><h3><b>01</b>先算出完整前馈层的答案</h3><details><summary>查看第 1 格代码</summary><pre class="code">x = [2,-1,3]
+up = [[1,0,2,-1],[0,1,-1,2],[2,-1,0,1]]
+down = [[1,2],[3,-1],[-1,1],[2,1]]
+b1,b2 = [0,1,-1,1],[2,-3]
+def linear(z,m):
+    assert len(z)==len(m) and len({len(r) for r in m})==1
+    return [sum(a*b for a,b in zip(z,c)) for c in zip(*m)]
+def add(x,y):
+    assert len(x)==len(y)
+    return [a+b for a,b in zip(x,y)]
+def relu(z):
+    return [max(0,t) for t in z]
+raw = add(linear(x,up),b1)
+hidden = relu(raw)
+ref = add(linear(hidden,down),b2)
+print(raw,hidden,ref)
+assert raw==[8,-3,4,0] and hidden==[8,0,4,0]
+assert ref==[6,17]</pre></details><pre>[8, -3, 4, 0] [8, 0, 4, 0] [6, 17]</pre><p><strong>核对要点</strong>　中间先加偏置再激活</p></section><section><h3><b>02</b>隐藏偏置也要切开吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">def project(z,start,end):
+    part = [r[start:end]
+            for r in up]
+    bias = b1[start:end]
+    return add(linear(z,part),bias)
+left = project(x,0,2)
+right = project(x,2,4)
+wrong = add(linear(x,[r[2:] for r in up]),b1[:2])
+print(left,right,wrong)
+assert left+right==raw and wrong==[5,0] and wrong!=right</pre></details><pre>[8, -3] [4, 0] [5, 0]</pre><p><strong>核对要点</strong>　输出列和对应偏置一起分</p></section><section><h3><b>03</b>哪种操作需要知道另一半</h3><details><summary>查看第 3 格代码</summary><pre class="code">h0,h1 = relu(left),relu(right)
+assert h0+h1==relu(left+right)
+def center(z):
+    return [v-sum(z)/len(z) for v in z]
+local = center(left)+center(right)
+whole = center(raw)
+mean = (sum(left)+sum(right))/4
+print(h0,h1,local,whole)
+assert local[0]==5.5 and whole[0]==5.75
+assert mean==2.25 and [v-mean for v in raw]==whole</pre></details><pre>[8, 0] [4, 0] [5.5, -5.5, 2.0, -2.0] [5.75, -5.25, 1.75, -2.25]</pre><p><strong>核对要点</strong>　逐元素可拆，跨维度统计要补信息</p></section><section><h3><b>04</b>两边保留原来的两格就够了吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">def pieces(z,cut):
+    assert 0&lt;cut&lt;len(b1)
+    a = relu(project(z,0,cut))
+    b = relu(project(z,cut,len(b1)))
+    u = linear(a,down[:cut])
+    v = linear(b,down[cut:])
+    return u,v
+def parallel(z,cut):
+    a,b = pieces(z,cut)
+    return add(add(a,b),b2)
+print(pieces(x,2),parallel(x,2))
+assert pieces(x,2)==([8,16],[-4,4])
+assert all(parallel(x,c)==ref for c in (1,2,3))</pre></details><pre>([8, 16], [-4, 4]) [6, 17]</pre><p><strong>核对要点</strong>　隐藏位置对齐下一层的权重行</p></section><section><h3><b>05</b>少传了什么，哪些还得保留</h3><details><summary>查看第 5 格代码</summary><pre class="code">def dense(z):
+    h = relu(add(linear(z,up),b1))
+    return add(linear(h,down),b2)
+samples = [x,[0,0,0],[-1,3,2],[1,2,3]]
+tests = [parallel(z,c)==dense(z) for z in samples for c in (1,2,3)]
+def saved(tokens,item_bytes):
+    return tokens*len(b1)*item_bytes
+print(&quot;通过&quot;,sum(tests),&quot;省下的字节&quot;,saved(16,2))
+assert len(tests)==12 and all(tests)
+assert [saved(n,2) for n in (1,4,16)]==[8,32,128]</pre></details><pre>通过 12 省下的字节 128</pre><p><strong>核对要点</strong>　只统计两边交换隐藏分片的负载</p></section></article><article id="lesson-149"><a href="../classrooms/149/index.html">← 回到第 149 课互动课堂</a><div class="eyebrow">第 149 课　注意力分头</div><h2>不同的头怎样分给不同的进程</h2><p>算出四个注意力头的输出，分头完成输出投影，验证与完整计算一致，再检查共享键值头的约束。</p><section><h3><b>01</b>分头之后，两边要看几个位置</h3><details><summary>查看第 1 格代码</summary><pre class="code">import math
+x = [[1,0],[0,1]]
+wq = [[1,1,1,1],[1,1,1,1]]
+wk = [[0,1,0,1],[1,0,1,0]]
+wv = [[1,2,5,6],[4,8,8,12]]
+def dot(a,b):
+    assert len(a)==len(b)
+    return sum(i*j for i,j in zip(a,b))
+def column(m,h):
+    return [row[h] for row in m]
+def inputs(h):
+    q = dot(x[-1],column(wq,h))
+    k = [dot(t,column(wk,h))
+         for t in x]
+    v = [dot(t,column(wv,h)) for t in x]
+    return q,[u*math.log(2) for u in k],v
+print(inputs(0))
+assert inputs(0)==(1,[0,math.log(2)],[1,4])</pre></details><pre>(1, [0.0, 0.6931471805599453], [1, 4])</pre><p><strong>核对要点</strong>　分头保留全部可见历史</p></section><section><h3><b>02</b>四个头的权重可以一起除吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">def head(h):
+    q,k,v = inputs(h)
+    scores = [q*u for u in k]
+    peak = max(scores)
+    w = [math.exp(s-peak)
+         for s in scores]
+    return dot(w,v)/sum(w)
+def close(a,b):
+    return len(a)==len(b) and all(math.isclose(i,j,abs_tol=1e-10)
+                                 for i,j in zip(a,b))
+whole = [head(h) for h in range(4)]
+print(whole)
+assert close(whole,[3,4,7,8])</pre></details><pre>[3.0, 4.0, 7.0, 8.0]</pre><p><strong>核对要点</strong>　每个头在自己的历史位置上归一</p></section><section><h3><b>03</b>分头后还需要拼成四个数吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">wo = [[1,0],[0,1],[1,1],[1,-1]]
+def project(z,m):
+    return [dot(z,c) for c in zip(*m)]
+ref = project(whole,wo)
+def part(group):
+    local = [head(h) for h in group]
+    rows = [wo[h] for h in group]
+    return project(local,rows)
+a,b = part([0,1]),part([2,3])
+got = [u+v for u,v in zip(a,b)]
+print(ref,a,b,got)
+assert close(a,[3,4]) and close(b,[15,-1])
+assert close(ref,[18,3]) and close(got,ref)</pre></details><pre>[18.0, 3.0] [3.0, 4.0] [15.0, -1.0] [18.0, 3.0]</pre><p><strong>核对要点</strong>　每个头配上输出矩阵的对应行</p></section><section><h3><b>04</b>不相邻的头能分到同一边吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">def distributed(groups):
+    order = [h for group in groups for h in group]
+    if sorted(order)!=list(range(4)):
+        raise ValueError(&quot;头编号错误&quot;)
+    return [sum(col) for col in zip(*(part(g) for g in groups))]
+groups = [[0,2],[1,3]]
+mixed = distributed(groups)
+bad = project([head(h) for h in [0,2,1,3]],wo)
+print(mixed,bad)
+assert close(mixed,ref) and close(bad,[15,3])
+try:
+    distributed([[0,2],[1,2]])
+except ValueError:
+    print(&quot;拒绝重复的头&quot;)
+else:
+    raise AssertionError</pre></details><pre>[18.0, 3.0] [15.0, 3.0]
+拒绝重复的头</pre><p><strong>核对要点</strong>　头和对应的权重行一起移动</p></section><section><h3><b>05</b>查询头够分，键值头也够吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">def needs(workers):
+    assert workers&gt;0 and 8%workers==0
+    size = 8//workers
+    owner = [h//4 for h in range(8)]
+    return [sorted(set(owner[i:i+size])) for i in range(0,8,size)]
+for p in (2,4,8):
+    print(p,needs(p))
+assert needs(2)==[[0],[1]]
+assert needs(4)==[[0],[0],[1],[1]]
+assert needs(8)==[[0]]*4+[[1]]*4</pre></details><pre>2 [[0], [1]]
+4 [[0], [0], [1], [1]]
+8 [[0], [0], [0], [0], [1], [1], [1], [1]]</pre><p><strong>核对要点</strong>　先画出每组查询依赖的键和值</p></section></article><article id="lesson-150"><a href="../classrooms/150/index.html">← 回到第 150 课互动课堂</a><div class="eyebrow">第 150 课　词表并行</div><h2>词表分散在两边，谁选出下一个词</h2><p>按词表切分输出矩阵，用局部最高分和全局编号还原贪心选择，检验平局、填充和分片内概率误差。</p><section><h3><b>01</b>先给六个候选分别算分</h3><details><summary>查看第 1 格代码</summary><pre class="code">words = [&quot;结束&quot;,&quot;请&quot;,&quot;今天&quot;,&quot;明天&quot;,&quot;开馆&quot;,&quot;闭馆&quot;]
+x = [2,1]
+w = [[0,2,1,2,2,1],[0,0,-1,0,1,2]]
+def project(z,matrix):
+    assert len(z)==len(matrix)&gt;0 and len({len(r) for r in matrix})==1
+    return [sum(a*b for a,b in zip(z,c)) for c in zip(*matrix)]
+scores = project(x,w)
+ref = scores.index(max(scores))
+print(scores,ref,words[ref])
+assert scores==[0,4,1,4,5,4] and ref==4</pre></details><pre>[0, 4, 1, 4, 5, 4] 4 开馆</pre><p><strong>核对要点</strong>　输入乘输出矩阵，每列对应一个词</p></section><section><h3><b>02</b>两个本地一号为什么不同</h3><details><summary>查看第 2 格代码</summary><pre class="code">left = project(x,[r[:3] for r in w])
+right = project(x,[r[3:] for r in w])
+def candidate(values,start):
+    best = max(values)
+    pos = values.index(best)
+    return best,start+pos
+cards = [candidate(left,0),candidate(right,3)]
+print(left,right,cards)
+assert left+right==scores
+assert cards==[(4,1),(5,4)]</pre></details><pre>[0, 4, 1] [4, 5, 4] [(4, 1), (5, 4)]</pre><p><strong>核对要点</strong>　连续分片的起点加本地偏移</p></section><section><h3><b>03</b>两边最高分相同，先来先赢吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">def choose(pairs):
+    def order(pair):
+        score,idx = pair
+        return score,-idx
+    return max(pairs,key=order)[1]
+tie = [0,5,5,4,5,4]
+both = [candidate(tie[:3],0),candidate(tie[3:],3)]
+print(choose(cards),both,choose(both),max(both))
+assert choose(cards)==ref
+assert both==[(5,1),(5,4)] and max(both)==(5,4)
+assert choose(both)==choose(both[::-1])==tie.index(max(tie))==1</pre></details><pre>4 [(5, 1), (5, 4)] 1 (5, 4)</pre><p><strong>核对要点</strong>　先比分数，同分选择较小的全局编号</p></section><section><h3><b>04</b>本地九成把握也会输吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import exp,isclose
+def softmax(z):
+    m = max(z)
+    w = [exp(v-m) for v in z]
+    return [a/sum(w) for a in w]
+p = softmax(left)[1]
+q = softmax(right)[1]
+all_p = softmax(scores)
+print(round(p,3),round(q,3),all_p[1],all_p[4])
+assert p&gt;q and all_p[1]&lt;all_p[4]
+assert isclose(all_p[1]/all_p[4],exp(-1))
+assert all_p.index(max(all_p))==ref</pre></details><pre>0.936 0.576 0.17281948578212195 0.4697720678051784</pre><p><strong>核对要点</strong>　各自归一的概率分母不同</p></section><section><h3><b>05</b>真实分数全是负数时谁会赢</h3><details><summary>查看第 5 格代码</summary><pre class="code">valid = [-3,-1,-4,-2,-1]
+padded = valid+[0]
+def distributed(z,n,width):
+    assert 0&lt;n&lt;=len(z) and width&gt;=1
+    picks = []
+    for start in range(0,len(z),width):
+        end = min(n,start+width)
+        part = z[start:end]
+        if part:
+            picks.append(candidate(part,start))
+    return choose(picks)
+wrong = distributed(padded,6,3)
+ok = distributed(padded,5,3)
+print(wrong,ok,words[ok])
+assert wrong==5 and ok==valid.index(max(valid))==1
+for z,n in [(scores,6),(tie,6),(padded,5)]:
+    expected = z[:n].index(max(z[:n]))
+    for width in range(1,7):
+        assert distributed(z,n,width)==expected</pre></details><pre>5 1 请</pre><p><strong>核对要点</strong>　先排除无效编号再选局部最高</p></section></article><article id="lesson-151"><a href="../classrooms/151/index.html">← 回到第 151 课互动课堂</a><div class="eyebrow">第 151 课　流水线切段</div><h2>把模型前后两段交给两个人</h2><p>切开两层前向计算，传递带编号的中间向量，核对两条独立请求和同一请求连续生成的区别。</p><section><h3><b>01</b>切开之前，谁来判断对错</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import deque
+w1=((1,2),(-1,1))
+w2=((3,-1),(1,2))
+def linear(x,w):
+    assert len(x)==len(w)==2
+    return tuple(sum(a*b for a,b in zip(x,col))
+                 for col in zip(*w))
+def full(x):
+    h=linear(x,w1)
+    h=tuple(max(0,v) for v in h)
+    return linear(h,w2)
+x=(2,1)
+scores=full(x)
+print(scores,scores.index(max(scores)))
+assert scores==(8,9) and scores.index(max(scores))==1</pre></details><pre>(8, 9) 1</pre><p><strong>核对要点</strong>　两层都算完，再比较候选分数</p></section><section><h3><b>02</b>传原输入，还是传中间结果</h3><details><summary>查看第 2 格代码</summary><pre class="code">def front(x):
+    raw=linear(x,w1)
+    return tuple(max(0,v) for v in raw)
+def back(h):
+    return linear(h,w2)
+y=(1,3)
+hidden=front(y)
+good=back(hidden)
+bad=back(linear(y,w1))
+print(hidden,good,bad,back(y))
+assert hidden==(0,5)
+assert good==full(y)==(5,10)
+assert bad==(-1,12) and back(y)==(6,5)
+assert back(front(x))==scores</pre></details><pre>(0, 5) (5, 10) (-1, 12) (6, 5)</pre><p><strong>核对要点</strong>　每段只负责自己那部分层</p></section><section><h3><b>03</b>形状一样，怎样避免交错请求</h3><details><summary>查看第 3 格代码</summary><pre class="code">def send(name,step,x):
+    return name,step,front(x)
+def receive(packet,expected):
+    name,step,h=packet
+    if (name,step)!=expected:
+        raise ValueError(&quot;tag&quot;)
+    if len(h)!=2:
+        raise ValueError(&quot;shape&quot;)
+    return back(h)
+a=send(&quot;A&quot;,1,x)
+b=send(&quot;B&quot;,1,y)
+print(a,receive(a,(&quot;A&quot;,1)))
+assert receive(a,(&quot;A&quot;,1))==scores
+for packet,tag,reason in [(b,(&quot;A&quot;,1),&quot;tag&quot;),(a,(&quot;A&quot;,2),&quot;tag&quot;),
+                          ((&quot;A&quot;,1,(5,)),(&quot;A&quot;,1),&quot;shape&quot;)]:
+    try:
+        receive(packet,tag)
+    except ValueError as err:
+        print(str(err))
+        assert str(err)==reason
+    else:
+        raise AssertionError(&quot;accepted invalid packet&quot;)</pre></details><pre>(&#x27;A&#x27;, 1, (1, 5)) (8, 9)
+tag
+tag
+shape</pre><p><strong>核对要点</strong>　请求编号和生成步一起核对</p></section><section><h3><b>04</b>两个人从哪一拍开始同时工作</h3><details><summary>查看第 4 格代码</summary><pre class="code">inputs={&quot;A&quot;:x,&quot;B&quot;:y}
+todo=deque(inputs)
+link=deque()
+out={}
+trace=[]
+while todo or link:
+    old=None
+    if link:
+        old=link.popleft()
+    key=todo.popleft() if todo else None
+    if key:
+        message=send(key,1,inputs[key])
+        link.append(message)
+    if old:
+        expected=list(inputs)[len(out)]
+        out[expected]=receive(old,(expected,1))
+    trace.append((key,old[0] if old else None))
+print(trace,out)
+assert trace==[(&quot;A&quot;,None),(&quot;B&quot;,&quot;A&quot;),(None,&quot;B&quot;)]
+assert out=={k:full(v) for k,v in inputs.items()}</pre></details><pre>[(&#x27;A&#x27;, None), (&#x27;B&#x27;, &#x27;A&#x27;), (None, &#x27;B&#x27;)] {&#x27;A&#x27;: (8, 9), &#x27;B&#x27;: (5, 10)}</pre><p><strong>核对要点</strong>　同一拍的两段处理不同请求</p></section><section><h3><b>05</b>同一句的两个新词也只用三拍吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">table={0:x,1:(3,0)}
+token=0
+tokens=[]
+for step in (1,2):
+    vec=table[token]
+    packet=send(&quot;A&quot;,step,vec)
+    pair=receive(packet,(&quot;A&quot;,step))
+    token=pair.index(max(pair))
+    tokens.append(token)
+    print(step,pair,token)
+    assert pair==full(vec)
+assert tokens==[1,0]
+assert 2*len(tokens)==4 and len(trace)==3</pre></details><pre>1 (8, 9) 1
+2 (15, 9) 0</pre><p><strong>核对要点</strong>　选好上一个词，才知道下一步输入</p></section></article><article id="lesson-152"><a href="../classrooms/152/index.html">← 回到第 152 课互动课堂</a><div class="eyebrow">第 152 课　微批次</div><h2>切成几个小批，流水线才能忙起来</h2><p>画出三段流水线处理四个微批次的六拍轨迹，计算空档占比，再用固定开销检查拆分代价。</p><section><h3><b>01</b>从八张单子切出四个微批次</h3><details><summary>查看第 1 格代码</summary><pre class="code">from itertools import chain
+def split(items,size):
+    assert size&gt;0
+    return [items[i:i+size] for i in range(0,len(items),size)]
+items=list(range(1,9))
+groups=split(items,2)
+flat=list(chain.from_iterable(groups))
+print(groups,split(items,3))
+assert len(groups)==4 and flat==items
+assert list(map(len,split(items,3)))==[3,3,2]</pre></details><pre>[[1, 2], [3, 4], [5, 6], [7, 8]] [[1, 2, 3], [4, 5, 6], [7, 8]]</pre><p><strong>核对要点</strong>　按独立请求切，保持原来顺序</p></section><section><h3><b>02</b>哪一拍能让三段都忙起来</h3><details><summary>查看第 2 格代码</summary><pre class="code">def schedule(p,m):
+    assert p&gt;0 and m&gt;0
+    rows=[]
+    for t in range(1,m+p):
+        row=[]
+        for s in range(p):
+            k=t-s
+            row.append(k if 1&lt;=k&lt;=m else 0)
+        rows.append(row)
+    return rows
+grid=schedule(3,len(groups))
+for t,row in enumerate(grid,1):
+    print(t,row)
+assert grid[2]==[3,2,1] and grid[4]==[0,4,3]
+assert grid[-1]==[0,0,4] and len(grid)==6</pre></details><pre>1 [1, 0, 0]
+2 [2, 1, 0]
+3 [3, 2, 1]
+4 [4, 3, 2]
+5 [0, 4, 3]
+6 [0, 0, 4]</pre><p><strong>核对要点</strong>　同一批得等上一段先算完</p></section><section><h3><b>03</b>表格填满了，答案也算对了吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">ops=[lambda x:x+1,lambda x:x*2,lambda x:x-1]
+done={}
+for row in grid:
+    new={}
+    for s,k in enumerate(row):
+        if k:
+            assert (s,k) not in done
+            if s==0:
+                data=groups[k-1]
+            else:
+                data=done[s-1,k]
+            new[s,k]=[ops[s](v) for v in data]
+    done.update(new)
+out=[v for k in range(1,5) for v in done[2,k]]
+print(out,len(done))
+assert len(done)==12
+assert out==[2*x+1 for x in items]</pre></details><pre>[3, 5, 7, 9, 11, 13, 15, 17] 12</pre><p><strong>核对要点</strong>　只读取上一拍已经完成的结果</p></section><section><h3><b>04</b>十八格里为什么空了六格</h3><details><summary>查看第 4 格代码</summary><pre class="code">def stats(p,m):
+    rows=schedule(p,m)
+    total=p*len(rows)
+    idle=sum(row.count(0) for row in rows)
+    assert idle==total-p*m
+    return total,idle
+for m in (1,4,8):
+    total,idle=stats(3,m)
+    print(m,total,idle,f&quot;{idle/total:.1%}&quot;)
+assert stats(3,4)==(18,6)
+assert all(len(schedule(p,m))==p+m-1
+           for p in range(1,6) for m in range(1,9))</pre></details><pre>1 9 6 66.7%
+4 18 6 33.3%
+8 30 6 20.0%</pre><p><strong>核对要点</strong>　总拍数与可工作格数分开计算</p></section><section><h3><b>05</b>空档比例最低就能最早结束吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">def cost(m,setup):
+    assert len(items)%m==0
+    size=len(items)//m
+    tick=setup+size
+    return tick,len(schedule(3,m))*tick
+times={}
+for m in (1,2,4,8):
+    tick,total=cost(m,1)
+    times[m]=total
+    print(m,tick,total)
+assert times=={1:27,2:20,4:18,8:20}
+assert min(times,key=times.get)==4
+assert [cost(m,0)[1] for m in (4,8)]==[12,10]</pre></details><pre>1 9 27
+2 5 20
+4 3 18
+8 2 20</pre><p><strong>核对要点</strong>　固定八条输入，再比较模拟总耗时</p></section></article><article id="lesson-153"><a href="../classrooms/153/index.html">← 回到第 153 课互动课堂</a><div class="eyebrow">第 153 课　流水线平衡</div><h2>层数对半分，为什么还有人在等</h2><p>逐层累计模拟代价，枚举三个切分点，用四批前向时间表检查传输开销怎样改变最优选择。</p><section><h3><b>01</b>对半分层能平分工作吗</h3><details><summary>查看第 1 格代码</summary><pre class="code">layers=[4,2,1,1]
+def split_at(k):
+    assert 0&lt;k&lt;len(layers)
+    a=sum(layers[:k])
+    b=sum(layers[k:])
+    assert a+b==sum(layers)
+    return a,b
+pairs=[split_at(k) for k in range(1,4)]
+print(pairs)
+assert pairs==[(4,4),(6,2),(7,1)]</pre></details><pre>[(4, 4), (6, 2), (7, 1)]</pre><p><strong>核对要点</strong>　累计每个微批次的前向代价</p></section><section><h3><b>02</b>后段什么时候才能开始第二批</h3><details><summary>查看第 2 格代码</summary><pre class="code">def timeline(costs,m):
+    assert m&gt;0 and all(c&gt;=0 for c in costs)
+    free=[0]*len(costs)
+    rows=[]
+    for _ in range(m):
+        ready=0
+        row=[]
+        for j,c in enumerate(costs):
+            t=max(ready,free[j])
+            ready=t+c
+            free[j]=ready
+            row.append((t,ready))
+        rows.append(row)
+    return rows
+two=timeline(split_at(2),2)
+print(two)
+assert two==[[(0,6),(6,8)],[(6,12),(12,14)]]
+assert two[1][1][0]-two[0][1][1]==4</pre></details><pre>[[(0, 6), (6, 8)], [(6, 12), (12, 14)]]</pre><p><strong>核对要点</strong>　输入到达和本段空闲都要满足</p></section><section><h3><b>03</b>四个微批次怎样最早交齐</h3><details><summary>查看第 3 格代码</summary><pre class="code">def ends(costs,m=4):
+    rows=timeline(costs,m)
+    return [r[-1][1] for r in rows]
+times={}
+for k,pair in enumerate(pairs,1):
+    t=ends(pair)
+    print(k,t)
+    times[k]=t[-1]
+    assert t[-1]==sum(pair)+3*max(pair)
+assert times=={1:20,2:26,3:29}
+assert ends(pairs[1])==[8,14,20,26]</pre></details><pre>1 [8, 12, 16, 20]
+2 [8, 14, 20, 26]
+3 [8, 15, 22, 29]</pre><p><strong>核对要点</strong>　先比较计算耗时，暂不计传输</p></section><section><h3><b>04</b>中间结果太大，均衡方案还占优吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">links={1:8,2:1,3:1}
+def elapsed(k,link):
+    a,b=split_at(k)
+    costs=(a,link,b)
+    return ends(costs)[-1]
+sim={k:elapsed(k,v) for k,v in links.items()}
+print(sim)
+assert sim=={1:40,2:27,3:30}
+row=timeline((4,8,4),2)[1]
+print(row)
+assert row==[(4,8),(12,20),(20,24)]</pre></details><pre>{1: 40, 2: 27, 3: 30}
+[(4, 8), (12, 20), (20, 24)]</pre><p><strong>核对要点</strong>　传输一次只能服务一个微批次</p></section><section><h3><b>05</b>链路要快到什么程度才值得改切法</h3><details><summary>查看第 5 格代码</summary><pre class="code">limit=sim[2]
+wins=[]
+for delay in range(1,9):
+    total=elapsed(1,delay)
+    print(delay,total)
+    if total&lt;limit:
+        wins.append(delay)
+assert wins==[1,2,3,4]
+print(max(wins),ends((4,2,4)))
+assert ends((4,2,4))==[10,14,18,22]</pre></details><pre>1 21
+2 22
+3 23
+4 24
+5 28
+6 32
+7 36
+8 40
+4 [10, 14, 18, 22]</pre><p><strong>核对要点</strong>　重新比较全部可行的切分点</p></section></article><article id="lesson-154"><a href="../classrooms/154/index.html">← 回到第 154 课互动课堂</a><div class="eyebrow">第 154 课　混合并行</div><h2>八个工作进程怎样分组</h2><p>为两副本、两阶段、两路张量切分生成进程组，用两条不同输入核对每一份分片和最终输出。</p><section><h3><b>01</b>八个进程分别站在哪个位置</h3><details><summary>查看第 1 格代码</summary><pre class="code">from itertools import product
+def rank(d,p,t):
+    assert all(i in (0,1) for i in (d,p,t))
+    return 4*d+2*p+t
+coords={}
+for pos in product(range(2),repeat=3):
+    coords[rank(*pos)]=pos
+print(coords)
+assert set(coords)==set(range(8))
+assert coords[5]==(1,0,1)
+assert all(rank(*pos)==r for r,pos in coords.items())</pre></details><pre>{0: (0, 0, 0), 1: (0, 0, 1), 2: (0, 1, 0), 3: (0, 1, 1), 4: (1, 0, 0), 5: (1, 0, 1), 6: (1, 1, 0), 7: (1, 1, 1)}</pre><p><strong>核对要点</strong>　固定编号顺序，保证坐标可逆</p></section><section><h3><b>02</b>五号的三个伙伴分别是谁</h3><details><summary>查看第 2 格代码</summary><pre class="code">from collections import defaultdict
+def groups(axis):
+    by=defaultdict(list)
+    for r,pos in coords.items():
+        a=pos[:axis]
+        b=pos[axis+1:]
+        by[a+b].append(r)
+    pairs=list(by.values())
+    assert len(pairs)==4 and all(len(g)==2 for g in pairs)
+    assert sorted(r for g in pairs for r in g)==list(range(8))
+    return pairs
+dp,pp,tp=[groups(axis) for axis in range(3)]
+print(&quot;DP&quot;,dp,&quot;PP&quot;,pp,&quot;TP&quot;,tp)
+assert [1,5] in dp and [5,7] in pp and [4,5] in tp</pre></details><pre>DP [[0, 4], [1, 5], [2, 6], [3, 7]] PP [[0, 2], [1, 3], [4, 6], [5, 7]] TP [[0, 1], [2, 3], [4, 5], [6, 7]]</pre><p><strong>核对要点</strong>　每次只改变一个坐标</p></section><section><h3><b>03</b>两条请求进入不同副本</h3><details><summary>查看第 3 格代码</summary><pre class="code">inputs=[(1,3),(3,1)]
+w1=((1,2),(2,-1))
+w2=((2,1),(1,3))
+def column(x,w,t):
+    return sum(a*row[t] for a,row in zip(x,w))
+parts={}
+for d,t in product(range(2),repeat=2):
+    r=rank(d,0,t)
+    z=column(inputs[d],w1,t)
+    parts[r]=max(0,z)
+print(parts)
+assert parts=={0:7,1:0,4:5,5:5}</pre></details><pre>{0: 7, 1: 0, 4: 5, 5: 5}</pre><p><strong>核对要点</strong>　同一份输入只在本段组内共享</p></section><section><h3><b>04</b>前段拆成两路，后段怎样接</h3><details><summary>查看第 4 格代码</summary><pre class="code">partial={}
+for src,dst in pp:
+    d,p,t=coords[dst]
+    assert p==1 and src==rank(d,0,t)
+    h=parts[src]
+    row=w2[t]
+    pair=tuple(h*v for v in row)
+    partial[dst]=pair
+print(partial)
+assert partial=={2:(14,7),3:(0,0),6:(10,5),7:(5,15)}</pre></details><pre>{2: (14, 7), 3: (0, 0), 6: (10, 5), 7: (5, 15)}</pre><p><strong>核对要点</strong>　后段按第二层权重的输入行取数</p></section><section><h3><b>05</b>组内相加，组间保留不同答案</h3><details><summary>查看第 5 格代码</summary><pre class="code">def add(i,j):
+    return tuple(a+b for a,b in zip(partial[i],partial[j]))
+def full(x):
+    h=[max(0,column(x,w1,t)) for t in (0,1)]
+    return tuple(column(h,w2,t) for t in (0,1))
+out={}
+for i,j in tp:
+    d,p,t=coords[i]
+    if p==1:
+        out[d]=add(i,j)
+wrong=add(2,7)
+print(out,wrong)
+assert out=={d:full(x) for d,x in enumerate(inputs)}
+assert out=={0:(14,7),1:(15,20)}
+assert wrong==(19,22) and wrong!=out[0]</pre></details><pre>{0: (14, 7), 1: (15, 20)} (19, 22)</pre><p><strong>核对要点</strong>　用未切分的两层前向做对照</p></section></article><article id="lesson-155"><a href="../classrooms/155/index.html">← 回到第 155 课互动课堂</a><div class="eyebrow">第 155 课　专家并行</div><h2>热门专家太忙，空闲的人能帮忙吗</h2><p>模拟两个进程的专家分发与回传，按来源和原位置还原结果，对照复制热门专家前后的负载。</p><section><h3><b>01</b>六个词元会走向哪一边</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import Counter
+inputs=[[2,5,3],[1,2,3]]
+def route(x):
+    scores=(6-x,x)
+    return scores.index(max(scores))
+tasks=[(src,i,x,route(x)) for src,row in enumerate(inputs)
+       for i,x in enumerate(row)]
+load=Counter(e for src,i,x,e in tasks)
+print(tasks,dict(load))
+assert load=={0:5,1:1} and route(3)==0</pre></details><pre>[(0, 0, 2, 0), (0, 1, 5, 1), (0, 2, 3, 0), (1, 0, 1, 0), (1, 1, 2, 0), (1, 2, 3, 0)] {0: 5, 1: 1}</pre><p><strong>核对要点</strong>　先定逻辑专家，再找执行进程</p></section><section><h3><b>02</b>有多少份输入真正跨过进程边界</h3><details><summary>查看第 2 格代码</summary><pre class="code">def dispatch(assignments):
+    boxes=[[],[]]
+    counts=[[0,0],[0,0]]
+    for dst,task in assignments:
+        src=task[0]
+        boxes[dst].append(task)
+        counts[src][dst]+=1
+    return boxes,counts
+boxes,counts=dispatch((task[3],task) for task in tasks)
+print(counts,list(map(len,boxes)))
+assert counts==[[2,1],[3,0]]
+assert list(map(len,boxes))==[5,1]
+assert counts[0][1]+counts[1][0]==4</pre></details><pre>[[2, 1], [3, 0]] [5, 1]</pre><p><strong>核对要点</strong>　本地命中无需跨进程发送</p></section><section><h3><b>03</b>收到结果的顺序还能直接用吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">def expert(e,x):
+    return 2*x+1 if e==0 else x+10
+def execute(boxes,available):
+    back=[[],[]]
+    remote=0
+    for dst,box in enumerate(boxes):
+        for src,i,x,e in box:
+            assert e in available[dst]
+            y=expert(e,x)
+            back[src].append((i,y))
+            remote+=int(src!=dst)
+    return back,remote
+back,n=execute(boxes,[{0},{1}])
+print(back,n)
+assert back[0]==[(0,5),(2,7),(1,15)] and n==4
+assert n+counts[0][1]+counts[1][0]==8</pre></details><pre>[[(0, 5), (2, 7), (1, 15)], [(0, 3), (1, 5), (2, 7)]] 4</pre><p><strong>核对要点</strong>　回传按来源分组，恢复原位置</p></section><section><h3><b>04</b>三份结果到齐就一定正确吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">def restore(back):
+    result=[]
+    for src,items in enumerate(back):
+        row=[None]*len(inputs[src])
+        for i,y in items:
+            assert 0&lt;=i&lt;len(row)
+            assert row[i] is None
+            row[i]=y
+        assert None not in row
+        result.append(row)
+    return result
+ref=[[expert(route(x),x) for x in row] for row in inputs]
+out=restore(back)
+print(out,expert(0,2),expert(1,2))
+assert out==ref==[[5,15,7],[3,5,7]]
+assert expert(0,2)!=expert(1,2)</pre></details><pre>[[5, 15, 7], [3, 5, 7]] 5 12</pre><p><strong>核对要点</strong>　检查漏项和重复，再对照完整答案</p></section><section><h3><b>05</b>让机器换活，怎样保住原答案</h3><details><summary>查看第 5 格代码</summary><pre class="code">def replay(keep):
+    plan=[]
+    for task in tasks:
+        src,i,x,e=task
+        local=src==1 and e==0 and i&lt;keep
+        dst=1 if local else e
+        plan.append((dst,task))
+    inbox,flow=dispatch(plan)
+    replies,n=execute(inbox,[{0},{0,1}])
+    assert restore(replies)==ref
+    return list(map(len,inbox)),n+flow[0][1]+flow[1][0]
+runs=[replay(k) for k in range(3)]
+print(runs)
+assert runs==[([5,1],8),([4,2],6),([3,3],4)]</pre></details><pre>[([5, 1], 8), ([4, 2], 6), ([3, 3], 4)]</pre><p><strong>核对要点</strong>　逻辑专家保持不变，只改执行位置</p></section></article><article id="lesson-156"><a href="../classrooms/156/index.html">← 回到第 156 课互动课堂</a><div class="eyebrow">第 156 课　上下文并行</div><h2>长文切在两边，注意力怎样算完整</h2><p>给同一个查询分块计算注意力，用三项统计量合并结果，再和完整计算核对。</p><section><h3><b>01</b>把一个查询放到三条记录前</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import log, exp, isclose
+left = [(1000, 2), (1000, 4)]
+right = [(1000 + log(4), 10)]
+def attend(rows):
+    m = max(s for s,v in rows)
+    w = [exp(s-m) for s,v in rows]
+    return sum(a*v for a,(_,v) in zip(w,rows))/sum(w)
+ref = attend(left + right)
+print(ref)
+assert isclose(ref,46/6)</pre></details><pre>7.666666666666672</pre><p><strong>核对要点</strong>　注意力的分母覆盖全部可见位置</p></section><section><h3><b>02</b>两个正确的局部答案也能合错</h3><details><summary>查看第 2 格代码</summary><pre class="code">a,b = attend(left),attend(right)
+wrong = (a+b)/2
+by_count = (2*a+b)/3
+print(a,b,wrong,by_count)
+assert wrong==6.5 and by_count&lt;wrong&lt;ref</pre></details><pre>3.0 10.0 6.5 5.333333333333333</pre><p><strong>核对要点</strong>　每块归一化都会丢掉相对分量</p></section><section><h3><b>03</b>每一块都交一张明细单</h3><details><summary>查看第 3 格代码</summary><pre class="code">def stats(rows):
+    if not rows: return None
+    m = max(s for s,v in rows)
+    z = sum(exp(s-m) for s,v in rows)
+    t = sum(exp(s-m)*v for s,v in rows)
+    return m,z,t
+L,R = stats(left),stats(right)
+print(L,R)
+assert L[1:]==(2,6) and R[1:]==(1,10)</pre></details><pre>(1000, 2.0, 6.0) (1001.3862943611199, 1.0, 10.0)</pre><p><strong>核对要点</strong>　记录最大分数、权重和与加权和</p></section><section><h3><b>04</b>换算分子时也要换算分母</h3><details><summary>查看第 4 格代码</summary><pre class="code">def merge(a,b):
+    if a is None: return b
+    if b is None: return a
+    m = max(a[0],b[0])
+    u,v = exp(a[0]-m),exp(b[0]-m)
+    return m,u*a[1]+v*b[1],u*a[2]+v*b[2]
+_,den,num = merge(L,R)
+print(den,num,num/den)
+assert isclose(num/den,ref)</pre></details><pre>1.4999999999999982 11.499999999999995 7.666666666666672</pre><p><strong>核对要点</strong>　用全局最大值重新缩放两边</p></section><section><h3><b>05</b>最后一块没有可见位置怎么办</h3><details><summary>查看第 5 格代码</summary><pre class="code">def read(parts):
+    acc = None
+    for part in parts:
+        acc = merge(acc,stats(part))
+    if acc is None: raise ValueError(&#x27;无可见位置&#x27;)
+    return acc[2]/acc[1]
+rows = left+right
+for data in [rows,[(s-1000,v) for s,v in rows]]:
+    assert isclose(read([data[:1],data[1:]]),ref)
+print(read([left,[]]))
+assert read([[],left,[]])==3
+try: read([[],[]])
+except ValueError as e: print(e)
+else: raise AssertionError</pre></details><pre>3.0
+无可见位置</pre><p><strong>核对要点</strong>　整块不可见就跳过，全部为空要约定行为</p></section></article><article id="lesson-157"><a href="../classrooms/157/index.html">← 回到第 157 课互动课堂</a><div class="eyebrow">第 157 课　分离式推理</div><h2>预填充和解码分开，缓存怎么交接</h2><p>算出提示缓存的传输量，明确首个词由谁生成，再用位置和版本检查一次交接。</p><section><h3><b>01</b>先约定首个词由谁生成</h3><details><summary>查看第 1 格代码</summary><pre class="code">prompt = [8,3,6,2]
+first = 17
+past = len(prompt)
+after = prompt+[first]
+print(past,after,len(after))
+assert past==4 and len(after)==5</pre></details><pre>4 [8, 3, 6, 2, 17] 5</pre><p><strong>核对要点</strong>　提示的缓存与刚选出的词分开交付</p></section><section><h3><b>02</b>每多读一项要搬多少数据</h3><details><summary>查看第 2 格代码</summary><pre class="code">layers,kv_heads,d = 2,2,4
+unit = 2*layers*kv_heads*d*2
+size = 1024*unit
+print(unit,size,size/1024)
+assert unit==64 and size==65536</pre></details><pre>64 65536 64.0</pre><p><strong>核对要点</strong>　按键值头数、层数和元素宽度计算</p></section><section><h3><b>03</b>时间预算里还剩多少余量</h3><details><summary>查看第 3 格代码</summary><pre class="code">def cost(n,b):
+    seconds = n/(b*1024**2)
+    return .25+1000*seconds
+transfer = cost(size,64)
+print(transfer,cost(size,128))
+assert transfer==1.2265625 and cost(size,128)&gt;transfer/2</pre></details><pre>1.2265625 0.73828125</pre><p><strong>核对要点</strong>　统一字节单位，再加启动时间</p></section><section><h3><b>04</b>长度相同就可以直接续写吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">want = dict(req=&#x27;A&#x27;,version=&#x27;v1&#x27;,pos=past,layout=(2,2,4,2))
+def accept(meta):
+    return meta==want
+cases = [want,dict(want,req=&#x27;B&#x27;),dict(want,version=&#x27;v2&#x27;),
+         dict(want,pos=5),dict(want,layout=(2,4,2,2))]
+flags = list(map(accept,cases))
+print(flags)
+assert flags==[True,False,False,False,False]</pre></details><pre>[True, False, False, False, False]</pre><p><strong>核对要点</strong>　核对请求、版本、布局和下一位置</p></section><section><h3><b>05</b>首词很快，第二个词为什么迟了</h3><details><summary>查看第 5 格代码</summary><pre class="code">sent = 8
+def second(free):
+    start = max(sent+transfer,free)
+    return start+2
+print(second(8)-sent,second(12)-sent)
+assert second(8)==11.2265625 and second(12)==14</pre></details><pre>3.2265625 6</pre><p><strong>核对要点</strong>　把交接画在首词之后的时间线上</p></section></article><article id="lesson-158"><a href="../classrooms/158/index.html">← 回到第 158 课互动课堂</a><div class="eyebrow">第 158 课　通信成本</div><h2>多加一条快链路，为什么还会变慢</h2><p>把传输拆成启动和搬运两项，对比整包、小包与重叠执行的结束时刻。</p><section><h3><b>01</b>先把字节和秒放在同一张纸上</h3><details><summary>查看第 1 格代码</summary><pre class="code">def move(mib,gib_s):
+    return 1000*mib/(1024*gib_s)
+base = .25+move(8,4)
+print(move(8,4),base)
+assert base==2.203125</pre></details><pre>1.953125 2.203125</pre><p><strong>核对要点</strong>　一次发送也要等待启动</p></section><section><h3><b>02</b>搬得更快，怎么反而晚到</h3><details><summary>查看第 2 格代码</summary><pre class="code">def send(n):
+    return .25*n+move(8,8)
+wins = [n for n in range(1,9)
+        if send(n)&lt;base]
+print(send(8),wins)
+assert send(8)==2.9765625 and wins==[1,2,3,4]</pre></details><pre>2.9765625 [1, 2, 3, 4]</pre><p><strong>核对要点</strong>　拆包增加固定代价的次数</p></section><section><h3><b>03</b>通信能藏在计算后面吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">def finish(independent):
+    assert 0&lt;=independent&lt;=5
+    meet = max(3,independent)
+    return meet+(5-independent)
+print(finish(0),finish(5),finish(2))
+assert [finish(i) for i in (0,5,2)]==[8,5,6]</pre></details><pre>8 5 6</pre><p><strong>核对要点</strong>　只有独立的工作可以提前开工</p></section><section><h3><b>04</b>一定要攒到整包再发吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">half = .25+move(4,8)
+def split(early):
+    return max(early+half,4)+half
+whole = 4+send(1)
+print(split(1),whole,split(4))
+assert split(1)==split(3)&lt;whole&lt;split(4)</pre></details><pre>4.73828125 5.2265625 5.4765625</pre><p><strong>核对要点</strong>　同时记录准备时刻与链路空闲时刻</p></section><section><h3><b>05</b>缩短发送能让用户更早收到吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">def saved(other):
+    old = max(other,whole)
+    return old-max(other,split(1))
+print([saved(t) for t in [4,5,6]])
+assert saved(4)&gt;saved(5)&gt;saved(6)==0</pre></details><pre>[0.48828125, 0.2265625, 0]</pre><p><strong>核对要点</strong>　看阻塞最后一步的是哪条路径</p></section></article><article id="lesson-159"><a href="../classrooms/159/index.html">← 回到第 159 课互动课堂</a><div class="eyebrow">第 159 课　故障与一致性</div><h2>少了一份结果，能不能先交答案</h2><p>模拟迟到、重复与版本混用，写出只接纳同一轮完整结果的收集函数。</p><section><h3><b>01</b>两封信和两个来源有区别吗</h3><details><summary>查看第 1 格代码</summary><pre class="code">good = [(0,4),(1,7)]
+dup = [good[0],good[0]]
+def complete(rows):
+    return sorted(r for r,v in rows)==[0,1]
+print([sum(v for r,v in xs) for xs in (good,dup)])
+assert len(good)==len(dup) and complete(good) and not complete(dup)</pre></details><pre>[11, 8]</pre><p><strong>核对要点</strong>　同时检查来源集合与消息数</p></section><section><h3><b>02</b>还差一毫秒能不能先填零</h3><details><summary>查看第 2 格代码</summary><pre class="code">def timed(t,limit=8):
+    data = [(3,good[0]),(t,good[1])]
+    xs = [x for at,x in data
+          if at&lt;=limit]
+    if not complete(xs): return None
+    return sum(v for r,v in xs)
+print(timed(8),timed(9))
+assert timed(8)==11 and timed(9) is None</pre></details><pre>11 None</pre><p><strong>核对要点</strong>　超时结果不参与预测</p></section><section><h3><b>03</b>签名不同也可能来自两轮</h3><details><summary>查看第 3 格代码</summary><pre class="code">key = (&#x27;A&#x27;,&#x27;v1&#x27;,1)
+variants = [(&#x27;B&#x27;,&#x27;v1&#x27;,1),(&#x27;A&#x27;,&#x27;v2&#x27;,1),(&#x27;A&#x27;,&#x27;v1&#x27;,2)]
+checks = [k==key for k in variants]
+print(key,checks)
+assert not any(checks)</pre></details><pre>(&#x27;A&#x27;, &#x27;v1&#x27;, 1) [False, False, False]</pre><p><strong>核对要点</strong>　用请求号、版本和尝试次数区分</p></section><section><h3><b>04</b>先检查消息，再对局部值求和</h3><details><summary>查看第 4 格代码</summary><pre class="code">def collect(batch,expected,limit=8):
+    seen = {}
+    for at,k,r,val in batch:
+        if at&gt;limit: continue
+        if k!=expected: return &#x27;归属错误&#x27;,None
+        if r not in (0,1) or r in seen: return &#x27;来源错误&#x27;,None
+        seen[r] = val
+    if len(seen)!=2: return &#x27;超时&#x27;,None
+    return &#x27;成功&#x27;,sum(seen.values())
+a,b = (3,key,0,4),(7,key,1,7)
+cases = [[a,b],[a],[a,b,a],[a,(7,variants[1],1,7)]]
+results = [collect(c,key) for c in cases]
+print(results)
+assert results==[(&#x27;成功&#x27;,11),(&#x27;超时&#x27;,None),(&#x27;来源错误&#x27;,None),(&#x27;归属错误&#x27;,None)]
+assert collect([a,(7,key,1,-4)],key)==(&#x27;成功&#x27;,0)</pre></details><pre>[(&#x27;成功&#x27;, 11), (&#x27;超时&#x27;, None), (&#x27;来源错误&#x27;, None), (&#x27;归属错误&#x27;, None)]</pre><p><strong>核对要点</strong>　给每种拒收情况留下原因</p></section><section><h3><b>05</b>重开一轮也要检查剩余时间</h3><details><summary>查看第 5 格代码</summary><pre class="code">retry = (&#x27;A&#x27;,&#x27;v1&#x27;,2)
+fresh = [(2,retry,0,4),(6,retry,1,7)]
+remaining = 15-8
+print(collect(fresh,retry,remaining))
+assert collect([a,fresh[1]],retry,remaining)[0]==&#x27;归属错误&#x27;
+assert collect(fresh,retry,remaining)==(&#x27;成功&#x27;,11)
+assert collect(fresh,retry,13-8)==(&#x27;超时&#x27;,None)</pre></details><pre>(&#x27;成功&#x27;, 11)</pre><p><strong>核对要点</strong>　换编号，重算完整的一组</p></section></article><article id="lesson-160"><a href="../classrooms/160/index.html">← 回到第 160 课互动课堂</a>　<a href="结课验收台.html">结课验收台 →</a><div class="eyebrow">第 160 课　第八季综合实战</div><h2>让两个进程合写一条播报</h2><p>在本机启动两个 Python 子进程，分别执行分片计算，对齐全部九个分数并拦住四种坏消息。</p><section><h3><b>01</b>先给三种场景各留一行分数</h3><details><summary>查看第 1 格代码</summary><pre class="code">X = [[1,0,0],[0,1,0],[0,0,1]]
+W1 = [[2,1,-1,1],[-1,2,3,-2],[1,-2,1,4]]
+W2 = [[2,0,0],[0,1,0],[0,2,0],[0,0,2]]
+bias = [0,1,0]
+def mm(a,b):
+    assert all(len(row)==len(b) for row in a)
+    return [[sum(i*j for i,j in zip(row,col)) for col in zip(*b)] for row in a]
+def relu(a):
+    return [[max(0,t) for t in row] for row in a]
+def addbias(a):
+    return [[x+b for x,b in zip(row,bias)] for row in a]
+hidden = relu(mm(X,W1))
+ref = addbias(mm(hidden,W2))
+print(hidden,ref)
+assert ref==[[4,2,2],[0,9,0],[2,3,8]]</pre></details><pre>[[2, 1, 0, 1], [0, 2, 3, 0], [1, 0, 1, 4]] [[4, 2, 2], [0, 9, 0], [2, 3, 8]]</pre><p><strong>核对要点</strong>　用手工权重搭一个小分类器</p></section><section><h3><b>02</b>第一张表切列，第二张表切行</h3><details><summary>查看第 2 格代码</summary><pre class="code">def shard(rank):
+    i = 2*rank
+    a = [row[i:i+2] for row in W1]
+    return dict(rank=rank,req=&#x27;batch-8&#x27;,ver=&#x27;v1&#x27;,x=X,a=a,b=W2[i:i+2])
+jobs = [shard(0),shard(1)]
+print(jobs[1][&#x27;a&#x27;],jobs[1][&#x27;b&#x27;])
+assert jobs[1][&#x27;a&#x27;][0]==[-1,1] and jobs[1][&#x27;b&#x27;]==W2[2:]
+assert [x+y for x,y in zip(jobs[0][&#x27;a&#x27;],jobs[1][&#x27;a&#x27;])]==W1</pre></details><pre>[[-1, 1], [3, -2], [1, 4]] [[0, 2, 0], [0, 0, 2]]</pre><p><strong>核对要点</strong>　同一隐藏单元的两段权重跟着走</p></section><section><h3><b>03</b>把两份小表分别交给解释器</h3><details><summary>查看第 3 格代码</summary><pre class="code">import json,sys,subprocess
+from concurrent.futures import ThreadPoolExecutor
+worker = &#x27;&#x27;&#x27;
+import json,sys
+j = json.load(sys.stdin)
+def mul(x,w):
+    return [[sum(i*k for i,k in zip(row,col)) for col in zip(*w)] for row in x]
+h = [[max(t,0) for t in row] for row in mul(j[&quot;x&quot;],j[&quot;a&quot;])]
+out = {k:j[k] for k in (&quot;rank&quot;,&quot;req&quot;,&quot;ver&quot;)}
+out[&quot;part&quot;] = mul(h,j[&quot;b&quot;])
+print(json.dumps(out))
+&#x27;&#x27;&#x27;
+def run(job):
+    cmd = [sys.executable,&#x27;-c&#x27;,worker]
+    proc = subprocess.run(cmd,input=json.dumps(job),capture_output=True,
+                          text=True,timeout=15,check=True)
+    return json.loads(proc.stdout)
+with ThreadPoolExecutor(max_workers=2) as pool:
+    msgs = list(pool.map(run,jobs))
+print([m[&#x27;part&#x27;] for m in msgs])
+assert [m[&#x27;part&#x27;][0] for m in msgs]==[[4,1,0],[0,0,2]]</pre></details><pre>[[[4, 1, 0], [0, 2, 0], [2, 0, 0]], [[0, 0, 2], [0, 6, 0], [0, 2, 8]]]</pre><p><strong>核对要点</strong>　通过标准输入输出交换数据</p></section><section><h3><b>04</b>公告相同，分数也一定对吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">def valid(p):
+    return (type(p) is list and len(p)==3 and
+            all(type(row) is list and len(row)==3 and
+                all(type(x) is int for x in row) for row in p))
+def merge(messages):
+    seen = {}
+    for m in messages:
+        r = m[&#x27;rank&#x27;]
+        if type(r) is not int or r not in (0,1) or r in seen: raise ValueError(&#x27;来源&#x27;)
+        if (m[&#x27;req&#x27;],m[&#x27;ver&#x27;])!=(&#x27;batch-8&#x27;,&#x27;v1&#x27;): raise ValueError(&#x27;归属&#x27;)
+        if not valid(m[&#x27;part&#x27;]): raise ValueError(&#x27;载荷&#x27;)
+        seen[r] = m[&#x27;part&#x27;]
+    if len(seen)!=2: raise ValueError(&#x27;缺失&#x27;)
+    total = [[i+j for i,j in zip(a,b)] for a,b in zip(seen[0],seen[1])]
+    return addbias(total)
+labels = [&#x27;照常开放&#x27;,&#x27;延时开放&#x27;,&#x27;转入室内&#x27;]
+def read(scores):
+    return [labels[row.index(max(row))] for row in scores]
+got = merge(msgs)
+assert got==ref
+print(got,read(got))
+assert read(got)==labels==read(addbias(got)) and got!=addbias(got)</pre></details><pre>[[4, 2, 2], [0, 9, 0], [2, 3, 8]] [&#x27;照常开放&#x27;, &#x27;延时开放&#x27;, &#x27;转入室内&#x27;]</pre><p><strong>核对要点</strong>　先核对每一个分数再读类别</p></section><section><h3><b>05</b>坏消息能不能让播报停下来</h3><details><summary>查看第 5 格代码</summary><pre class="code">a,b = msgs
+faults = [[a],[a,a],[a,dict(b,ver=&#x27;v2&#x27;)],[a,dict(b,req=&#x27;other&#x27;)]]
+reasons = []
+for bad in faults:
+    try: merge(bad)
+    except ValueError as e: reasons.append(str(e))
+    else: raise AssertionError(&#x27;错误放行&#x27;)
+assert reasons==[&#x27;缺失&#x27;,&#x27;来源&#x27;,&#x27;归属&#x27;,&#x27;归属&#x27;]
+restored = merge([b,a])
+assert restored==ref
+print(reasons,read(restored))</pre></details><pre>[&#x27;缺失&#x27;, &#x27;来源&#x27;, &#x27;归属&#x27;, &#x27;归属&#x27;] [&#x27;照常开放&#x27;, &#x27;延时开放&#x27;, &#x27;转入室内&#x27;]</pre><p><strong>核对要点</strong>　拒收缺失、重复、版本或请求混用</p></section></article>
+<footer><a href="../index.html#season-8">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>

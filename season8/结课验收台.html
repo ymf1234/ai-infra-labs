@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>分布式推理实战 · 结课验收台 | AI Infra 第八季 · 第 160 课</title>
+<style>
+:root{--bg:#f7f8f3;--ink:#162e42;--dim:#53697a;--line:#d6e0e3;--navy:#102f3c;--mint:#abebd3;--amber:#ffd579;--ok:#086956;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);margin:0;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;border:0;cursor:pointer;font-weight:640;color:inherit;background:none;padding:0;border-radius:9px;transition:background .15s}
+button:hover:not(:disabled){filter:brightness(.95)}button:disabled{cursor:default;opacity:.52}
+button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #3494ec;outline-offset:3px}
+button,a{touch-action:manipulation}h1,h2,p{margin:0}h2{font-size:18px;line-height:1.4}svg{display:block}
+header,main,footer{width:min(1120px,94%);margin:auto}
+header,.brand,.row,.toolbar,.chips,.packetTop,.faults,.lane,.owner,.status,.field{display:flex;align-items:center;gap:10px}
+header{padding:15px 0;flex-wrap:wrap}.brand{font-weight:750;font-size:16px}.brand span{font-weight:540;font-size:14px;color:var(--dim);border-left:1px solid #bfcaca;margin-left:4px;padding-left:13px}
+#reset,header>a{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;color:#35536a;border:1px solid #cbd8dd;min-height:38px;padding:5px 13px;border-radius:10px;text-decoration:none;background:white}
+#reset{margin-left:auto}
+.hero{overflow:hidden;background:var(--navy);padding:23px 28px;border-radius:19px;color:#fff;position:relative;isolation:isolate}
+
+h1{font-size:clamp(26px,3vw,35px);line-height:1.35;margin:4px 0}
+.hero .art{position:absolute;right:2%;top:50%;transform:translateY(-50%);width:36%;max-height:94%;z-index:-1}
+.kicker{font-weight:680;font-size:13px;letter-spacing:.04em;color:var(--mint)}
+.hero p{color:#d7ece8}.chips{margin-top:16px;gap:9px}
+.chips button{font-size:15px;min-height:43px;display:flex;align-items:center;justify-content:center;gap:12px;background:#1c4551;padding:9px 17px;color:#edf6f4;border:1px solid #4a6a6c}
+.chips button[aria-pressed=true]{color:#122f3c;background:var(--mint);border-color:var(--mint)}
+.chips small{font:520 13px var(--mono)}
+.panel,.toolbar{min-width:0;background:white;border:1px solid var(--line);border-radius:15px;padding:19px 21px;box-shadow:0 2px 4px #12344804}
+.row,.toolbar,.packetTop{justify-content:space-between}.row,.toolbar,.faults{flex-wrap:wrap}
+.toolbar{gap:12px;margin:14px 0;padding:13px 18px}
+.field{gap:12px}.field label{font-weight:680}.field select{font:inherit;color:var(--ink);border-radius:9px;border:1px solid #beced2;background:#fff;padding:7px 26px 7px 10px;min-height:41px}
+#restore,#audit{padding:9px 17px;border:1px solid #cbd6da;min-height:42px;font-size:14px;background:#f6f9f9}
+#audit{background:var(--amber);border-color:var(--amber);color:#182c3c}
+.status{font-size:14px;color:var(--ok);font-weight:640;gap:6px}
+.status:before{content:"";height:8px;width:8px;border-radius:50%;background:currentColor}
+[data-ok=false] .status,[data-ok=false] #decision{color:#a53614}
+.sub,.muted,footer{font-size:13px;color:var(--dim)}.sub{margin-top:5px}
+.mainGrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}
+h2{display:flex;align-items:center;gap:10px}
+h2 small{font:700 13px var(--mono);border-radius:7px;background:#def4ed;color:#006459;padding:5px 7px}
+.tag{color:#4c6470;background:#edf3f5;font:580 13px var(--mono);border-radius:6px;padding:5px 8px}
+.packet{margin-top:13px;padding:14px 16px;background:var(--bg1);border:1px solid var(--border);border-radius:12px}
+[data-rank="0"]{--bg1:#ebf7f2;--fg1:#006a5e;--border:#c0e6da}
+[data-rank="1"]{--bg1:#ebf2fd;--fg1:#21558d;--border:#c9dcee}
+.packetTop{gap:6px;flex-wrap:wrap;color:var(--fg1);font-size:13px;line-height:1.5}
+.packetTop strong{font-weight:750;font-size:15px}.packetTop span{font:560 13px var(--mono)}
+.owner{gap:7px}.owner i{height:9px;width:9px;border:2px solid var(--fg1);border-radius:50%}
+.lane{margin-top:12px;color:var(--fg1);justify-content:space-between;gap:6px}
+.stack{display:grid;gap:6px;text-align:center}.stack small{font-size:12px;color:#47616c}.stack b{font:700 17px var(--mono);letter-spacing:.02em;padding:6px 9px;border-radius:7px;background:#fff;border:1px solid var(--border);white-space:nowrap}
+.stack:last-child b{color:white;background:var(--fg1);border-color:var(--fg1)}
+.pipe{margin-top:21px;font-size:19px}.packet.ignored{background:#fff6ee;border-color:#efc6ae;--fg1:#983c1a;--border:#f0d1b7}
+.notice{display:block;margin:12px 0 0;border-radius:10px;color:#83411e;font-size:14px;background:#fff2e7;padding:11px 13px}
+.notice[hidden]{display:none}
+#decision{color:var(--ok);background:#e5f5ed;border-radius:11px;padding:11px 14px;margin-top:14px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
+#decision strong{font-size:22px;font-weight:730}
+[data-ok=false] #decision{background:#fff0e6}
+.totalGrid{display:grid;grid-template-columns:minmax(82px,1.15fr) repeat(3,1fr);align-items:center;text-align:center;font-size:14px;gap:4px;margin-top:10px}
+.totalGrid span{font-size:13px;color:var(--dim);padding:3px 0}
+.totalGrid div{background:#f4f7f8;font:650 16px var(--mono);padding:6px 4px;border-radius:7px;color:var(--ink)}
+.totalGrid .left{text-align:left;font-weight:600;font-family:inherit;color:var(--dim);background:none;font-size:14px;padding-left:0}
+.totalGrid .zero{color:#006a5e;background:#ebf7f2}.totalGrid .one{color:#21558d;background:#ebf2fd}
+.totalGrid .best{background:#0a7464;color:white}.totalGrid .sum{border:1px solid #d8e3e6}
+.totalGrid [data-col]{font-weight:650}
+#check,#auditBox{margin-top:14px;scroll-margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:center;margin-top:11px}
+th{color:var(--dim);font-size:13px;font-weight:600;background:#f3f7f8}
+th,td{padding:9px 5px;white-space:nowrap}
+td{border-bottom:1px solid #e5ebec}
+td:nth-child(2),td:nth-child(3){font:620 15px var(--mono)}
+td button{font-size:14px;color:#185c78;padding:4px;text-decoration:underline;text-underline-offset:4px}
+tr[aria-current=true]{background:#edf8f4}tr[aria-current=true] td:first-child{box-shadow:inset 3px 0 #0e7866}
+td:last-child{color:var(--ok);font-weight:650}
+[data-ok=false] td:last-child{color:#a33514}
+details{margin-top:14px;color:#476071;font-size:14px}
+summary{cursor:pointer;color:#235975;font-weight:650}details p{margin:9px 0}
+.weights{display:flex;flex-wrap:wrap;gap:10px}.weights pre{background:#eff4f6;border-radius:10px;padding:10px 14px;font:14px/1.6 var(--mono);margin:0;flex:1;min-width:max-content}
+#verdict{color:var(--ok);background:#e4f7ee;padding:5px 10px;font-size:14px;border-radius:6px;font-weight:650}
+#cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+#cases button{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#275063;background:#f6f9fa;border:1px solid #dbe6e8;padding:10px 12px;font-size:14px}
+#cases button[aria-pressed=true]{border-color:#128471;background:#e9f7f3}
+#cases b{font-size:13px;color:var(--ok)}
+#cases .fail b,#auditBox[data-pass=false] #verdict{color:#a53614}
+#summary{margin:12px 0 0;color:var(--dim);font-size:14px}
+footer{padding:16px 2px 30px}
+@media(max-width:985px){
+.panel{padding:17px 15px}.toolbar{padding:12px 14px}.stack b{font-size:15px;padding:6px 7px}.packet{padding:13px}.hero .art{width:32%}
+}
+@media(max-width:845px){
+.mainGrid{grid-template-columns:1fr}.hero{padding:19px 20px}.stack{flex:1}.stack:last-child{flex:1.25}.toolbar .status{display:none}.field{gap:7px}
+.chips button{padding:8px 13px}.hero .art{width:31%;right:1%}.hero p{font-size:14px}
+}
+@media(max-width:650px){
+body{font-size:14px}
+header,main,footer{width:calc(100% - 26px)}header{gap:6px;padding:11px 0}.brand{font-size:14px;gap:6px}.brand span{display:none}.brand svg{width:29px;height:29px}
+#reset,header>a{font-size:13px;min-height:34px;padding:3px 8px}header>a{margin-left:auto}
+.hero{padding:16px;border-radius:14px}.kicker{font-size:12px}h1{font-size:24px}
+.hero .art{top:2px;right:0;transform:none;width:33%;max-width:154px}
+.hero p{margin-top:7px;font-size:13px}.chips{gap:7px;margin-top:12px}
+.chips button{display:grid;flex:1;gap:1px;font-size:14px;padding:6px 1px}.chips small{font-size:12px}
+.panel,.toolbar{padding:14px 13px;border-radius:13px}.toolbar{margin:10px 0;gap:9px;padding:10px}
+.toolbar .field,.faults{width:100%}.field select{flex:1;font-size:15px;min-width:0;min-height:37px}
+#restore,#audit{padding:7px 4px;flex:1;min-height:38px}
+.mainGrid,.row{gap:9px}h2{font-size:16px;gap:7px}.tag{font-size:12px}.packet{padding:11px;margin-top:10px}
+.lane{gap:4px}.stack b{padding:7px 2px;font-size:14px}.pipe{font-size:16px}.packetTop strong{font-size:14px}.packetTop span{font-size:12px}
+#check,#auditBox{margin-top:10px}.totalGrid .left,.totalGrid span{font-size:13px}
+th,td{font-size:12px;padding:7px 2px}td:nth-child(2),td:nth-child(3),td button{font-size:13px}
+#cases{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#cases button{font-size:13px;padding:9px 7px;gap:3px}#cases b{font-size:12px}
+#decision strong{font-size:20px}#summary,.notice,details{font-size:13px}
+}
+@media(max-width:370px){
+header,main,footer{width:calc(100% - 18px)}.hero{padding:14px}.hero .art{display:none}h1{font-size:22px}
+.panel{padding:11px 9px}.packet{padding:9px 7px}.stack small{font-size:11px}
+.stack b{font-size:13px}.pipe{font-size:13px}.tag{font-size:11px}
+.totalGrid{grid-template-columns:70px repeat(3,1fr)}.totalGrid .left,.totalGrid span{font-size:12px}
+#cases button{padding:8px 5px;font-size:12px}#cases b{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">
+<svg width="35" height="35" viewBox="0 0 40 40" aria-hidden="true">
+<path fill="#ffb95d" stroke="#183347" stroke-width="2" stroke-linejoin="round" d="M5 18 4 4l12 6q4-1 8 0L36 4l-1 14q6 18-15 18T5 18Z"/>
+<path d="M16 11v4m4-5v7m4-6v4" stroke="#cb6228" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M12 21v2m16-2v2m-11 4q1 3 3 0 2 3 3 0m-4-2h2M8 26l-6-1m6 4-5 1m29-4 6-1m-6 4 5 1" fill="none" stroke="#162f41" stroke-width="2" stroke-linecap="round"/>
+</svg>橘猫AI实验室 <span>AI Infra · 第八季</span></div>
+<button id="reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/></svg>复位</button>
+<a href="../index.html#season-8">← 第八季目录</a></header>
+<main>
+<section class="hero">
+<svg class="art" viewBox="0 0 410 180" aria-hidden="true">
+<defs><pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.1" fill="#50747f"/></pattern></defs>
+<rect width="410" height="180" fill="url(#dots)" opacity=".65"/>
+<path d="M75 89h32V43h29m-29 46v46h29M205 43h37v46h91m-128 46h37V89" fill="none" stroke="#8bb3bb" stroke-width="2.8" stroke-linejoin="round"/>
+<g fill="#c0d7f6"><circle cx="107" cy="89" r="5"/><circle cx="242" cy="89" r="5"/></g>
+<g fill="#abebd3"><rect x="130" y="14" width="79" height="58" rx="12"/><circle cx="228" cy="43" r="5"/></g>
+<g fill="#accfff"><rect x="130" y="106" width="79" height="58" rx="12"/><circle cx="228" cy="135" r="5"/></g>
+<path d="M146 32h29m-29 11h46m-46 11h20m-20 70h46m-46 11h20m-20 11h33" fill="none" stroke="#102f3c" stroke-width="5" stroke-linecap="round"/>
+<rect x="20" y="65" width="61" height="48" rx="10" fill="#edf6f4"/>
+<path d="M36 80h29m-29 9h29m-29 9h17" fill="none" stroke="#102f3c" stroke-width="4.5" stroke-linecap="round"/>
+<circle cx="279" cy="89" r="19" stroke="#8bb3bb" stroke-width="2" fill="#102f3c"/>
+<path d="M270 89h18m-9-9v18" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+<rect x="321" y="59" width="67" height="60" rx="14" fill="#ffd579"/>
+<path d="M337 85h8l15-11v30l-15-11h-8zm32-4q8 8 0 16" stroke="#16374a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
+<div class="kicker">第 160 课　/　结课验收台</div>
+<h1>分布式推理实战</h1>
+<p>让两个进程合写一条播报，换个场景核对分数。</p>
+<div class="chips" role="group" aria-label="选择批次中的一条输入">
+<button data-input="0">早场 <small>[1 0 0]</small></button>
+<button data-input="1">晚场 <small>[0 1 0]</small></button>
+<button data-input="2">雨天 <small>[0 0 1]</small></button>
+</div></section>
+<noscript>请启用 JavaScript，计算在本机浏览器内完成。</noscript>
+<section class="toolbar" aria-label="消息故障演练">
+<div class="field"><label for="fault">消息模拟</label><select id="fault"></select></div>
+<div class="status" id="health" aria-live="polite"></div>
+<div class="faults"><button id="restore">恢复正常</button><button id="audit">运行全部验收 →</button></div>
+</section>
+<div class="mainGrid">
+<section class="panel">
+<div class="row"><h2><small>01</small>两份局部结果</h2><span class="tag">batch-8 · v1</span></div>
+<p class="sub" id="explainer"></p>
+<div id="packets"></div>
+<p id="notice" class="notice" hidden></p>
+</section>
+<section class="panel">
+<div class="row"><h2><small>02</small>逐项合并</h2><span id="status" class="status"></span></div>
+<p class="sub">每列代表一种播报。两边按列求和，再加一次偏置。</p>
+<div class="totalGrid" id="sums" aria-label="各候选的原始分数"></div>
+<div id="decision" aria-live="polite"></div>
+</section>
+</div>
+<section class="panel" id="check">
+<div class="row"><h2><small>03</small>对照完整计算</h2><span class="tag" id="matched"></span></div>
+<p class="sub">每次都核对整批三条。点场景名可查看上方计算。完整计算独立使用两张未切分的权重表。</p>
+<table aria-label="分片与完整分数核对"><thead><tr><th>场景</th><th>完整计算</th><th>分片合并</th><th>播报结果</th></tr></thead><tbody id="compare"></tbody></table>
+<details id="weights"><summary>查看权重和手算步骤</summary>
+<p>输入是行向量。先乘第一张表，把每个负数变为零，再乘第二张表，加上偏置。分片时，零号取第一张表的前两列和第二张表的前两行，一号取剩余的列和行。两边都读取同一份输入。</p>
+<div class="weights">
+<pre>第一张表 W1
+  2   1  -1   1
+ -1   2   3  -2
+  1  -2   1   4</pre>
+<pre>第二张表 W2
+  2   0   0
+  0   1   0
+  0   2   0
+  0   0   2</pre>
+<pre>偏置
+  0   1   0</pre>
+</div>
+<p id="manual"></p>
+<p>选择「分数改动」试试。即使第一名没变，逐项对照仍会发现改动。完整重算只用于课堂验收，真实服务可用固定测试样本或抽样复测。</p>
+</details>
+</section>
+<section class="panel" id="auditBox" tabindex="-1">
+<div class="row"><h2>故障与恢复验收</h2><span id="verdict"></span></div>
+<p class="sub">每项都从原始输入重新计算。点击下方任一项，回到上方复查该情景。</p>
+<div id="cases"></div><p id="summary" aria-live="polite"></p>
+</section>
+</main>
+<footer>橘猫AI实验室 · 第八季 · 第 160 课　|　浏览器离线教学模拟。JavaScript 在本机逐项计算，模拟两个进程的分工和消息传递，未启动独立进程。分类器使用手写权重，无训练、无联网，未测 GPU 性能。场馆通知均为虚构示例。</footer>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const X=[[1,0,0],[0,1,0],[0,0,1]];
+const W1=[[2,1,-1,1],[-1,2,3,-2],[1,-2,1,4]];
+const W2=[[2,0,0],[0,1,0],[0,2,0],[0,0,2]];
+const bias=[0,1,0],scenes=['早场','晚场','雨天'],labels=['照常开放','延时开放','转入室内'];
+const batch='batch-8',version='v1';
+const expected=[[4,2,2],[0,9,0],[2,3,8]];
+const expectedParts=[[[4,1,0],[0,2,0],[2,0,0]],[[0,0,2],[0,6,0],[0,2,8]]];
+const choices=[
+  ['normal','正常回执','pass'],['missing','缺少一号','missing'],
+  ['duplicate','重复零号','duplicate'],['version','版本错误','version'],
+  ['batch','混入其他请求','batch'],['shape','形状错误','shape'],
+  ['nan','非有限数','nan'],['value','分数改动','value'],['recover','故障后恢复','pass']
+];
+const reasons={
+  missing:'没有收到一号的部分和。缺失的贡献不能用零替代。',
+  duplicate:'零号回执重复。同一批次中每个进程只能提交一次。',
+  version:'一号使用 v2，本批需要 v1。不同模型版本的结果不能合并。',
+  batch:'一号回执来自 batch-9，本批只接收 batch-8 的结果。',
+  shape:'一号的第一行只有两项。三条输入各需要三个分数。',
+  nan:'一号第一行含有非有限数 NaN，无法得到有效的总分。',
+  value:'早场第三项被加了 1。虽然第一名没变，分数与完整计算不一致，整批停发。',
+  rank:'成员编号必须是 0 或 1。'
+};
+const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const fmt=xs=>'['+xs.join(' ')+']';
+const best=xs=>xs.indexOf(Math.max(...xs));
+const relu=row=>row.map(x=>Math.max(0,x));
+function matmul(A,B){
+  if(!A.every(row=>row.length===B.length))throw Error('内积维度不符');
+  return A.map(row=>B[0].map((_,j)=>row.reduce((total,v,i)=>total+v*B[i][j],0)));
+}
+function full(){
+  const hidden=matmul(X,W1).map(relu);
+  return matmul(hidden,W2).map(row=>row.map((x,i)=>x+bias[i]));
+}
+function worker(rank){
+  const lo=2*rank,hi=lo+2;
+  const first=W1.map(row=>row.slice(lo,hi)),second=W2.slice(lo,hi);
+  const raw=matmul(X,first),hidden=raw.map(relu);
+  return {raw,hidden,reply:{batch,version,rank,values:matmul(hidden,second)}};
+}
+function inject(rows,kind){
+  if(kind==='missing')rows.pop();
+  if(kind==='duplicate')rows.push({...rows[0]});
+  if(kind==='version')rows[1].version='v2';
+  if(kind==='batch')rows[1].batch='batch-9';
+  if(kind==='shape')rows[1].values[0].pop();
+  if(kind==='nan')rows[1].values[0][2]=NaN;
+  if(kind==='value')rows[1].values[0][2]+=1;
+}
+function validate(rows){
+  const seen=new Set();
+  for(const m of rows){
+    if(m.batch!==batch)return 'batch';
+    if(m.version!==version)return 'version';
+    if(![0,1].includes(m.rank))return 'rank';
+    if(seen.has(m.rank))return 'duplicate';
+    seen.add(m.rank);
+    if(!Array.isArray(m.values)||m.values.length!==X.length||
+      !m.values.every(r=>Array.isArray(r)&&r.length===labels.length))return 'shape';
+    if(!m.values.every(row=>row.every(Number.isFinite)))return 'nan';
+  }
+  return seen.size===2?'pass':'missing';
+}
+function run(kind){
+  const reference=full(),workers=[worker(0),worker(1)];
+  const rows=workers.map(w=>({...w.reply,values:w.reply.values.map(row=>row.slice())}));
+  inject(rows,kind);
+  const base={reference,workers,rows};
+  const verdict=validate(rows);
+  if(verdict!=='pass')return {...base,verdict};
+  const pair=[0,1].map(rank=>rows.find(m=>m.rank===rank).values);
+  const combined=pair[0].map((row,r)=>row.map((v,c)=>v+pair[1][r][c]));
+  const scores=combined.map(row=>row.map((v,c)=>v+bias[c]));
+  if(!eq(scores,reference))return {...base,verdict:'value',attempt:scores};
+  return {...base,verdict:'pass',combined,scores};
+}
+let sample=0;
+const select=$('#fault');
+for(const [id,name] of choices)select.add(new Option(name,id));
+function render(){
+  const kind=select.value;
+  const r=run(kind),ok=r.verdict==='pass';
+  const scene=scenes[sample];
+  document.querySelectorAll('[data-input]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.input)===sample)));
+  document.body.dataset.ok=String(ok);
+  $('#health').textContent=ok?'整批通过，收到 2 份有效回执':'整批拦截，收到 '+r.rows.length+' 份回执';
+  $('#status').textContent=ok?'可以合并':r.attempt?'核对失败':'禁止合并';
+  $('#explainer').textContent=scene+'输入 '+fmt(X[sample])+'。先算各自的隐藏单元，把负数变为零，再算部分和。';
+  const stack=(label,x)=>'<div class="stack"><small>'+label+'</small><b>'+x+'</b></div>';
+  const link='<span class="pipe" aria-hidden="true">→</span>';
+  $('#packets').innerHTML=r.workers.map(({raw,hidden},rank)=>{
+    const msgs=r.rows.filter(m=>m.rank===rank),msg=msgs[0];
+    const faulty=msgs.length!==1||(!ok&&rank===1&&kind!=='duplicate');
+    const label=msgs.length===0?'缺失':msgs.length>1?'收到 2 份':msg.batch+' · '+msg.version;
+    const partial=msg?fmt(msg.values[sample]):'缺失';
+    return '<article class="packet'+(faulty?' ignored':'')+'" data-rank="'+rank+'"><div class="packetTop"><strong class="owner"><i></i>进程 '+rank+' · 列 '+(2*rank)+'、'+(2*rank+1)+'</strong><span>'+label+'</span></div><div class="lane">'+stack('第一层',fmt(raw[sample]))+link+stack('负值归零',fmt(hidden[sample]))+link+stack('回执部分和',partial)+'</div></article>';
+  }).join('');
+  $('#notice').hidden=ok;$('#notice').textContent=ok?'':reasons[r.verdict];
+  const line=(title,values,cls='',win=-1)=>'<div class="left">'+title+'</div>'+[0,1,2].map(i=>'<div class="'+cls+(i===win?' best':'')+'">'+(values?values[i]:'—')+'</div>').join('');
+  const row=ok?r.scores[sample]:null;
+  const winner=ok?best(row):-1;
+  const parts=[0,1].map(rank=>r.rows.find(m=>m.rank===rank)?.values[sample]);
+  $('#sums').innerHTML='<span></span>'+labels.map(x=>'<span data-col>'+x+'</span>').join('')+
+    line('零号',ok?parts[0]:null,'zero')+line('一号',ok?parts[1]:null,'one')+
+    line('部分和',ok?r.combined[sample]:null,'sum')+line('偏置',ok?bias:null)+
+    line('最终分数',row,'sum',winner);
+  $('#decision').innerHTML='<span>'+scene+' · '+(ok?'取最高分':'整批拒收')+'</span><strong id="prediction">'+(ok?labels[winner]:'暂停播报')+'</strong>';
+  $('#matched').textContent=ok?'3 / 3 一致':'未通过';
+  $('#compare').innerHTML=scenes.map((name,i)=>'<tr aria-current="'+(sample===i)+'"><td><button data-row="'+i+'">'+name+'</button></td><td>'+fmt(r.reference[i])+'</td><td>'+(ok?fmt(r.scores[i]):r.attempt?fmt(r.attempt[i]):'—')+'</td><td>'+(ok?labels[best(r.scores[i])]:'停发')+'</td></tr>').join('');
+  $('#manual').textContent=scene+'完整计算得到隐藏向量 '+fmt(relu(matmul([X[sample]],W1)[0]))+'，第二层乘积为 '+fmt(r.reference[sample].map((v,j)=>v-bias[j]))+'，加上 '+fmt(bias)+' 后是 '+fmt(r.reference[sample])+'。';
+  document.querySelectorAll('[data-case]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.case===kind)));
+}
+function audit(){
+  let count=0;
+  $('#cases').innerHTML=choices.map(([id,name,want])=>{
+    let restored=true;
+    if(id==='recover'){
+      const bad=run('version');
+      restored=bad.verdict==='version'&&!bad.scores;
+    }
+    const r=run(id);
+    const valid=restored&&r.verdict===want&&eq(r.reference,expected)&&
+      r.workers.every((w,i)=>eq(w.reply.values,expectedParts[i]))&&
+      (want==='pass'?eq(r.scores,expected):!r.scores);
+    if(valid)count++;
+    const text=valid?(want==='pass'?'通过':'已拦截'):'需复查';
+    return '<button data-case="'+id+'" class="'+(valid?'':'fail')+'">'+name+'<b>'+text+'</b></button>';
+  }).join('');
+  $('#verdict').textContent=count+' / '+choices.length+' 项通过';
+  $('#auditBox').dataset.pass=String(count===choices.length);
+  $('#summary').textContent=count===choices.length?'七种异常全部拦截。重新取得同批次、同版本的两份正确结果后，早场、晚场和雨天都恢复播报。':'存在未通过的检查，请逐项核对。';
+}
+function setKind(kind){select.value=kind;render()}
+function setInput(i){sample=Number(i);render()}
+document.querySelectorAll('[data-input]').forEach(b=>b.onclick=()=>setInput(b.dataset.input));
+select.onchange=render;
+$('#restore').onclick=()=>setKind('normal');
+$('#reset').onclick=()=>{sample=0;$('#weights').open=false;setKind('normal')};
+$('#compare').onclick=e=>{
+  const b=e.target.closest('[data-row]');if(!b)return;
+  setInput(b.dataset.row);$('.hero').scrollIntoView({block:'start'});
+};
+$('#cases').onclick=e=>{
+  const b=e.target.closest('[data-case]');if(!b)return;
+  setKind(b.dataset.case);$('.toolbar').scrollIntoView({block:'center'});
+};
+$('#audit').onclick=()=>{
+  audit();render();
+  $('#auditBox').focus({preventScroll:true});$('#auditBox').scrollIntoView({block:'start'});
+};
+audit();render();
+</script>
+</body>
+</html>
