@@ -1,0 +1,229 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>用户点了停止，缓存还在用吗 · AI Infra 第七季 第 135 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-7" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第七季 · 第 135 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-7"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../134/index.html">← 第 134 课</a><a href="../136/index.html">第 136 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第七季　/　第 135 课</div>
+    <h1>取消与回收<span class="teal">：用户点了停止，缓存还在用吗</span></h1>
+    <p>为不同阶段的请求处理取消，验证迟到输出被丢弃、共享页未误收、重复取消不多释放。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local" hidden><video></video><nav class="chapters"></nav>
+<input id="auto" type="checkbox"><button id="resume"></button><button id="jumpLab"></button></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s7-bili="135" href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=15" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 135 课，用户点了停止，缓存还在用吗">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:09</h2>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=15&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=15&amp;t=30" target="_blank" rel="noopener noreferrer"><span>00:30</span>先盘点持有者</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=15&amp;t=95" target="_blank" rel="noopener noreferrer"><span>01:35</span>分辨请求阶段</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=15&amp;t=159" target="_blank" rel="noopener noreferrer"><span>02:39</span>拦住后续调度</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=15&amp;t=226" target="_blank" rel="noopener noreferrer"><span>03:46</span>丢弃迟到结果</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=15&amp;t=290" target="_blank" rel="noopener noreferrer"><span>04:50</span>用旧通知复测</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=15" target="_blank" rel="noopener noreferrer">第 135 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-135.srt" download="AI-Infra-135.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/135.md">图文教程</a>
+  <a href="../../season7/实验输出对照.html#lesson-135">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>按顺序运行五格代码，只用 Python 标准库。用顺序调用模拟取消与完成通知的先后顺序。检查迟到结果、共享页面和重复释放。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-135-Colab.ipynb" download="AI-Infra-135-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-135-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>听众点了停止，已经在计算的下一枚词还会发出来吗？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验</h2>
+<p style="margin-top:8px">从空池里用 <code>admit(0)</code> 和 <code>admit(1)</code> 取得两条请求，分别调用 <code>submit</code>。第一条先 <code>complete(r, 0)</code> 再 <code>cancel(r)</code>，第二条先取消再用同一个编号 0 完成。比较两条输出和最后的 <code>free</code>。</p>
+<details><summary>做完再核对变式</summary><p>第一条保留 <code>[0]</code>，因为 0 是有效编号，完成通知先到。第二条在计算中收到取消，迟到的 0 被丢弃，输出为空。最后两条都已取消，四页全部回到池里。</p></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">给每个请求记录取消到达、停止派发、最后一次计算结束、页面可复用四个时刻。检查重复通知、迟到结果和共享前缀，再接入真实客户端断开事件。这里用顺序调用模拟异步回调。生产系统还需处理跨进程消息、并发同步和发送缓冲区，已经交付的内容无法撤回。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.vllm.ai/en/latest/api/vllm/v1/engine/async_llm/">vLLM · 异步引擎与请求中止 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.vllm.ai/en/latest/design/prefix_caching/">vLLM · 前缀缓存的共享与回收 ↗</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2309.06180">PagedAttention · 缓存共享原理 ↗</a></p><p><a target="_blank" rel="noopener" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season7/engine/README.md">双槽推理引擎 · 跟踪分页、补位、取消与回收 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-7"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../134/index.html">← 第 134 课</a><a href="../136/index.html">第 136 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第七季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/135.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 135, "starts": [0.0, 30.132, 94.712, 159.388, 225.504, 290.468], "duration": 368.844, "chaps": ["今天的任务", "先盘点持有者", "分辨请求阶段", "拦住后续调度", "丢弃迟到结果", "用旧通知复测"], "pauses": [87.219, 151.874, 216.338, 282.404, 349.13], "steps": [{"name": "先盘点持有者", "title": "两个请求各用两页，合计几页", "note": "共享前缀只占一个物理页", "text": "甲正在读长公告的提示词，前一段开场白放在零号页，后面已经读过的部分放在一号页。乙已经开始播报，沿用同一段开场白，也需要零号页，自己的后续内容则放在二号页。两条请求各自看见两页，实际只占三页，因为零号页由它们共同持有，一共有两份引用。\n\n第一格给缓存池准备四个页号，再把每条请求用到的页列出来，逐个统计还有多少人在用。核对输出时，零号页应该出现两次，一号和二号各一次，空闲清单里只有三号页。这次我们只模拟资源管理，记录页号、请求所处的阶段和已发内容，暂时不计算真正的注意力。", "code": "from collections import Counter\npool=set(range(4))\ndef request(phase,pages=(),out=()):\n    return dict(phase=phase,pages=list(pages),\n                out=list(out),busy=False)\nA=request(\"prefill\",[0,1])\nB=request(\"decode\",[0,2],[7])\ndef count_refs(*group):\n    return Counter(p for r in group for p in r[\"pages\"])\nrefs=count_refs(A,B)\nfree=pool-set(refs)\nprint(dict(refs),sorted(free))\nassert refs=={0:2,1:1,2:1} and free=={3}", "quiz": ["四页缓存中，甲占零和一，乙占零和二，还有几页空闲？", ["零页", "两页", "一页"], 2, "两条请求共用零号页，物理上只占了三个不同的页。"], "lab": ["计算使用量", "缓存池一共四页，每条请求各引用两页。", [["没有共享", "空零页", "两条占四个不同的页。"], ["共用一页", "空一页", "三个不同页有引用。"], ["共用两页", "空两页", "每个共享页都有两份引用。"]]]}, {"name": "分辨请求阶段", "title": "排队和暂停时，停止要做什么", "note": "先阻止再次调度，按持有情况归还", "text": "先看还在排队的请求，它没有分到任何页面，取消之后只要保证调度器不再把它选进来。再看之前被暂停的请求，我们采用清页重算的策略，取消时要阻止以后恢复，不能再归还一次。最后看已经完成的请求，听众收到的内容没法撤回，迟来的停止通知也不该改写完成状态。\n\n第二格用同一个函数接收这三种通知，遇到已经结束或者正在等计算收尾的请求就直接返回。对照打印出来的状态，前两条变成已取消，最后一条仍然是已完成，之前发出的编号也还在。三条都没有在用的页面，处理前后空闲清单应该完全相同，别按曾经占过几页去做减法。", "code": "def release(r):\n    assert not r[\"busy\"]\n    for p in r[\"pages\"]:\n        assert refs[p]>0\n        refs[p]-=1\n        if refs[p]==0:\n            del refs[p]\n            free.add(p)\n    r[\"pages\"].clear()\ndef cancel(r):\n    if r[\"phase\"] in (\"finished\",\"cancelled\",\"draining\"):\n        return\n    if r[\"busy\"]:\n        r[\"phase\"]=\"draining\"\n        return\n    release(r)\n    r[\"phase\"]=\"cancelled\"\ndef eligible(r):\n    return not r[\"busy\"] and r[\"phase\"] in (\n        \"waiting\",\"paused\",\"prefill\",\"decode\")\nothers=[request(\"waiting\"),request(\"paused\",out=[6]),\n        request(\"finished\",out=[8])]\nfor r in others:\n    cancel(r)\n    print(r[\"phase\"],r[\"out\"])\n    assert not eligible(r)\nassert [r[\"phase\"] for r in others]==[\"cancelled\",\"cancelled\",\"finished\"]\nassert free=={3} and refs==count_refs(A,B)", "quiz": ["一个清页后等待重算的请求被取消，应该做什么？", ["阻止它重新恢复", "立刻重算一次", "按旧记录再归还缓存"], 0, "当前已经没有持有页，取消只需要让它退出后续调度。"], "lab": ["判断取消结果", "假设没有正在执行的计算，按请求现在的状态处理。", [["等待入场", "改为取消", "未分配页面。"], ["已清页暂停", "改为取消", "不能进入恢复队列。"], ["正常完成", "保持完成", "已经发出的结果原样保留。"]]]}, {"name": "拦住后续调度", "title": "计算还在进行，能立即还页吗", "note": "不接新工作，等待已提交的计算结束", "text": "乙刚把下一步计算交出去，这次计算可能还在读写缓存，小白就在这时按下了停止按钮。收到取消信号，先把乙改成等待收尾的状态，下一轮不能再选它，原来的页面也先保留。小白担心按钮没按上，又点了一遍，第二次取消应该得到同样的结果，不能再做一次清理。\n\n第三格用一个忙碌标记模拟还没结束的计算，先提交乙的工作，然后连续发送两次取消通知。请核对乙仍然持有零号和二号两页，三号页依旧空闲，正在读提示词的甲还能正常被选中。只把乙从下一轮名单里去掉，还不能证明上一轮已经停下，必须等到计算完成的通知再收回页面。", "code": "def submit(r):\n    assert eligible(r) and r[\"phase\"] in (\"prefill\",\"decode\")\n    r[\"busy\"]=True\nsubmit(B)\ncancel(B)\ncancel(B)\nprint(B,sorted(free))\nassert B[\"busy\"] and B[\"phase\"]==\"draining\"\nassert eligible(A) and not eligible(B)\nassert B[\"pages\"]==[0,2] and free=={3}\nassert refs==count_refs(A,B)", "quiz": ["乙已经取消但上一轮还可能写入，哪项操作安全？", ["马上把二号页给别人", "保留页面并停止新派发", "再派一轮检查状态"], 1, "已提交工作仍可能访问缓存，应先阻止新派发，等访问结束再复用。"], "lab": ["切换取消时刻", "乙持有零号和二号页，零号还由甲共用。", [["提交前取消", "可还二号页", "没有未结束的访问。"], ["提交后取消", "暂不还页", "等待本轮结束。"], ["提交后再点一次", "仍不还页", "第二个通知不能代替完成信号。"]]]}, {"name": "丢弃迟到结果", "title": "计算结束了，新词还能送出去吗", "note": "先查取消状态，再决定能否交付", "text": "现在乙这一轮的计算结束了，程序收到了新词九，也确认这轮工作不会再去读写原来的缓存。可乙已经进入等待收尾的状态，新算出的九就不能发送，之前交给听众的七仍然保留。接着逐页减掉乙的引用，二号页归零可以收回，零号页还留给甲，所以不能放进空闲清单。\n\n运行第四格，注意程序先清除忙碌标记，再检查是否收到过取消请求，只有正常路径才能追加输出。你应该看到乙的页面列表已经清空，输出列表里只有七，空闲清单里有二号和三号两页。把全部引用重新数一遍，和当前空闲页互相核对，确保没有一个页既被占着又被分配给别人。", "code": "def complete(r,word=None):\n    assert r[\"busy\"]\n    r[\"busy\"]=False\n    if r[\"phase\"]==\"draining\":\n        release(r)\n        r[\"phase\"]=\"cancelled\"\n        return\n    if word is not None:\n        r[\"out\"].append(word)\n        r[\"phase\"]=\"decode\"\ndef check(*group):\n    assert refs==count_refs(*group)\n    assert free==pool-set(refs)\n    assert set(refs)\u003c=pool\ncomplete(B,9)\nprint(B,dict(refs),sorted(free))\nassert B[\"out\"]==[7] and not B[\"pages\"]\nassert B[\"phase\"]==\"cancelled\" and free=={2,3}\nassert refs=={0:1,1:1}\ncheck(A,B)", "quiz": ["乙结束后，为什么零号页还不能复用？", ["甲还有一份引用", "零号页永不释放", "乙还要再播一次"], 0, "取消乙只会移除乙自己的引用，甲仍在使用这段共享前缀。"], "lab": ["核对计算完成时的处理", "假定新词九已算完，原来只向听众发过七。", [["没有取消", "交付九", "按普通解码路径追加。"], ["提前收到取消", "只保留七", "新词没有进入输出清单。"], ["新词已发出才取消", "保留七和九", "已交付的内容不能撤回。"]]]}, {"name": "用旧通知复测", "title": "页刚借给新人，又来一次取消", "note": "请求身份和页号必须分开", "text": "二号页现在空出来了，小白把它借给一条新请求，这个新人的身份和原来的乙完全分开。这时又来一次取消乙的旧通知，程序应该发现乙已经结束，不能顺着旧页号去碰新人的缓存。最后让甲在预填充过程中也收到取消，等这一块算完再释放，零号页终于没有人引用了。\n\n运行最后一格，甲这次刚好算出首词，但取消早一步到达，检查它的输出清单仍然为空。新请求正常发出一个词之后再取消，重复两次通知，四个页号应该都回到空闲清单而且没有重复。这里用顺序调用模拟消息先后，真实服务还要核对请求身份和计算完成信号，并保护并发更新。", "code": "def admit(p):\n    assert p in free\n    free.remove(p)\n    refs[p]+=1\n    return request(\"prefill\",[p])\nC=admit(2)\ncancel(B)\ncheck(A,B,C)\nassert C[\"pages\"]==[2] and free=={3}\nsubmit(A)\ncancel(A)\nassert free=={3}\ncomplete(A,5)\nprint(A,sorted(free))\nassert not A[\"out\"] and free=={0,1,3}\ncheck(A,B,C)\nsubmit(C)\ncomplete(C,4)\nassert C[\"phase\"]==\"decode\" and C[\"out\"]==[4]\ncancel(C)\ncancel(C)\ncheck(A,B,C)\nprint(C,sorted(free))\nassert C[\"out\"]==[4] and free==pool and not refs", "quiz": ["二号页已重新分给新人，旧取消通知又来了，怎么办？", ["清空新人的缓存", "把乙重新排队", "按旧请求的终态忽略"], 2, "页号可以复用，请求身份不能混用。旧请求已经结束，再取消不会触碰新持有者。"], "lab": ["逐步验收回收结果", "起点是乙已经结束，只有甲持有零号和一号页。", [["新人拿二号页", "空一页", "三号页仍空闲。"], ["甲完成取消", "空三页", "零、一、三号可用。"], ["新人也取消", "空四页", "所有引用归零。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra7-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和练习记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('取消之后能还几页？','每条请求有一页独占页，另有一页由全体共享。所有计算均已结束，取消数最多取请求总数。',[['持有请求数',1,10,3],['要取消几条',0,10,2]],(n,k)=>{const x=Math.min(n,k),released=x+(x===n?1:0);return ['实际取消 '+x+' 条，归还 '+released+' 页','独占页归还 '+x+' 页，共享页还剩 '+(n-x)+' 个引用。',released/(n+1)]})
+
+</script></body></html>

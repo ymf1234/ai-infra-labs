@@ -1,0 +1,229 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>把缓存压成整数，会改掉答案吗 · AI Infra 第七季 第 138 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-7" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第七季 · 第 138 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-7"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../137/index.html">← 第 137 课</a><a href="../139/index.html">第 139 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第七季　/　第 138 课</div>
+    <h1>量化实验<span class="teal">：把缓存压成整数，会改掉答案吗</span></h1>
+    <p>只量化注意力的键，比较还原误差、注意力输出和最终选词，核算分组额外开销。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local" hidden><video></video><nav class="chapters"></nav>
+<input id="auto" type="checkbox"><button id="resume"></button><button id="jumpLab"></button></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s7-bili="138" href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=18" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 138 课，把缓存压成整数，会改掉答案吗">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:37</h2>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=18&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=18&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>固定对照路径</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=18&amp;t=105" target="_blank" rel="noopener noreferrer"><span>01:45</span>选一把刻度尺</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=18&amp;t=174" target="_blank" rel="noopener noreferrer"><span>02:54</span>还原浮点数</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=18&amp;t=246" target="_blank" rel="noopener noreferrer"><span>04:06</span>重算注意力</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=18&amp;t=318" target="_blank" rel="noopener noreferrer"><span>05:18</span>核算额外开销</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=18" target="_blank" rel="noopener noreferrer">第 138 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-138.srt" download="AI-Infra-138.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/138.md">图文教程</a>
+  <a href="../../season7/实验输出对照.html#lesson-138">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>按顺序运行五格代码，只用 Python 标准库。用 Python 数值模拟键的对称量化，区分整数舍入、注意力结果与最终选词。没有打包真实的低比特缓存。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-138-Colab.ipynb" download="AI-Infra-138-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-138-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>两个键都只差一点，换成整数保存，为什么播报机选了另一个词？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验</h2>
+<p style="margin-top:8px">保留 <code>keys</code> 不变，先记录 <code>word(read(keys))</code> 和 <code>replay(3)</code>。再把 <code>values[1]</code> 从 10 改为 11，重复比较，最后恢复原值。键的量化误差没变，为什么选词结论却不同？</p>
+<details><summary>做完再核对变式</summary><p>原来全精度选开场，三位量化选等候。改成 11 后，量化结果也超过阈值 5，两条路径都选开场。两路的注意力输出仍不相等，说明选词相同不足以证明数值无误。</p></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">实际测试要分开检查键和值，固定输入，把各层误差、整段输出、内存峰值和吞吐放在同一张表里。这个反例特意选在决策边界附近。我们只在 Python 中模拟对称舍入，没有打包低比特数据，也没有实现论文里的非对称分组方案。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2402.02750">KIVI 缓存量化论文 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.python.org/3/library/functions.html#round">Python 舍入函数 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-7"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../137/index.html">← 第 137 课</a><a href="../139/index.html">第 139 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第七季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/138.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 138, "starts": [0.0, 30.804, 105.392, 174.124, 245.88, 318.476], "duration": 397.212, "chaps": ["今天的任务", "固定对照路径", "选一把刻度尺", "还原浮点数", "重算注意力", "核算额外开销"], "pauses": [98.004, 167.23, 237.099, 312.13, 382.001], "steps": [{"name": "固定对照路径", "title": "先算一遍没有压缩的结果", "note": "查询和值全程不改", "text": "先把今天的注意力缩成三个位置，每个位置只有一个数作为键，查询也只有一个数，固定为一，所以三个分数正好就是三个键。前两个键是零点四三和零点四九，差得很小。第三个键是负三，绝对值最大，先记住它，等下会用到。三个值依次是零、十、零。加权求和时，只有第二个位置有贡献，只要看它分到多少权重，就知道最终读出了多少。\n\n第一格先把分数减去最大值，取指数，再除以总和。把各个权重乘上相应的值，加在一起，得到约五点零七。小白给播报机定一个很简单的规则，读数大于五就选开场，否则选等候。第一轮的结果只比门槛高了一点。我们刻意选了一个靠近边界的例子。后面只有键会变，查询、值以及选词规则都留在原处。", "code": "from math import exp\nkeys=[.43,.49,-3.]\nvalues=[0,10,0]\ndef read(k):\n    w=[exp(x-max(k)) for x in k]\n    return sum(a*b for a,b in zip(w,values))/sum(w)\ndef word(y):\n    return \"开场\" if y>5 else \"等候\"\nbase=read(keys)\nprint(base,word(base))\nassert 5.07\u003cbase\u003c5.08", "quiz": ["谁直接贡献了非零的加权值？", ["第一个位置", "第二个位置", "第三个位置"], 1, "只有第二个值为十，另外两项仍会影响权重的分母。"], "lab": ["挪动选词门槛", "原读数约五点零七，严格大于才选开场。", [["门槛四", "开场", "明显高于门槛。"], ["门槛五", "开场", "余量只剩约零点零七。"], ["门槛六", "等候", "读数不够。"]]]}, {"name": "选一把刻度尺", "title": "什么决定了舍入的步长", "note": "每组最大绝对值决定公共刻度", "text": "现在只给每个数三个比特。为保持两边对称，这次用负三到正三的七个整数档，留一个编码不用。先找整组里最大的绝对值。负三虽然在注意力里分到的权重最小，却决定了这组数需要覆盖的范围。最大幅度三除以正端点三，得到一步长一。于是零点四三和零点四九两个数都被舍入到了零。\n\n运行第二格，观察函数如何先定正端点，再算步长，最后把每个数除以步长，取到最近的整数。整组全是零时要单独处理。我们把步长临时定成一，这样得到的整数仍然全是零，还避免了除零错误。用纸画一下刻度。如果最远那个点再远一点，另外两点就得共用一把更粗的尺，局部的区别可能随之消失。", "code": "def quant(k,bits):\n    assert bits>=2\n    limit=2**(bits-1)-1\n    scale=max(map(abs,k))/limit or 1.\n    return [round(x/scale) for x in k],scale\nq,s=quant(keys,3)\nprint(q,s)\nassert q==[0,0,-3] and s==1\nassert quant([0,0],3)==([0,0],1)", "quiz": ["哪一个键决定这组的步长？", ["负三", "零点四九", "零点四三"], 0, "最大绝对值是三，不能只看带符号的最大值。"], "lab": ["改变最大幅度", "仍然取三个比特和对称整数范围。", [["幅度三", "步长一", "三除以三。"], ["幅度六", "步长二", "覆盖更大范围。"], ["全零", "步长一", "使用约定的保护分支。"]]]}, {"name": "还原浮点数", "title": "乘回步长能恢复原来的差别吗", "note": "舍入丢掉的信息无法还原", "text": "把每个整数乘回刚才那把尺的步长。第一个键还原成零，和原来的零点四三相比，绝对误差是零点四三。第二个键也变成零，误差是零点四九。现在两个键完全相同，同一个查询给它们的注意力分数也就一样了。第三个键正好落在负三这条刻度线上，所以这一项没有误差。一个数还原得准，并不表示其余位置也准。\n\n运行第三格，把每个位置的前后差值列出来。这里只看绝对值，避免正负误差相加后掩盖局部的问题。最近整数舍入且没有越界截断时，每个数离最近刻度最多半个步长。用断言检查这三个位置有没有越界。再看一遍那两个零。即使把它们转成更高精度的小数，也没有办法凭空猜出哪个原来大一点。", "code": "restored=[i*s for i in q]\npairs=zip(keys,restored)\nerr=[abs(a-b) for a,b in pairs]\nprint(restored,err)\nassert max(err)\u003c=s/2 and err[2]==0\nassert restored[0]==restored[1]", "quiz": ["本例最大的绝对误差是多少？", ["零", "零点零六", "零点四九"], 2, "第二个位置损失了零点四九，零点零六是两个原始键之间的差距。"], "lab": ["检查各位置", "看还原前后的绝对差。", [["位置一", "0.43", "原值变成零。"], ["位置二", "0.49", "接近半个步长。"], ["位置三", "0", "整数刻度恰好命中。"]]]}, {"name": "重算注意力", "title": "一点偏差真的会换词吗", "note": "观察读数有没有跨过决策线", "text": "拿回第一格的函数，先读原来的三个键，结果约为五点零七。这里决定选词的安全余量只有零点零七左右。用三比特还原后的键再读一次，结果降到约四点八八。橘子看着门口的屏幕，开场两个字换成了等候。换成八比特重跑同一组数据，输出大约五点一，回到了门槛上方。选词相同，并不代表数值已经完全还原。\n\n第四格里多放了一行四比特，看看结果。前两个键仍然挤在同一格，因此这一次多给一位也没能挽回选词。要是把门槛改成四，三比特前后都会选开场。这里既要看数值偏差，也得看原来距离决策边界还有多远。这一次翻转证明有这样的可能。想知道真实模型多常发生这种变化，得换成有代表性的输入，大量对照。", "code": "def replay(bits):\n    a,b=quant(keys,bits)\n    y=read([i*b for i in a])\n    return round(y,3),word(y)\nfor bits in [3,4,8]:\n    print(bits,replay(bits))\nassert replay(3)[1]!=word(base)==replay(8)[1]\nassert replay(8)[0]!=round(base,3)", "quiz": ["八比特选词和原来一样，能证明什么？", ["每个数都相等", "这个例子决策相同", "所有输入都没损失"], 1, "数值仍然有偏差，本例没有越过门槛。"], "lab": ["查看位宽", "对比原始门槛五。", [["三比特", "等候", "读数约四点八八。"], ["四比特", "等候", "读数约四点九二。"], ["八比特", "开场", "读数约五点一。"]]]}, {"name": "核算额外开销", "title": "四比特就只占原来的四分之一吗", "note": "每组还要带上比例尺", "text": "最后来算一笔理想的存储账。假定一组有十六个键分量，原来每个用十六位，一共就是二百五十六位。现在每个分量都改成四位，并假设能紧密地排在一起，十六份整数一共需要六十四位。别忘了还原时要乘回步长。每组另存一份十六位的比例尺，合起来是八十位，原来除以现在得到三点二。\n\n最后一格分别试一个、四个和十六个分量一组。只有一个时，比例尺反而比整数本身还占地方。组越大，比例尺平摊下来的开销就越少，但碰上一个特别大的值，同组的小数也可能跟着失去细节。这笔账只覆盖键，没算值、对齐和其他数据。代码用的是普通列表，既没有真的把位打包，也没有测到显卡加速。", "code": "def storage(n):\n    before=16*n\n    after=4*n+16\n    return before,after,before/after\nfor count in [1,4,16]:\n    print(count,storage(count))\nassert storage(16)==(256,80,3.2)\nassert storage(1)[2]\u003c1", "quiz": ["十六个四位整数加一份十六位比例尺是多少位？", ["八十", "六十四", "二百五十六"], 0, "载荷六十四位加十六位额外信息。"], "lab": ["改变分组大小", "比较键的理想存储占用。", [["一项", "20 位", "比原来多四位。"], ["四项", "32 位", "原来六十四位。"], ["十六项", "80 位", "原来二百五十六位。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra7-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和练习记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('每组比例尺占去多少空间？','假定原来每个键分量 16 位，压缩后按位紧密存放，整组另存一份 16 位比例尺，不含其他开销。',[['每组分量数',1,128,16],['每个整数的位数',2,8,4]],(n,b)=>{const x=n*b+16,y=n*16;return [x+' 位','原来 '+y+' 位，现在每个分量平均 '+(x/n).toFixed(2)+' 位。'+(x<y?'节省 '+(y-x)+' 位。':'目前没有节省。'),16/x]})
+
+</script></body></html>

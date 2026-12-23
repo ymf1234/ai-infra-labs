@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>手写推理引擎 · 结课验收台 | AI Infra 第七季 · 第 140 课</title>
+<style>
+:root{--bg:#f5f6f1;--ink:#162e42;--dim:#53697a;--line:#d6e0e3;--navy:#172344;--mint:#95ebdb;--amber:#ffd36f;--ok:#086956;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);margin:0;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;border:0;cursor:pointer;font-weight:640;color:inherit;background:none;padding:0;border-radius:9px;transition:background .15s}
+button:hover:not(:disabled){filter:brightness(.95)}button:disabled{cursor:default;opacity:.52}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #3494ec;outline-offset:3px}
+button,a{touch-action:manipulation}h1,h2,p{margin:0}h2{font-size:18px;line-height:1.4}svg{display:block}
+header,main,footer{width:min(1120px,94%);margin:auto}
+header,.brand,.row,.actions,.ctrl,.mode,.track,.key,.tokenline,.slotTop,.slots .io,.blockTop,.cells,.auditline{display:flex;align-items:center;gap:10px}
+header{padding:15px 0;flex-wrap:wrap}.brand{font-weight:750;font-size:16px}.brand span{font-weight:540;font-size:14px;color:var(--dim);border-left:1px solid #bfcaca;margin-left:4px;padding-left:13px}
+#reset,header>a{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;color:#35536a;border:1px solid #cbd8dd;min-height:38px;padding:5px 13px;border-radius:10px;text-decoration:none;background:white}
+#reset{margin-left:auto}
+.hero{overflow:hidden;background:var(--navy);padding:23px 28px;border-radius:19px;color:#fff;position:relative;isolation:isolate}
+.art{position:absolute;right:0;top:50%;width:40%;max-height:100%;transform:translateY(-50%);z-index:-1}
+.kicker{color:var(--mint);font-size:13px;font-weight:680;letter-spacing:.04em}
+h1{font-size:clamp(26px,3vw,35px);line-height:1.3;margin:5px 0}
+.hero p{color:#d8e6f2;font-size:15px}
+.mode{margin-top:17px;gap:15px;flex-wrap:wrap}.seg{display:inline-flex;padding:4px;border-radius:11px;background:#0b1733;border:1px solid #384865}
+.seg button{padding:7px 17px;font-size:14px;color:#c1cfe3;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--mint);color:#122942;border-radius:7px}
+#rule{font-size:14px;color:#d8e6f2}
+.panel{min-width:0;background:white;padding:19px 21px;border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 4px #12344804}
+.ctrl,.actions{flex-wrap:wrap}.ctrl,.row,.slotTop,.blockTop,.auditline{justify-content:space-between}
+.ctrl{gap:12px;margin:15px 0;padding:13px 18px}.ctrl strong{font-size:17px;white-space:nowrap}
+.track{gap:7px}.track button{color:var(--dim);font:650 15px var(--mono);width:36px;height:36px;border:1px solid var(--line);background:#f8fafb}
+.track button[data-past=true]{color:var(--ok);background:#e5f6ef;border-color:#d1ebdf}
+.track button[aria-current=step]{background:#203957;color:white;border-color:#203957}
+.actions{gap:8px}.actions button{padding:9px 16px;font-size:14px;min-height:42px;border:1px solid #d2dde1}
+#cancelA{color:#98471e;background:#fff6ec;border-color:#f2d5b9}
+#finish{color:#fff;background:#203957;border-color:#203957}
+#next{color:#182d43;background:var(--amber);border-color:var(--amber);min-width:105px}
+.stage,.duo{display:grid;grid-template-columns:minmax(0,1.23fr) minmax(0,1fr);gap:15px}
+.row{flex-wrap:wrap;gap:7px}.muted,.aside,footer{font-size:13px;color:var(--dim)}
+.aside{background:#f1f5f7;border-radius:6px;padding:3px 9px;font-weight:600}
+.slots,.blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:14px}
+[data-owner]{--pale:#f3f6f7;--tone:#5e7584;--edge:#d5dfe4}
+[data-owner=A]{--pale:#e8f0ff;--tone:#215291;--edge:#b8ceef}
+[data-owner=B]{--pale:#fff1da;--tone:#924414;--edge:#f3cf9c}
+[data-owner=C]{--pale:#dff5ed;--tone:#006b5a;--edge:#a8dfcd}
+.slot,.block{background:var(--pale);color:var(--tone);border:1px solid var(--edge);padding:11px 15px;border-radius:12px}
+.slot[data-owner=""]{border-style:dashed}
+.slotTop,.blockTop{font-size:13px;font-weight:600}.slotTop b{font-size:14px}.slotTop small{font-size:12px}
+.slots .io{justify-content:center;gap:12px;margin:7px 0 2px}
+.io p{text-align:center;font-size:12px}.io p strong{display:block;font:700 29px/1.3 var(--mono)}
+.io svg{width:33px}.blank{display:grid;place-items:center;text-align:center;font-size:15px;min-height:65px}
+#guide,#event,#conclusion{font-size:14px;color:#36546a;margin-top:12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px}
+th,td{padding:10px 4px;text-align:center}th{color:var(--dim);font-size:13px;font-weight:540}tr+tr td,tbody tr:first-child td{border-top:1px solid #e4ebec}
+#jobs{margin-top:6px}#jobs th:last-child,#jobs td:last-child{text-align:right}#jobs td:last-child{font-size:13px}
+.key{display:inline-flex;justify-content:center;min-width:26px;height:26px;border-radius:7px;font:750 15px var(--mono);background:var(--pale);color:var(--tone)}
+.tokenline,.cells{justify-content:center;gap:5px}
+.tok,.cell{border:1px solid var(--edge);background:var(--pale);color:var(--tone);border-radius:6px;font:660 15px var(--mono);min-width:26px;padding:4px;text-align:center}
+.tok.empty{background:white;border:1px dashed #bbcad2;color:#7d919f}
+#jobs td:nth-child(2){font-family:var(--mono)}
+#pool,#report{margin-top:15px;scroll-margin-top:14px}
+.poolhead{gap:9px}.poolhead h2,.reporttitle{margin-right:auto}
+#free,#verdict{font-size:14px;font-weight:700;color:var(--ok);padding:4px 10px;background:#e4f5ed;border-radius:8px}
+#phase{background:#eff3f6;border-color:#dee7e9;padding:3px}
+#phase button{white-space:nowrap;flex:none;font-size:13px;color:#526a79;padding:5px 13px;min-height:29px}
+#phase button[aria-pressed=true]{color:var(--ink);background:#fff;box-shadow:0 1px 3px #30456122}
+.blocks{grid-template-columns:repeat(4,minmax(0,1fr))}
+.block{padding:10px 12px}.blockTop{gap:3px;flex-wrap:wrap}.blockTop b{font:700 14px var(--mono)}
+.cells{margin-top:9px;gap:7px}.cell{background:#fff;flex:1;min-width:0;font-size:13px;font-weight:590;padding:7px 2px}.cell.new{box-shadow:0 0 0 1px var(--tone)}
+.released{color:#985022}
+details{border-top:1px solid #e3ebed;margin-top:14px;padding-top:12px;color:#476071;font-size:14px}summary{cursor:pointer;color:#245f84;font-weight:650}
+details p{margin-top:9px}#math{margin-top:9px;padding:10px 14px;background:#f4f7fa;border-radius:10px}
+#math p{margin:0;overflow-wrap:anywhere}#math p+p{margin-top:7px}
+.duo{grid-template-columns:repeat(2,minmax(0,1fr));margin:15px 0 8px}
+.audit{padding:14px 16px;border:1px solid #d9e4e6;border-radius:12px}
+.auditline b{font-size:16px}.auditline small{color:var(--ok);font-size:13px}
+.chart{display:grid;grid-template-columns:50px repeat(6,minmax(0,1fr));gap:6px;text-align:center;align-items:end;margin:7px 0}
+.chart>div,.chart button{display:grid;grid-template-rows:21px 28px 28px;gap:4px;align-items:center;color:var(--dim);font-size:12px}
+.chart button:hover{background:#eaf0f3}
+.chart .key{width:100%;min-width:0}.chart [aria-current=step] .key{box-shadow:inset 0 0 0 1.5px var(--tone)}
+#conclusion{background:#eaf7f2;padding:10px 13px;border-radius:9px;color:#105f52}
+#report[data-pass=false] #verdict,#report[data-pass=false] #conclusion{background:#ffebe6;color:#9a351d}
+#compare{margin:8px 0}#compare td{font:600 15px var(--mono)}
+#compare td.mismatch{color:#a52e18;background:#fff1e8}
+#cancelCheck{font-size:14px;color:#385366;margin:8px 0}
+footer{padding:16px 3px 30px}
+@media(max-width:1000px){
+.art{width:34%}.panel{padding:16px}.ctrl{padding:12px 14px}.actions button{padding:8px 12px}.track{gap:4px}.track button{width:32px}
+}
+@media(max-width:870px){
+.stage,.duo{grid-template-columns:1fr}.ctrl{justify-content:center}.actions{width:100%;justify-content:center}.slot .io{gap:20px}.art{width:32%}.mode{gap:9px}
+.hero{padding:20px}.track button{width:39px}.blocks{grid-template-columns:repeat(2,minmax(0,1fr))}.duo{gap:10px}
+}
+@media(max-width:650px){
+body{font-size:14px}
+header,main,footer{width:calc(100% - 26px)}header{gap:6px;padding:11px 0}.brand{font-size:14px;gap:6px}.brand span{display:none}.brand svg{width:29px;height:29px}
+#reset,header>a{font-size:13px;min-height:34px;padding:3px 8px}header>a{margin-left:auto}
+.hero{padding:16px;border-radius:14px}.kicker{font-size:12px}h1{font-size:25px}
+.art{top:3px;right:0;transform:none;width:46%;max-width:175px}.hero p{margin-top:8px;font-size:13px;position:relative}
+.mode{display:block;margin-top:12px}.seg:not(#phase){width:100%}.seg button{flex:1;min-height:33px;padding:5px 10px}
+#rule{display:block;margin-top:7px;font-size:13px}
+.panel{padding:14px 13px;border-radius:13px}.ctrl{margin:10px 0;padding:10px;gap:9px}.ctrl>.row{flex:1;gap:5px}
+.ctrl strong{font-size:14px}.track{gap:4px}.track button{height:32px;width:clamp(27px,8vw,37px);font-size:14px}
+.actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.actions button{min-width:0;padding:6px 2px;font-size:13px;min-height:40px}
+#next{min-width:0}.stage,.blocks,.slots{gap:9px}h2{font-size:16px}
+.slots,.blocks{margin-top:11px}.slot{padding:9px 10px}.slotTop{gap:4px;font-size:12px;flex-wrap:wrap}.slotTop b{font-size:13px}
+.slots .io{gap:10px}.io svg{width:23px}.io p strong{font-size:25px}.blank{min-height:61px}
+#guide,#event,#conclusion,#cancelCheck,details{font-size:13px;margin-top:10px}
+#pool,#report{margin-top:10px}.poolhead{gap:6px}#phase button{padding:4px 7px;font-size:12px}
+#free,#verdict{font-size:12px;padding:4px 7px}.block{padding:9px}.blockTop{font-size:12px}.cell{font-size:12px}
+#jobs{margin-top:2px}th,td{font-size:13px;padding:7px 2px}.aside{font-size:12px}
+#compare td{font-size:13px}.tok{min-width:23px;font-size:14px}
+.audit{padding:11px}.chart{gap:4px;grid-template-columns:38px repeat(6,minmax(0,1fr))}.chart .key{height:25px}.auditline b{font-size:15px}
+}
+@media(max-width:380px){
+header,main,footer{width:calc(100% - 18px)}.hero{padding:14px}.art{width:41%}.panel{padding:11px 9px}
+.track button{width:26px}.track{gap:3px}.ctrl strong{font-size:13px}.slot{padding:8px 6px}
+.slotTop b{font-size:12px}.slotTop small{font-size:11px}
+.actions button{font-size:12px}.tokenline{gap:3px}.tok{min-width:19px;font-size:13px}
+th,#jobs td:last-child{font-size:12px}.audit{padding:9px}.auditline small{font-size:12px}.block{padding:8px 6px}.cells{gap:4px}
+#phase button{padding:4px 5px}#compare td{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">
+<svg width="35" height="35" viewBox="0 0 40 40" aria-hidden="true">
+<path fill="#ffb95d" stroke="#183347" stroke-width="2" stroke-linejoin="round" d="M5 18 4 4l12 6q4-1 8 0L36 4l-1 14q6 18-15 18T5 18Z"/>
+<path d="M16 11v4m4-5v7m4-6v4" stroke="#cb6228" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M12 21v2m16-2v2m-11 4q1 3 3 0 2 3 3 0m-4-2h2M8 26l-6-1m6 4-5 1m29-4 6-1m-6 4 5 1" fill="none" stroke="#162f41" stroke-width="2" stroke-linecap="round"/>
+</svg>橘猫AI实验室 <span>AI Infra · 第七季</span></div>
+<button id="reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/></svg>复位</button>
+<a href="../index.html#season-7">← 第七季目录</a></header>
+<main>
+<section class="hero">
+<svg class="art" viewBox="0 0 460 210" aria-hidden="true">
+<defs>
+<pattern id="dots" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" fill="#576487"/></pattern>
+<g id="tile"><rect width="46" height="35" rx="7" fill="currentColor"/><path d="M12 12h21m-21 6h15m-15 6h18" stroke="#172344" stroke-width="3" stroke-linecap="round"/></g>
+</defs>
+<rect x="24" width="436" height="210" fill="url(#dots)" opacity=".65"/>
+<g fill="none" stroke="#6f91ac" stroke-width="2.4"><path d="M45 56h72q13 0 13 13v8q0 13 13 13h42m-98 50h33q14 0 14-14v-1q0-13 13-13h45m105-23h30q13 0 13-13V57q0-12 12-12h50m-104 62h103m-104 16h19q12 0 12 12v17q0 13 14 13h58"/>
+<path d="M170 82l9 8-9 8m0 6 9 8-9 8M359 99l9 8-9 8" stroke="#95ebdb"/></g>
+<use href="#tile" x="44" y="39" color="#99bdff"/><use href="#tile" x="85" y="123" color="#ffd36f"/>
+<rect x="190" y="49" width="109" height="109" rx="22" fill="#304666" stroke="#a2ebdb" stroke-width="2.5"/>
+<rect x="199" y="58" width="91" height="91" rx="15" fill="#15213c"/>
+<g fill="#95ebdb"><circle cx="224" cy="98" r="6"/><circle cx="237" cy="86" r="6.5"/><circle cx="253" cy="86" r="6.5"/><circle cx="266" cy="98" r="6"/>
+<path d="M230 111q15-25 30 0c11 18-6 17-15 14-10 3-26 4-15-14Z"/></g>
+<use href="#tile" x="370" y="28" color="#99bdff"/><use href="#tile" x="377" y="89" color="#95ebdb"/><use href="#tile" x="359" y="148" color="#ffd36f"/>
+</svg>
+<div class="kicker">第 140 课　/　结课验收台</div>
+<h1>手写推理引擎</h1>
+<p>同样生成 7 个词元，哪种调度让 C 更早开工？</p>
+<div class="mode"><div class="seg" role="group" aria-label="调度策略">
+<button id="fixed" data-mode="fixed">固定批处理</button>
+<button id="continuous" data-mode="continuous">连续批处理</button>
+</div><span id="rule"></span></div></section>
+<noscript>请启用 JavaScript，所有计算在本机浏览器内完成。</noscript>
+<section class="panel ctrl" aria-label="调度回放">
+<div class="row"><strong id="round"></strong><div class="track" id="track" role="group" aria-label="跳至指定轮次"></div></div>
+<div class="actions">
+<button id="cancelA">取消 A</button>
+<button id="next">下一轮 →</button>
+<button id="finish">直达验收</button>
+</div></section>
+<div class="stage">
+<section class="panel"><div class="row"><h2>本轮执行</h2><span id="queue" class="aside"></span></div>
+<div class="slots" id="slots"></div><p id="guide" aria-live="polite"></p>
+</section>
+<section class="panel"><div class="row"><h2>请求记录</h2><span class="muted" id="produced"></span></div>
+<table id="jobs"><thead><tr><th>请求</th><th>提示</th><th>输出词元</th><th>轮末状态</th></tr></thead><tbody></tbody></table>
+</section>
+</div>
+<section id="pool" class="panel"><div class="row poolhead"><h2>键值缓存</h2><span id="free"></span>
+<div id="phase" class="seg" role="group" aria-label="查看缓存时刻">
+<button data-phase="before">写入后</button><button data-phase="after">轮末</button></div></div>
+<div class="blocks" id="blocks"></div><p id="event"></p>
+<details id="details"><summary>这个词元怎么算出来？</summary>
+<p>每轮先确定两个槽位，再依次计算。第一次读提示，以后读上轮的输出。每次只把当前输入写进缓存。一个块存两对键值，分配时先取编号最小的空块。算完最后一个词元就释放，最后的输出无需再写入。</p>
+<p>每格按「键 / 值」显示。对输入 x，键取 x 除以 3 的余数，值就是 x。查询固定，权重取 2 的键次方。把同一请求的值按权重求平均，向下取整后加 1，再对 10 取余，得到编号 0 到 9 中的一个。</p>
+<div id="math"></div></details></section>
+<section id="report" class="panel" tabindex="-1">
+<div class="row"><h2 class="reporttitle">独立对照验收</h2><span id="verdict"></span></div>
+<p class="muted">两种策略都从空缓存运行到结束。点任一轮，回到上方查看当时的槽位和缓存。</p>
+<div id="charts" class="duo"></div>
+<p id="conclusion"></p>
+<table id="compare"><thead><tr><th>请求</th><th>全量重算</th><th>固定批次</th><th>连续批次</th></tr></thead><tbody></tbody></table>
+<p id="cancelCheck"></p>
+<p class="muted">全量重算逐条独立生成，每一步重新读取完整前缀。取消实验只保留 A 已交付的词元，单独核对 B 和 C 的完整输出。</p>
+</section>
+</main>
+<footer>第七季 · 第 140 课　|　浏览器离线教学模拟。三条请求同时就绪，每槽每轮至多生成一个词元，首轮包含长度为 1 的提示处理。轮数只用于比较本例的调度顺序，未测量真实硬件耗时。</footer>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const ids=['A','B','C'];
+const specs={A:[1,4],B:[4,1],C:[7,2]};
+const names={fixed:'固定批处理',continuous:'连续批处理'};
+const limit=ids.reduce((a,id)=>a+specs[id][1],0);
+const clone=x=>JSON.parse(JSON.stringify(x));
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+
+// 单请求全量参照。每步从头读前缀，不调用缓存解码函数。
+function baseline(id){
+  const [start,size]=specs[id],prefix=[start];
+  for(let n=0;n<size;n++){
+    let total=0,denom=0;
+    for(const value of prefix){
+      const w=[1,2,4][value%3];
+      total+=value*w;denom+=w;
+    }
+    prefix.push((Math.floor(total/denom)+1)%10);
+  }
+  return prefix.slice(1);
+}
+const ref=Object.fromEntries(ids.map(id=>[id,baseline(id)]));
+function simulate(mode,cancel=false){
+  const todo=ids.slice(),seats=[null,null],pool=Array(4).fill(null);
+  const jobs=Object.fromEntries(ids.map(id=>[id,{out:[],pages:[],state:'等待'}]));
+  const history=[];
+  function save(actions,before,freed){
+    history.push(clone({jobs,todo,actions,before,after:pool,freed}));
+  }
+  function decode(id){
+    const job=jobs[id],input=job.out.length?job.out.at(-1):specs[id][0];
+    let page=job.pages.at(-1);
+    if(page===undefined||pool[page].pairs.length===2){
+      page=pool.indexOf(null);
+      if(page<0)throw Error('缓存不足');
+      job.pages.push(page);pool[page]={id,pairs:[]};
+    }
+    const offset=pool[page].pairs.length;
+    pool[page].pairs.push([input%3,input]);
+    let num=0,den=0;
+    const terms=[];
+    for(const index of job.pages){
+      const p=pool[index];
+      if(p.id!==id)throw Error('缓存归属不符');
+      for(const [key,value] of p.pairs){
+        const weight=2**key;
+        num+=value*weight;den+=weight;
+        terms.push(value+' × '+weight);
+      }
+    }
+    const token=(Math.floor(num/den)+1)%10;
+    job.out.push(token);
+    return {id,input,token,page,offset,terms,num,den};
+  }
+  save([null,null],pool,[]);
+  while(todo.length||seats.some(Boolean)){
+    if(history.length>limit)throw Error('调度没有前进');
+    if(mode==='continuous'||seats.every(x=>!x)){
+      for(let i=0;i<2&&todo.length;i++){
+        if(!seats[i]){seats[i]=todo.shift();jobs[seats[i]].state='生成中'}
+      }
+    }
+    // 两个槽位先确定，再依次执行。完成和取消都在本轮写入后释放。
+    const actions=seats.map(id=>id?decode(id):null);
+    const before=clone(pool),freed=[];
+    for(let i=0;i<2;i++){
+      const id=seats[i];
+      if(!id)continue;
+      const job=jobs[id],stop=cancel&&id==='A'&&history.length===1;
+      if(stop||job.out.length===specs[id][1]){
+        job.state=stop?'已取消':'已完成';
+        for(const page of job.pages){freed.push({id,page});pool[page]=null}
+        job.pages=[];seats[i]=null;
+      }
+    }
+    save(actions,before,freed);
+  }
+  return history;
+}
+const runs={fixed:simulate('fixed'),continuous:simulate('continuous')};
+const cancelled={fixed:simulate('fixed',true),continuous:simulate('continuous',true)};
+const plan=h=>h.slice(1).map(f=>f.actions.filter(Boolean).map(a=>a.id).join(''));
+const clean=h=>h.at(-1).after.every(x=>!x)&&ids.every(id=>!h.at(-1).jobs[id].pages.length);
+const matches=h=>ids.every(id=>equal(h.at(-1).jobs[id].out,ref[id]));
+const expected={fixed:['AB','A','A','A','C','C'],continuous:['AB','AC','AC','A']};
+function auditCancelled(h){
+  const last=h.at(-1);
+  return equal(plan(h),['AB','C','C'])&&clean(h)&&
+    h[1].after.every(x=>!x)&&last.jobs.A.state==='已取消'&&
+    equal(last.jobs.A.out,ref.A.slice(0,1))&&
+    ['B','C'].every(id=>equal(last.jobs[id].out,ref[id]));
+}
+const ready=Object.keys(runs).every(m=>equal(plan(runs[m]),expected[m])&&clean(runs[m])&&matches(runs[m])&&auditCancelled(cancelled[m]));
+let mode='fixed',turn=0,stopA=false,phase='after';
+const current=()=>stopA?cancelled[mode]:runs[mode];
+const tint=(id,text)=>'<span class="key" data-owner="'+(id||'')+'">'+text+'</span>';
+const arrow='<svg viewBox="0 0 36 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9h31m-7-7 7 7-7 7"/></svg>';
+const tok=(id,v)=>'<span class="tok'+(v===undefined?' empty':'')+'" data-owner="'+id+'">'+(v??'·')+'</span>';
+const batchText=list=>list.join('、')||'无';
+const activated=(sel,attr,value)=>document.querySelectorAll(sel).forEach(el=>el.setAttribute('aria-pressed',String(el.dataset[attr]===value)));
+function drawPool(){
+  const f=current()[turn],blocks=f[phase];
+  activated('[data-phase]','phase',phase);
+  $('#free').textContent='空闲 '+blocks.filter(x=>!x).length+' / 4';
+  $('#blocks').innerHTML=blocks.map((b,i)=>{
+    const released=f.freed.find(x=>x.page===i);
+    const token=b?('归属 '+b.id):(released?('<span class="released">'+released.id+' 已释放</span>'):'空闲');
+    const slots=[0,1].map(j=>{
+      const pair=b&&b.pairs[j];
+      const fresh=pair&&f.actions.some(a=>a&&a.page===i&&a.offset===j);
+      return '<span class="cell'+(fresh?' new':'')+'">'+(pair?pair.join(' / '):'—')+'</span>';
+    }).join('');
+    return '<div class="block" data-block="'+i+'" data-owner="'+(b?b.id:'')+'"><div class="blockTop"><b>块 '+i+'</b>'+token+'</div><div class="cells">'+slots+'</div></div>';
+  }).join('');
+  const writes=f.actions.filter(Boolean).map(a=>a.id+' 写入块 '+a.page);
+  const freeing=ids.map(id=>{
+    const pages=f.freed.filter(x=>x.id===id).map(x=>x.page);
+    return pages.length?id+' 释放块 '+pages.join('、'):'';
+  }).filter(Boolean);
+  $('#event').textContent=turn?batchText(writes)+'。'+(freeing.length?'轮末'+freeing.join('，')+'。':'轮末没有释放。')+'每格显示键 / 值。':'每块存两对键值，空闲时优先取编号最小的块。切换「写入后」和「轮末」观察释放。';
+  $('#math').innerHTML=f.actions.filter(Boolean).map(a=>'<p><b>'+a.id+'</b>　加权和 '+a.terms.join(' + ')+' = '+a.num+'，权重和 '+a.den+'。'+a.num+' ÷ '+a.den+' 向下取整后加 1，再对 10 取余，得到 <b>'+a.token+'</b>。</p>').join('')||'第 1 轮将读入 A 的 1 和 B 的 4。先猜猜两个请求会各生成哪个编号。';
+}
+function draw(){
+  const h=current();turn=Math.min(turn,h.length-1);
+  const f=h[turn],done=turn===h.length-1;
+  activated('[data-mode]','mode',mode);
+  $('#rule').textContent=mode==='fixed'?'同一批都结束后，下一批才能进场。':'本轮腾出的槽位，下一轮就能补人。';
+  $('#round').textContent='第 '+turn+' 轮';
+  $('#track').innerHTML=h.map((_,i)=>'<button data-turn="'+i+'" data-past="'+(i<turn)+'" aria-label="'+(i?'查看第 '+i+' 轮':'查看初始状态')+'" '+(i===turn?'aria-current="step"':'')+'>'+i+'</button>').join('');
+  $('#cancelA').textContent=stopA?'恢复常规':turn<=1?'取消 A':'重演取消 A';
+  $('#cancelA').setAttribute('aria-pressed',String(stopA));
+  $('#cancelA').title=stopA?'恢复普通调度':'在第 1 轮结束后取消 A';
+  $('#next').disabled=done;$('#next').textContent=done?'已结束':'下一轮 →';
+  $('#queue').textContent='等待队列　'+batchText(f.todo);
+  $('#slots').innerHTML=f.actions.map((a,i)=>{
+    const id=a?a.id:'',label='槽 '+(i+1);
+    const top='<div class="slotTop"><b>'+label+(a?' · 请求 '+id:'')+'</b><small>'+(a?'第 '+f.jobs[id].out.length+' / '+specs[id][1]+' 步':'空闲')+'</small></div>';
+    const blank=!turn?'等待第 1 轮':f.todo.length?'等待整批结束':'没有待补请求';
+    const io=a?'<div class="io"><p>输入<strong>'+a.input+'</strong></p>'+arrow+'<p>输出<strong>'+a.token+'</strong></p></div>':'<div class="blank">'+blank+'</div>';
+    return '<div class="slot" data-slot="'+(i+1)+'" data-owner="'+id+'">'+top+io+'</div>';
+  }).join('');
+  let message='';
+  if(!turn)message=stopA?'取消演练已开启。A 生成第一个词元后将被取消。':'三个请求同时就绪。先让 A、B 进场，也可点「取消 A」演练第 1 轮结束后的回收。';
+  else if(done)message=stopA?'A 保留已生成的一个词元，B、C 正常完成。所有块已回收。':'全部请求完成。切换策略查看同一轮，或在下方核对输出。';
+  else if(turn===1&&stopA)message='A 已取消，B 已完成。两条请求都释放了缓存，C 将在第 2 轮开始。';
+  else if(turn===1)message=mode==='fixed'?'B 已完成。固定批次要等 A 也完成，C 暂时仍在排队。':'B 已完成。第 2 轮开始时，C 可以接替 B 的槽位。';
+  else if(f.todo.length)message=f.jobs.A.state==='已完成'?'A 完成，本批清空。下一轮 C 可以进场。':'A 还在生成。即使槽 2 空着，C 也要等整批结束。';
+  else if(f.jobs.C.out.length===1)message='C 第一次进场，读入提示 7。生成的新词元将在下一轮作为输入。';
+  else message='C 已完成，A 还需要最后一次生成机会。';
+  $('#guide').textContent=message;
+  $('#produced').textContent='已生成 '+ids.reduce((n,id)=>n+f.jobs[id].out.length,0)+' / '+(stopA?limit-specs.A[1]+1:limit)+' 个词元';
+  $('#jobs tbody').innerHTML=ids.map(id=>{
+    const j=f.jobs[id];
+    const tokens=Array.from({length:specs[id][1]},(_,i)=>tok(id,j.out[i])).join('');
+    return '<tr data-request="'+id+'"><td>'+tint(id,id)+'</td><td>'+specs[id][0]+'</td><td><div class="tokenline">'+tokens+'</div></td><td>'+j.state+'</td></tr>';
+  }).join('');
+  drawPool();
+  drawCharts();
+}
+function drawCharts(){
+  $('#charts').innerHTML=Object.entries(runs).map(([key,h])=>{
+    const title=names[key]+' · '+(h.length-1)+' 轮';
+    const cols=h.slice(1).map((f,i)=>{
+      const nums=f.actions.map(a=>tint(a?.id,a?.id||'–')).join('');
+      const active=mode===key&&!stopA&&turn===i+1;
+      return '<button data-jump="'+key+'" data-round="'+(i+1)+'" aria-label="查看'+names[key]+'第 '+(i+1)+' 轮" '+(active?'aria-current="step"':'')+'><span>'+(i+1)+'</span>'+nums+'</button>';
+    }).join('');
+    return '<section class="audit" data-strategy="'+key+'"><div class="auditline"><b>'+title+'</b><small>空闲 '+h.at(-1).after.filter(x=>!x).length+' / 4 块</small></div><div class="chart"><div><span>轮次</span><span>槽 1</span><span>槽 2</span></div>'+cols+'</div><div class="muted">C 第 '+h.findIndex(f=>f.actions.some(a=>a?.id==='C'))+' 轮进入　·　'+(matches(h)?'全部输出一致':'输出有差异')+'</div></section>';
+  }).join('');
+}
+function audit(){
+  $('#report').dataset.pass=String(ready);
+  $('#verdict').textContent=ready?'验收通过':'请复查';
+  $('#compare tbody').innerHTML=ids.map(id=>{
+    const results=Object.values(runs).map(h=>h.at(-1).jobs[id].out);
+    const cells=results.map(out=>'<td class="'+(equal(out,ref[id])?'':'mismatch')+'">'+out.join(' ')+'</td>').join('');
+    return '<tr><td>'+tint(id,id)+'</td><td>'+ref[id].join(' ')+'</td>'+cells+'</tr>';
+  }).join('');
+  const saved=runs.fixed.length-runs.continuous.length;
+  $('#conclusion').textContent=ready?'两种策略都与全量重算逐词一致。连续批处理少用 '+saved+' 轮，两个槽位合计少空等 '+saved*2+' 次。':'调度顺序、生成结果或块回收与预期不一致。';
+  const c=cancelled.continuous;
+  $('#cancelCheck').textContent='取消演练'+(Object.values(cancelled).every(auditCancelled)?'通过':'未通过')+'。第 1 轮后取消 A，保留已交付的词元 '+c.at(-1).jobs.A.out.join(' ')+'。C 在第 '+c.findIndex(f=>f.actions.some(a=>a?.id==='C'))+' 轮进入，结束时空闲 '+c.at(-1).after.filter(x=>!x).length+' 块。';
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;draw()});
+document.querySelectorAll('[data-phase]').forEach(b=>b.onclick=()=>{phase=b.dataset.phase;drawPool()});
+$('#track').onclick=e=>{
+  const b=e.target.closest('[data-turn]');if(!b)return;
+  turn=Number(b.dataset.turn);draw();$('#track [aria-current]').focus({preventScroll:true});
+};
+$('#next').onclick=()=>{turn++;draw()};
+$('#cancelA').onclick=()=>{stopA=!stopA;turn=1;phase='after';draw()};
+$('#reset').onclick=()=>{turn=0;stopA=false;phase='after';$('#details').open=false;draw()};
+$('#finish').onclick=()=>{
+  turn=current().length-1;phase='after';draw();
+  $('#report').focus({preventScroll:true});$('#report').scrollIntoView({block:'start'});
+};
+$('#charts').onclick=e=>{
+  const b=e.target.closest('[data-jump]');if(!b)return;
+  mode=b.dataset.jump;turn=Number(b.dataset.round);stopA=false;phase='after';draw();
+  $('#track [aria-current]').focus({preventScroll:true});$('.ctrl').scrollIntoView({block:'center'});
+};
+audit();draw();
+</script>
+</body>
+</html>

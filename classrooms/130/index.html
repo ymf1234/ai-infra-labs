@@ -1,0 +1,229 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>两份回答分叉，怎样避免互相改写 · AI Infra 第七季 第 130 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-7" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第七季 · 第 130 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-7"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../129/index.html">← 第 129 课</a><a href="../131/index.html">第 131 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第七季　/　第 130 课</div>
+    <h1>共享与释放<span class="teal">：两份回答分叉，怎样避免互相改写</span></h1>
+    <p>实现共享块的引用计数与写时复制，验证两份回答独立增长、池满等待和最后一次释放。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local" hidden><video></video><nav class="chapters"></nav>
+<input id="auto" type="checkbox"><button id="resume"></button><button id="jumpLab"></button></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s7-bili="130" href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=10" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 130 课，两份回答分叉，怎样避免互相改写">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:39</h2>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=10&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=10&amp;t=32" target="_blank" rel="noopener noreferrer"><span>00:32</span>复现串写问题</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=10&amp;t=104" target="_blank" rel="noopener noreferrer"><span>01:44</span>记录谁还在用</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=10&amp;t=176" target="_blank" rel="noopener noreferrer"><span>02:56</span>写时再做复制</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=10&amp;t=249" target="_blank" rel="noopener noreferrer"><span>04:09</span>没有空块怎么办</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=10&amp;t=319" target="_blank" rel="noopener noreferrer"><span>05:19</span>最后一份才归还</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=10" target="_blank" rel="noopener noreferrer">第 130 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-130.srt" download="AI-Infra-130.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/130.md">图文教程</a>
+  <a href="../../season7/实验输出对照.html#lesson-130">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>按顺序运行五格代码，只用 Python 标准库。用字符代表缓存记录，按顺序维护块表和引用计数。观察共享尾块在第一次改写时怎样分离。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-130-Colab.ipynb" download="AI-Infra-130-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-130-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>两份播报共用一块没写满的缓存，一边续写球拍，另一边会跟着变吗？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验</h2>
+<p style="margin-top:8px">从第五格结束后的空池开始，执行 <code>free.remove(0)</code>、<code>pages[0] = list(&quot;球馆今日&quot;)</code>、<code>tables[&quot;丙&quot;] = [0]</code> 和 <code>refs[0] = 1</code>。调用 <code>fork(&quot;丙&quot;, &quot;丁&quot;)</code> 后，让丙、丁分别用 <code>write</code> 追加晴和雨。共享尾块已经写满，还需要复制吗？最后释放两份回答。</p>
+<details><summary>做完再核对变式</summary><p>两次写入都走新块分支，原来的 0 号块继续由两份回答共同读取。丙把晴写进 1 号，丁把雨写进 2 号。先释放丙，0 号仍属于丁。两份都释放后，四块全部归还。</p></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">在你的引擎里加入两份共享前缀的回归样本，分别测试尾块未满、刚好写满和新块不足。每次写入后核对两份输出，最后确认引用数和空闲块恢复。本课用字符代表缓存记录，按顺序执行。并发实现还要同步修改块表，等待在途读取和复制完成。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://vllm.ai/blog/2023-06-20-vllm">vLLM · 并行生成、引用计数和写时复制 ↗</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2309.06180">PagedAttention 论文 · 多份输出共享物理块 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.vllm.ai/en/stable/design/prefix_caching/">vLLM · 完整块的前缀缓存 ↗</a></p><p><a target="_blank" rel="noopener" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season7/engine/README.md">双槽推理引擎 · 跟踪分页、补位、取消与回收 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-7"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../129/index.html">← 第 129 课</a><a href="../131/index.html">第 131 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第七季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/130.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 130, "starts": [0.0, 32.148, 104.264, 176.14, 249.36, 319.052], "duration": 398.724, "chaps": ["今天的任务", "复现串写问题", "记录谁还在用", "写时再做复制", "没有空块怎么办", "最后一份才归还"], "pauses": [95.773, 168.864, 241.202, 311.235, 382.752], "steps": [{"name": "复现串写问题", "title": "复制了块表，怎么还会互相影响", "note": "表是两份，块仍然是同一份", "text": "球馆今日请带，一共六个字。每个字代表一条缓存记录，前四个放在零号块，请带两个字放在一号块。现在从这段已经算好的开头分出两份回答。两张块表分别属于甲和乙，可表里登记的编号完全相同。如果甲直接把球字写进一号块，乙下次去读同一块，也能读到这个球字。两份通知就这样串了起来。\n\n第一格故意保留这个错误。先验证两张表确实是不同的列表，再把甲的最后一个块号取出来追加文字。把两行结果放在一起比较，乙没有发出任何写入指令，看到的内容却和甲相同。问题出在共享的数据上。这里从同一段计算分出两路，允许共享未满的尾块。上一课跨请求查缓存时只借完整块。", "code": "width = 4\nstart = \"球馆今日请带\"\nraw = {0:list(start[:4]),1:list(start[4:])}\nleft = [0,1]\nright = left.copy()\nraw[left[-1]].append(\"球\")\ndef read(pages, table):\n    return \"\".join(x for p in table for x in pages[p])\nprint(read(raw,left),read(raw,right))\nassert left is not right and read(raw,right) == start+\"球\"", "quiz": ["甲和乙有独立的块表，为什么乙还能看到甲追加的字？", ["模型算错了", "两张表指向同一个物理块", "两张表的长度相同"], 1, "复制块号列表只让表独立，实际内容仍然放在同一个物理块里。"], "lab": ["观察共享方式", "甲追加一个球字，乙没有写入。", [["同表同块", "乙也能看到", "两边读取同一份内容。"], ["分表同块", "乙仍能看到", "换了表，内容仍共享。"], ["分表分尾块", "乙不受影响", "甲只修改自己的尾块。"]]]}, {"name": "记录谁还在用", "title": "两份回答应当占几份物理块", "note": "按块号统计有效引用数", "text": "我们把错误实验放到一旁，重新准备四个物理块。甲占零号和一号，二号和三号都还在空闲集合里。复制甲的块表得到乙的块表。每多一张表指向某个块，那个块的引用计数就加一，数据本身不用搬动。橘子另外写了一个检查函数，摊开所有块表重新数编号，再跟程序维护的引用计数比，检查有没有漏记。\n\n运行第二格，零号和一号的计数都应该是二。甲乙一共有四条引用，但真正装着数据的只有两个块。接着看空闲集合。能用的还是二号和三号。检查函数会确认空闲编号和已分配编号既不重叠也没有遗漏。稍后每次写入和释放都要做这份检查。这样一旦有计数不对，就能回到刚改过的那一步找原因。", "code": "from collections import Counter\npool = set(range(4))\npages = {0:list(start[:4]),1:list(start[4:])}\nfree = pool - pages.keys()\ntables = {\"甲\":[0,1]}\nrefs = Counter(tables[\"甲\"])\ndef audit():\n    actual = Counter(p for row in tables.values() for p in row)\n    assert dict(actual) == dict(refs)\n    assert set(pages) == set(refs) == pool - free\n    assert free \u003c= pool\n    assert all(0 \u003c len(row) \u003c= width for row in pages.values())\ndef fork(src, dst):\n    assert dst not in tables\n    row = tables[src].copy()\n    tables[dst] = row\n    refs.update(row)\n    audit()\nfork(\"甲\",\"乙\")\nprint(dict(refs),sorted(free))\nassert dict(refs) == {0:2,1:2} and free == {2,3}", "quiz": ["两份回答各引用零号和一号，实际存放数据的物理块有几个？", ["两个", "四个", "一个"], 0, "两张块表共有四个引用，去重后只有两个块号。"], "lab": ["增加只读分支", "每份回答都引用同一对块，暂不写入。", [["只有甲", "各记一次", "一张表占两个引用。"], ["甲乙两份", "各记两次", "共四个引用。"], ["再添丙", "各记三次", "共六个引用，仍用两块。"]]]}, {"name": "写时再做复制", "title": "甲写一个字，究竟要复制哪块", "note": "只复制即将改动的共享尾块", "text": "甲要写球字，先看尾块。一号块还有空格，但引用数是二，原地追加就会重演刚才的错误。从空闲集合拿出二号，把请带两个字复制过去。甲的表改指二号，一号的引用数减一，留给乙继续读。现在甲可以放心地往二号块里写球。两份回答仍然共同使用零号块，因为谁都没有改那里的四个字。\n\n请看第三格的判断顺序。如果尾块已经写满，直接申请一个空块。如果还没满，再看是否需要复制。运行以后，甲的块表是零和二，乙的仍是零和一。把两条文字读出来，乙应该停在请带这两个字上。这种做法叫写时复制。假如乙接下来要写水字，它已经独占一号块，尾部还有位置，可以直接写进去。", "code": "def write(name, x):\n    row = tables[name]\n    tail = row[-1]\n    full = len(pages[tail]) == width\n    shared = refs[tail] > 1\n    mode = \"原地\"\n    if full or shared:\n        if not free:\n            return \"等待\"\n        new = min(free)\n        free.remove(new)\n        refs[new] = 1\n        if full:\n            pages[new] = []\n            row.append(new)\n            mode = \"新块\"\n        else:\n            pages[new] = pages[tail].copy()\n            row[-1] = new\n            refs[tail] -= 1\n            mode = \"复制\"\n    pages[row[-1]].append(x)\n    audit()\n    return mode\ndef text(name):\n    return read(pages,tables[name])\nmode = write(\"甲\",\"球\")\nprint(mode,tables,text(\"甲\"),text(\"乙\"))\nassert mode == \"复制\" and tables == {\"甲\":[0,2],\"乙\":[0,1]}\nassert text(\"甲\") == start+\"球\" and text(\"乙\") == start\nassert dict(refs)=={0:2,1:1,2:1}", "quiz": ["甲写之前一号块未满且引用数为二，零号块已满。需要复制哪一块？", ["零号和一号", "只复制零号", "只复制一号"], 2, "甲只会修改尾块。前面已经填满的零号仍能安全共用。"], "lab": ["选择写入动作", "假定需要的空闲块都能拿到。", [["未满且独占", "原地追加", "没有其他分支读它。"], ["未满且共享", "先复制尾块", "先改写入者的块表。"], ["已经写满", "新领空块", "不改原块里的内容。"]]]}, {"name": "没有空块怎么办", "title": "最后一块给了甲，乙还写得进吗", "note": "申请失败不改变原来的记录", "text": "先让甲接着写拍，再让乙写水和杯。两份回答的尾块各自独占，写这三个字都不用再申请新块。现在两边都写到第八个位置。甲要在后面加一个感叹号，这时就要拿走最后一个空闲块，也就是三号。乙也想在末尾加感叹号，但池里已经没有空块。我们让乙先等着，既不能覆盖旧字，也不能提前修改表。\n\n第四格在乙申请前，把物理块、块表、引用数和空闲集合一起做深复制，保留一份独立的快照。再调用写入函数，检查它返回等待，随后把现场和快照逐项核对。只存一个别名会让检查失效。最后分别读回两段通知。甲末尾多了一个感叹号，乙应该仍然停在水杯，下一步再想办法让它继续。", "code": "from copy import deepcopy\nmodes = [write(\"甲\",\"拍\"),write(\"乙\",\"水\"),write(\"乙\",\"杯\")]\nassert modes == [\"原地\"]*3\nmode = write(\"甲\",\"!\")\nassert mode == \"新块\" and not free\nstate = (pages,tables,refs,free)\nsnapshot = deepcopy(state)\nresult = write(\"乙\",\"!\")\nprint(result,text(\"甲\"),text(\"乙\"))\nassert result == \"等待\" and state == snapshot\nassert text(\"甲\") == start+\"球拍!\" and text(\"乙\") == start+\"水杯\"\naudit()", "quiz": ["没有空闲块时，哪种写入还能成功？", ["共享尾块里追加", "独占且没写满的尾块里追加", "给已满的尾块再开一块"], 1, "独占尾块还有空位时，不需要为复制或扩展再领新块。"], "lab": ["从两份回答各八个字开始", "只剩三号这个空闲块。", [["甲先加一字", "甲拿到三号", "池里不再有空块。"], ["随后乙也加一字", "乙等待", "乙必须申请新块。"], ["随后甲又加一字", "甲原地写", "三号还剩位置。"]]]}, {"name": "最后一份才归还", "title": "甲结束后，哪些块可以交给乙", "note": "计数归零，确认无人再读才回收", "text": "等甲最后一次读取结束，我们删掉它的块表。二号和三号只归甲使用，可以归还，零号却还得继续留着。因为乙还要靠零号块读出球馆今日四个字。现在让乙重试刚才的追加，它会拿到较小的空闲编号二号。等乙也播完再解除引用，这时零号终于可以回收。四个块全都回到空闲集合，引用计数表也应该清空。\n\n运行最后一格，先看甲离开后的输出。一号和零号各剩一份引用，乙的旧内容还在，没有被清掉。程序还特意让甲再释放一次。找不到甲的登记就直接返回失败，不能把属于乙的那一份也减掉。我们按顺序完成了这场演练。真实引擎还得等异步读取结束，并把仍由其他缓存持有的引用也算进去。", "code": "def release(name):\n    if name not in tables:\n        return False\n    for p in tables.pop(name):\n        refs[p] -= 1\n        if refs[p] == 0:\n            free.add(p)\n            del refs[p], pages[p]\n    audit()\n    return True\nfirst, again = release(\"甲\"), release(\"甲\")\nprint(\"甲结束\",dict(refs),sorted(free))\nassert first and not again and free == {2,3}\nassert dict(refs) == {0:1,1:1} and text(\"乙\") == start+\"水杯\"\nretry = write(\"乙\",\"!\")\nprint(retry,tables,text(\"乙\"))\nassert retry == \"新块\" and tables[\"乙\"] == [0,1,2]\nassert text(\"乙\") == start+\"水杯!\"\ndone = release(\"乙\")\nprint(\"回收\",sorted(free))\nassert done and not refs and not tables and not pages and free == pool", "quiz": ["甲离开时，零号块还被乙引用一次，应当怎么办？", ["保留零号块", "清空零号块", "强制乙一起退出"], 0, "引用数尚未归零，乙还要访问其中的四个位置。"], "lab": ["检查释放过程", "从甲有三块、乙有两块且共享零号开始。", [["甲先结束", "归还两块", "零号仍由乙使用。"], ["乙不追加就结束", "再还两块", "零号和一号都可归还。"], ["乙追加后结束", "再还三块", "还包括后来领到的二号。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra7-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和练习记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('每份回答再写一格，要复制几次？','每块四格。所有分支最初共享同一份开头，随后各写一个不同的词元，空间充足。',[['开头长度',1,16,6],['回答份数',1,8,2]],(n,k)=>{let copies=n%4?k-1:0,used=Math.floor(n/4)+k,solo=Math.ceil((n+1)/4)*k;return ['复制 '+copies+' 次','写完后共占 '+used+' 块。若从头独立存放要用 '+solo+' 块。',used/solo]})
+
+</script></body></html>

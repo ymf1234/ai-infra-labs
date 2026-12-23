@@ -1,0 +1,229 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>缓存不连续，怎样按原顺序读回 · AI Infra 第七季 第 128 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-7" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第七季 · 第 128 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-7"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../127/index.html">← 第 127 课</a><a href="../129/index.html">第 129 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第七季　/　第 128 课</div>
+    <h1>块表寻址<span class="teal">：缓存不连续，怎样按原顺序读回</span></h1>
+    <p>用块表定位九对键值，逐块合并注意力统计量，和连续实现逐个前缀核对。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local" hidden><video></video><nav class="chapters"></nav>
+<input id="auto" type="checkbox"><button id="resume"></button><button id="jumpLab"></button></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s7-bili="128" href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=8" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 128 课，缓存不连续，怎样按原顺序读回">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:37</h2>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=8&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=8&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>给位置找地址</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=8&amp;t=102" target="_blank" rel="noopener noreferrer"><span>01:42</span>写入分散的块</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=8&amp;t=171" target="_blank" rel="noopener noreferrer"><span>02:51</span>先算连续答案</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=8&amp;t=241" target="_blank" rel="noopener noreferrer"><span>04:01</span>逐块更新统计</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=8&amp;t=311" target="_blank" rel="noopener noreferrer"><span>05:11</span>逐个前缀验收</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=8" target="_blank" rel="noopener noreferrer">第 128 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-128.srt" download="AI-Infra-128.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/128.md">图文教程</a>
+  <a href="../../season7/实验输出对照.html#lesson-128">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>按顺序运行五格代码，只用 Python 标准库。同一份键值数据分别按连续数组和分散块读取。计算使用一维注意力，浮点结果按容差对比。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-128-Colab.ipynb" download="AI-Infra-128-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-128-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>键和值分散在三块里，不拼回连续数组，也能算出同一个注意力结果吗？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验</h2>
+<p style="margin-top:8px">保持物理块内容不动，执行 <code>table[0], table[1] = table[1], table[0]</code>。对比 <code>paged(q, 9)[0]</code>、<code>paged(q, 4)[0]</code> 和各自的连续结果，再执行一次交换恢复块表。只验最后一个位置会漏掉什么？</p>
+<details><summary>做完再核对变式</summary><p>九个位置仍得到 6.125，因为键和值成对换序，加权和与总权重都没变。前四个位置却从 1 到 4 换成了 5 到 8，结果由 2.5 变成 6.5。完整序列的测试漏掉了块顺序错误。</p></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">在自己的注意力实现旁边保留一个简单的连续版本。随机打乱物理块分配，给无效位置填入容易暴露问题的大数，再按不同长度比较两种结果。本课只算单头、一维的注意力，真实内核还要验证位置编码、精度、并行归约和实际访存开销。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2309.06180">PagedAttention 论文 · 非连续缓存上的注意力 ↗</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/1805.02867">在线计算 softmax 归一化因子 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.vllm.ai/en/stable/design/paged_attention/">vLLM · 分页注意力的计算示例 ↗</a></p><p><a target="_blank" rel="noopener" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season7/engine/README.md">双槽推理引擎 · 跟踪分页、补位、取消与回收 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-7"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../127/index.html">← 第 127 课</a><a href="../129/index.html">第 129 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第七季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/128.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 128, "starts": [0.0, 31.044, 102.344, 171.268, 241.272, 311.204], "duration": 396.828, "chaps": ["今天的任务", "给位置找地址", "写入分散的块", "先算连续答案", "逐块更新统计", "逐个前缀验收"], "pauses": [94.969, 164.156, 233.081, 302.747, 376.279], "steps": [{"name": "给位置找地址", "title": "第六个词元在哪一块哪一格", "note": "位置从零数，先除再查表", "text": "先给九个词元排好顺序，位置编号从零开始。小白要找第六个词元，你应该先在纸上写一个五。每块能容纳四个位置。把五除以四，商是一，余数也是一，说明它落在第二个逻辑块的第二格。查表时用商作下标。块表里依次是三、零、五，第二项写着零，所以最后去零号块找偏移一。\n\n第一格用整除和取余一次算出两个数。看打印的九个地址，注意第四个位置到第五个位置的跳转。第四个词元还在三号块的末尾，第五个就去零号块的开头。块的编号变了，格子仍然从零开始数。请再手算一次第九个词元的位置。它对应编号八，除以四刚好没有余数，所以从五号块的第一格读。", "code": "import math\nwidth = 4\ntable = [3, 0, 5]\ndef address(i):\n    j, off = divmod(i, width)\n    return table[j], off\naddresses = [address(i) for i in range(9)]\nprint(addresses)\nassert addresses[3:6] == [(3,3),(0,0),(0,1)]\nassert addresses[-1] == (5,0)", "quiz": ["位置编号五，每块四格，块表依次是三、零、五，实际地址是什么？", ["一号块偏移一", "零号块偏移一", "三号块偏移三"], 1, "商一用于访问块表第二项，余数一给出块内偏移。"], "lab": ["查三个边界", "输入从零开始的位置编号。", [["编号三", "三号块偏移三", "第一块最后一格。"], ["编号四", "零号块偏移零", "第二块第一格。"], ["编号八", "五号块偏移零", "第三块第一格。"]]]}, {"name": "写入分散的块", "title": "尾部没有写满，读到哪里停", "note": "有效长度决定最后一块读几格", "text": "现在给每个位置一对数。为了看清计算，键和值都只有一维，键按块取零、一、二，值从一排到九。按刚才的地址把九对数写入三个块。十二格里还有三格空着，橘子故意在里面放了很大的干扰值。读取时还得带上有效长度。前两块各读四格，最后一块只读第一格，不能让剩余的数据混进回答。\n\n第二格先生成物理存储，再写一个逐块读取的函数。每一轮都要比较本块容量和剩余可读的位置数。第一次验收可以把读出的片段拼回去，和最初的九对数逐个比较。这样连次序错了也能发现。后面算注意力时就不再拼接了。试着只读五个位置，第二块只交出第一格，第三块不用访问。", "code": "rows = [(i//width, i+1) for i in range(9)]\npoison = (1000, 999)\npages = [[poison]*width for _ in range(6)]\nfor i, row in enumerate(rows):\n    p, off = address(i)\n    pages[p][off] = row\ndef chunks(n):\n    assert 1 \u003c= n \u003c= len(rows)\n    for j in range(0, n, width):\n        p = table[j//width]\n        take = min(width, n-j)\n        yield pages[p][:take]\nprint(list(chunks(9)))\nassert [x for part in chunks(9) for x in part] == rows\nassert [len(part) for part in chunks(5)] == [4,1]\nassert pages[5][1:] == [poison]*3", "quiz": ["只允许读前五个位置，第二块该读多少格？", ["四格", "零格", "一格"], 2, "第一块提供前四个位置，第二块只有第一格可见。"], "lab": ["选择可见长度", "每块四格，总共写入九对键值。", [["四个", "只读第一块", "读满四格。"], ["五个", "读四加一格", "第二块只读开头。"], ["九个", "读四加四加一格", "尾块三格不参与。"]]]}, {"name": "先算连续答案", "title": "九个值的加权平均是多少", "note": "先减去最高分，再算指数", "text": "为了验收分页算法，我们先拿连续的九对数计算。这个头只有一维，查询乘以每个键就得到了分数。把查询设成二的自然对数。对分数取指数后，三个块中单个位置的权重分别是一、二、四。前四个值相加是十，中间四个相加是二十六，最后一个是九。加权和九十八，总权重十六。\n\n运行第三格，你会发现算指数前先减了最高分。这样九个权重同时除以四，分子分母的比例不变。把九十八除以十六，手算结果是六点一二五。再把查询改成零，每个位置一样重要，平均值就回到五。别给每一块单独求完平均再把三份结果平均。块里有几格、每格多重要，都会影响最后的占比。", "code": "def dense(q, seq):\n    scores = [q*k for k,v in seq]\n    top = max(scores)\n    w = [math.exp(x-top)\n         for x in scores]\n    return sum(a*v for a,(k,v) in zip(w,seq)) / sum(w)\nq = math.log(2)\nref = dense(q,rows)\nprint([round(dense(q,rows[:n]),6) for n in (4,8,9)])\nassert math.isclose(ref, 98/16) and dense(0,rows) == 5\nassert math.isclose(dense(q,rows[:8]),62/12)", "quiz": ["所有分数都减去同一个数，归一化结果会怎样？", ["保持不变", "全部变成零", "最后一块权重消失"], 0, "所有指数权重乘了同一个正数，除以权重总和时会约掉。"], "lab": ["手算连续结果", "查询仍是二的自然对数。", [["只看前四个", "二点五", "十除以四。"], ["只看前八个", "约五点一六七", "六十二除以十二。"], ["全部九个", "六点一二五", "九十八除以十六。"]]]}, {"name": "逐块更新统计", "title": "最高分变了，旧权重要跟着变吗", "note": "旧分子和旧分母要一起缩放", "text": "橘子在纸上记下三个数，分别是已经见过的最高分、权重总和，以及用权重乘各个值再加起来的和。读到第二块，最高分提高了二的自然对数。为了和新权重用同一把尺子，旧的两项和都要减半。读完第三块，新的分子是二十四点五，分母是四。最后只做一次除法，又得到了六点一二五。\n\n请看第四格中取指数的那一行，旧最高分减去新最高分，算出的缩放比例总在零和一之间。看每轮记录的分母和分子。第一轮是四和十，第二轮是六和三十一，你可以拿纸把第三轮再算一遍。程序每次只读一小块，不用为完整序列再建一份连续副本。这里展示的是计算方法，尚未测试硬件速度。", "code": "def paged(q, n):\n    peak, mass, total = -math.inf, 0.0, 0.0\n    history = []\n    for part in chunks(n):\n        top = max(peak, max(q*k for k,v in part))\n        scale = math.exp(peak-top)\n        mass *= scale\n        total *= scale\n        for k,v in part:\n            w = math.exp(q*k-top)\n            mass += w\n            total += w*v\n        peak = top\n        history.append((mass,total))\n    return total/mass, history\ngot, log = paged(q,9)\nprint(log, got)\nassert all(math.isclose(a,b) for pair,want in\n           zip(log,[(4,10),(6,31),(4,24.5)]) for a,b in zip(pair,want))\nassert math.isclose(got,ref)", "quiz": ["读到更高的分数后，原来的统计量怎样处理？", ["只缩放分母", "分子分母按相同比例缩放", "丢弃旧块"], 1, "原来两项都按旧最高分缩放过，合并前需要换成同一个基准。"], "lab": ["跟踪分母和分子", "本例每读到下一块，旧统计量都减半。", [["读完第一块", "四和十", "每格权重为一。"], ["再读第二块", "六和三十一", "二加四，五加二十六。"], ["再读第三块", "四和二十四点五", "三加一，十五点五加九。"]]]}, {"name": "逐个前缀验收", "title": "只核对最后的数字够不够", "note": "短前缀、极端查询、无效格都要测", "text": "这次我们把可见范围从一个位置慢慢扩到九个，模拟因果注意力只允许读取当前位置和它前面的内容。每个长度试五种查询，包括一千和负一千。四十五次比较，覆盖最高分突然变大和不变的情况。最后故意犯一次错，把尾块里剩下的三格也交给连续算法。干扰值会压过正常结果，说明测试真的有用。\n\n运行第五格，观察最大误差是否落在设定的容差内。浮点计算改变加法顺序，末尾几位可能略有不同。再看故意算错的那一行。正确答案约为六，错误答案却接近九百九十九，差异来自读入了无效位置。成对调换键和值未必影响总和。只比最后一个数可能漏掉次序错误，还得保留第二格的顺序检查。", "code": "errors = []\nfor query in (-1000,-1,0,q,1000):\n    for n in range(1,10):\n        a = dense(query,rows[:n])\n        b, _ = paged(query,n)\n        errors.append(abs(a-b))\n        assert math.isclose(a,b,rel_tol=1e-12,abs_tol=1e-12)\nbad = dense(q,[x for p in table for x in pages[p]])\nprint(\"次数和最大误差\", len(errors), max(errors))\nprint(\"正确与故意多读\",ref,bad)\nassert len(errors)==45 and bad>990 and abs(bad-ref)>900\nassert math.isclose(paged(-1000,9)[0],2.5)\nassert math.isclose(paged(1000,9)[0],9)", "quiz": ["为什么除了最后一次注意力结果，还要检查读回顺序？", ["物理块必须按编号排序", "每个块只能读一次", "完整范围内成对换序可能不改总和"], 2, "对固定查询，若完整的键值对一起换序，加权和可能不变，短前缀和逐项比对能补充检查。"], "lab": ["选择测试条件", "下面三次都用九个有效位置。", [["查询为零", "结果五", "平均九个值。"], ["查询为一千", "接近九", "最大键集中在末位。"], ["查询为负一千", "接近二点五", "最小键有四个位置。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra7-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和练习记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('可见范围变短，结果怎样变？','值依次为一到九。第一块每格权重为一，后面每块的单格权重再乘同一倍数。',[['可见位置数',1,9,9],['相邻块权重倍数',1,4,2]],(n,r)=>{let m=0,s=0;for(let i=0;i<n;i++){let w=r**Math.floor(i/4);m+=w;s+=w*(i+1)}return [(s/m).toFixed(3),'加权和 '+s+'，总权重 '+m+'，读取 '+Math.ceil(n/4)+' 块。',s/m/9]})
+
+</script></body></html>

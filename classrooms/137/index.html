@@ -1,0 +1,229 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小模型先猜，大模型怎样验收 · AI Infra 第七季 第 137 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-7" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第七季 · 第 137 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-7"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../136/index.html">← 第 136 课</a><a href="../138/index.html">第 138 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第七季　/　第 137 课</div>
+    <h1>推测解码<span class="teal">：小模型先猜，大模型怎样验收</span></h1>
+    <p>用两个确定性函数演示贪心推测解码，逐位验收，遇到分歧重算后缀。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local" hidden><video></video><nav class="chapters"></nav>
+<input id="auto" type="checkbox"><button id="resume"></button><button id="jumpLab"></button></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s7-bili="137" href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=17" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 137 课，小模型先猜，大模型怎样验收">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:38</h2>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=17&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=17&amp;t=30" target="_blank" rel="noopener noreferrer"><span>00:30</span>建立对照答案</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=17&amp;t=106" target="_blank" rel="noopener noreferrer"><span>01:46</span>交出一份草稿</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=17&amp;t=176" target="_blank" rel="noopener noreferrer"><span>02:56</span>对齐验证位置</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=17&amp;t=248" target="_blank" rel="noopener noreferrer"><span>04:08</span>决定提交边界</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=17&amp;t=316" target="_blank" rel="noopener noreferrer"><span>05:16</span>验收完整输出</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=17" target="_blank" rel="noopener noreferrer">第 137 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-137.srt" download="AI-Infra-137.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/137.md">图文教程</a>
+  <a href="../../season7/实验输出对照.html#lesson-137">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>按顺序运行五格代码，只用 Python 标准库。用两个确定性函数模拟草稿与目标模型。只核对贪心选择的验收逻辑，没有测量并行模型耗时。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-137-Colab.ipynb" download="AI-Infra-137-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-137-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>小模型一口气猜了三个词，为什么第二个词猜错，第三个也要先撤下？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验</h2>
+<p style="margin-top:8px">先记下 <code>generate(4)</code> 的轨迹。备份 <code>guess[(&quot;今天&quot;,)]</code>，临时把它改成「开馆」，再跑一次。每轮向正式答案提交多少个词元？最终结果和 <code>baseline()</code> 是否一致？结束后恢复原值。</p>
+<details><summary>做完再核对变式</summary><p>原来第一轮提交两个词元，第二轮提交三个。修正草稿后，前四个全对，目标端还可补出结束标记，一轮交付五个。两次完整输出都与基线一致。这里数的是每轮提交给生成序列的词元，包含修正词和结束标记。</p></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">把线上一批请求的草稿长度、连续命中数、目标端耗时和额外开销分开记录。这里复现的是贪心版本的验收逻辑，两个函数都是教具。真实的随机采样版本还涉及按概率接受与残差分布采样，不能照搬逐字相等的判据。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2211.17192">推测解码原论文 ↗</a></p><p><a target="_blank" rel="noopener" href="https://huggingface.co/docs/transformers/en/assisted_decoding">Transformers 辅助解码 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-7"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../136/index.html">← 第 136 课</a><a href="../138/index.html">第 138 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第七季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/137.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 137, "starts": [0.0, 30.468, 105.512, 175.804, 247.536, 316.22], "duration": 398.484, "chaps": ["今天的任务", "建立对照答案", "交出一份草稿", "对齐验证位置", "决定提交边界", "验收完整输出"], "pauses": [97.255, 168.325, 241.041, 310.061, 382.37], "steps": [{"name": "建立对照答案", "title": "先让目标端单独写完", "note": "以相同前缀下的贪心选择为准", "text": "今天我们把两个模型缩小成两张确定的表。一张代表最终拍板的目标端，另一张负责提前写草稿，先看第一张。从空白处出发，每次查出一个词，把它接在已经写好的部分后面。写到第五个位置，目标端给出一个停止标记。先把这条逐词写出来的路径留好。后面无论草稿猜得多快，最终输出都得和它逐个位置相同，连停止的位置也得核对。\n\n运行第一格。表里的键是从开头到当前位置之前的所有词组成的元组，值是下一个贪心选择。橘子把今天和开馆分成两个词，后面跟着请和入场。末尾的井号只在实验中充当停止符，屏幕不显示它。如果前缀没在表里出现，函数就先返回停止符。这个约定让我们也能试验错误分支，不涉及模型训练。", "code": "stop=\"#\"\ntruth=(\"今天\",\"开馆\",\"请\",\"入场\",stop)\ntable={truth[:i]:w for i,w in enumerate(truth)}\ndef target(prefix):\n    return table.get(prefix,stop)\ndef baseline():\n    p=()\n    while not p or p[-1]!=stop:\n        p+=(target(p),)\n    return p\nprint(baseline())\nassert baseline()==truth", "quiz": ["比较两种解码应先固定什么？", ["草稿一定全对", "目标函数和起始前缀", "每轮必须写满三词"], 1, "用同一目标规则建立逐词基线，才能定位优化引入的差异。"], "lab": ["查目标表", "观察已有内容。", [["空前缀", "今天", "从首词开始。"], ["只有今天", "开馆", "查表得到开馆。"], ["今天开馆", "请", "继续生成第三词。"]]]}, {"name": "交出一份草稿", "title": "便宜的猜测也会改变下文", "note": "先保留原前缀，暂不对外发送", "text": "现在让小白往前猜三次。他先写下今天，这和目标端从空白处给出的第一个选择相同。第二次，小白看着今天，把后面填成了闭馆。橘子的目标表在同样的位置会填开馆，两条路径从这里分开。第三次小白又写了请。单看纸面，这个字碰巧和对照答案一样，可它的左边现在是今天闭馆。\n\n运行第二格，代码把草稿放进单独的元组。每猜一个词，下一次查询就能同时看到原前缀和前面猜的内容。看看打印结果，在目标端确认之前，正式输出仍是空的。要是把闭馆直接送上门口的屏幕，再撤回就很麻烦。草稿长度也可以改短。遇到结束标记就停下来，不用为了凑够三个位置而在结束标记之后继续写。", "code": "guess=dict(table)\nguess[(\"今天\",)]=\"闭馆\"\nguess[(\"今天\",\"闭馆\")]=\"请\"\ndef propose(p,k):\n    draft=()\n    for _ in range(k):\n        w=guess.get(p+draft,stop)\n        draft+=(w,)\n        if w==stop: break\n    return draft\ndraft=propose((),3)\nprint(draft)\nassert draft==(\"今天\",\"闭馆\",\"请\")", "quiz": ["哪个词开始走错了分支？", ["今天", "请", "闭馆"], 2, "目标端在今天后选开馆，第二个位置第一次分歧。"], "lab": ["改变草稿上限", "从空白处依次猜。", [["一个词", "今天", "尚未分歧。"], ["两个词", "今天闭馆", "第二词是分歧点。"], ["三个词", "今天闭馆请", "第三词依赖错误前缀。"]]]}, {"name": "对齐验证位置", "title": "第一个草稿词用哪一行验", "note": "每一行只读候选左边的内容", "text": "橘子先摆好三张纸。第一张什么都不写，因为核对第一个草稿词时，只能看它左边已有的内容。第二张写今天。查目标表，得到开馆，于是找到第一处分歧。注意，这一行还看不到小白刚猜的闭馆。第三张写今天闭馆。我们的目标表里没有这条路径，按约定返回停止符。它不能替今天开馆这条路径作证。\n\n运行第三格，切片一直取到当前编号之前。最后再留一行，假如所有草稿都通过，它就能给出额外的下一个词。真实引擎可用因果掩码在一次目标模型前向中验证多个位置。这里用列表逐项查表，只展示每行该读什么。把第一行的切片故意向右多放一个词，目标就变成预测第二个位置。这类错位会让正确草稿也通不过。", "code": "def verify(p,d):\n    return [target(p+d[:i]) for i in range(len(d)+1)]\npred=verify((),draft)\npairs=list(zip(draft,pred))\nprint(pairs,pred[-1])\nassert pred==[\"今天\",\"开馆\",stop,stop]", "quiz": ["验证第一个候选时看哪段？", ["原有前缀", "原前缀加第一个候选", "完整草稿"], 0, "因果预测用之前的内容判断下一个词。"], "lab": ["选择读取位置", "查看目标表的输出。", [["空前缀", "今天", "验证第一个词。"], ["今天", "开馆", "验证第二个词。"], ["今天闭馆", "停止符", "错误路径没有下一项。"]]]}, {"name": "决定提交边界", "title": "只留下连续正确的开头", "note": "分歧后撤下未验证的后缀", "text": "从第一对开始比。今天和今天相同，这个草稿词已经通过，可以进入正式结果，接着再看下一对。第二对是闭馆和开馆。橘子用目标给出的开馆纠正它，这一轮的正式提交就到这里为止。后面那个请虽然碰巧和最终答案相同，验证它时用的却是另一条路径。先撤下，下一轮再从正确前缀出发。\n\n第四格里，第一次遇到不等就立刻返回。返回值包括已经通过的那段草稿和目标给出的一个纠正词。再试一份完全正确的两词草稿。如果还没结束，目标端可以多给一个请。若已经遇到停止符，就不能多写。加一条断言检查只有停止符的情况。这样才能把全对后多写一词和已经结束这两种情况区分开。", "code": "def accept(p,d):\n    pred=verify(p,d)\n    for i,w in enumerate(d):\n        if w!=pred[i]:\n            return d[:i]+(pred[i],)\n        if w==stop: return d[:i+1]\n    return d+(pred[-1],)\nprint(accept((),draft))\nassert accept((),draft)==truth[:2]\nassert accept((),truth[:2])==truth[:3]\nassert accept(truth[:-1],(stop,))==(stop,)", "quiz": ["草稿全对但最后一个是停止符，怎么办？", ["再写一个", "在停止符处结束", "删除整段"], 1, "停止条件优先，不能在终止后追加。"], "lab": ["选择第一轮草稿", "从空白开始验收。", [["只猜今天", "今天开馆", "命中后再得到一词。"], ["今天闭馆请", "今天开馆", "纠正第二个，撤下后缀。"], ["今天开馆", "今天开馆请", "全部通过，追加请。"]]]}, {"name": "验收完整输出", "title": "少了几轮，能说快几倍吗", "note": "核对输出，再分开算开销", "text": "正式引擎从空白开始。第一轮先保留今天，再纠正出开馆。下一轮一定要以这两个确认过的词为起点。小白第二次交出请、入场和停止符。目标端逐项核对后都同意，整个过程在第二轮结束，最终序列有五个位置。能不能说比原来快了两倍多？两轮是按成组验收的次数来数的，猜词本身、验证多个位置和管理缓存都要时间。\n\n最后一格把草稿上限从一改到四，每次都对照第一格的结果。打印出来的是每轮确认的片段，没有任何实测速度。如果草稿总在第一个位置出错，每轮仍能纠正一个词，可额外的工作反而可能把整体速度拖慢。本课用的是确定性贪心选择。随机采样得按概率计算是否接受以及如何修正，不能把相等比较直接移过去。", "code": "def generate(k):\n    p=(); history=[]\n    while not p or p[-1]!=stop:\n        d=propose(p,k)\n        part=accept(p,d)\n        p+=part\n        history.append(part)\n        assert len(p)\u003c=len(truth)\n    return p,history\nfor k in range(1,5):\n    out,h=generate(k)\n    print(k,h)\n    assert out==baseline()\nassert len(generate(3)[1])==2", "quiz": ["两轮完成能推出什么？", ["耗时固定减半", "任何模型都更快", "这条轨迹分两轮验收"], 2, "真实加速取决于命中率、模型成本和硬件。"], "lab": ["改变猜词上限", "对照完整五词输出。", [["每轮猜一词", "三轮", "每轮最多提交两词。"], ["每轮猜两词", "两轮", "第二轮命中并补停止符。"], ["每轮猜三词", "两轮", "第二轮连停止符也猜到。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra7-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和练习记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('本轮能提交几个词？','假设未遇停止符且余量充足。连续命中后再提交目标端给出的一个词。',[['草稿长度',1,8,3],['开头连续命中上限',0,8,1]],(a,b)=>{let n=Math.min(a,b);return [n+1+' 个词','保留 '+n+' 个草稿词，'+(n<a?'在首个分歧处补入正确词。':'全部通过，额外预测一词。'),(n+1)/(a+1)]})
+
+</script></body></html>

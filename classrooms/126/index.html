@@ -1,0 +1,229 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一条请求究竟占多少缓存 · AI Infra 第七季 第 126 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-7" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第七季 · 第 126 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-7"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../125/index.html">← 第 125 课</a><a href="../127/index.html">第 127 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第七季　/　第 126 课</div>
+    <h1>缓存账单<span class="teal">：一条请求究竟占多少缓存</span></h1>
+    <p>从一层的键和值开始打包，核对多层缓存字节数，分清已写入的位置和预留容量。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local" hidden><video></video><nav class="chapters"></nav>
+<input id="auto" type="checkbox"><button id="resume"></button><button id="jumpLab"></button></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s7-bili="126" href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=6" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 126 课，一条请求究竟占多少缓存">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:25</h2>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=6&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=6&amp;t=30" target="_blank" rel="noopener noreferrer"><span>00:30</span>打包一对向量</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=6&amp;t=97" target="_blank" rel="noopener noreferrer"><span>01:37</span>分清两种头</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=6&amp;t=165" target="_blank" rel="noopener noreferrer"><span>02:45</span>逐层累加账单</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=6&amp;t=236" target="_blank" rel="noopener noreferrer"><span>03:56</span>对齐生成时刻</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=6&amp;t=308" target="_blank" rel="noopener noreferrer"><span>05:08</span>核对并发容量</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=6" target="_blank" rel="noopener noreferrer">第 126 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-126.srt" download="AI-Infra-126.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/126.md">图文教程</a>
+  <a href="../../season7/实验输出对照.html#lesson-126">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>按顺序运行五格代码，只用 Python 标准库。用标准库实际打包小向量，再按给定模型结构计算缓存数据量。只统计键和值的有效字节。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-126-Colab.ipynb" download="AI-Infra-126-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-126-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>播报机刚说出第三个词，缓存里真的已经多了三个位置吗？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验</h2>
+<p style="margin-top:8px">用 <code>per_token(24, 2, 64, 4)</code> 代入拓展实验的模型结构。提示长 45 个词元，第 8 个新词元刚选出便停止。算出此时缓存的字节数，再计算把最后一个词元也送回去要多占多少。</p>
+<details><summary>做完再核对变式</summary><p>每个位置占 24,576 字节。已经处理 45 + 7 = 52 个位置，共 1,277,952 字节。若还要回送最后一个词元，则需要 1,302,528 字节。可对照 Qwen 实测记录的最后一步。</p></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">拿到一份模型配置时，分别抄下层数、键值头数、每头维度和缓存精度。选一条短请求，记录已处理长度和实际分配的块数，核对两者相差多少。本课只算全注意力模型的键值数据，真实部署还要核对并行切分、量化参数、内存对齐和其他工作空间。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://huggingface.co/docs/transformers/en/cache_explanation">Transformers · 分层缓存与张量形状 ↗</a></p><p><a target="_blank" rel="noopener" href="https://huggingface.co/docs/transformers/en/model_doc/llama">Llama 配置 · 查询头和键值头 ↗</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2305.13245">分组查询注意力论文 ↗</a></p><p><a target="_blank" rel="noopener" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season7/qwen/README.md">Qwen 小模型 CPU 实测 · 核对八步贪心输出与 KV 缓存 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-7"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../125/index.html">← 第 125 课</a><a href="../127/index.html">第 127 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第七季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/126.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 126, "starts": [0.0, 29.7, 96.824, 165.412, 236.496, 308.036], "duration": 385.236, "chaps": ["今天的任务", "打包一对向量", "分清两种头", "逐层累加账单", "对齐生成时刻", "核对并发容量"], "pauses": [90.125, 157.924, 228.762, 300.321, 368.974], "steps": [{"name": "打包一对向量", "title": "一个头要给一个位置留多少空间", "note": "键和值都要保留", "text": "球馆提示里有个词元叫场。先看一层里的一个头，它给这个位置算出四个数，组成键向量。后面的查询会跟这个键比较，算出要关注它多少。真正拿去加权汇总的值向量也有四个数。今天把每个数按两字节浮点数存放，键和值加起来一共八个数，所以一个位置占十六字节。\n\n请在第一格找两行打包代码，把两段字节连起来。先别管列表在解释器里还会占多少空间。运行后看到八、八、十六。再把前八个字节解开，检查还原出的四个数和最初的键是否相同。我们特意选了能精确存下的数。换成别的小数时要留意舍入，字节数相同也可能损失精度。", "code": "import struct\nkey = (1, 0, -1, 0.5)\nvalue = (2, 3, 0, 1)\nk = struct.pack(\"\u003c4e\", *key)\nv = struct.pack(\"\u003c4e\", *value)\npair = k + v\nprint(len(k), len(v), len(pair))\nassert len(pair) == 16\nassert struct.unpack(\"\u003c4e\", pair[:8]) == key", "quiz": ["每个数占两字节，键和值各四维，一对共多少字节？", ["八", "十六", "三十二"], 1, "每个向量四个数，两个向量各占八字节。"], "lab": ["改变向量宽度", "键和值的维度一起变，每个数仍占两字节。", [["两维", "八字节", "共四个数。"], ["四维", "十六字节", "共八个数。"], ["八维", "三十二字节", "共十六个数。"]]]}, {"name": "分清两种头", "title": "八个查询头需要八份缓存吗", "note": "按实际保存的键值头计费", "text": "现在把镜头拉远，同一层里有八个查询头。它们各自提出问题，关心的历史位置也可以不一样。我们把八个查询头均匀分成两组。前四个读第一组键和值，后四个读第二组键和值。每个位置只需存两对向量。刚才一对用了十六字节，现在这一层就要为它留下三十二字节。\n\n第二格让查询头的编号从零排到七，用编号整除四。看看输出里的组号在哪里从零变成一。再数不同组号有几个。为了核对长度，程序用相同的样例填了两份，真实模型的两组数可以不同。如果误把八个查询头都各算一份，就会报出一百二十八字节。请你动手算一下，算出的是正确值的几倍。", "code": "queries, heads = 8, 2\nassert queries % heads == 0\ngroup = queries // heads\nowner = [i // group\n         for i in range(queries)]\nlayer = pair * heads\nprint(owner, len(layer))\nassert owner == [0]*4 + [1]*4\nassert len(layer) == len(set(owner))*16 == 32", "quiz": ["八个查询头均匀共用两个键值头，缓存应按几个头算？", ["两个", "四个", "八个"], 0, "这里存储的是两组键和值，每组供四个查询头使用。"], "lab": ["改变分组方式", "仍是八个查询头，每对向量占十六字节。", [["全部共用", "十六字节", "只存一对。"], ["两组", "三十二字节", "每组各存一对。"], ["全部独立", "一百二十八字节", "八个头各存一对。"]]]}, {"name": "逐层累加账单", "title": "层数翻倍，字节数怎样变", "note": "相同结构的层可直接相乘", "text": "刚才我们只看了一层。一个词元通过这层后，留下三十二字节的键和值，供以后的查询读取。假设播报机有三层，每层都用相同的头数和宽度。每层都得存，合起来就是九十六字节。小白的提示一共有五个词元，全部读完以后，缓存里应该有五份这样的记录，共四百八十字节。\n\n第三格先用层数、头数、维度和每个数的字节数推算，再把刚才的样例真的重复打包到这个长度。核对两种办法的答案。试着把函数的层数传成六，观察每个位置的开销如何变成一百九十二字节。这里重复内容只为数长度。真正播报时，每层都要算自己的键和值，不能把第一层的结果复制给后面。", "code": "def per_token(layers, heads, width, item):\n    return 2 * layers * heads * width * item\nunit = per_token(3, 2, 4, 2)\nprompt = 5\npacked = layer * 3 * prompt\nprint(unit, len(packed))\nassert unit == 96 and len(packed) == prompt * unit == 480\nassert per_token(6, 2, 4, 2) == 192", "quiz": ["三层共用相同的结构，每层每个位置占三十二字节，五个位置共多少？", ["一百六十字节", "九十六字节", "四百八十字节"], 2, "先乘三层再乘五个位置，一共是十五份三十二字节。"], "lab": ["改变层数", "已有五个位置，每层两个四维键值头。", [["一层", "一百六十字节", "五份三十二字节。"], ["三层", "四百八十字节", "每个位置九十六字节。"], ["六层", "九百六十字节", "总数随层数翻倍。"]]]}, {"name": "对齐生成时刻", "title": "为什么刚输出三个词只多两格", "note": "新词要送回模型才写入", "text": "读完五个提示词元，最后一个位置的输出已经能用来选第一个新词。这时缓存里还是五个位置。把第一个新词送回模型，写入后选第二个。再把第二个送回去，写完第七个位置就能选出第三个。如果只需要播报到这里，第三个新词还没送回去。按八个位置留空间，则给下一次输入多留了一格。\n\n第四格从提示长度开始记账。每轮先记录刚选出的词是第几个，再决定是否还需要送回模型。看输出的三行，写入位置数依次是五、六、七。最后一行的字节数是七乘九十六，得到六百七十二。现在请把预留的七百六十八字节和它相减。差额正好是一个位置，既没有丢词，也没有少算一层。", "code": "generated = 3\nwritten = prompt\nlog = []\nfor i in range(1, generated+1):\n    used = written * unit\n    log.append((i, written, used))\n    if i \u003c generated:\n        written += 1\nreserved = (prompt + generated) * unit\nprint(*log, sep=\"\\n\")\nprint(\"预留\", reserved)\nassert log == [(1,5,480),(2,6,576),(3,7,672)]\nassert reserved - used == unit", "quiz": ["第三个词刚被选出就停，前两个新词已送回模型，缓存有多少位置？", ["五个", "七个", "八个"], 1, "五个提示加上两个已经回送的新词，第三个仍在输出端。"], "lab": ["改变停止时刻", "提示有五个词元，每次选出新词后立即观察。", [["第一个", "五个位置", "来自提示末位的输出。"], ["第三个", "七个位置", "仅回送前两个。"], ["第四个", "八个位置", "第三个也已回送。"]]]}, {"name": "核对并发容量", "title": "三个请求还能一起向前走吗", "note": "逐条相加，区分当前与下一轮", "text": "给播报机划出一千五百三十六字节，只装键和值。每个位置九十六字节，刚好能放十六个位置。三条独立请求分别写了七个、五个和三个位置。加起来用了十五个位置，眼下还装得下。如果三条都要再送回一个词，下一轮就需要十八个位置。多出来的两个位置要占一百九十二字节。\n\n最后一格的函数返回剩余字节。第一行应为九十六和负一百九十二，负数表示计划超过了预算。再看下面的大模型算例，给两千零四十八个位置预留空间，按二进制单位算，正好九十六兆。这里没有在显卡上分配内存。接下来把位置装进等大的块，看看尾部空格要多花多少。", "code": "pool = 1536\nlengths = [7, 5, 3]\ndef remaining(ns):\n    return pool - sum(ns) * unit\nnow = remaining(lengths)\nlater = remaining([n+1 for n in lengths])\nprint(now, later)\nassert pool // unit == 16 and (now, later) == (96, -192)\nlarge = per_token(24, 4, 128, 2)\nprint(\"假设模型，每词字节及总 MiB\", large, large*2048//2**20)\nassert large == 49152 and large * 2048 == 96 * 2**20", "quiz": ["当前只剩一个位置，三条请求各要再写一个位置，还缺多少字节？", ["一百九十二", "九十六", "二百八十八"], 0, "三个位置中已有一个可用，还差两份九十六字节。"], "lab": ["改变本轮写入量", "三条请求原本共占十五个位置，容量十六个。", [["追加一个", "刚好装满", "剩余变成零。"], ["追加两个", "差九十六字节", "超出一个位置。"], ["追加三个", "差一百九十二字节", "超出两个位置。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra7-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和练习记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('已经写入多少字节？','每层两个键值头，每头四维，每个数两字节，缓存池共 1536 字节。',[['层数',1,12,3],['已处理词元数',1,32,7]],(a,b)=>{let n=32*a*b;return [n+' 字节',n<=1536?'还剩 '+(1536-n)+' 字节。':'还差 '+(n-1536)+' 字节。',Math.min(1,n/1536)]})
+
+</script></body></html>

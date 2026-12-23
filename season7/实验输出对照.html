@@ -1,0 +1,1326 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第七季</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="../index.html#season-7">← 第七季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。集合的打印顺序可能不同。先对照编号和单位，再核对每个断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-121">第 121 课　引擎工作台</option><option value="lesson-122">第 122 课　下一词预测</option><option value="lesson-123">第 123 课　注意力计算</option><option value="lesson-124">第 124 课　增量解码</option><option value="lesson-125">第 125 课　生成循环</option><option value="lesson-126">第 126 课　缓存账单</option><option value="lesson-127">第 127 课　分块存储</option><option value="lesson-128">第 128 课　块表寻址</option><option value="lesson-129">第 129 课　前缀复用</option><option value="lesson-130">第 130 课　共享与释放</option><option value="lesson-131">第 131 课　固定批次</option><option value="lesson-132">第 132 课　连续批处理</option><option value="lesson-133">第 133 课　分块预填充</option><option value="lesson-134">第 134 课　资源紧张</option><option value="lesson-135">第 135 课　取消与回收</option><option value="lesson-136">第 136 课　采样与复现</option><option value="lesson-137">第 137 课　推测解码</option><option value="lesson-138">第 138 课　量化实验</option><option value="lesson-139">第 139 课　性能验收</option><option value="lesson-140">第 140 课　第七季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-121"><a href="../classrooms/121/index.html">← 回到第 121 课互动课堂</a><div class="eyebrow">第 121 课　引擎工作台</div><h2>一句提示词怎样变成一串编号</h2><p>手写一张小词表，把提示词转成编号，再用两份请求检查生成记录和长度预算。</p><section><h3><b>01</b>四个汉字一定占四个位置吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">vocab=[&quot;&lt;unk&gt;&quot;,&quot;&lt;eos&gt;&quot;,&quot;球&quot;,&quot;馆&quot;,
+       &quot;球馆&quot;,&quot;今天&quot;,&quot;开放&quot;,&quot;闭馆&quot;,&quot;。&quot;]
+ids={word:i for i,word in enumerate(vocab)}
+UNK,EOS=0,1
+text=&quot;今天球馆&quot;
+print(len(text),len(vocab),vocab[4],ids[&quot;球馆&quot;])
+assert len(vocab)==len(ids)==9
+assert len(text)==4 and ids[&quot;球馆&quot;]==4</pre></details><pre>4 9 球馆 4</pre><p><strong>核对要点</strong>　词表决定编号能代表什么</p></section><section><h3><b>02</b>遇到球和球馆，先选谁？</h3><details><summary>查看第 2 格代码</summary><pre class="code">pieces=sorted(vocab[2:],key=len,reverse=True)
+def encode(s):
+    pos,out=0,[]
+    while pos&lt;len(s):
+        word=next((w for w in pieces if s.startswith(w,pos)),None)
+        if word is None:
+            out.append(UNK)
+            pos+=1
+        else:
+            out.append(ids[word])
+            pos+=len(word)
+    return out
+print(encode(text),encode(&quot;球馆球&quot;))
+assert encode(text)==[5,4]
+assert encode(&quot;球馆球&quot;)==[4,2] and encode(&quot;球球馆&quot;)==[2,4]</pre></details><pre>[5, 4] [4, 2]</pre><p><strong>核对要点</strong>　每次取当前位置最长的匹配</p></section><section><h3><b>03</b>编号相同，原文就一定相同吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def decode(seq):
+    return &quot;&quot;.join(vocab[i] for i in seq if i!=EOS)
+east=encode(&quot;东馆&quot;)
+west=encode(&quot;西馆&quot;)
+print(decode(encode(text)),east,west,decode(east))
+assert decode(encode(text))==text
+assert east==west==[0,3] and decode(east)==&quot;&lt;unk&gt;馆&quot;
+assert decode([6,8,EOS])==&quot;开放。&quot;</pre></details><pre>今天球馆 [0, 3] [0, 3] &lt;unk&gt;馆</pre><p><strong>核对要点</strong>　遇到未知字符可能丢失信息</p></section><section><h3><b>04</b>问同一句话，回答会混在一起吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def request(name,s):
+    return dict(name=name,prompt=tuple(encode(s)),output=[])
+a=request(&quot;甲&quot;,text)
+b=request(&quot;乙&quot;,text)
+a[&quot;output&quot;].append(6)
+print(a,b)
+assert a[&quot;prompt&quot;]==b[&quot;prompt&quot;]==(5,4)
+assert a[&quot;output&quot;]==[6] and b[&quot;output&quot;]==[]
+assert a[&quot;output&quot;] is not b[&quot;output&quot;]</pre></details><pre>{&#x27;name&#x27;: &#x27;甲&#x27;, &#x27;prompt&#x27;: (5, 4), &#x27;output&#x27;: [6]} {&#x27;name&#x27;: &#x27;乙&#x27;, &#x27;prompt&#x27;: (5, 4), &#x27;output&#x27;: []}</pre><p><strong>核对要点</strong>　每个请求单独保存生成进度</p></section><section><h3><b>05</b>还能放下几个新词元？</h3><details><summary>查看第 5 格代码</summary><pre class="code">limit=5
+def left(r):
+    return limit-len(r[&quot;prompt&quot;])-len(r[&quot;output&quot;])
+print(left(a),left(b))
+assert (left(a),left(b))==(2,3)
+for token in (8,EOS):
+    assert left(a)&gt;0
+    a[&quot;output&quot;].append(token)
+print(left(a),decode(a[&quot;output&quot;]))
+assert left(a)==0 and left(b)==3
+assert decode(a[&quot;output&quot;])==&quot;开放。&quot;</pre></details><pre>2 3
+0 开放。</pre><p><strong>核对要点</strong>　提示和新增词元共用长度上限</p></section></article><article id="lesson-122"><a href="../classrooms/122/index.html">← 回到第 122 课互动课堂</a><div class="eyebrow">第 122 课　下一词预测</div><h2>模型怎样选出下一个词</h2><p>手写输出打分和贪心解码，检查并列时的选择，再找出逐步选最高分会错过的路径。</p><section><h3><b>01</b>两个数怎样给三个词打分？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import exp,isclose
+names={6:&quot;开放&quot;,7:&quot;闭馆&quot;,1:&quot;结束&quot;}
+rows={6:(1,1),7:(0,1),1:(0,0)}
+def project(h):
+    a,b=h
+    return {i:a*x+b*y for i,(x,y) in rows.items()}
+scores=project((2,1))
+print([(names[i],s) for i,s in scores.items()])
+assert scores=={6:3,7:1,1:0}</pre></details><pre>[(&#x27;开放&#x27;, 3), (&#x27;闭馆&#x27;, 1), (&#x27;结束&#x27;, 0)]</pre><p><strong>核对要点</strong>　每个候选都有一行输出权重</p></section><section><h3><b>02</b>三分为什么不等于四分之三？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def softmax(z):
+    top=max(z.values())
+    w={}
+    for i,x in z.items():
+        w[i]=exp(x-top)
+    total=sum(w.values())
+    return {i:x/total for i,x in w.items()}
+p=softmax(scores)
+big=softmax({i:s+1000 for i,s in scores.items()})
+print({names[i]:round(x,4) for i,x in p.items()})
+assert round(p[6],4)==0.8438 and isclose(sum(p.values()),1)
+assert all(isclose(p[i],big[i]) for i in p)</pre></details><pre>{&#x27;开放&#x27;: 0.8438, &#x27;闭馆&#x27;: 0.1142, &#x27;结束&#x27;: 0.042}</pre><p><strong>核对要点</strong>　先减最大值，再取指数和归一化</p></section><section><h3><b>03</b>两个词并列时按谁的顺序选？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def greedy(z):
+    def rank(i):
+        return z[i],-i
+    return max(z,key=rank)
+tie=project((0,1))
+rev=dict(reversed(list(tie.items())))
+print(tie,max(rev,key=rev.get),greedy(rev))
+assert max(rev,key=rev.get)==7
+assert greedy(tie)==greedy(rev)==6
+assert greedy(scores)==greedy(p)==6</pre></details><pre>{6: 1, 7: 1, 1: 0} 7 6</pre><p><strong>核对要点</strong>　先比较分数，并列时选小编号</p></section><section><h3><b>04</b>只改状态的第一项会发生什么？</h3><details><summary>查看第 4 格代码</summary><pre class="code">trace=[]
+for x in (2,0,-2):
+    z=project((x,1))
+    gap=z[6]-z[7]
+    trace.append((x,gap,greedy(z)))
+print(trace)
+assert trace==[(2,2,6),(0,0,6),(-2,-2,7)]</pre></details><pre>[(2, 2, 6), (0, 0, 6), (-2, -2, 7)]</pre><p><strong>核对要点</strong>　追踪差值比盯着一个分数更清楚</p></section><section><h3><b>05</b>每步都选最高，合起来呢？</h3><details><summary>查看第 5 格代码</summary><pre class="code">first={6:0.6,7:0.4}
+next_p={6:{8:0.51,9:0.49},
+        7:{8:0.95,9:0.05}}
+paths={(i,j):first[i]*pij for i in first for j,pij in next_p[i].items()}
+i=greedy(first)
+local=i,greedy(next_p[i])
+best=max(paths,key=paths.get)
+mark={8:&quot;。&quot;,9:&quot;！&quot;}
+print({names[i]+mark[j]:round(v,3) for (i,j),v in paths.items()})
+assert isclose(sum(paths.values()),1)
+assert local==(6,8) and isclose(paths[local],0.306)
+assert best==(7,8) and isclose(paths[best],0.38)</pre></details><pre>{&#x27;开放。&#x27;: 0.306, &#x27;开放！&#x27;: 0.294, &#x27;闭馆。&#x27;: 0.38, &#x27;闭馆！&#x27;: 0.02}</pre><p><strong>核对要点</strong>　两步路径要乘上后续条件概率</p></section></article><article id="lesson-123"><a href="../classrooms/123/index.html">← 回到第 123 课互动课堂</a><div class="eyebrow">第 123 课　注意力计算</div><h2>后面的词能影响前面的答案吗</h2><p>手算一头注意力的权重，写出因果掩码，用改动后文的对照实验检查前文有没有偷看答案。</p><section><h3><b>01</b>一句话怎样变成三组数字？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import exp,log,isclose,inf
+words=[&quot;今天&quot;,&quot;球馆&quot;,&quot;开放&quot;]
+q=[1,1,1]
+k=[0,log(2),0]
+v=[1,4,7]
+for row in zip(words,q,k,v):
+    print(row)
+assert len(words)==len(q)==len(k)==len(v)==3
+assert isclose(exp(k[1]),2)</pre></details><pre>(&#x27;今天&#x27;, 1, 0, 1)
+(&#x27;球馆&#x27;, 1, 0.6931471805599453, 4)
+(&#x27;开放&#x27;, 1, 0, 7)</pre><p><strong>核对要点</strong>　查询与键算分，再用权重混合值</p></section><section><h3><b>02</b>球馆能给开放分几份权重？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def scores(i,masked=True):
+    out=[]
+    for j,key in enumerate(k):
+        score=q[i]*key
+        if masked and j&gt;i:
+            score=-inf
+        out.append(score)
+    return out
+rows=[scores(i) for i in range(3)]
+print(rows)
+assert rows==[[0,-inf,-inf],[0,log(2),-inf],k]
+assert exp(rows[1][2])==0</pre></details><pre>[[0, -inf, -inf], [0, 0.6931471805599453, -inf], [0, 0.6931471805599453, 0]]</pre><p><strong>核对要点</strong>　先限制能看的列，再分配权重</p></section><section><h3><b>03</b>第二行为什么恰好算出三？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def weights(row):
+    m=max(row)
+    ws=[exp(x-m) for x in row]
+    return [w/sum(ws) for w in ws]
+def mix(row,values):
+    w=weights(row)
+    pairs=zip(w,values)
+    return sum(a*b for a,b in pairs)
+out=[mix(row,v) for row in rows]
+print(weights(rows[1]),out)
+assert all(isclose(sum(weights(row)),1) for row in rows)
+assert all(isclose(x,y) for x,y in zip(out,[1,3,4]))
+assert weights(rows[1])[2]==0</pre></details><pre>[0.3333333333333333, 0.6666666666666666, 0.0] [1.0, 3.0, 4.0]</pre><p><strong>核对要点</strong>　可见列按一比二分配</p></section><section><h3><b>04</b>把开放换成闭馆再算一次</h3><details><summary>查看第 4 格代码</summary><pre class="code">changed=[1,4,11]
+again=[mix(r,changed) for r in rows]
+print(list(zip(out,again)))
+assert all(isclose(out[i],again[i]) for i in (0,1))
+assert isclose(again[2],5) and isclose(again[2]-out[2],1)</pre></details><pre>[(1.0, 1.0), (3.0, 3.0), (4.0, 5.0)]</pre><p><strong>核对要点</strong>　前缀输出要保持不变</p></section><section><h3><b>05</b>把未来分数填零能挡住吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">bad=rows[1].copy()
+bad[2]=0
+def compare(row):
+    return mix(row,v),mix(row,changed)
+print(compare(bad),compare(rows[1]))
+assert bad==scores(1,masked=False)
+assert isclose(weights(bad)[2],0.25)
+assert all(isclose(a,b) for a,b in zip(compare(bad),(4,5)))
+assert all(isclose(x,3) for x in compare(rows[1]))</pre></details><pre>(4.0, 5.0) (3.0, 3.0)</pre><p><strong>核对要点</strong>　零分取自然指数后还有一份</p></section></article><article id="lesson-124"><a href="../classrooms/124/index.html">← 回到第 124 课互动课堂</a><div class="eyebrow">第 124 课　增量解码</div><h2>只算新来的词，答案会变吗</h2><p>用全量重算核对增量解码的每一步，分别统计投影和匹配次数，抓出一次位置编号错误。</p><section><h3><b>01</b>两个基础值相同，最终值也相同吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import log,exp,isclose
+tokens=[&quot;今天&quot;,&quot;球馆&quot;,&quot;开放&quot;,&quot;。&quot;]
+table={&quot;今天&quot;:(0,1),&quot;球馆&quot;:(1,3),&quot;开放&quot;:(0,5),&quot;。&quot;:(2,5)}
+def base_project(token,pos):
+    level,base=table[token]
+    key=level*log(2)
+    return 1,key,base+pos
+project=base_project
+triples=[project(t,i) for i,t in enumerate(tokens)]
+print(triples)
+assert [v for q,k,v in triples]==[1,4,7,8]
+assert [round(exp(k)) for q,k,v in triples]==[1,2,1,4]</pre></details><pre>[(1, 0.0, 1), (1, 0.6931471805599453, 4), (1, 0.0, 7), (1, 1.3862943611198906, 8)]</pre><p><strong>核对要点</strong>　从零开始记录词元的位置</p></section><section><h3><b>02</b>每次从头算，最后一行是多少？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def base_attend(q,items):
+    scores=[q*k for k,v in items]
+    shift=max(scores)
+    weights=[exp(x-shift) for x in scores]
+    return sum(w*v for w,(k,v) in zip(weights,items))/sum(weights)
+attend=base_attend
+def full(seq):
+    rows=[project(t,i) for i,t in enumerate(seq)]
+    kv=[(k,v) for q,k,v in rows]
+    out=[]
+    for i,row in enumerate(rows):
+        q=row[0]
+        visible=kv[:i+1]
+        x=attend(q,visible)
+        out.append(x)
+    return out
+runs=[full(tokens[:i]) for i in range(1,5)]
+ref=[r[-1] for r in runs]
+print(runs,ref)
+assert all(isclose(x,y) for x,y in zip(ref,[1,3,4,6]))
+assert all(isclose(x,ref[i]) for r in runs for i,x in enumerate(r))</pre></details><pre>[[1.0], [1.0, 3.0], [1.0, 3.0, 4.0], [1.0, 3.0, 4.0, 6.0]] [1.0, 3.0, 4.0, 6.0]</pre><p><strong>核对要点</strong>　每个位置只读取自己和过去</p></section><section><h3><b>03</b>新词到来，旧查询要保留吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def advance(cache,token):
+    pos=len(cache)
+    q,k,v=project(token,pos)
+    cache.append((k,v))
+    return attend(q,cache)
+cache=[]
+actual=[]
+for i,t in enumerate(tokens):
+    actual.append(advance(cache,t))
+    assert len(cache)==i+1 and isclose(actual[-1],ref[i])
+print(actual,cache)
+assert cache==[(k,v) for q,k,v in triples]</pre></details><pre>[1.0, 3.0, 4.0, 6.0] [(0.0, 1), (0.6931471805599453, 4), (0.0, 7), (1.3862943611198906, 8)]</pre><p><strong>核对要点</strong>　缓存保存历史键值供新查询使用</p></section><section><h3><b>04</b>有缓存还要读多少历史？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def project(token,pos):
+    count[0]+=1
+    return base_project(token,pos)
+def attend(q,items):
+    count[1]+=len(items)
+    return base_attend(q,items)
+count=[0,0]
+for i in range(1,5):
+    full(tokens[:i])
+naive=count.copy()
+count=[0,0]
+fresh=[]
+for t in tokens:
+    advance(fresh,t)
+print(naive,count)
+assert naive==[10,20] and count==[4,10]</pre></details><pre>[10, 20] [4, 10]</pre><p><strong>核对要点</strong>　投影次数和匹配次数分开记</p></section><section><h3><b>05</b>把句号当成第一个词会怎样？</h3><details><summary>查看第 5 格代码</summary><pre class="code">prefix=cache[:3]
+def test_pos(pos):
+    q,k,v=project(&quot;。&quot;,pos)
+    return attend(q,prefix+[(k,v)])
+fixed=prefix.copy()
+result=advance(fixed,&quot;。&quot;)
+print(test_pos(0),test_pos(2),result)
+assert isclose(test_pos(0),4.5) and isclose(test_pos(2),5.5)
+assert fixed[:3]==prefix and fixed==cache
+assert isclose(result,ref[-1]) and isclose(test_pos(3),result)</pre></details><pre>4.5 5.5 6.0</pre><p><strong>核对要点</strong>　检查新词在整段中的真实位置</p></section></article><article id="lesson-125"><a href="../classrooms/125/index.html">← 回到第 125 课互动课堂</a><div class="eyebrow">第 125 课　生成循环</div><h2>首个词从哪来，什么时候停</h2><p>从提示的最后一个位置选出首词，逐词生成到结束标记，再核对长度限制、可见文字和缓存条数。</p><section><h3><b>01</b>预填充结束时手里有什么？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import log,exp,isclose
+prompt=(5,4)
+table={5:(0,1),4:(1,3),6:(0,5),8:(2,5)}
+def feed(cache,token):
+    level,base=table[token]
+    pos=len(cache)
+    cache.append((level*log(2),base+pos))
+    m=max(k for k,v in cache)
+    w=[exp(k-m) for k,v in cache]
+    return sum(x*v for x,(k,v) in zip(w,cache))/sum(w)
+def prefill(seq):
+    if not seq:
+        raise ValueError(&quot;empty prompt&quot;)
+    cache,trace=[],[]
+    for token in seq:
+        h=feed(cache,token)
+        trace.append((h,len(cache)))
+    return cache,trace
+initial,trace=prefill(prompt)
+print(trace,initial)
+assert trace==[(1.0,1),(3.0,2)]
+assert len(initial)==2</pre></details><pre>[(1.0, 1), (3.0, 2)] [(0.0, 1), (0.6931471805599453, 4)]</pre><p><strong>核对要点</strong>　处理提示并留下键值和最后状态</p></section><section><h3><b>02</b>先送入开放，还是先选出开放？</h3><details><summary>查看第 2 格代码</summary><pre class="code">EOS=1
+names={6:&quot;开放&quot;,8:&quot;。&quot;,EOS:&quot;结束&quot;}
+def scores(h):
+    return {6:2*h,8:4*h-7,
+            EOS:6*h-17}
+def pick(h):
+    z=scores(h)
+    return max(z,key=lambda i:(z[i],-i))
+h=trace[-1][0]
+first=pick(h)
+print(scores(h),names[first],len(initial))
+assert scores(h)=={6:6,8:5,EOS:1}
+assert first==6 and len(initial)==2</pre></details><pre>{6: 6.0, 8: 5.0, 1: 1.0} 开放 2</pre><p><strong>核对要点</strong>　用提示末位的分数直接选词</p></section><section><h3><b>03</b>屏幕出现句号时，缓存里有什么？</h3><details><summary>查看第 3 格代码</summary><pre class="code">work=initial.copy()
+second_h=feed(work,first)
+second=pick(second_h)
+print(names[first],names[second],len(work))
+assert isclose(second_h,4) and second==8 and len(work)==3
+last_h=feed(work,second)
+third=pick(last_h)
+print(names[second],names[third],len(work))
+assert isclose(last_h,6) and third==EOS
+assert len(work)==4 and len(initial)==2</pre></details><pre>开放 。 3
+。 结束 4</pre><p><strong>核对要点</strong>　上一步的输出成为下一步的输入</p></section><section><h3><b>04</b>结束和达到上限，先记哪一个？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def generate(seq,limit):
+    if type(limit) is not int or limit&lt;1:
+        raise ValueError(&quot;positive integer required&quot;)
+    cache,history=prefill(seq)
+    h=history[-1][0]
+    out,sizes=[],[]
+    while True:
+        t=pick(h)
+        out.append(t)
+        sizes.append(len(cache))
+        if t==EOS:
+            return out,sizes,&quot;结束&quot;
+        if len(out)==limit:
+            return out,sizes,&quot;上限&quot;
+        h=feed(cache,t)
+print(generate(prompt,3),generate(prompt,1))
+assert generate(prompt,3)==([6,8,1],[2,3,4],&quot;结束&quot;)
+assert generate(prompt,1)==([6],[2],&quot;上限&quot;)</pre></details><pre>([6, 8, 1], [2, 3, 4], &#x27;结束&#x27;) ([6], [2], &#x27;上限&#x27;)</pre><p><strong>核对要点</strong>　先检查结束标记，再检查长度</p></section><section><h3><b>05</b>文字相同，停止原因也一样吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def check(seq,limit):
+    out,sizes,why=generate(seq,limit)
+    visible=[names[t] for t in out
+             if t!=EOS]
+    text=&quot;&quot;.join(visible)
+    assert sizes==list(range(len(seq),len(seq)+len(out)))
+    print(repr(text),out,why,sizes[-1])
+    return text,why,sizes[-1]
+short=check(prompt,2)
+normal=check(prompt,3)
+longer=check(prompt,5)
+empty=check(prompt+(6,8),3)
+assert short==(&quot;开放。&quot;,&quot;上限&quot;,3)
+assert normal==longer==(&quot;开放。&quot;,&quot;结束&quot;,4)
+assert empty==(&quot;&quot;,&quot;结束&quot;,4)</pre></details><pre>&#x27;开放。&#x27; [6, 8] 上限 3
+&#x27;开放。&#x27; [6, 8, 1] 结束 4
+&#x27;开放。&#x27; [6, 8, 1] 结束 4
+&#x27;&#x27; [1] 结束 4</pre><p><strong>核对要点</strong>　分开核对文字、编号和缓存长度</p></section></article><article id="lesson-126"><a href="../classrooms/126/index.html">← 回到第 126 课互动课堂</a><div class="eyebrow">第 126 课　缓存账单</div><h2>一条请求究竟占多少缓存</h2><p>从一层的键和值开始打包，核对多层缓存字节数，分清已写入的位置和预留容量。</p><section><h3><b>01</b>一个头要给一个位置留多少空间</h3><details><summary>查看第 1 格代码</summary><pre class="code">import struct
+key = (1, 0, -1, 0.5)
+value = (2, 3, 0, 1)
+k = struct.pack(&quot;&lt;4e&quot;, *key)
+v = struct.pack(&quot;&lt;4e&quot;, *value)
+pair = k + v
+print(len(k), len(v), len(pair))
+assert len(pair) == 16
+assert struct.unpack(&quot;&lt;4e&quot;, pair[:8]) == key</pre></details><pre>8 8 16</pre><p><strong>核对要点</strong>　键和值都要保留</p></section><section><h3><b>02</b>八个查询头需要八份缓存吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">queries, heads = 8, 2
+assert queries % heads == 0
+group = queries // heads
+owner = [i // group
+         for i in range(queries)]
+layer = pair * heads
+print(owner, len(layer))
+assert owner == [0]*4 + [1]*4
+assert len(layer) == len(set(owner))*16 == 32</pre></details><pre>[0, 0, 0, 0, 1, 1, 1, 1] 32</pre><p><strong>核对要点</strong>　按实际保存的键值头计费</p></section><section><h3><b>03</b>层数翻倍，字节数怎样变</h3><details><summary>查看第 3 格代码</summary><pre class="code">def per_token(layers, heads, width, item):
+    return 2 * layers * heads * width * item
+unit = per_token(3, 2, 4, 2)
+prompt = 5
+packed = layer * 3 * prompt
+print(unit, len(packed))
+assert unit == 96 and len(packed) == prompt * unit == 480
+assert per_token(6, 2, 4, 2) == 192</pre></details><pre>96 480</pre><p><strong>核对要点</strong>　相同结构的层可直接相乘</p></section><section><h3><b>04</b>为什么刚输出三个词只多两格</h3><details><summary>查看第 4 格代码</summary><pre class="code">generated = 3
+written = prompt
+log = []
+for i in range(1, generated+1):
+    used = written * unit
+    log.append((i, written, used))
+    if i &lt; generated:
+        written += 1
+reserved = (prompt + generated) * unit
+print(*log, sep=&quot;\n&quot;)
+print(&quot;预留&quot;, reserved)
+assert log == [(1,5,480),(2,6,576),(3,7,672)]
+assert reserved - used == unit</pre></details><pre>(1, 5, 480)
+(2, 6, 576)
+(3, 7, 672)
+预留 768</pre><p><strong>核对要点</strong>　新词要送回模型才写入</p></section><section><h3><b>05</b>三个请求还能一起向前走吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">pool = 1536
+lengths = [7, 5, 3]
+def remaining(ns):
+    return pool - sum(ns) * unit
+now = remaining(lengths)
+later = remaining([n+1 for n in lengths])
+print(now, later)
+assert pool // unit == 16 and (now, later) == (96, -192)
+large = per_token(24, 4, 128, 2)
+print(&quot;假设模型，每词字节及总 MiB&quot;, large, large*2048//2**20)
+assert large == 49152 and large * 2048 == 96 * 2**20</pre></details><pre>96 -192
+假设模型，每词字节及总 MiB 49152 96</pre><p><strong>核对要点</strong>　逐条相加，区分当前与下一轮</p></section></article><article id="lesson-127"><a href="../classrooms/127/index.html">← 回到第 127 课互动课堂</a><div class="eyebrow">第 127 课　分块存储</div><h2>给长短不一的对话分格子</h2><p>写一个四格一块的分配器，算清块内空位，检查分配失败、跨块增长和结束回收。</p><section><h3><b>01</b>第五个词元该放在哪里</h3><details><summary>查看第 1 格代码</summary><pre class="code">width = 4
+def blocks(n, w=width):
+    assert n &gt;= 0 and w &gt; 0
+    return (n + w - 1) // w
+counts = [blocks(n) for n in range(10)]
+print(counts)
+assert counts == [0,1,1,1,1,2,2,2,2,3]</pre></details><pre>[0, 1, 1, 1, 1, 2, 2, 2, 2, 3]</pre><p><strong>核对要点</strong>　有余数就多拿一块</p></section><section><h3><b>02</b>空了九格，能再收五个词吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">sizes = {&quot;甲&quot;:7, &quot;乙&quot;:5, &quot;丙&quot;:3}
+capacity = 6
+def slack(w):
+    return [blocks(n,w)*w-n for n in sizes.values()]
+ns = sizes.values()
+used = sum(map(blocks, ns))
+holes = slack(width)
+free_slots = (capacity-used)*width
+print(used, holes, free_slots)
+assert used == 5 and blocks(sum(sizes.values())) == 4
+assert holes == [1,3,1] and sum(holes)+free_slots == 9
+assert [sum(slack(w)) for w in [2,4,8]] == [3,5,9]</pre></details><pre>5 [1, 3, 1] 4</pre><p><strong>核对要点</strong>　尾块空格仍归原请求</p></section><section><h3><b>03</b>新请求领不到时留下了什么</h3><details><summary>查看第 3 格代码</summary><pre class="code">free = set(range(capacity))
+tables, lengths = {}, {}
+def grow(name, n):
+    assert n &gt;= lengths.get(name, 0)
+    old = tables.get(name, [])
+    need = blocks(n) - len(old)
+    if need &gt; len(free):
+        return False
+    chosen = sorted(free)[:need]
+    free.difference_update(chosen)
+    tables[name] = old + chosen
+    lengths[name] = n
+    return True
+for key, n in sizes.items():
+    ok = grow(key, n)
+    assert ok
+before = free.copy(), tables.copy(), lengths.copy()
+ok = grow(&quot;丁&quot;, 5)
+print(tables, sorted(free), ok)
+assert not ok and before == (free, tables, lengths)
+assert free == {5} and tables == {&quot;甲&quot;:[0,1],&quot;乙&quot;:[2,3],&quot;丙&quot;:[4]}</pre></details><pre>{&#x27;甲&#x27;: [0, 1], &#x27;乙&#x27;: [2, 3], &#x27;丙&#x27;: [4]} [5] False</pre><p><strong>核对要点</strong>　先检查空闲量再改块表</p></section><section><h3><b>04</b>第九个词元为什么跳到五号块</h3><details><summary>查看第 4 格代码</summary><pre class="code">def audit():
+    held = [i for row in tables.values() for i in row]
+    assert sorted(held + list(free)) == list(range(capacity))
+    assert tables.keys() == lengths.keys()
+    assert all(len(row)==blocks(lengths[k]) for k,row in tables.items())
+audit()
+for n in (8, 9):
+    ok = grow(&quot;甲&quot;, n)
+    assert ok
+    audit()
+    print(n, tables[&quot;甲&quot;], sorted(free))
+    assert len(free) == 9 - n
+assert tables[&quot;甲&quot;] == [0,1,5] and not free</pre></details><pre>8 [0, 1] [5]
+9 [0, 1, 5] []</pre><p><strong>核对要点</strong>　逻辑相邻，物理编号可以跳跃</p></section><section><h3><b>05</b>不连续的三块还能用起来吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">def release(name):
+    if name not in tables:
+        return False
+    free.update(tables.pop(name))
+    del lengths[name]
+    audit()
+    return True
+first, second = release(&quot;甲&quot;), release(&quot;甲&quot;)
+assert first and not second
+assert free == {0,1,5}
+ok = grow(&quot;丁&quot;, 9)
+assert ok
+audit()
+print(&quot;丁的块表&quot;, tables[&quot;丁&quot;])
+assert tables[&quot;丁&quot;] == [0,1,5]
+for name in list(tables):
+    ok = release(name)
+    assert ok
+print(&quot;收回&quot;, sorted(free))
+assert free == set(range(6)) and not tables and not lengths</pre></details><pre>丁的块表 [0, 1, 5]
+收回 [0, 1, 2, 3, 4, 5]</pre><p><strong>核对要点</strong>　释放后重新检查所有权</p></section></article><article id="lesson-128"><a href="../classrooms/128/index.html">← 回到第 128 课互动课堂</a><div class="eyebrow">第 128 课　块表寻址</div><h2>缓存不连续，怎样按原顺序读回</h2><p>用块表定位九对键值，逐块合并注意力统计量，和连续实现逐个前缀核对。</p><section><h3><b>01</b>第六个词元在哪一块哪一格</h3><details><summary>查看第 1 格代码</summary><pre class="code">import math
+width = 4
+table = [3, 0, 5]
+def address(i):
+    j, off = divmod(i, width)
+    return table[j], off
+addresses = [address(i) for i in range(9)]
+print(addresses)
+assert addresses[3:6] == [(3,3),(0,0),(0,1)]
+assert addresses[-1] == (5,0)</pre></details><pre>[(3, 0), (3, 1), (3, 2), (3, 3), (0, 0), (0, 1), (0, 2), (0, 3), (5, 0)]</pre><p><strong>核对要点</strong>　位置从零数，先除再查表</p></section><section><h3><b>02</b>尾部没有写满，读到哪里停</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows = [(i//width, i+1) for i in range(9)]
+poison = (1000, 999)
+pages = [[poison]*width for _ in range(6)]
+for i, row in enumerate(rows):
+    p, off = address(i)
+    pages[p][off] = row
+def chunks(n):
+    assert 1 &lt;= n &lt;= len(rows)
+    for j in range(0, n, width):
+        p = table[j//width]
+        take = min(width, n-j)
+        yield pages[p][:take]
+print(list(chunks(9)))
+assert [x for part in chunks(9) for x in part] == rows
+assert [len(part) for part in chunks(5)] == [4,1]
+assert pages[5][1:] == [poison]*3</pre></details><pre>[[(0, 1), (0, 2), (0, 3), (0, 4)], [(1, 5), (1, 6), (1, 7), (1, 8)], [(2, 9)]]</pre><p><strong>核对要点</strong>　有效长度决定最后一块读几格</p></section><section><h3><b>03</b>九个值的加权平均是多少</h3><details><summary>查看第 3 格代码</summary><pre class="code">def dense(q, seq):
+    scores = [q*k for k,v in seq]
+    top = max(scores)
+    w = [math.exp(x-top)
+         for x in scores]
+    return sum(a*v for a,(k,v) in zip(w,seq)) / sum(w)
+q = math.log(2)
+ref = dense(q,rows)
+print([round(dense(q,rows[:n]),6) for n in (4,8,9)])
+assert math.isclose(ref, 98/16) and dense(0,rows) == 5
+assert math.isclose(dense(q,rows[:8]),62/12)</pre></details><pre>[2.5, 5.166667, 6.125]</pre><p><strong>核对要点</strong>　先减去最高分，再算指数</p></section><section><h3><b>04</b>最高分变了，旧权重要跟着变吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">def paged(q, n):
+    peak, mass, total = -math.inf, 0.0, 0.0
+    history = []
+    for part in chunks(n):
+        top = max(peak, max(q*k for k,v in part))
+        scale = math.exp(peak-top)
+        mass *= scale
+        total *= scale
+        for k,v in part:
+            w = math.exp(q*k-top)
+            mass += w
+            total += w*v
+        peak = top
+        history.append((mass,total))
+    return total/mass, history
+got, log = paged(q,9)
+print(log, got)
+assert all(math.isclose(a,b) for pair,want in
+           zip(log,[(4,10),(6,31),(4,24.5)]) for a,b in zip(pair,want))
+assert math.isclose(got,ref)</pre></details><pre>[(4.0, 10.0), (6.0, 31.0), (4.0, 24.5)] 6.125</pre><p><strong>核对要点</strong>　旧分子和旧分母要一起缩放</p></section><section><h3><b>05</b>只核对最后的数字够不够</h3><details><summary>查看第 5 格代码</summary><pre class="code">errors = []
+for query in (-1000,-1,0,q,1000):
+    for n in range(1,10):
+        a = dense(query,rows[:n])
+        b, _ = paged(query,n)
+        errors.append(abs(a-b))
+        assert math.isclose(a,b,rel_tol=1e-12,abs_tol=1e-12)
+bad = dense(q,[x for p in table for x in pages[p]])
+print(&quot;次数和最大误差&quot;, len(errors), max(errors))
+print(&quot;正确与故意多读&quot;,ref,bad)
+assert len(errors)==45 and bad&gt;990 and abs(bad-ref)&gt;900
+assert math.isclose(paged(-1000,9)[0],2.5)
+assert math.isclose(paged(1000,9)[0],9)</pre></details><pre>次数和最大误差 45 1.3322676295501878e-15
+正确与故意多读 6.125 999.0</pre><p><strong>核对要点</strong>　短前缀、极端查询、无效格都要测</p></section></article><article id="lesson-129"><a href="../classrooms/129/index.html">← 回到第 129 课互动课堂</a><div class="eyebrow">第 129 课　前缀复用</div><h2>同一份公告，能少算多少词</h2><p>写一份按完整前缀查找的块缓存，复用后与从头计算逐项比对，再测试改字、换模型与隔离范围。</p><section><h3><b>01</b>十个相同的字能拼出几整块</h3><details><summary>查看第 1 格代码</summary><pre class="code">width = 4
+def ids(text):
+    return tuple(map(ord,text))
+a = ids(&quot;球馆今日开放通知请带球拍&quot;)
+b = ids(&quot;球馆今日开放通知请带水杯&quot;)
+c = ids(&quot;球馆明日开放通知请带水杯&quot;)
+def common(x,y):
+    for i,(u,v) in enumerate(zip(x,y)):
+        if u != v:
+            return i
+    return min(len(x),len(y))
+same = common(a,b)
+usable = same // width * width
+print(len(a),same,usable,common(a,c))
+assert (len(a),same,usable,common(a,c)) == (12,10,8,2)</pre></details><pre>12 10 8 2</pre><p><strong>核对要点</strong>　从第一个编号起逐个比较</p></section><section><h3><b>02</b>同样的四个字，缓存能不同吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">def extend(previous, tokens):
+    out = []
+    for token in tokens:
+        previous += token
+        out.append((previous,token))
+    return tuple(out)
+full_a = extend(0,a)
+full_c = extend(0,c)
+print(a[4:8]==c[4:8],full_a[4],full_c[4])
+assert a[4:8] == c[4:8] and full_a[4:8] != full_c[4:8]
+assert full_a[:8] == extend(0,b[:8])</pre></details><pre>True (139576, 24320) (145532, 24320)</pre><p><strong>核对要点</strong>　后一个位置受前文影响</p></section><section><h3><b>03</b>存一块要给它贴什么标签</h3><details><summary>查看第 3 格代码</summary><pre class="code">scope = (&quot;v1&quot;,&quot;球馆甲&quot;)
+def tag(context,tokens,end):
+    return context,tokens[:end]
+cache = {}
+for end in range(width,len(a)+1,width):
+    key = tag(scope,a,end)
+    start = end - width
+    cache[key] = full_a[start:end]
+print([len(prefix) for ctx,prefix in cache])
+assert len(cache) == 3 and all(len(x)==width for x in cache.values())
+assert cache[tag(scope,b,8)] == full_a[4:8]
+assert tag(scope,c,8) not in cache</pre></details><pre>[4, 8, 12]</pre><p><strong>核对要点</strong>　模型、共享范围和完整历史都要匹配</p></section><section><h3><b>04</b>借到前八格，剩下四格怎样算</h3><details><summary>查看第 4 格代码</summary><pre class="code">def restore(tokens,context=scope):
+    prefix = ()
+    for end in range(width,len(tokens)+1,width):
+        part = cache.get(tag(context,tokens,end))
+        if part is None:
+            break
+        prefix += part
+    hit = len(prefix)
+    state = 0
+    if hit:
+        state = prefix[-1][0]
+    rest = extend(state,tokens[hit:])
+    return prefix+rest, hit, len(rest)
+for tokens in (a,b,c):
+    data,hit,work = restore(tokens)
+    print(&quot;复用和重算&quot;,hit,work)
+    assert data == extend(0,tokens)
+assert [restore(x)[1] for x in (a,b,c)] == [12,8,0]</pre></details><pre>复用和重算 12 0
+复用和重算 8 4
+复用和重算 0 12</pre><p><strong>核对要点</strong>　从最后一对键值恢复递推</p></section><section><h3><b>05</b>三份公告一共少算多少个位置</h3><details><summary>查看第 5 格代码</summary><pre class="code">d = ids(&quot;球馆今日开放通知请带手机&quot;)
+cost = [len(a),restore(b)[2],
+        restore(d)[2]]
+print(&quot;各条重算&quot;,cost,&quot;总计&quot;,sum(cost))
+assert cost == [12,4,4] and sum(cost)==20
+assert restore(d)[0] == extend(0,d)
+for ctx in [(&quot;v2&quot;,&quot;球馆甲&quot;),(&quot;v1&quot;,&quot;球馆乙&quot;)]:
+    assert restore(a,ctx)[1] == 0
+first = tag(scope,a,width)
+saved = cache.pop(first)
+try:
+    print(&quot;首块缺失时命中&quot;,restore(a)[1])
+    assert restore(a) == (full_a,0,12)
+finally:
+    cache[first] = saved</pre></details><pre>各条重算 [12, 4, 4] 总计 20
+首块缺失时命中 0</pre><p><strong>核对要点</strong>　命中数量不能直接换成提速倍数</p></section></article><article id="lesson-130"><a href="../classrooms/130/index.html">← 回到第 130 课互动课堂</a><div class="eyebrow">第 130 课　共享与释放</div><h2>两份回答分叉，怎样避免互相改写</h2><p>实现共享块的引用计数与写时复制，验证两份回答独立增长、池满等待和最后一次释放。</p><section><h3><b>01</b>复制了块表，怎么还会互相影响</h3><details><summary>查看第 1 格代码</summary><pre class="code">width = 4
+start = &quot;球馆今日请带&quot;
+raw = {0:list(start[:4]),1:list(start[4:])}
+left = [0,1]
+right = left.copy()
+raw[left[-1]].append(&quot;球&quot;)
+def read(pages, table):
+    return &quot;&quot;.join(x for p in table for x in pages[p])
+print(read(raw,left),read(raw,right))
+assert left is not right and read(raw,right) == start+&quot;球&quot;</pre></details><pre>球馆今日请带球 球馆今日请带球</pre><p><strong>核对要点</strong>　表是两份，块仍然是同一份</p></section><section><h3><b>02</b>两份回答应当占几份物理块</h3><details><summary>查看第 2 格代码</summary><pre class="code">from collections import Counter
+pool = set(range(4))
+pages = {0:list(start[:4]),1:list(start[4:])}
+free = pool - pages.keys()
+tables = {&quot;甲&quot;:[0,1]}
+refs = Counter(tables[&quot;甲&quot;])
+def audit():
+    actual = Counter(p for row in tables.values() for p in row)
+    assert dict(actual) == dict(refs)
+    assert set(pages) == set(refs) == pool - free
+    assert free &lt;= pool
+    assert all(0 &lt; len(row) &lt;= width for row in pages.values())
+def fork(src, dst):
+    assert dst not in tables
+    row = tables[src].copy()
+    tables[dst] = row
+    refs.update(row)
+    audit()
+fork(&quot;甲&quot;,&quot;乙&quot;)
+print(dict(refs),sorted(free))
+assert dict(refs) == {0:2,1:2} and free == {2,3}</pre></details><pre>{0: 2, 1: 2} [2, 3]</pre><p><strong>核对要点</strong>　按块号统计有效引用数</p></section><section><h3><b>03</b>甲写一个字，究竟要复制哪块</h3><details><summary>查看第 3 格代码</summary><pre class="code">def write(name, x):
+    row = tables[name]
+    tail = row[-1]
+    full = len(pages[tail]) == width
+    shared = refs[tail] &gt; 1
+    mode = &quot;原地&quot;
+    if full or shared:
+        if not free:
+            return &quot;等待&quot;
+        new = min(free)
+        free.remove(new)
+        refs[new] = 1
+        if full:
+            pages[new] = []
+            row.append(new)
+            mode = &quot;新块&quot;
+        else:
+            pages[new] = pages[tail].copy()
+            row[-1] = new
+            refs[tail] -= 1
+            mode = &quot;复制&quot;
+    pages[row[-1]].append(x)
+    audit()
+    return mode
+def text(name):
+    return read(pages,tables[name])
+mode = write(&quot;甲&quot;,&quot;球&quot;)
+print(mode,tables,text(&quot;甲&quot;),text(&quot;乙&quot;))
+assert mode == &quot;复制&quot; and tables == {&quot;甲&quot;:[0,2],&quot;乙&quot;:[0,1]}
+assert text(&quot;甲&quot;) == start+&quot;球&quot; and text(&quot;乙&quot;) == start
+assert dict(refs)=={0:2,1:1,2:1}</pre></details><pre>复制 {&#x27;甲&#x27;: [0, 2], &#x27;乙&#x27;: [0, 1]} 球馆今日请带球 球馆今日请带</pre><p><strong>核对要点</strong>　只复制即将改动的共享尾块</p></section><section><h3><b>04</b>最后一块给了甲，乙还写得进吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">from copy import deepcopy
+modes = [write(&quot;甲&quot;,&quot;拍&quot;),write(&quot;乙&quot;,&quot;水&quot;),write(&quot;乙&quot;,&quot;杯&quot;)]
+assert modes == [&quot;原地&quot;]*3
+mode = write(&quot;甲&quot;,&quot;!&quot;)
+assert mode == &quot;新块&quot; and not free
+state = (pages,tables,refs,free)
+snapshot = deepcopy(state)
+result = write(&quot;乙&quot;,&quot;!&quot;)
+print(result,text(&quot;甲&quot;),text(&quot;乙&quot;))
+assert result == &quot;等待&quot; and state == snapshot
+assert text(&quot;甲&quot;) == start+&quot;球拍!&quot; and text(&quot;乙&quot;) == start+&quot;水杯&quot;
+audit()</pre></details><pre>等待 球馆今日请带球拍! 球馆今日请带水杯</pre><p><strong>核对要点</strong>　申请失败不改变原来的记录</p></section><section><h3><b>05</b>甲结束后，哪些块可以交给乙</h3><details><summary>查看第 5 格代码</summary><pre class="code">def release(name):
+    if name not in tables:
+        return False
+    for p in tables.pop(name):
+        refs[p] -= 1
+        if refs[p] == 0:
+            free.add(p)
+            del refs[p], pages[p]
+    audit()
+    return True
+first, again = release(&quot;甲&quot;), release(&quot;甲&quot;)
+print(&quot;甲结束&quot;,dict(refs),sorted(free))
+assert first and not again and free == {2,3}
+assert dict(refs) == {0:1,1:1} and text(&quot;乙&quot;) == start+&quot;水杯&quot;
+retry = write(&quot;乙&quot;,&quot;!&quot;)
+print(retry,tables,text(&quot;乙&quot;))
+assert retry == &quot;新块&quot; and tables[&quot;乙&quot;] == [0,1,2]
+assert text(&quot;乙&quot;) == start+&quot;水杯!&quot;
+done = release(&quot;乙&quot;)
+print(&quot;回收&quot;,sorted(free))
+assert done and not refs and not tables and not pages and free == pool</pre></details><pre>甲结束 {0: 1, 1: 1} [2, 3]
+新块 {&#x27;乙&#x27;: [0, 1, 2]} 球馆今日请带水杯!
+回收 [0, 1, 2, 3]</pre><p><strong>核对要点</strong>　计数归零，确认无人再读才回收</p></section></article><article id="lesson-131"><a href="../classrooms/131/index.html">← 回到第 131 课互动课堂</a><div class="eyebrow">第 131 课　固定批次</div><h2>短回答结束，为什么座位还空着</h2><p>写出固定批次的六轮执行记录，逐条核对完成轮次，并算出五个空位是怎么来的。</p><section><h3><b>01</b>三条播报一共还要走几步</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import Counter
+jobs=[(&quot;A&quot;,4),(&quot;B&quot;,1),(&quot;C&quot;,2)]
+slots=2
+work=sum(n for _,n in jobs)
+assert len(dict(jobs))==len(jobs)
+assert all(n&gt;0 for _,n in jobs)
+print(jobs,work)
+assert work==7</pre></details><pre>[(&#x27;A&#x27;, 4), (&#x27;B&#x27;, 1), (&#x27;C&#x27;, 2)] 7</pre><p><strong>核对要点</strong>　从就绪时刻开始计算解码</p></section><section><h3><b>02</b>乙结束了，丙什么时候能进来</h3><details><summary>查看第 2 格代码</summary><pre class="code">def batches(queue,width):
+    assert width&gt;0
+    size=len(queue)
+    for i in range(0,size,width):
+        yield queue[i:i+width]
+groups=list(batches(jobs,slots))
+lengths=[max(n for _,n in g) for g in groups]
+print(groups,lengths)
+assert lengths==[4,2]
+assert groups[-1]==[(&quot;C&quot;,2)]</pre></details><pre>[[(&#x27;A&#x27;, 4), (&#x27;B&#x27;, 1)], [(&#x27;C&#x27;, 2)]] [4, 2]</pre><p><strong>核对要点</strong>　整批结束后才能换入新成员</p></section><section><h3><b>03</b>空位是从哪一轮开始出现的</h3><details><summary>查看第 3 格代码</summary><pre class="code">def fixed(queue,width):
+    rows=[]
+    for group in batches(queue,width):
+        for t in range(max(n for _,n in group)):
+            row=[]
+            for key,n in group:
+                if t&lt;n:
+                    row.append(key)
+                else:
+                    row.append(&quot;.&quot;)
+            rows.append(&quot;&quot;.join(row).ljust(width,&quot;.&quot;))
+    return rows
+rows=fixed(jobs,slots)
+for i,row in enumerate(rows,1):
+    print(i,row)
+used=Counter(&quot;&quot;.join(rows).replace(&quot;.&quot;,&quot;&quot;))
+assert used==dict(jobs)
+assert rows==[&quot;AB&quot;,&quot;A.&quot;,&quot;A.&quot;,&quot;A.&quot;,&quot;C.&quot;,&quot;C.&quot;]</pre></details><pre>1 AB
+2 A.
+3 A.
+4 A.
+5 C.
+6 C.</pre><p><strong>核对要点</strong>　每行一轮，空位画成点</p></section><section><h3><b>04</b>五个空位都是长短不齐造成的吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">cut=lengths[0]
+early=&quot;&quot;.join(rows[:cut]).count(&quot;.&quot;)
+tail=&quot;&quot;.join(rows[cut:]).count(&quot;.&quot;)
+capacity=len(rows)*slots
+print(early,tail,capacity,f&quot;{work/capacity:.1%}&quot;)
+assert (early,tail)==(3,2)
+assert work+early+tail==capacity==12</pre></details><pre>3 2 12 58.3%</pre><p><strong>核对要点</strong>　批内等候和末批缺人要分开</p></section><section><h3><b>05</b>换一次排队顺序能省几轮</h3><details><summary>查看第 5 格代码</summary><pre class="code">def finishes(trace):
+    return {k:t for t,row in enumerate(trace,1)
+            for k in row if k!=&quot;.&quot;}
+a,b,c=jobs
+other=fixed([a,c,b],slots)
+for trace in (rows,other):
+    print(len(trace),finishes(trace))
+assert finishes(rows)=={&quot;A&quot;:4,&quot;B&quot;:1,&quot;C&quot;:6}
+assert finishes(other)=={&quot;A&quot;:4,&quot;B&quot;:5,&quot;C&quot;:2}
+assert len(fixed([b,c,a],slots))==6</pre></details><pre>6 {&#x27;A&#x27;: 4, &#x27;B&#x27;: 1, &#x27;C&#x27;: 6}
+5 {&#x27;A&#x27;: 4, &#x27;C&#x27;: 2, &#x27;B&#x27;: 5}</pre><p><strong>核对要点</strong>　离线知道长度，线上通常未知</p></section></article><article id="lesson-132"><a href="../classrooms/132/index.html">← 回到第 132 课互动课堂</a><div class="eyebrow">第 132 课　连续批处理</div><h2>每生成一个词，谁能补进来</h2><p>实现逐轮补位，用同一批已就绪请求对比两种调度，并验证晚到请求不会提前运行。</p><section><h3><b>01</b>哪些条件必须保持不变</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import deque, Counter
+jobs={&quot;A&quot;:4,&quot;B&quot;:1,&quot;C&quot;:2}
+slots=2
+def static(steps,width):
+    values=list(steps.values())
+    return sum(max(values[i:i+width])
+               for i in range(0,len(values),width))
+base=static(jobs,slots)
+print(jobs,base)
+assert [static(jobs,w) for w in (1,2,3)]==[7,6,4]</pre></details><pre>{&#x27;A&#x27;: 4, &#x27;B&#x27;: 1, &#x27;C&#x27;: 2} 6</pre><p><strong>核对要点</strong>　两套调度共用同一份就绪记录</p></section><section><h3><b>02</b>乙结束的这一轮能塞进丙吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">def tick(left,waiting,active,width):
+    while waiting and len(active)&lt;width:
+        active.append(waiting.popleft())
+    picked=tuple(active)
+    for key in picked:
+        left[key]-=1
+    active[:]=[k for k in picked if left[k]&gt;0]
+    return picked
+left=jobs.copy()
+waiting=deque(jobs)
+active=[]
+first=tick(left,waiting,active,slots)
+print(first,active,list(waiting),left)
+assert first==(&quot;A&quot;,&quot;B&quot;)
+assert active==[&quot;A&quot;] and list(waiting)==[&quot;C&quot;]
+assert left=={&quot;A&quot;:3,&quot;B&quot;:0,&quot;C&quot;:2}</pre></details><pre>(&#x27;A&#x27;, &#x27;B&#x27;) [&#x27;A&#x27;] [&#x27;C&#x27;] {&#x27;A&#x27;: 3, &#x27;B&#x27;: 0, &#x27;C&#x27;: 2}</pre><p><strong>核对要点</strong>　轮首选人，轮末清退</p></section><section><h3><b>03</b>把六轮的表压缩到四轮</h3><details><summary>查看第 3 格代码</summary><pre class="code">def continuous(steps,width):
+    assert width&gt;=1 and all(n&gt;0 for n in steps.values())
+    left=steps.copy()
+    waiting=deque(steps)
+    active=[]
+    trace=[]
+    while waiting or active:
+        picked=tick(left,waiting,active,width)
+        row=&quot;&quot;.join(picked)
+        trace.append(row)
+    assert not any(left.values())
+    return trace
+trace=continuous(jobs,slots)
+print(trace)
+assert trace==[&quot;AB&quot;,&quot;AC&quot;,&quot;AC&quot;,&quot;A&quot;]
+assert Counter(&quot;&quot;.join(trace))==jobs
+assert [len(continuous(jobs,w)) for w in (1,2,3)]==[7,4,4]</pre></details><pre>[&#x27;AB&#x27;, &#x27;AC&#x27;, &#x27;AC&#x27;, &#x27;A&#x27;]</pre><p><strong>核对要点</strong>　结束一条就检查下一轮有谁可接</p></section><section><h3><b>04</b>少跑两轮，丙却提前了三轮</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import ceil
+def lower(steps,width):
+    total=sum(steps.values())
+    longest=max(steps.values())
+    bound=ceil(total/width)
+    return max(longest,bound)
+spans={}
+for k in jobs:
+    times=[t for t,row in enumerate(trace,1) if k in row]
+    spans[k]=(times[0],times[-1])
+print(spans,base,len(trace),lower(jobs,slots))
+assert spans=={&quot;A&quot;:(1,4),&quot;B&quot;:(1,1),&quot;C&quot;:(2,3)}
+assert lower(jobs,slots)==len(trace)==4
+x={&quot;A&quot;:2,&quot;B&quot;:2,&quot;C&quot;:4}
+assert lower(x,2)==4 and len(continuous(x,2))==6</pre></details><pre>{&#x27;A&#x27;: (1, 4), &#x27;B&#x27;: (1, 1), &#x27;C&#x27;: (2, 3)} 6 4 4</pre><p><strong>核对要点</strong>　单条完成轮次与总轮数各算一遍</p></section><section><h3><b>05</b>有空位，丙却还没准备好</h3><details><summary>查看第 5 格代码</summary><pre class="code">def delayed(ready_c):
+    assert ready_c&gt;=1
+    left=jobs.copy()
+    waiting=deque([&quot;A&quot;,&quot;B&quot;])
+    active=[]
+    future={ready_c:&quot;C&quot;}
+    rows=[]
+    while future or waiting or active:
+        t=len(rows)+1
+        if t in future:
+            waiting.append(future.pop(t))
+        picked=tick(left,waiting,active,slots)
+        rows.append(&quot;&quot;.join(picked) or &quot;-&quot;)
+    return rows
+for t in (2,4,6):
+    print(t,delayed(t))
+assert delayed(2)==trace
+assert delayed(4)==[&quot;AB&quot;,&quot;A&quot;,&quot;A&quot;,&quot;AC&quot;,&quot;C&quot;]
+assert delayed(6)==[&quot;AB&quot;,&quot;A&quot;,&quot;A&quot;,&quot;A&quot;,&quot;-&quot;,&quot;C&quot;,&quot;C&quot;]</pre></details><pre>2 [&#x27;AB&#x27;, &#x27;AC&#x27;, &#x27;AC&#x27;, &#x27;A&#x27;]
+4 [&#x27;AB&#x27;, &#x27;A&#x27;, &#x27;A&#x27;, &#x27;AC&#x27;, &#x27;C&#x27;]
+6 [&#x27;AB&#x27;, &#x27;A&#x27;, &#x27;A&#x27;, &#x27;A&#x27;, &#x27;-&#x27;, &#x27;C&#x27;, &#x27;C&#x27;]</pre><p><strong>核对要点</strong>　只能从已就绪的请求里挑人</p></section></article><article id="lesson-133"><a href="../classrooms/133/index.html">← 回到第 133 课互动课堂</a><div class="eyebrow">第 133 课　分块预填充</div><h2>长提示词进来，短回答会卡多久</h2><p>把八个提示词元分块排进每轮四个词元的预算，核对短消息的停顿与长公告的首词轮次。</p><section><h3><b>01</b>为什么读了三个词却还没开口</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import ceil
+prompt,short,budget=8,4,4
+def split(pending,limit):
+    room=limit-1
+    read=min(pending,room)
+    return read,pending-read
+for n in (8,3,2):
+    print(n,split(n,budget))
+assert split(prompt,budget)==(3,5)
+assert split(3,budget)==(3,0)
+assert split(2,budget)==(2,0)</pre></details><pre>8 (3, 5)
+3 (3, 0)
+2 (2, 0)</pre><p><strong>核对要点</strong>　分清输入处理与输出生成</p></section><section><h3><b>02</b>如果先集中读完公告会怎样</h3><details><summary>查看第 2 格代码</summary><pre class="code">def exclusive(n,s,b):
+    assert n&gt;0 and s&gt;0 and b&gt;=2
+    rows=[]
+    while n:
+        read=min(n,b)
+        rows.append((read,0,0))
+        n-=read
+    rows.append((0,1,1))
+    rows.extend([(0,1,0)]*(s-1))
+    return rows
+base=exclusive(prompt,short,budget)
+print(base)
+assert base[:3]==[(4,0,0),(4,0,0),(0,1,1)]
+assert len(base)==6</pre></details><pre>[(4, 0, 0), (4, 0, 0), (0, 1, 1), (0, 1, 0), (0, 1, 0), (0, 1, 0)]</pre><p><strong>核对要点</strong>　预算相同，连续两轮不给短消息</p></section><section><h3><b>03</b>把预填充拆成三块</h3><details><summary>查看第 3 格代码</summary><pre class="code">def mixed(n,s,b):
+    assert n&gt;0 and s&gt;0 and b&gt;=1
+    rows=[]
+    tail=1
+    while n or s or tail:
+        d=int(s&gt;0)
+        ready=n==0 and tail&gt;0
+        extra=int(ready and b&gt;d)
+        read=min(n,b-d-extra)
+        assert 0&lt;read+d+extra&lt;=b
+        rows.append((read,d,extra))
+        n-=read
+        s-=d
+        tail-=extra
+    return rows
+live=mixed(prompt,short,budget)
+print(live)
+assert live==[(3,1,0),(3,1,0),(2,1,0),(0,1,1)]</pre></details><pre>[(3, 1, 0), (3, 1, 0), (2, 1, 0), (0, 1, 1)]</pre><p><strong>核对要点</strong>　先安排解码，再分配剩余额度</p></section><section><h3><b>04</b>短消息少停，长公告多等</h3><details><summary>查看第 4 格代码</summary><pre class="code">def events(rows):
+    reads=[]
+    small=[]
+    later=[]
+    for t,(p,d,e) in enumerate(rows,1):
+        if p:
+            reads.append(t)
+        if d:
+            small.append(t)
+        if e:
+            later.append(t)
+    first=reads[-1]
+    assert later[0]&gt;first
+    return small,[first]+later
+for rows in (base,live):
+    print(events(rows),sum(map(sum,rows)))
+    assert [sum(c) for c in zip(*rows)]==[8,4,1]
+assert events(base)==([3,4,5,6],[2,3])
+assert events(live)==([1,2,3,4],[3,4])</pre></details><pre>([3, 4, 5, 6], [2, 3]) 13
+([1, 2, 3, 4], [3, 4]) 13</pre><p><strong>核对要点</strong>　把两条请求的输出轮次分别列出</p></section><section><h3><b>05</b>只给一份预算，公告还能开始吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">summary=[]
+for b in range(1,6):
+    rows=mixed(prompt,short,b)
+    small,large=events(rows)
+    assert small==[1,2,3,4]
+    assert sum(map(sum,rows))==13
+    summary.append((b,large[0],len(rows)))
+print(summary)
+assert summary==[(1,12,13),(2,6,7),(3,4,5),(4,3,4),(5,2,4)]
+assert len(base)-short==ceil(prompt/budget)</pre></details><pre>[(1, 12, 13), (2, 6, 7), (3, 4, 5), (4, 3, 4), (5, 2, 4)]</pre><p><strong>核对要点</strong>　优先解码也要观察预填充的等待</p></section></article><article id="lesson-134"><a href="../classrooms/134/index.html">← 回到第 134 课互动课堂</a><div class="eyebrow">第 134 课　资源紧张</div><h2>缓存快满了，先让谁暂停</h2><p>模拟三页缓存争用，分别恢复解码和预填充中的请求，用不中断的输出核对重算结果。</p><section><h3><b>01</b>为什么缓存正好装满也会卡住</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import ceil
+page,capacity=4,3
+def pages(n):
+    return ceil(n/page)
+def grow(n):
+    return pages(n+1)-pages(n)
+free=capacity-pages(8)-pages(4)
+print(free,[grow(n) for n in (7,8,9)])
+assert free==0 and grow(8)&gt;free
+assert [grow(n) for n in (7,8,9)]==[0,1,0]</pre></details><pre>0 [0, 1, 0]</pre><p><strong>核对要点</strong>　每页四个词元，跨页前先算增量</p></section><section><h3><b>02</b>已发两个词，为什么只缓存了一个</h3><details><summary>查看第 2 格代码</summary><pre class="code">def feed(cache,ids):
+    for x in ids:
+        prev=cache[-1] if cache else 0
+        cache.append((prev+x+1)%10)
+    return cache[-1]
+def begin(prompt):
+    cache=[]
+    first=feed(cache,prompt)
+    return dict(prompt=prompt,cache=cache,out=[first],phase=&quot;decode&quot;)
+def decode(r):
+    assert r[&quot;phase&quot;]==&quot;decode&quot;
+    last=r[&quot;out&quot;][-1]
+    nxt=feed(r[&quot;cache&quot;],[last])
+    r[&quot;out&quot;].append(nxt)
+    return nxt
+a=begin(list(range(1,9)))
+b=begin([2,3,4])
+decode(b)
+print(b)
+assert b[&quot;cache&quot;]==[3,7,2,5]
+assert b[&quot;out&quot;]==[2,5]
+assert len(a[&quot;cache&quot;])==8</pre></details><pre>{&#x27;prompt&#x27;: [2, 3, 4], &#x27;cache&#x27;: [3, 7, 2, 5], &#x27;out&#x27;: [2, 5], &#x27;phase&#x27;: &#x27;decode&#x27;}</pre><p><strong>核对要点</strong>　上一枚输出还没作为输入处理</p></section><section><h3><b>03</b>先留住紧急请求，代价记给谁</h3><details><summary>查看第 3 格代码</summary><pre class="code">def occupied(*requests):
+    return sum(pages(len(r[&quot;cache&quot;])) for r in requests)
+def pause(r):
+    assert r[&quot;phase&quot;] in (&quot;decode&quot;,&quot;prefill&quot;)
+    r[&quot;resume&quot;]=r[&quot;phase&quot;]
+    r[&quot;done&quot;]=len(r[&quot;cache&quot;])
+    r[&quot;cache&quot;].clear()
+    r[&quot;phase&quot;]=&quot;paused&quot;
+priority={&quot;A&quot;:2,&quot;B&quot;:1}
+victim=min(priority,key=priority.get)
+assert occupied(a,b)==capacity and victim==&quot;B&quot;
+pause({&quot;A&quot;:a,&quot;B&quot;:b}[victim])
+print(victim,b,occupied(a,b))
+assert b[&quot;out&quot;]==[2,5] and occupied(a,b)==2
+assert occupied(a,b)+grow(len(a[&quot;cache&quot;]))&lt;=capacity
+decode(a)
+print(occupied(a,b))
+assert occupied(a,b)==3
+a[&quot;phase&quot;]=&quot;finished&quot;
+a[&quot;cache&quot;].clear()
+print(occupied(a,b))
+assert occupied(a,b)==0</pre></details><pre>B {&#x27;prompt&#x27;: [2, 3, 4], &#x27;cache&#x27;: [], &#x27;out&#x27;: [2, 5], &#x27;phase&#x27;: &#x27;paused&#x27;, &#x27;resume&#x27;: &#x27;decode&#x27;, &#x27;done&#x27;: 4} 2
+3
+0</pre><p><strong>核对要点</strong>　只在本轮计算已经结束后清页</p></section><section><h3><b>04</b>为什么有一页空闲仍先不恢复</h3><details><summary>查看第 4 格代码</summary><pre class="code">def resume(r,available):
+    assert r[&quot;phase&quot;]==&quot;paused&quot;
+    n=r[&quot;done&quot;]
+    if pages(n+1)&gt;available:
+        return False
+    ids=r[&quot;prompt&quot;]+r[&quot;out&quot;]
+    assert n&lt;len(ids) and not r[&quot;cache&quot;]
+    feed(r[&quot;cache&quot;],ids[:n])
+    r[&quot;phase&quot;]=r[&quot;resume&quot;]
+    return True
+assert not resume(b,1)
+assert b[&quot;phase&quot;]==&quot;paused&quot; and not b[&quot;cache&quot;]
+assert resume(b,capacity-occupied(a,b))
+assert b[&quot;cache&quot;]==[3,7,2,5] and b[&quot;out&quot;]==[2,5]
+fresh=begin([2,3,4])
+decode(fresh)
+decode(fresh)
+decode(b)
+print(b[&quot;done&quot;],b[&quot;out&quot;],fresh[&quot;out&quot;])
+assert b[&quot;out&quot;]==fresh[&quot;out&quot;]==[2,5,1]
+assert b[&quot;cache&quot;]==fresh[&quot;cache&quot;]</pre></details><pre>4 [2, 5, 1] [2, 5, 1]</pre><p><strong>核对要点</strong>　连下一次输入需要的页一起检查</p></section><section><h3><b>05</b>还没给出首词，暂停后从哪接</h3><details><summary>查看第 5 格代码</summary><pre class="code">def interrupt_prefill(ids,cut):
+    assert 0&lt;cut&lt;len(ids)
+    r=dict(prompt=ids,cache=[],out=[],phase=&quot;prefill&quot;)
+    feed(r[&quot;cache&quot;],ids[:cut])
+    pause(r)
+    assert resume(r,capacity)
+    assert r[&quot;phase&quot;]==&quot;prefill&quot; and not r[&quot;out&quot;]
+    rest=ids[r[&quot;done&quot;]:]
+    print(r[&quot;phase&quot;],rest)
+    assert pages(r[&quot;done&quot;]+len(rest))&lt;=capacity
+    first=feed(r[&quot;cache&quot;],rest)
+    r[&quot;out&quot;].append(first)
+    r[&quot;phase&quot;]=&quot;decode&quot;
+    return r
+ids=[2,3,4,5,6,7]
+ref=begin(ids)
+for cut in (2,4,5):
+    r=interrupt_prefill(ids,cut)
+    print(cut,r[&quot;out&quot;])
+    assert r[&quot;out&quot;]==ref[&quot;out&quot;]==[3]
+    assert r[&quot;cache&quot;]==ref[&quot;cache&quot;]</pre></details><pre>prefill [4, 5, 6, 7]
+2 [3]
+prefill [6, 7]
+4 [3]
+prefill [7]
+5 [3]</pre><p><strong>核对要点</strong>　重建已读部分，再接着处理剩余提示</p></section></article><article id="lesson-135"><a href="../classrooms/135/index.html">← 回到第 135 课互动课堂</a><div class="eyebrow">第 135 课　取消与回收</div><h2>用户点了停止，缓存还在用吗</h2><p>为不同阶段的请求处理取消，验证迟到输出被丢弃、共享页未误收、重复取消不多释放。</p><section><h3><b>01</b>两个请求各用两页，合计几页</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import Counter
+pool=set(range(4))
+def request(phase,pages=(),out=()):
+    return dict(phase=phase,pages=list(pages),
+                out=list(out),busy=False)
+A=request(&quot;prefill&quot;,[0,1])
+B=request(&quot;decode&quot;,[0,2],[7])
+def count_refs(*group):
+    return Counter(p for r in group for p in r[&quot;pages&quot;])
+refs=count_refs(A,B)
+free=pool-set(refs)
+print(dict(refs),sorted(free))
+assert refs=={0:2,1:1,2:1} and free=={3}</pre></details><pre>{0: 2, 1: 1, 2: 1} [3]</pre><p><strong>核对要点</strong>　共享前缀只占一个物理页</p></section><section><h3><b>02</b>排队和暂停时，停止要做什么</h3><details><summary>查看第 2 格代码</summary><pre class="code">def release(r):
+    assert not r[&quot;busy&quot;]
+    for p in r[&quot;pages&quot;]:
+        assert refs[p]&gt;0
+        refs[p]-=1
+        if refs[p]==0:
+            del refs[p]
+            free.add(p)
+    r[&quot;pages&quot;].clear()
+def cancel(r):
+    if r[&quot;phase&quot;] in (&quot;finished&quot;,&quot;cancelled&quot;,&quot;draining&quot;):
+        return
+    if r[&quot;busy&quot;]:
+        r[&quot;phase&quot;]=&quot;draining&quot;
+        return
+    release(r)
+    r[&quot;phase&quot;]=&quot;cancelled&quot;
+def eligible(r):
+    return not r[&quot;busy&quot;] and r[&quot;phase&quot;] in (
+        &quot;waiting&quot;,&quot;paused&quot;,&quot;prefill&quot;,&quot;decode&quot;)
+others=[request(&quot;waiting&quot;),request(&quot;paused&quot;,out=[6]),
+        request(&quot;finished&quot;,out=[8])]
+for r in others:
+    cancel(r)
+    print(r[&quot;phase&quot;],r[&quot;out&quot;])
+    assert not eligible(r)
+assert [r[&quot;phase&quot;] for r in others]==[&quot;cancelled&quot;,&quot;cancelled&quot;,&quot;finished&quot;]
+assert free=={3} and refs==count_refs(A,B)</pre></details><pre>cancelled []
+cancelled [6]
+finished [8]</pre><p><strong>核对要点</strong>　先阻止再次调度，按持有情况归还</p></section><section><h3><b>03</b>计算还在进行，能立即还页吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">def submit(r):
+    assert eligible(r) and r[&quot;phase&quot;] in (&quot;prefill&quot;,&quot;decode&quot;)
+    r[&quot;busy&quot;]=True
+submit(B)
+cancel(B)
+cancel(B)
+print(B,sorted(free))
+assert B[&quot;busy&quot;] and B[&quot;phase&quot;]==&quot;draining&quot;
+assert eligible(A) and not eligible(B)
+assert B[&quot;pages&quot;]==[0,2] and free=={3}
+assert refs==count_refs(A,B)</pre></details><pre>{&#x27;phase&#x27;: &#x27;draining&#x27;, &#x27;pages&#x27;: [0, 2], &#x27;out&#x27;: [7], &#x27;busy&#x27;: True} [3]</pre><p><strong>核对要点</strong>　不接新工作，等待已提交的计算结束</p></section><section><h3><b>04</b>计算结束了，新词还能送出去吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">def complete(r,word=None):
+    assert r[&quot;busy&quot;]
+    r[&quot;busy&quot;]=False
+    if r[&quot;phase&quot;]==&quot;draining&quot;:
+        release(r)
+        r[&quot;phase&quot;]=&quot;cancelled&quot;
+        return
+    if word is not None:
+        r[&quot;out&quot;].append(word)
+        r[&quot;phase&quot;]=&quot;decode&quot;
+def check(*group):
+    assert refs==count_refs(*group)
+    assert free==pool-set(refs)
+    assert set(refs)&lt;=pool
+complete(B,9)
+print(B,dict(refs),sorted(free))
+assert B[&quot;out&quot;]==[7] and not B[&quot;pages&quot;]
+assert B[&quot;phase&quot;]==&quot;cancelled&quot; and free=={2,3}
+assert refs=={0:1,1:1}
+check(A,B)</pre></details><pre>{&#x27;phase&#x27;: &#x27;cancelled&#x27;, &#x27;pages&#x27;: [], &#x27;out&#x27;: [7], &#x27;busy&#x27;: False} {0: 1, 1: 1} [2, 3]</pre><p><strong>核对要点</strong>　先查取消状态，再决定能否交付</p></section><section><h3><b>05</b>页刚借给新人，又来一次取消</h3><details><summary>查看第 5 格代码</summary><pre class="code">def admit(p):
+    assert p in free
+    free.remove(p)
+    refs[p]+=1
+    return request(&quot;prefill&quot;,[p])
+C=admit(2)
+cancel(B)
+check(A,B,C)
+assert C[&quot;pages&quot;]==[2] and free=={3}
+submit(A)
+cancel(A)
+assert free=={3}
+complete(A,5)
+print(A,sorted(free))
+assert not A[&quot;out&quot;] and free=={0,1,3}
+check(A,B,C)
+submit(C)
+complete(C,4)
+assert C[&quot;phase&quot;]==&quot;decode&quot; and C[&quot;out&quot;]==[4]
+cancel(C)
+cancel(C)
+check(A,B,C)
+print(C,sorted(free))
+assert C[&quot;out&quot;]==[4] and free==pool and not refs</pre></details><pre>{&#x27;phase&#x27;: &#x27;cancelled&#x27;, &#x27;pages&#x27;: [], &#x27;out&#x27;: [], &#x27;busy&#x27;: False} [0, 1, 3]
+{&#x27;phase&#x27;: &#x27;cancelled&#x27;, &#x27;pages&#x27;: [], &#x27;out&#x27;: [4], &#x27;busy&#x27;: False} [0, 1, 2, 3]</pre><p><strong>核对要点</strong>　请求身份和页号必须分开</p></section></article><article id="lesson-136"><a href="../classrooms/136/index.html">← 回到第 136 课互动课堂</a><div class="eyebrow">第 136 课　采样与复现</div><h2>同一个问题，为什么回答会变</h2><p>写出温度缩放、核采样和抽签过程，用固定随机数定位输出差异。</p><section><h3><b>01</b>最高分一定会被选中吗</h3><details><summary>查看第 1 格代码</summary><pre class="code">words=[&quot;开场&quot;,&quot;开门&quot;,&quot;闭馆&quot;]
+scores=[2,1,0]
+idx=max(range(len(words)),key=scores.__getitem__)
+print(idx,words[idx])
+assert idx==0</pre></details><pre>0 开场</pre><p><strong>核对要点</strong>　先分清排名和选词策略</p></section><section><h3><b>02</b>第一名有多大优势</h3><details><summary>查看第 2 格代码</summary><pre class="code">from math import exp
+def probs(xs,t):
+    assert t&gt;0
+    top=max(xs)
+    w=[exp((x-top)/t) for x in xs]
+    return [x/sum(w) for x in w]
+for t in (.5,1,2):
+    p=probs(scores,t)
+    print(t,[round(x,3) for x in p])
+    assert abs(sum(p)-1)&lt;1e-9 and p[0]&gt;p[1]&gt;p[2]</pre></details><pre>0.5 [0.867, 0.117, 0.016]
+1 [0.665, 0.245, 0.09]
+2 [0.506, 0.307, 0.186]</pre><p><strong>核对要点</strong>　温度为正时不改变分数排序</p></section><section><h3><b>03</b>谁把累计概率推过门槛</h3><details><summary>查看第 3 格代码</summary><pre class="code">def nucleus(p,limit):
+    assert 0&lt;limit&lt;=1
+    kept=[]; mass=0
+    for i in sorted(range(len(p)),key=p.__getitem__,reverse=True):
+        kept.append(i)
+        mass+=p[i]
+        if mass&gt;=limit: break
+    return [(i,p[i]/mass) for i in kept]
+p=probs(scores,1)
+pool=nucleus(p,.9)
+print(pool)
+assert [len(nucleus(p,x)) for x in (.6,.9,.95)]==[1,2,3]</pre></details><pre>[(0, 0.7310585786300048), (1, 0.26894142136999516)]</pre><p><strong>核对要点</strong>　越过门槛的那个词也要保留</p></section><section><h3><b>04</b>相同分数怎会得到两个结果</h3><details><summary>查看第 4 格代码</summary><pre class="code">def draw(pool,u):
+    assert 0&lt;=u&lt;1
+    total=0
+    for i,w in pool:
+        total+=w
+        if u&lt;total: return words[i]
+    return words[pool[-1][0]]
+print(draw(pool,.2),draw(pool,.8))
+assert draw(pool,.2)==&quot;开场&quot; and draw(pool,.8)==&quot;开门&quot;
+assert draw(pool,pool[0][1])==&quot;开门&quot;</pre></details><pre>开场 开门</pre><p><strong>核对要点</strong>　看随机数落在哪段区间</p></section><section><h3><b>05</b>插进一条请求，结果会变吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">from random import Random
+def replay(shared,insert):
+    a=Random(1)
+    b=a if shared else Random(2)
+    first=a.random()
+    if insert: b.random()
+    return first,a.random()
+base=replay(True,False)
+mixed=replay(True,True)
+print(base,mixed,[draw(pool,r[1]) for r in (base,mixed)])
+assert base!=mixed and base==replay(False,True)
+assert draw(pool,base[1])==draw(pool,mixed[1])==&quot;开门&quot;</pre></details><pre>(0.13436424411240122, 0.8474337369372327) (0.13436424411240122, 0.763774618976614) [&#x27;开门&#x27;, &#x27;开门&#x27;]</pre><p><strong>核对要点</strong>　给不同请求分开保管抽签序列</p></section></article><article id="lesson-137"><a href="../classrooms/137/index.html">← 回到第 137 课互动课堂</a><div class="eyebrow">第 137 课　推测解码</div><h2>小模型先猜，大模型怎样验收</h2><p>用两个确定性函数演示贪心推测解码，逐位验收，遇到分歧重算后缀。</p><section><h3><b>01</b>先让目标端单独写完</h3><details><summary>查看第 1 格代码</summary><pre class="code">stop=&quot;#&quot;
+truth=(&quot;今天&quot;,&quot;开馆&quot;,&quot;请&quot;,&quot;入场&quot;,stop)
+table={truth[:i]:w for i,w in enumerate(truth)}
+def target(prefix):
+    return table.get(prefix,stop)
+def baseline():
+    p=()
+    while not p or p[-1]!=stop:
+        p+=(target(p),)
+    return p
+print(baseline())
+assert baseline()==truth</pre></details><pre>(&#x27;今天&#x27;, &#x27;开馆&#x27;, &#x27;请&#x27;, &#x27;入场&#x27;, &#x27;#&#x27;)</pre><p><strong>核对要点</strong>　以相同前缀下的贪心选择为准</p></section><section><h3><b>02</b>便宜的猜测也会改变下文</h3><details><summary>查看第 2 格代码</summary><pre class="code">guess=dict(table)
+guess[(&quot;今天&quot;,)]=&quot;闭馆&quot;
+guess[(&quot;今天&quot;,&quot;闭馆&quot;)]=&quot;请&quot;
+def propose(p,k):
+    draft=()
+    for _ in range(k):
+        w=guess.get(p+draft,stop)
+        draft+=(w,)
+        if w==stop: break
+    return draft
+draft=propose((),3)
+print(draft)
+assert draft==(&quot;今天&quot;,&quot;闭馆&quot;,&quot;请&quot;)</pre></details><pre>(&#x27;今天&#x27;, &#x27;闭馆&#x27;, &#x27;请&#x27;)</pre><p><strong>核对要点</strong>　先保留原前缀，暂不对外发送</p></section><section><h3><b>03</b>第一个草稿词用哪一行验</h3><details><summary>查看第 3 格代码</summary><pre class="code">def verify(p,d):
+    return [target(p+d[:i]) for i in range(len(d)+1)]
+pred=verify((),draft)
+pairs=list(zip(draft,pred))
+print(pairs,pred[-1])
+assert pred==[&quot;今天&quot;,&quot;开馆&quot;,stop,stop]</pre></details><pre>[(&#x27;今天&#x27;, &#x27;今天&#x27;), (&#x27;闭馆&#x27;, &#x27;开馆&#x27;), (&#x27;请&#x27;, &#x27;#&#x27;)] #</pre><p><strong>核对要点</strong>　每一行只读候选左边的内容</p></section><section><h3><b>04</b>只留下连续正确的开头</h3><details><summary>查看第 4 格代码</summary><pre class="code">def accept(p,d):
+    pred=verify(p,d)
+    for i,w in enumerate(d):
+        if w!=pred[i]:
+            return d[:i]+(pred[i],)
+        if w==stop: return d[:i+1]
+    return d+(pred[-1],)
+print(accept((),draft))
+assert accept((),draft)==truth[:2]
+assert accept((),truth[:2])==truth[:3]
+assert accept(truth[:-1],(stop,))==(stop,)</pre></details><pre>(&#x27;今天&#x27;, &#x27;开馆&#x27;)</pre><p><strong>核对要点</strong>　分歧后撤下未验证的后缀</p></section><section><h3><b>05</b>少了几轮，能说快几倍吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">def generate(k):
+    p=(); history=[]
+    while not p or p[-1]!=stop:
+        d=propose(p,k)
+        part=accept(p,d)
+        p+=part
+        history.append(part)
+        assert len(p)&lt;=len(truth)
+    return p,history
+for k in range(1,5):
+    out,h=generate(k)
+    print(k,h)
+    assert out==baseline()
+assert len(generate(3)[1])==2</pre></details><pre>1 [(&#x27;今天&#x27;, &#x27;开馆&#x27;), (&#x27;请&#x27;, &#x27;入场&#x27;), (&#x27;#&#x27;,)]
+2 [(&#x27;今天&#x27;, &#x27;开馆&#x27;), (&#x27;请&#x27;, &#x27;入场&#x27;, &#x27;#&#x27;)]
+3 [(&#x27;今天&#x27;, &#x27;开馆&#x27;), (&#x27;请&#x27;, &#x27;入场&#x27;, &#x27;#&#x27;)]
+4 [(&#x27;今天&#x27;, &#x27;开馆&#x27;), (&#x27;请&#x27;, &#x27;入场&#x27;, &#x27;#&#x27;)]</pre><p><strong>核对要点</strong>　核对输出，再分开算开销</p></section></article><article id="lesson-138"><a href="../classrooms/138/index.html">← 回到第 138 课互动课堂</a><div class="eyebrow">第 138 课　量化实验</div><h2>把缓存压成整数，会改掉答案吗</h2><p>只量化注意力的键，比较还原误差、注意力输出和最终选词，核算分组额外开销。</p><section><h3><b>01</b>先算一遍没有压缩的结果</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import exp
+keys=[.43,.49,-3.]
+values=[0,10,0]
+def read(k):
+    w=[exp(x-max(k)) for x in k]
+    return sum(a*b for a,b in zip(w,values))/sum(w)
+def word(y):
+    return &quot;开场&quot; if y&gt;5 else &quot;等候&quot;
+base=read(keys)
+print(base,word(base))
+assert 5.07&lt;base&lt;5.08</pre></details><pre>5.070311516298969 开场</pre><p><strong>核对要点</strong>　查询和值全程不改</p></section><section><h3><b>02</b>什么决定了舍入的步长</h3><details><summary>查看第 2 格代码</summary><pre class="code">def quant(k,bits):
+    assert bits&gt;=2
+    limit=2**(bits-1)-1
+    scale=max(map(abs,k))/limit or 1.
+    return [round(x/scale) for x in k],scale
+q,s=quant(keys,3)
+print(q,s)
+assert q==[0,0,-3] and s==1
+assert quant([0,0],3)==([0,0],1)</pre></details><pre>[0, 0, -3] 1.0</pre><p><strong>核对要点</strong>　每组最大绝对值决定公共刻度</p></section><section><h3><b>03</b>乘回步长能恢复原来的差别吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">restored=[i*s for i in q]
+pairs=zip(keys,restored)
+err=[abs(a-b) for a,b in pairs]
+print(restored,err)
+assert max(err)&lt;=s/2 and err[2]==0
+assert restored[0]==restored[1]</pre></details><pre>[0.0, 0.0, -3.0] [0.43, 0.49, 0.0]</pre><p><strong>核对要点</strong>　舍入丢掉的信息无法还原</p></section><section><h3><b>04</b>一点偏差真的会换词吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">def replay(bits):
+    a,b=quant(keys,bits)
+    y=read([i*b for i in a])
+    return round(y,3),word(y)
+for bits in [3,4,8]:
+    print(bits,replay(bits))
+assert replay(3)[1]!=word(base)==replay(8)[1]
+assert replay(8)[0]!=round(base,3)</pre></details><pre>3 (4.879, &#x27;等候&#x27;)
+4 (4.92, &#x27;等候&#x27;)
+8 (5.097, &#x27;开场&#x27;)</pre><p><strong>核对要点</strong>　观察读数有没有跨过决策线</p></section><section><h3><b>05</b>四比特就只占原来的四分之一吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">def storage(n):
+    before=16*n
+    after=4*n+16
+    return before,after,before/after
+for count in [1,4,16]:
+    print(count,storage(count))
+assert storage(16)==(256,80,3.2)
+assert storage(1)[2]&lt;1</pre></details><pre>1 (16, 20, 0.8)
+4 (64, 32, 2.0)
+16 (256, 80, 3.2)</pre><p><strong>核对要点</strong>　每组还要带上比例尺</p></section></article><article id="lesson-139"><a href="../classrooms/139/index.html">← 回到第 139 课互动课堂</a><div class="eyebrow">第 139 课　性能验收</div><h2>生成得更快，用户就等得更短吗</h2><p>从三条模拟到达和输出记录计算首词等待、词间间隔、整体吞吐和按时交付数。</p><section><h3><b>01</b>这三个人从哪一刻开始等</h3><details><summary>查看第 1 格代码</summary><pre class="code">old=[[100,170,240,310],[110],[320,380]]
+new=[[180,220,260,300],[190],[230,270]]
+for rows in (old,new):
+    print([len(row) for row in rows])
+    assert [len(row) for row in rows]==[4,1,2]
+    assert all(0&lt;r[0] and r==sorted(set(r)) for r in rows)</pre></details><pre>[4, 1, 2]
+[4, 1, 2]</pre><p><strong>核对要点</strong>　固定客户端观测口径</p></section><section><h3><b>02</b>平均数能替所有人发言吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">def first(rows):
+    return [r[0] for r in rows]
+a=first(old)
+b=first(new)
+diff=[y-x for x,y in zip(a,b)]
+print(a,b,diff)
+assert diff==[80,80,-90]</pre></details><pre>[100, 110, 320] [180, 190, 230] [80, 80, -90]</pre><p><strong>核对要点</strong>　对齐同一个人前后的首词时间</p></section><section><h3><b>03</b>只有一个词，间隔该填零吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">from statistics import mean
+def gaps(rows):
+    out=[]
+    for r in rows:
+        for x,y in zip(r,r[1:]):
+            out.append(y-x)
+    return out
+print(gaps(old),gaps(new))
+assert gaps([old[1]])==[]
+assert mean(gaps(old))==67.5 and mean(gaps(new))==40</pre></details><pre>[70, 70, 70, 60] [40, 40, 40, 40]</pre><p><strong>核对要点</strong>　按实际出现的间隔汇总</p></section><section><h3><b>04</b>每秒一共送出多少词</h3><details><summary>查看第 4 格代码</summary><pre class="code">def rate(rows):
+    count=sum(map(len,rows))
+    end=max(r[-1] for r in rows)
+    return round(count*1000/end,2)
+print(rate(old),rate(new))
+assert rate(old)==18.42 and rate(new)==23.33</pre></details><pre>18.42 23.33</pre><p><strong>核对要点</strong>　并发请求的时间不能直接相加</p></section><section><h3><b>05</b>完成更快，为何一份都不达标</h3><details><summary>查看第 5 格代码</summary><pre class="code">def qualified(rows,a=150,b=350):
+    flags=[]
+    for r in rows:
+        ok=r[0]&lt;=a and r[-1]&lt;=b
+        flags.append(ok)
+    sec=max(r[-1] for r in rows)/1000
+    return sum(flags),round(sum(flags)/sec,2)
+print(qualified(old),qualified(new),qualified(new,200))
+assert qualified(old)==(2,5.26)
+assert qualified(new)==(0,0) and qualified(new,200)[0]==2</pre></details><pre>(2, 5.26) (0, 0.0) (2, 6.67)</pre><p><strong>核对要点</strong>　对同一条请求同时检查两项</p></section></article><article id="lesson-140"><a href="../classrooms/140/index.html">← 回到第 140 课互动课堂</a>　<a href="结课验收台.html">结课验收台 →</a><div class="eyebrow">第 140 课　第七季综合实战</div><h2>手写一个能排队能回收的推理引擎</h2><p>手写微型分页推理引擎，用全量重算验收输出，对比两种调度，检查取消和缓存回收。</p><section><h3><b>01</b>每条请求单独跑会写出什么</h3><details><summary>查看第 1 格代码</summary><pre class="code">jobs={&quot;A&quot;:(1,4),&quot;B&quot;:(4,1),&quot;C&quot;:(7,2)}
+def baseline(x,n):
+    p=[x]
+    for _ in range(n):
+        w=[2**(a%3) for a in p]
+        v=sum(a*b for a,b in zip(p,w))//sum(w)
+        p.append((v+1)%10)
+    return p[1:]
+ref={k:baseline(*args) for k,args in jobs.items()}
+print(ref)
+assert ref=={&quot;A&quot;:[2,2,2,2],&quot;B&quot;:[5],&quot;C&quot;:[8,8]}</pre></details><pre>{&#x27;A&#x27;: [2, 2, 2, 2], &#x27;B&#x27;: [5], &#x27;C&#x27;: [8, 8]}</pre><p><strong>核对要点</strong>　让最简单的路径负责判卷</p></section><section><h3><b>02</b>四块空间怎样轮流使用</h3><details><summary>查看第 2 格代码</summary><pre class="code">class Pool:
+    def __init__(self):
+        self.free=set(range(4))
+        self.owned={}
+        self.data={}
+    def put(self,k,x):
+        ids=self.owned.setdefault(k,[])
+        if not ids or len(self.data[ids[-1]])==2:
+            if not self.free: raise BufferError
+            b=min(self.free)
+            self.free.remove(b)
+            ids.append(b)
+            self.data[b]=[]
+        self.data[ids[-1]].append((x%3,x))
+    def drop(self,k):
+        for b in self.owned.pop(k,[]):
+            del self.data[b]
+            self.free.add(b)
+    def check(self):
+        used=[b for ids in self.owned.values() for b in ids]
+        assert len(used)==len(set(used))
+        assert set(used)==set(self.data)==set(range(4))-self.free
+        assert self.free&lt;=set(range(4))
+        assert all(1&lt;=len(r)&lt;=2 for r in self.data.values())
+pool=Pool()
+for x in (1,2,2): pool.put(&quot;A&quot;,x)
+pool.check()
+print(pool.owned,sorted(pool.free))
+assert pool.free=={2,3}
+pool.drop(&quot;A&quot;)
+pool.check()
+assert len(pool.free)==4 and not pool.data</pre></details><pre>{&#x27;A&#x27;: [0, 1]} [2, 3]</pre><p><strong>核对要点</strong>　空闲和占用必须互斥</p></section><section><h3><b>03</b>刚生成的词何时写进缓存</h3><details><summary>查看第 3 格代码</summary><pre class="code">def step(pool,k,x):
+    pool.put(k,x)
+    total=mass=0
+    for b in pool.owned[k]:
+        for key,value in pool.data[b]:
+            w=2**key
+            total+=w*value
+            mass+=w
+    return (total//mass+1)%10
+p=Pool()
+x=1; got=[]
+for i in range(4):
+    x=step(p,&quot;A&quot;,x)
+    got.append(x)
+    p.check()
+print(got,p.data)
+assert got==ref[&quot;A&quot;] and len(p.data)==2
+p.drop(&quot;A&quot;)</pre></details><pre>[2, 2, 2, 2] {0: [(1, 1), (2, 2)], 1: [(2, 2), (2, 2)]}</pre><p><strong>核对要点</strong>　每轮只存本轮处理的输入</p></section><section><h3><b>04</b>只改入场条件，能少跑几轮</h3><details><summary>查看第 4 格代码</summary><pre class="code">from collections import deque
+def run(continuous,cancel=False):
+    pool=Pool()
+    wait=deque(jobs)
+    active=[]
+    out={k:[] for k in jobs}
+    log=[]
+    while active or wait:
+        if continuous or not active:
+            while wait and len(active)&lt;2:
+                active.append(wait.popleft())
+        names=&quot;&quot;.join(active)
+        for k in active:
+            x=out[k][-1] if out[k] else jobs[k][0]
+            out[k].append(step(pool,k,x))
+        pool.check()
+        for k in active.copy():
+            done=len(out[k])==jobs[k][1]
+            if done or (cancel and not log and k==&quot;A&quot;):
+                pool.drop(k)
+                active.remove(k)
+        pool.check()
+        assert set(pool.owned)==set(active)
+        log.append((names,len(pool.free)))
+    assert len(pool.free)==4 and not pool.data
+    return out,log
+slow,a=run(False)
+fast,b=run(True)
+print(a,b)
+assert slow==fast==ref and (len(a),len(b))==(6,4)</pre></details><pre>[(&#x27;AB&#x27;, 3), (&#x27;A&#x27;, 3), (&#x27;A&#x27;, 2), (&#x27;A&#x27;, 4), (&#x27;C&#x27;, 3), (&#x27;C&#x27;, 4)] [(&#x27;AB&#x27;, 3), (&#x27;AC&#x27;, 2), (&#x27;AC&#x27;, 2), (&#x27;A&#x27;, 4)]</pre><p><strong>核对要点</strong>　每轮开始时一次选好本轮请求</p></section><section><h3><b>05</b>用户离开后，后来的人会读到什么</h3><details><summary>查看第 5 格代码</summary><pre class="code">out,trace=run(True,cancel=True)
+expected=dict(ref,A=ref[&quot;A&quot;][:1])
+print(out,trace)
+assert out==expected
+assert trace==[(&quot;AB&quot;,4),(&quot;C&quot;,3),(&quot;C&quot;,4)]
+assert b==[(&quot;AB&quot;,3),(&quot;AC&quot;,2),(&quot;AC&quot;,2),(&quot;A&quot;,4)]
+print(&quot;输出、取消和回收验收通过&quot;)</pre></details><pre>{&#x27;A&#x27;: [2], &#x27;B&#x27;: [5], &#x27;C&#x27;: [8, 8]} [(&#x27;AB&#x27;, 4), (&#x27;C&#x27;, 3), (&#x27;C&#x27;, 4)]
+输出、取消和回收验收通过</pre><p><strong>核对要点</strong>　只保留已经发出的部分</p></section></article>
+<footer><a href="../index.html#season-7">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>

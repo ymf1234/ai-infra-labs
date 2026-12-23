@@ -1,0 +1,229 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>缓存快满了，先让谁暂停 · AI Infra 第七季 第 134 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-7" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第七季 · 第 134 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-7"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../133/index.html">← 第 133 课</a><a href="../135/index.html">第 135 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第七季　/　第 134 课</div>
+    <h1>资源紧张<span class="teal">：缓存快满了，先让谁暂停</span></h1>
+    <p>模拟三页缓存争用，分别恢复解码和预填充中的请求，用不中断的输出核对重算结果。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local" hidden><video></video><nav class="chapters"></nav>
+<input id="auto" type="checkbox"><button id="resume"></button><button id="jumpLab"></button></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s7-bili="134" href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=14" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 134 课，缓存快满了，先让谁暂停">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:10</h2>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=14&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=14&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>核算下一步</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=14&amp;t=93" target="_blank" rel="noopener noreferrer"><span>01:33</span>保存解码进度</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=14&amp;t=160" target="_blank" rel="noopener noreferrer"><span>02:40</span>选择暂停对象</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=14&amp;t=226" target="_blank" rel="noopener noreferrer"><span>03:46</span>重算后再发词</a>
+    <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=14&amp;t=294" target="_blank" rel="noopener noreferrer"><span>04:54</span>恢复半段提示</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV15dU2zwEeM/?p=14" target="_blank" rel="noopener noreferrer">第 134 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-134.srt" download="AI-Infra-134.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/134.md">图文教程</a>
+  <a href="../../season7/实验输出对照.html#lesson-134">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>按顺序运行五格代码，只用 Python 标准库。模拟独占页面被收回后的重算。使用确定性递推生成词元，可把恢复前后的输出与不中断的结果逐个比较。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-134-Colab.ipynb" download="AI-Infra-134-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-134-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>缓存只差一页，暂停谁才能腾出空间，又不把旧词播两遍？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验</h2>
+<p style="margin-top:8px">新建 <code>r = begin([2, 3, 4])</code>。调用 <code>pause(r)</code> 和 <code>resume(r, 1)</code>，恢复后再做一次 <code>decode(r)</code>。第二次暂停，仍只给一页尝试恢复。两次为何不同？改给两页，再生成一个词元，与 <code>fresh</code> 核对。</p>
+<details><summary>做完再核对变式</summary><p>第一次已处理三格，再走一步正好四格，一页够用。第二次已经占满四格，恢复规则还要为下一次输入预留一格，因此需要两页。恢复后得到 <code>[2, 5, 1]</code>，和连续生成相同。</p></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">在一次离线回放中分别记录暂停前的阶段、释放页数、重算词元数和恢复后的第一枚新词。用不中断的同一条请求核对输出，再看低优先级请求等了多久。这里的页互不共享，打分也是确定的。真实系统还要保留采样状态、位置和模型版本，并防止同一请求反复被抢占。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.vllm.ai/en/latest/configuration/optimization/">vLLM · 缓存压力下的抢占与重算 ↗</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2309.06180">PagedAttention 论文 · 分页缓存管理 ↗</a></p><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/2403.02310">Sarathi-Serve · 预填充与解码的边界 ↗</a></p><p><a target="_blank" rel="noopener" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season7/engine/README.md">双槽推理引擎 · 跟踪分页、补位、取消与回收 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-7"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../133/index.html">← 第 133 课</a><a href="../135/index.html">第 135 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第七季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/134.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 134, "starts": [0.0, 30.564, 92.984, 159.94, 225.864, 293.852], "duration": 370.092, "chaps": ["今天的任务", "核算下一步", "保存解码进度", "选择暂停对象", "重算后再发词", "恢复半段提示"], "pauses": [85.727, 151.284, 215.452, 284.564, 351.852], "steps": [{"name": "核算下一步", "title": "为什么缓存正好装满也会卡住", "note": "每页四个词元，跨页前先算增量", "text": "把播报台的缓存缩小到三页，每页能放四个词元的计算记录，这次不同请求之间不共享页面。紧急播报甲已经存了八个词元，正好占满两页，再往里放一个，就得另开第三页。普通播报乙只存了四个词元，却已经占了最后一页，所以甲现在连一步都走不了。\n\n运行第一格，先把词元数除以每页容量，向上取整，再比较新增一个词元前后的页数。你会看到存了七个时追加一个可以原地写，存了八个时追加一个却要多申请整整一页。我们只模拟缓存占用和调度决策，所有页都是程序里的计数，和真实设备上的显存用量分开看。", "code": "from math import ceil\npage,capacity=4,3\ndef pages(n):\n    return ceil(n/page)\ndef grow(n):\n    return pages(n+1)-pages(n)\nfree=capacity-pages(8)-pages(4)\nprint(free,[grow(n) for n in (7,8,9)])\nassert free==0 and grow(8)>free\nassert [grow(n) for n in (7,8,9)]==[0,1,0]", "quiz": ["甲从八个已缓存词元增加到九个，需要新增几页？", ["零页", "一页", "三页"], 1, "总需求从两页变为三页，增加的部分只有一页。"], "lab": ["检查跨页位置", "每页四个词元，假设这些页都归自己使用。", [["已有七个", "新增零页", "第八个仍能放进第二页。"], ["已有八个", "新增一页", "第九个需要第三页。"], ["已有九个", "新增零页", "第三页还有三个空位。"]]]}, {"name": "保存解码进度", "title": "已发两个词，为什么只缓存了一个", "note": "上一枚输出还没作为输入处理", "text": "先盯住普通播报乙，提示的三个编号分别是二、三、四，预填充结束就能得到首个输出二。把这个二送回模型，下一枚输出是五，此时听众已经收到两枚，缓存里却只新增了第一个二。所以恢复时要重建的是四个已处理位置，同时保留完整的输出清单，最后的五还等着送回去。\n\n第二格用一个小规则代替模型，每处理一个编号，就把它和上次的结果相加，再加一取个位数。看乙的打印结果，四个位置的计算记录依次为三、七、二、五，最后一项决定刚刚发出的词。别把缓存里的计算结果和输入编号混在一起，真正喂进去的是二、三、四，再加第一次输出的二。", "code": "def feed(cache,ids):\n    for x in ids:\n        prev=cache[-1] if cache else 0\n        cache.append((prev+x+1)%10)\n    return cache[-1]\ndef begin(prompt):\n    cache=[]\n    first=feed(cache,prompt)\n    return dict(prompt=prompt,cache=cache,out=[first],phase=\"decode\")\ndef decode(r):\n    assert r[\"phase\"]==\"decode\"\n    last=r[\"out\"][-1]\n    nxt=feed(r[\"cache\"],[last])\n    r[\"out\"].append(nxt)\n    return nxt\na=begin(list(range(1,9)))\nb=begin([2,3,4])\ndecode(b)\nprint(b)\nassert b[\"cache\"]==[3,7,2,5]\nassert b[\"out\"]==[2,5]\nassert len(a[\"cache\"])==8", "quiz": ["乙恢复解码时，哪一枚输出仍需送回去？", ["最后的五", "最先的二", "两枚都跳过"], 0, "第一枚输出二已经参与了前一次解码，第二枚五还没有作为输入处理。"], "lab": ["跟踪乙的解码进度", "提示为二三四，只数已经处理过的位置。", [["刚给出首词", "三个位置", "首词二尚未回送。"], ["再给出五", "四个位置", "二已参与计算。"], ["回送五之后", "五个位置", "新输出一还未回送。"]]]}, {"name": "选择暂停对象", "title": "先留住紧急请求，代价记给谁", "note": "只在本轮计算已经结束后清页", "text": "小白给两条播报标了优先级，甲是紧急通知，乙是普通消息，这次让优先级较低的乙暂停。等这一轮计算完全结束，记下乙原来在哪个阶段、算到了第几个位置，再清掉能重建的缓存。乙腾出的一页刚够甲向前走最后一步，甲结束后，自己用的三页也全部归还。\n\n第三格把乙的状态改成暂停，检查已经发出的二和五仍然保留，避免恢复时把它当成新请求。接着算一遍两条请求实际占用的总页数，甲收尾前是三页，收尾后应该降到零页。这次选择基于业务优先级，如果普通请求总在让路，就要跟踪它的等待时间，防止它一直恢复不了。", "code": "def occupied(*requests):\n    return sum(pages(len(r[\"cache\"])) for r in requests)\ndef pause(r):\n    assert r[\"phase\"] in (\"decode\",\"prefill\")\n    r[\"resume\"]=r[\"phase\"]\n    r[\"done\"]=len(r[\"cache\"])\n    r[\"cache\"].clear()\n    r[\"phase\"]=\"paused\"\npriority={\"A\":2,\"B\":1}\nvictim=min(priority,key=priority.get)\nassert occupied(a,b)==capacity and victim==\"B\"\npause({\"A\":a,\"B\":b}[victim])\nprint(victim,b,occupied(a,b))\nassert b[\"out\"]==[2,5] and occupied(a,b)==2\nassert occupied(a,b)+grow(len(a[\"cache\"]))\u003c=capacity\ndecode(a)\nprint(occupied(a,b))\nassert occupied(a,b)==3\na[\"phase\"]=\"finished\"\na[\"cache\"].clear()\nprint(occupied(a,b))\nassert occupied(a,b)==0", "quiz": ["暂停乙时，哪份数据必须留下？", ["刚释放的空白页", "所有临时计算结果", "已发编号和原进度"], 2, "本例靠提示、已发编号、阶段和进度重建缓存，丢掉进度会重复或跳过输入。"], "lab": ["选择能腾出的空间", "甲占两页，乙占一页，页之间没有共享。", [["不暂停", "空零页", "甲无法追加第九个输入。"], ["暂停乙", "空一页", "甲可以立即申请一页。"], ["暂停甲", "空两页", "乙能继续，但紧急播报会等。"]]]}, {"name": "重算后再发词", "title": "为什么有一页空闲仍先不恢复", "note": "连下一次输入需要的页一起检查", "text": "乙重建四个位置只需一页，可下一步就要送回第五个输入，我们要求至少有两页可用才接它回来。从提示和已经发出的编号里截取前四个，重新计算缓存，整个重算过程都不能向听众发送旧词。等缓存恢复，再把末尾的五送回，得到新的输出一，这时才允许把它接在二和五的后面。\n\n第四格先模拟只剩一页的情况，恢复函数应该返回失败，乙还处在暂停状态，缓存也依然为空。再用甲归还后的三页重试，把乙完整的输出和一条从未暂停的播报逐项对照，两边都应该是二五一。我们额外做了四个位置的计算，却只交付一枚新词，频繁抢占的代价就藏在这些重复工作里。", "code": "def resume(r,available):\n    assert r[\"phase\"]==\"paused\"\n    n=r[\"done\"]\n    if pages(n+1)>available:\n        return False\n    ids=r[\"prompt\"]+r[\"out\"]\n    assert n\u003clen(ids) and not r[\"cache\"]\n    feed(r[\"cache\"],ids[:n])\n    r[\"phase\"]=r[\"resume\"]\n    return True\nassert not resume(b,1)\nassert b[\"phase\"]==\"paused\" and not b[\"cache\"]\nassert resume(b,capacity-occupied(a,b))\nassert b[\"cache\"]==[3,7,2,5] and b[\"out\"]==[2,5]\nfresh=begin([2,3,4])\ndecode(fresh)\ndecode(fresh)\ndecode(b)\nprint(b[\"done\"],b[\"out\"],fresh[\"out\"])\nassert b[\"out\"]==fresh[\"out\"]==[2,5,1]\nassert b[\"cache\"]==fresh[\"cache\"]", "quiz": ["乙重新计算前四个位置时，应向听众播几枚词？", ["四枚", "零枚", "两枚"], 1, "重算只重建状态，已有输出仍保存在清单中，等处理新的输入再追加。"], "lab": ["改变恢复时的空闲页数", "四个位置要重建，本例还要为下一步留出空间。", [["零页", "继续暂停", "连前缀都放不下。"], ["一页", "继续暂停", "可以重建却不能马上推进。"], ["两页", "恢复并推进", "第五个输入能写入第二页。"]]]}, {"name": "恢复半段提示", "title": "还没给出首词，暂停后从哪接", "note": "重建已读部分，再接着处理剩余提示", "text": "换一条还没开口的播报，提示里有六个编号，刚处理完前四个就被暂停，输出清单仍然为空。先重建已经读过的四个位置，再把还没读的两个编号交给预填充过程，这时没有上一枚输出可供解码。把最后两个编号都处理完，才得到真正的首词三，接下来才能进入逐词解码阶段。\n\n最后一格会单独模拟这条请求，打印恢复后的阶段和剩余输入，检查它仍然处在预填充阶段。这次把余下两个位置一起处理，写入前要再核对整块能否放下，前面预留的只是下一步的空间。把中断恢复的结果和一次读完六个编号的结果相比较，既要首词相同，也要每个位置的记录一致。", "code": "def interrupt_prefill(ids,cut):\n    assert 0\u003ccut\u003clen(ids)\n    r=dict(prompt=ids,cache=[],out=[],phase=\"prefill\")\n    feed(r[\"cache\"],ids[:cut])\n    pause(r)\n    assert resume(r,capacity)\n    assert r[\"phase\"]==\"prefill\" and not r[\"out\"]\n    rest=ids[r[\"done\"]:]\n    print(r[\"phase\"],rest)\n    assert pages(r[\"done\"]+len(rest))\u003c=capacity\n    first=feed(r[\"cache\"],rest)\n    r[\"out\"].append(first)\n    r[\"phase\"]=\"decode\"\n    return r\nids=[2,3,4,5,6,7]\nref=begin(ids)\nfor cut in (2,4,5):\n    r=interrupt_prefill(ids,cut)\n    print(cut,r[\"out\"])\n    assert r[\"out\"]==ref[\"out\"]==[3]\n    assert r[\"cache\"]==ref[\"cache\"]", "quiz": ["一条六词元提示只读了四个就暂停，重建后先做什么？", ["继续读剩下的两个", "直接重复发送旧词", "用空清单开始解码"], 0, "预填充还没结束，只有读完剩余提示才有完整上下文来生成首词。"], "lab": ["选择预填充暂停点", "六个提示词元尚未全部处理，重算时不发词。", [["读了两个", "再读四个", "重建两个位置。"], ["读了四个", "再读两个", "重建四个位置。"], ["读了五个", "再读一个", "重建五个位置。"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra7-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和练习记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('恢复后能再解码一步吗？','每页放四个词元。先重建已处理前缀，再把上一枚输出送进模型。',[['已处理的前缀长度',1,32,4],['当前空闲页数',0,9,2]],(n,f)=>{const a=Math.ceil(n/4),b=Math.ceil((n+1)/4);return [f>=b?'可以继续':'还差 '+(b-f)+' 页','重建需要 '+a+' 页，连下一步共需 '+b+' 页。',Math.min(f/b,1)]})
+
+</script></body></html>
