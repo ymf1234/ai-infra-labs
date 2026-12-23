@@ -1,10 +1,10 @@
-# AI Infra · 从推理入门到大模型微调实战 240 课
+# AI Infra · 从推理入门到强化学习与模型对齐 260 课
 
 **独立专题 · [Rattle 编程入门 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/)**　[讲义、源码与练习](rattle/README.md)　从 Rust 到形式化验证，跟着咖啡店案例找反例、写契约。
 
-**[全部 240 课](https://ymf1234.github.io/ai-infra-labs/)　｜　[第一季 · 推理入门 01–20](https://ymf1234.github.io/ai-infra-labs/#season-1)　｜　[第二季 · 工程实战 21–40](https://ymf1234.github.io/ai-infra-labs/#season-2)　｜　[第三季 · 训练与交付 41–60](https://ymf1234.github.io/ai-infra-labs/#season-3)　｜　[第四季 · 从检索到问答 61–80](https://ymf1234.github.io/ai-infra-labs/#season-4)　｜　[第五季 · 从问答到行动 81–100](https://ymf1234.github.io/ai-infra-labs/#season-5)　｜　[第六季 · 从模型到服务 101–120](https://ymf1234.github.io/ai-infra-labs/#season-6)　｜　[第七季 · 手写推理引擎 121–140](https://ymf1234.github.io/ai-infra-labs/#season-7)　｜　[第八季 · 分布式推理实战 141–160](https://ymf1234.github.io/ai-infra-labs/#season-8)　｜　[第九季 · 分布式训练实战 161–180](https://ymf1234.github.io/ai-infra-labs/#season-9)　｜　[第十季 · GPU 编程与 CUDA 实战 181–200](https://ymf1234.github.io/ai-infra-labs/#season-10)　｜　[第十一季 · Triton 高性能算子 201–220](https://ymf1234.github.io/ai-infra-labs/#season-11)　｜　[第十二季 · 大模型微调实战 221–240](https://ymf1234.github.io/ai-infra-labs/#season-12)**
+**[全部 260 课](https://ymf1234.github.io/ai-infra-labs/)　｜　[第一季 · 推理入门 01–20](https://ymf1234.github.io/ai-infra-labs/#season-1)　｜　[第二季 · 工程实战 21–40](https://ymf1234.github.io/ai-infra-labs/#season-2)　｜　[第三季 · 训练与交付 41–60](https://ymf1234.github.io/ai-infra-labs/#season-3)　｜　[第四季 · 从检索到问答 61–80](https://ymf1234.github.io/ai-infra-labs/#season-4)　｜　[第五季 · 从问答到行动 81–100](https://ymf1234.github.io/ai-infra-labs/#season-5)　｜　[第六季 · 从模型到服务 101–120](https://ymf1234.github.io/ai-infra-labs/#season-6)　｜　[第七季 · 手写推理引擎 121–140](https://ymf1234.github.io/ai-infra-labs/#season-7)　｜　[第八季 · 分布式推理实战 141–160](https://ymf1234.github.io/ai-infra-labs/#season-8)　｜　[第九季 · 分布式训练实战 161–180](https://ymf1234.github.io/ai-infra-labs/#season-9)　｜　[第十季 · GPU 编程与 CUDA 实战 181–200](https://ymf1234.github.io/ai-infra-labs/#season-10)　｜　[第十一季 · Triton 高性能算子 201–220](https://ymf1234.github.io/ai-infra-labs/#season-11)　｜　[第十二季 · 大模型微调实战 221–240](https://ymf1234.github.io/ai-infra-labs/#season-12)　｜　[第十三季 · 强化学习与模型对齐 241–260](https://ymf1234.github.io/ai-infra-labs/#season-13)**
 
-十二季共用一个课程目录。点课名进入互动课堂，点视频列的分 P 直达 B 站对应课程。每季视频从 P1 开始，依次对应第 1 课、第 21 课、第 41 课、第 61 课、第 81 课、第 101 课、第 121 课、第 141 课、第 161 课、第 181 课、第 201 课、第 221 课。
+十三季共用一个课程目录。点课名进入互动课堂，点视频列的分 P 直达 B 站对应课程。每季视频从 P1 开始，依次对应第 1 课、第 21 课、第 41 课、第 61 课、第 81 课、第 101 课、第 121 课、第 141 课、第 161 课、第 181 课、第 201 课、第 221 课、第 241 课。
 
 - **第一季**　从显存和注意力开始，学到单卡部署与并发压测。[在 B 站看第一季全集 ↗](https://www.bilibili.com/video/BV1fmUWzMEub/)
 - **第二季**　从 PyTorch 张量开始，手写注意力和生成器，最后做推理优化实验。[在 B 站看第二季全集 ↗](https://www.bilibili.com/video/BV1NpU6z8Ei2/)
@@ -18,6 +18,7 @@
 - **第十季**　完成一套球馆票款核对流程，用跨步分工计算逐票金额，分组求和，并故意制造一处错位。[结课验收台](https://ymf1234.github.io/ai-infra-labs/season10/结课验收台.html)　[在 B 站看第十季全集 ↗](https://www.bilibili.com/video/BV1NUUXzcEJg/)
 - **第十一季**　完成按行带有效长度的概率归一化，对照独立基准，检查空行、补位、平移与行和。[结课验收台](https://ymf1234.github.io/ai-infra-labs/season11/结课验收台.html)　[在 B 站看第十一季全集 ↗](https://www.bilibili.com/video/BV1E7UXzHEyM/)
 - **第十二季**　冻结两项基础权重，训练一个单通道增量，同时核对陌生问题和旧任务。[结课验收台](https://ymf1234.github.io/ai-infra-labs/season12/结课验收台.html)　[在 B 站看第十二季全集 ↗](https://www.bilibili.com/video/BV1V4UXzLE2H/)
+- **第十三季**　用一个真实可更新的二选一策略学习先追问缺失条件，再对信息完整的问题做回归检查。[结课验收台](https://ymf1234.github.io/ai-infra-labs/season13/结课验收台.html)　[在 B 站看第十三季全集 ↗](https://www.bilibili.com/video/BV1tcUXzAEee/)
 
 <a id="season-1"></a>
 
@@ -593,6 +594,54 @@
 
 打开[第 240 课笔记本](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-240-Colab.ipynb)，完成「冻结底座与留出验收」，再到[结课验收台](https://ymf1234.github.io/ai-infra-labs/season12/结课验收台.html)核对结果。这是两维特征上的秩一教学分支，固定输入投影，只训练输出侧的一个数。它确实执行了梯度更新，规模和语义能力与大语言模型不同。真实微调还需对比不同随机种子、更多留出问题和关键失败案例。
 
+<a id="season-13"></a>
+
+## 第十三季 · 强化学习与模型对齐，用偏好对教会球馆助手先问再答
+
+同一名球迷问退票何时到账，甲回复先查订单，乙回复马上到账。小白说两条都很简短，橘子却把缺失的订单状态圈了出来。要教助手做更好的选择，先要说清裁判按什么规则选。
+
+**[进入第十三季课堂](https://ymf1234.github.io/ai-infra-labs/#season-13)**　·　[分单元学习](https://ymf1234.github.io/ai-infra-labs/season13/)　·　[看 20 集视频](https://www.bilibili.com/video/BV1tcUXzAEee/)　·　[对照实验输出](https://ymf1234.github.io/ai-infra-labs/season13/实验输出对照.html)　·　[下载完整配套资料](https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip)
+
+### 先花 10 分钟
+
+1. 同一名球迷问退票何时到账，甲回复先查订单，乙回复马上到账。读[第 241 课图文](articles/241.md)，找出第一步要用的数据。
+2. 在[互动课堂](https://ymf1234.github.io/ai-infra-labs/classrooms/241/)里找到「固定比较对象对照」。先按甲获胜场数为4，平局场数为2计算，再换一个条件，对比乙获胜场数。依次试试「原设置」「甲获胜场数3」「甲获胜场数6」，比较三次结果。
+3. 在 [第 241 课 Colab](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-241-Colab.ipynb) 依次运行五格代码。到「量出争议程度」这一步，先写下预测，再核对[实验输出](https://ymf1234.github.io/ai-infra-labs/season13/实验输出对照.html#lesson-241)。
+
+### 按课练习
+
+- **[241–245 · 把成对偏好转成分数](https://ymf1234.github.io/ai-infra-labs/season13/#g1)**　成对偏好与平局、一致率与偶然一致、盲评与顺序效应、布拉德利特里模型、成对排序损失与更新。
+- **[246–250 · 用奖励更新策略](https://ymf1234.github.io/ai-infra-labs/season13/#g2)**　代理奖励与约束、动作分布与期望回报、基线与优势、策略梯度与更新方向、KL 散度与参考约束。
+- **[251–255 · 比较 PPO 与 DPO](https://ymf1234.github.io/ai-infra-labs/season13/#g3)**　重要性加权与覆盖、PPO 裁剪目标、DPO 对数比与参考模型、DPO 温度系数与梯度、序列对数概率与长度。
+- **[256–260 · 从组内奖励到偏好验收](https://ymf1234.github.io/ai-infra-labs/season13/#g4)**　GRPO 组内标准化、组内方差与有效信号、多项约束与结果校验、配对胜率与抽样不确定性、DPO 训练与回归验收。
+
+| 课号 | 互动课堂 | 自己试试 | 视频 | Colab | 文件 |
+|---|---|---|---|---|---|
+| 241 | [同一个问题的两条回复该怎样比](https://ymf1234.github.io/ai-infra-labs/classrooms/241/) | 把两条答复组成偏好对，比较忽略平局与平局各计半分两种统计。 | [P1](https://www.bilibili.com/video/BV1tcUXzAEee/?p=1) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-241-Colab.ipynb) | [图文](articles/241.md) · [笔记本](labs/AI-Infra-241-Colab.ipynb) · [字幕](subtitles/AI-Infra-241.srt) |
+| 242 | [两名评委意见一致就够了吗](https://ymf1234.github.io/ai-infra-labs/classrooms/242/) | 整理两位评委的四格计数，按各自的选项倾向扣除偶然一致。 | [P2](https://www.bilibili.com/video/BV1tcUXzAEee/?p=2) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-242-Colab.ipynb) | [图文](articles/242.md) · [笔记本](labs/AI-Infra-242-Colab.ipynb) · [字幕](subtitles/AI-Infra-242.srt) |
+| 243 | [把答案顺序对调，赢家会换人吗](https://ymf1234.github.io/ai-infra-labs/classrooms/243/) | 对调两条答复的位置，用同题两轮判断识别偏向首位的迹象。 | [P3](https://www.bilibili.com/video/BV1tcUXzAEee/?p=3) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-243-Colab.ipynb) | [图文](articles/243.md) · [笔记本](labs/AI-Infra-243-Colab.ipynb) · [字幕](subtitles/AI-Infra-243.srt) |
+| 244 | [分数多一分，胜算能多多少](https://ymf1234.github.io/ai-infra-labs/classrooms/244/) | 从奖励差计算胜算与胜率，验证同时平移两个分数不影响偏好。 | [P4](https://www.bilibili.com/video/BV1tcUXzAEee/?p=4) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-244-Colab.ipynb) | [图文](articles/244.md) · [笔记本](labs/AI-Infra-244-Colab.ipynb) · [字幕](subtitles/AI-Infra-244.srt) |
+| 245 | [让评委喜欢的回复拉开差距](https://ymf1234.github.io/ai-infra-labs/classrooms/245/) | 用一组成对投票更新奖励差，复算交叉熵并与目标胜率比较。 | [P5](https://www.bilibili.com/video/BV1tcUXzAEee/?p=5) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-245-Colab.ipynb) | [图文](articles/245.md) · [笔记本](labs/AI-Infra-245-Colab.ipynb) · [字幕](subtitles/AI-Infra-245.srt) |
+| 246 | [反复说谢谢也能拿高分吗](https://ymf1234.github.io/ai-infra-labs/classrooms/246/) | 构造一个会奖励重复语的打分器，加入可核对的业务条件再比较排序。 | [P6](https://www.bilibili.com/video/BV1tcUXzAEee/?p=6) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-246-Colab.ipynb) | [图文](articles/246.md) · [笔记本](labs/AI-Infra-246-Colab.ipynb) · [字幕](subtitles/AI-Infra-246.srt) |
+| 247 | [偶尔选到低分答案有用吗](https://ymf1234.github.io/ai-infra-labs/classrooms/247/) | 用两个动作的概率计算期望回报，区分一回合抽样和长期表现。 | [P7](https://www.bilibili.com/video/BV1tcUXzAEee/?p=7) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-247-Colab.ipynb) | [图文](articles/247.md) · [笔记本](labs/AI-Infra-247-Colab.ipynb) · [字幕](subtitles/AI-Infra-247.srt) |
+| 248 | [拿了六分，为什么还要少选它](https://ymf1234.github.io/ai-infra-labs/classrooms/248/) | 把状态价值当作比较基线，核对两个动作的优势和按策略求出的加权平均。 | [P8](https://www.bilibili.com/video/BV1tcUXzAEee/?p=8) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-248-Colab.ipynb) | [图文](articles/248.md) · [笔记本](labs/AI-Infra-248-Colab.ipynb) · [字幕](subtitles/AI-Infra-248.srt) |
+| 249 | [怎样让高回报动作更常出现](https://ymf1234.github.io/ai-infra-labs/classrooms/249/) | 枚举两个动作的对数概率梯度，核对策略梯度和回报变化方向。 | [P9](https://www.bilibili.com/video/BV1tcUXzAEee/?p=9) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-249-Colab.ipynb) | [图文](articles/249.md) · [笔记本](labs/AI-Infra-249-Colab.ipynb) · [字幕](subtitles/AI-Infra-249.srt) |
+| 250 | [步子迈得太远，要付多少代价](https://ymf1234.github.io/ai-infra-labs/classrooms/250/) | 在两个动作上逐项计算相对熵，量出相对参考策略的偏移成本。 | [P10](https://www.bilibili.com/video/BV1tcUXzAEee/?p=10) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-250-Colab.ipynb) | [图文](articles/250.md) · [笔记本](labs/AI-Infra-250-Colab.ipynb) · [字幕](subtitles/AI-Infra-250.srt) |
+| 251 | [旧策略采来的回答还能用吗](https://ymf1234.github.io/ai-infra-labs/classrooms/251/) | 把旧策略样本按新旧概率比重加权，比较准确期望与单条样本的影响。 | [P11](https://www.bilibili.com/video/BV1tcUXzAEee/?p=11) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-251-Colab.ipynb) | [图文](articles/251.md) · [笔记本](labs/AI-Infra-251-Colab.ipynb) · [字幕](subtitles/AI-Infra-251.srt) |
+| 252 | [把比率裁掉，两种方向都停吗](https://ymf1234.github.io/ai-infra-labs/classrooms/252/) | 固定旧概率为一半，分别重算正负优势下的裁剪代理目标。 | [P12](https://www.bilibili.com/video/BV1tcUXzAEee/?p=12) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-252-Colab.ipynb) | [图文](articles/252.md) · [笔记本](labs/AI-Infra-252-Colab.ipynb) · [字幕](subtitles/AI-Infra-252.srt) |
+| 253 | [不单独训练打分器也能学偏好吗](https://ymf1234.github.io/ai-infra-labs/classrooms/253/) | 把胜负两条回答的对数概率分别与参考模型比较，再计算直接偏好损失。 | [P13](https://www.bilibili.com/video/BV1tcUXzAEee/?p=13) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-253-Colab.ipynb) | [图文](articles/253.md) · [笔记本](labs/AI-Infra-253-Colab.ipynb) · [字幕](subtitles/AI-Infra-253.srt) |
+| 254 | [同一对答案，更新力度为什么变了](https://ymf1234.github.io/ai-infra-labs/classrooms/254/) | 比较偏好系数在正负间隔下对逻辑损失和局部梯度的影响。 | [P14](https://www.bilibili.com/video/BV1tcUXzAEee/?p=14) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-254-Colab.ipynb) | [图文](articles/254.md) · [笔记本](labs/AI-Infra-254-Colab.ipynb) · [字幕](subtitles/AI-Infra-254.srt) |
+| 255 | [多说几个字会改变偏好判断吗](https://ymf1234.github.io/ai-infra-labs/classrooms/255/) | 累加回答区间的对数概率，比较总和与按长度平均的排序差别。 | [P15](https://www.bilibili.com/video/BV1tcUXzAEee/?p=15) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-255-Colab.ipynb) | [图文](articles/255.md) · [笔记本](labs/AI-Infra-255-Colab.ipynb) · [字幕](subtitles/AI-Infra-255.srt) |
+| 256 | [同一道题采四次，谁值得鼓励](https://ymf1234.github.io/ai-infra-labs/classrooms/256/) | 在同一个提示的四条答复中计算组均值、总体标准差和标准化优势。 | [P16](https://www.bilibili.com/video/BV1tcUXzAEee/?p=16) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-256-Colab.ipynb) | [图文](articles/256.md) · [笔记本](labs/AI-Infra-256-Colab.ipynb) · [字幕](subtitles/AI-Infra-256.srt) |
+| 257 | [一组答案全答对了还会学到什么](https://ymf1234.github.io/ai-infra-labs/classrooms/257/) | 在多组二值奖励中统计有区分度的组，验证零方差组的中心化信号。 | [P17](https://www.bilibili.com/video/BV1tcUXzAEee/?p=17) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-257-Colab.ipynb) | [图文](articles/257.md) · [笔记本](labs/AI-Infra-257-Colab.ipynb) · [字幕](subtitles/AI-Infra-257.srt) |
+| 258 | [报对场次数就算订票成功了吗](https://ymf1234.github.io/ai-infra-labs/classrooms/258/) | 为预约结果同时检查数量、唯一性和回执，用反例识别表面通过。 | [P18](https://www.bilibili.com/video/BV1tcUXzAEee/?p=18) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-258-Colab.ipynb) | [图文](articles/258.md) · [笔记本](labs/AI-Infra-258-Colab.ipynb) · [字幕](subtitles/AI-Infra-258.srt) |
+| 259 | [赢了六场就能宣布新版更好吗](https://ymf1234.github.io/ai-infra-labs/classrooms/259/) | 在胜率相同但独立样本量不同的情况下，计算威尔逊区间并检查是否跨过一半。 | [P19](https://www.bilibili.com/video/BV1tcUXzAEee/?p=19) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-259-Colab.ipynb) | [图文](articles/259.md) · [笔记本](labs/AI-Infra-259-Colab.ipynb) · [字幕](subtitles/AI-Infra-259.srt) |
+| 260 | [用偏好对教会球馆助手先问再答](https://ymf1234.github.io/ai-infra-labs/classrooms/260/) | 用一个真实可更新的二选一策略学习先追问缺失条件，再对信息完整的问题做回归检查。 | [P20](https://www.bilibili.com/video/BV1tcUXzAEee/?p=20) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-260-Colab.ipynb) | [图文](articles/260.md) · [笔记本](labs/AI-Infra-260-Colab.ipynb) · [字幕](subtitles/AI-Infra-260.srt) |
+
+### 最后交付什么
+
+打开[第 260 课笔记本](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-260-Colab.ipynb)，完成「DPO 训练与回归验收」，再到[结课验收台](https://ymf1234.github.io/ai-infra-labs/season13/结课验收台.html)核对结果。本实验把提示压缩成是否缺少日期这一个二值特征，偏好动作也只有两个。训练确实更新了一个参数，但没有学习自然语言理解。迁移到真实模型要检查特征提取、含糊表达、用户偏好差异和过度追问。
+
 ## 实验环境与注意事项
 
 - **01–16** 都不用下载大模型。第 02、14 课若想做 GPU 对照，需要 Colab 分配到相应的 GPU，Flash 内核还取决于硬件、数据类型和运行环境。第 15、16 课用单机模拟分工。
@@ -610,11 +659,12 @@
 - **181–200** 每课五格代码按顺序运行，使用 Python 标准库和 CPU。先检查每张票是否恰好处理一次。要比较内核速度，请在目标显卡上计时，记录预热和同步方式。
 - **201–220** 每课五格代码按顺序运行，使用 Python 标准库和 CPU。用参考结果核对尾块和掩码，再在目标设备上比较同一输入形状下的算子耗时。
 - **221–240** 每课五格代码按顺序运行，使用 Python 标准库和 CPU。保留独立的评测样本。选好适配器后，用同一批样本复测原任务和新任务。
+- **241–260** 每课五格代码按顺序运行，使用 Python 标准库和 CPU。记录平局和分歧。除了奖励分数，也要检查留出问题上的回答和错误案例。
 - 点击 Colab 无法载入时，下载笔记本，在 [Google Colab](https://colab.research.google.com/) 选择「文件 → 上传笔记本」。只运行你已检查、信任的代码。请勿把密钥或私人数据写入公开笔记本。
 
 ## 离线使用
 
-下载并完整解压 ZIP，打开根目录的 `index.html`，可切换「全部」「第一季」「第二季」「第三季」「第四季」「第五季」「第六季」「第七季」「第八季」「第九季」「第十季」「第十一季」「第十二季」。课堂插图和随堂练习可以本地使用。视频、云端实验和外部参考资料需要联网。初学者也可以直接运行 [第 1 课 Python 脚本](labs/lab.py)。
+下载并完整解压 ZIP，打开根目录的 `index.html`，可切换「全部」「第一季」「第二季」「第三季」「第四季」「第五季」「第六季」「第七季」「第八季」「第九季」「第十季」「第十一季」「第十二季」「第十三季」。课堂插图和随堂练习可以本地使用。视频、云端实验和外部参考资料需要联网。初学者也可以直接运行 [第 1 课 Python 脚本](labs/lab.py)。
 
 ## 来源
 

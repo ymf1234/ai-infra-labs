@@ -1,0 +1,694 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第十三季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第十三季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。不同设备和版本可能产生数值差异，优先检查形状、趋势和断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-241">第 241 课　偏好标注</option><option value="lesson-242">第 242 课　标注一致性</option><option value="lesson-243">第 243 课　位置偏差</option><option value="lesson-244">第 244 课　奖励模型</option><option value="lesson-245">第 245 课　奖励拟合</option><option value="lesson-246">第 246 课　奖励漏洞</option><option value="lesson-247">第 247 课　策略采样</option><option value="lesson-248">第 248 课　优势估计</option><option value="lesson-249">第 249 课　策略梯度</option><option value="lesson-250">第 250 课　参考策略</option><option value="lesson-251">第 251 课　概率比率</option><option value="lesson-252">第 252 课　近端更新</option><option value="lesson-253">第 253 课　直接偏好优化</option><option value="lesson-254">第 254 课　偏好强度</option><option value="lesson-255">第 255 课　序列概率</option><option value="lesson-256">第 256 课　组内比较</option><option value="lesson-257">第 257 课　无差异组</option><option value="lesson-258">第 258 课　可验证奖励</option><option value="lesson-259">第 259 课　胜率评测</option><option value="lesson-260">第 260 课　第十三季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-241"><div class="eyebrow">第 241 课　偏好标注</div><h2>同一个问题的两条回复该怎样比</h2><p>把两条答复组成偏好对，比较忽略平局与平局各计半分两种统计。</p><a href="../classrooms/241/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-241-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>固定比较对象，乙获胜场数怎么算？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示甲获胜场数，y 表示平局场数
+x, y = (4, 2)
+total = 10
+a_wins = x
+ties = y
+b_wins = total-x-y
+print(&quot;乙获胜场数&quot;, round(b_wins, 4))
+if (x, y) == (4, 2):
+    assert isclose(b_wins, 4, abs_tol=0.000051)</pre></details><pre>乙获胜场数 4</pre><p><strong>核对要点</strong>　这里每票只有三种结果，不能再混进弃权</p></section>
+<section><h3><b>02</b>整理偏好对，有效排序对是多少？</h3><details><summary>查看第 2 格代码</summary><pre class="code">pairs = [(&#x27;A&#x27;,&#x27;B&#x27;)]*a_wins+[(&#x27;B&#x27;,&#x27;A&#x27;)]*b_wins
+ordered = len(pairs)
+print(&quot;有效排序对&quot;, round(ordered, 4))
+if (x, y) == (4, 2):
+    assert isclose(ordered, 8, abs_tol=0.000051)</pre></details><pre>有效排序对 8</pre><p><strong>核对要点</strong>　有效排序对约为 8对</p></section>
+<section><h3><b>03</b>只看分出胜负的票，比较严格胜率</h3><details><summary>查看第 3 格代码</summary><pre class="code">won = sum(p[0]==&#x27;A&#x27; for p in pairs)
+strict = 100*won/ordered
+print(&quot;严格胜率&quot;, round(strict, 4))
+if (x, y) == (4, 2):
+    assert isclose(strict, 50, abs_tol=0.000051)</pre></details><pre>严格胜率 50.0</pre><p><strong>核对要点</strong>　严格胜率约为 50%</p></section>
+<section><h3><b>04</b>给平局各记一半，追踪折算得分</h3><details><summary>查看第 4 格代码</summary><pre class="code">half = 100*(won+ties*.5)/total
+print(&quot;折算得分&quot;, round(half, 4))
+if (x, y) == (4, 2):
+    assert isclose(half, 50, abs_tol=0.000051)</pre></details><pre>折算得分 50.0</pre><p><strong>核对要点</strong>　把甲的获胜场数上调一场试试</p></section>
+<section><h3><b>05</b>量出争议程度，核算平局比例</h3><details><summary>查看第 5 格代码</summary><pre class="code">assert ordered+ties==total
+unclear = 100*ties/total
+print(&quot;平局比例&quot;, round(unclear, 4))
+if (x, y) == (4, 2):
+    assert isclose(unclear, 20, abs_tol=0.000051)</pre></details><pre>平局比例 20.0</pre><p><strong>核对要点</strong>　平局比例约为 20%</p></section>
+</article>
+<article id="lesson-242"><div class="eyebrow">第 242 课　标注一致性</div><h2>两名评委意见一致就够了吗</h2><p>整理两位评委的四格计数，按各自的选项倾向扣除偶然一致。</p><a href="../classrooms/242/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-242-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>列出四种判断，核对总题数</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示双方选甲，y 表示双方选乙
+x, y = (5, 3)
+aa,bb = x,y
+ab,ba = 1,1
+n = aa+ab+ba+bb
+print(&quot;总题数&quot;, round(n, 4))
+if (x, y) == (5, 3):
+    assert isclose(n, 10, abs_tol=0.000051)</pre></details><pre>总题数 10</pre><p><strong>核对要点</strong>　若有人漏评，不能直接把两张独立名单按行拼起来</p></section>
+<section><h3><b>02</b>读出直接一致率，先看实际一致率</h3><details><summary>查看第 2 格代码</summary><pre class="code">observed = (aa+bb)/n
+actual = observed*100
+print(&quot;实际一致率&quot;, round(actual, 4))
+if (x, y) == (5, 3):
+    assert isclose(actual, 80, abs_tol=0.000051)</pre></details><pre>实际一致率 80.0</pre><p><strong>核对要点</strong>　这个数字没有扣掉双方都偏爱某个选项造成的巧合</p></section>
+<section><h3><b>03</b>估计各自倾向，记录首位选甲率</h3><details><summary>查看第 3 格代码</summary><pre class="code">p = (aa+ab)/n
+q = (aa+ba)/n
+first = 100*p
+print(&quot;首位选甲率&quot;, round(first, 4))
+if (x, y) == (5, 3):
+    assert isclose(first, 60, abs_tol=0.000051)</pre></details><pre>首位选甲率 60.0</pre><p><strong>核对要点</strong>　一般数据里它们未必相等</p></section>
+<section><h3><b>04</b>算出机会水平，偶然一致率怎么算？</h3><details><summary>查看第 4 格代码</summary><pre class="code">chance = p*q+(1-p)*(1-q)
+expected = 100*chance
+print(&quot;偶然一致率&quot;, round(expected, 4))
+if (x, y) == (5, 3):
+    assert isclose(expected, 52, abs_tol=0.000051)</pre></details><pre>偶然一致率 52.0</pre><p><strong>核对要点</strong>　偶然一致率约为 52%</p></section>
+<section><h3><b>05</b>换算剩余空间，一致系数是多少？</h3><details><summary>查看第 5 格代码</summary><pre class="code">kappa = (observed-chance)/(1-chance)
+assert -1&lt;=kappa&lt;=1
+print(&quot;一致系数&quot;, round(kappa, 4))
+if (x, y) == (5, 3):
+    assert isclose(kappa, 0.5833, abs_tol=0.000051)</pre></details><pre>一致系数 0.5833</pre><p><strong>核对要点</strong>　一致系数约为 0.5833</p></section>
+</article>
+<article id="lesson-243"><div class="eyebrow">第 243 课　位置偏差</div><h2>把答案顺序对调，赢家会换人吗</h2><p>对调两条答复的位置，用同题两轮判断识别偏向首位的迹象。</p><a href="../classrooms/243/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-243-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>保留答案身份，比较成对测试数</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示始终选甲，y 表示始终选乙
+x, y = (3, 2)
+pairs = [(&#x27;A&#x27;,&#x27;A&#x27;)]*x+[(&#x27;B&#x27;,&#x27;B&#x27;)]*y+[(&#x27;A&#x27;,&#x27;B&#x27;)]*2
+n = len(pairs)
+print(&quot;成对测试数&quot;, round(n, 4))
+if (x, y) == (3, 2):
+    assert isclose(n, 7, abs_tol=0.000051)</pre></details><pre>成对测试数 7</pre><p><strong>核对要点</strong>　成对测试数约为 7组</p></section>
+<section><h3><b>02</b>看第一次选择，追踪首轮选甲</h3><details><summary>查看第 2 格代码</summary><pre class="code">first = sum(a==&#x27;A&#x27; for a,b in pairs)
+print(&quot;首轮选甲&quot;, round(first, 4))
+if (x, y) == (3, 2):
+    assert isclose(first, 5, abs_tol=0.000051)</pre></details><pre>首轮选甲 5</pre><p><strong>核对要点</strong>　先保留第一轮的原始数据，等会再算差值</p></section>
+<section><h3><b>03</b>交换候选顺序，核算次轮选甲</h3><details><summary>查看第 3 格代码</summary><pre class="code">second = sum(b==&#x27;A&#x27; for a,b in pairs)
+print(&quot;次轮选甲&quot;, round(second, 4))
+if (x, y) == (3, 2):
+    assert isclose(second, 3, abs_tol=0.000051)</pre></details><pre>次轮选甲 3</pre><p><strong>核对要点</strong>　这次交换只动顺序，候选内容和业务背景必须一致</p></section>
+<section><h3><b>04</b>量出翻转比例，核对翻转率</h3><details><summary>查看第 4 格代码</summary><pre class="code">flips = sum(a!=b for a,b in pairs)
+change = 100*flips/n
+print(&quot;翻转率&quot;, round(change, 4))
+if (x, y) == (3, 2):
+    assert isclose(change, 28.5714, abs_tol=0.000051)</pre></details><pre>翻转率 28.5714</pre><p><strong>核对要点</strong>　逐组记录比仅保留总票数更有用</p></section>
+<section><h3><b>05</b>按身份汇总，先看两轮选甲率</h3><details><summary>查看第 5 格代码</summary><pre class="code">balanced = 100*(first+second)/(2*n)
+print(&quot;两轮选甲率&quot;, round(balanced, 4))
+if (x, y) == (3, 2):
+    assert isclose(balanced, 57.1429, abs_tol=0.000051)</pre></details><pre>两轮选甲率 57.1429</pre><p><strong>核对要点</strong>　两轮选甲率约为 57.1429%</p></section>
+</article>
+<article id="lesson-244"><div class="eyebrow">第 244 课　奖励模型</div><h2>分数多一分，胜算能多多少</h2><p>从奖励差计算胜算与胜率，验证同时平移两个分数不影响偏好。</p><a href="../classrooms/244/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-244-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先看相对差距，记录奖励差</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose, exp
+# x 表示甲分数，y 表示乙分数
+x, y = (3, 2)
+ra,rb = x,y
+gap = ra-rb
+print(&quot;奖励差&quot;, round(gap, 4))
+if (x, y) == (3, 2):
+    assert isclose(gap, 1, abs_tol=0.000051)</pre></details><pre>奖励差 1</pre><p><strong>核对要点</strong>　分数相等时，两边没有谁占优势</p></section>
+<section><h3><b>02</b>把分差换成胜算，相对胜算怎么算？</h3><details><summary>查看第 2 格代码</summary><pre class="code">odds = exp(gap)
+print(&quot;相对胜算&quot;, round(odds, 4))
+if (x, y) == (3, 2):
+    assert isclose(odds, 2.7183, abs_tol=0.000051)</pre></details><pre>相对胜算 2.7183</pre><p><strong>核对要点</strong>　差为零时，两边胜算就是一比一</p></section>
+<section><h3><b>03</b>归一成概率，甲获胜率是多少？</h3><details><summary>查看第 3 格代码</summary><pre class="code">p = odds/(1+odds)
+percent = p*100
+print(&quot;甲获胜率&quot;, round(percent, 4))
+if (x, y) == (3, 2):
+    assert isclose(percent, 73.1059, abs_tol=0.000051)</pre></details><pre>甲获胜率 73.1059</pre><p><strong>核对要点</strong>　甲获胜率约为 73.1059%</p></section>
+<section><h3><b>04</b>反过来问一次，比较乙获胜率</h3><details><summary>查看第 4 格代码</summary><pre class="code">reverse = 1/(1+exp(gap))
+assert isclose(p+reverse,1)
+other = reverse*100
+print(&quot;乙获胜率&quot;, round(other, 4))
+if (x, y) == (3, 2):
+    assert isclose(other, 26.8941, abs_tol=0.000051)</pre></details><pre>乙获胜率 26.8941</pre><p><strong>核对要点</strong>　若评委允许打平，就需要不同的概率模型</p></section>
+<section><h3><b>05</b>整体抬高分数，追踪平移后甲胜率</h3><details><summary>查看第 5 格代码</summary><pre class="code">shift = (ra+10)-(rb+10)
+same = 1/(1+exp(-shift))
+assert isclose(same,p)
+moved = 100*same
+print(&quot;平移后甲胜率&quot;, round(moved, 4))
+if (x, y) == (3, 2):
+    assert isclose(moved, 73.1059, abs_tol=0.000051)</pre></details><pre>平移后甲胜率 73.1059</pre><p><strong>核对要点</strong>　平移不变和缩放不变要分清</p></section>
+</article>
+<article id="lesson-245"><div class="eyebrow">第 245 课　奖励拟合</div><h2>让评委喜欢的回复拉开差距</h2><p>用一组成对投票更新奖励差，复算交叉熵并与目标胜率比较。</p><a href="../classrooms/245/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-245-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>整理目标比例，核算甲票比例</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose, log, exp
+# x 表示支持甲票数，y 表示支持乙票数
+x, y = (6, 2)
+n = x+y
+target = x/n
+vote = target*100
+print(&quot;甲票比例&quot;, round(vote, 4))
+if (x, y) == (6, 2):
+    assert isclose(vote, 75, abs_tol=0.000051)</pre></details><pre>甲票比例 75.0</pre><p><strong>核对要点</strong>　甲票比例约为 75%</p></section>
+<section><h3><b>02</b>计算当前损失，核对平均代价</h3><details><summary>查看第 2 格代码</summary><pre class="code">def cost(z):
+    return log(1+exp(z))-target*z
+old = 0.
+loss = cost(old)
+print(&quot;平均代价&quot;, round(loss, 4))
+if (x, y) == (6, 2):
+    assert isclose(loss, 0.6931, abs_tol=0.000051)</pre></details><pre>平均代价 0.6931</pre><p><strong>核对要点</strong>　平均代价约为 0.6931</p></section>
+<section><h3><b>03</b>算投票梯度，先看平均梯度</h3><details><summary>查看第 3 格代码</summary><pre class="code">guess = 1/(1+exp(-old))
+grad = guess-target
+print(&quot;平均梯度&quot;, round(grad, 4))
+if (x, y) == (6, 2):
+    assert isclose(grad, -0.25, abs_tol=0.000051)</pre></details><pre>平均梯度 -0.25</pre><p><strong>核对要点</strong>　若两边票数相等，当前梯度就会抵消</p></section>
+<section><h3><b>04</b>更新评分差，记录更新后甲胜率</h3><details><summary>查看第 4 格代码</summary><pre class="code">rate = 1.
+new = old-rate*grad
+p = 1/(1+exp(-new))
+pred = p*100
+print(&quot;更新后甲胜率&quot;, round(pred, 4))
+if (x, y) == (6, 2):
+    assert isclose(pred, 56.2177, abs_tol=0.000051)</pre></details><pre>更新后甲胜率 56.2177</pre><p><strong>核对要点</strong>　一次更新完成不代表已经拟合到最优位置</p></section>
+<section><h3><b>05</b>回到原始票据，平均损失改善怎么算？</h3><details><summary>查看第 5 格代码</summary><pre class="code">direct = -(x*log(p)+y*log(1-p))/n
+assert isclose(direct,cost(new))
+gain = loss-direct
+assert gain&gt;=-1e-10
+print(&quot;平均损失改善&quot;, round(gain, 4))
+if (x, y) == (6, 2):
+    assert isclose(gain, 0.0547, abs_tol=0.000051)</pre></details><pre>平均损失改善 0.0547</pre><p><strong>核对要点</strong>　平均损失改善约为 0.0547</p></section>
+</article>
+<article id="lesson-246"><div class="eyebrow">第 246 课　奖励漏洞</div><h2>反复说谢谢也能拿高分吗</h2><p>构造一个会奖励重复语的打分器，加入可核对的业务条件再比较排序。</p><a href="../classrooms/246/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-246-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>检查评分细则，空话得分是多少？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示空话重复数，y 表示每次礼貌分
+x, y = (6, 2)
+empty = &#x27;谢谢&#x27;*x
+proxy = empty.count(&#x27;谢谢&#x27;)*y
+print(&quot;空话得分&quot;, round(proxy, 4))
+if (x, y) == (6, 2):
+    assert isclose(proxy, 12, abs_tol=0.000051)</pre></details><pre>空话得分 12</pre><p><strong>核对要点</strong>　业务状态完全没进这个打分器</p></section>
+<section><h3><b>02</b>给有效回答评分，比较完整回复分</h3><details><summary>查看第 2 格代码</summary><pre class="code">task = 8
+valid = task+y
+print(&quot;完整回复分&quot;, round(valid, 4))
+if (x, y) == (6, 2):
+    assert isclose(valid, 10, abs_tol=0.000051)</pre></details><pre>完整回复分 10</pre><p><strong>核对要点</strong>　检查标准不能只拿普通回复来试</p></section>
+<section><h3><b>03</b>找出排序翻转，追踪空话领先量</h3><details><summary>查看第 3 格代码</summary><pre class="code">gap = proxy-valid
+print(&quot;空话领先量&quot;, round(gap, 4))
+if (x, y) == (6, 2):
+    assert isclose(gap, 2, abs_tol=0.000051)</pre></details><pre>空话领先量 2</pre><p><strong>核对要点</strong>　训练越善于追逐这个代理分数，漏洞就越可能被放大</p></section>
+<section><h3><b>04</b>让礼貌奖励封顶，核算封顶后空话分</h3><details><summary>查看第 4 格代码</summary><pre class="code">capped = min(x,1)*y
+print(&quot;封顶后空话分&quot;, round(capped, 4))
+if (x, y) == (6, 2):
+    assert isclose(capped, 2, abs_tol=0.000051)</pre></details><pre>封顶后空话分 2</pre><p><strong>核对要点</strong>　封顶后空话分约为 2分</p></section>
+<section><h3><b>05</b>增加业务检查，核对可交付候选</h3><details><summary>查看第 5 格代码</summary><pre class="code">records = [(False,capped),(True,valid)]
+accepted = [r for ok,r in records if ok]
+assert accepted==[valid]
+count = len(accepted)
+print(&quot;可交付候选&quot;, round(count, 4))
+if (x, y) == (6, 2):
+    assert isclose(count, 1, abs_tol=0.000051)</pre></details><pre>可交付候选 1</pre><p><strong>核对要点</strong>　可交付候选约为 1条</p></section>
+</article>
+<article id="lesson-247"><div class="eyebrow">第 247 课　策略采样</div><h2>偶尔选到低分答案有用吗</h2><p>用两个动作的概率计算期望回报，区分一回合抽样和长期表现。</p><a href="../classrooms/247/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-247-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>做一盒动作签，先看追问签</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示追问概率成数，y 表示追问回报
+x, y = (6, 5)
+bag = [&#x27;ask&#x27;]*x+[&#x27;guide&#x27;]*(10-x)
+tickets = bag.count(&#x27;ask&#x27;)
+print(&quot;追问签&quot;, round(tickets, 4))
+if (x, y) == (6, 5):
+    assert isclose(tickets, 6, abs_tol=0.000051)</pre></details><pre>追问签 6</pre><p><strong>核对要点</strong>　程序先数签，不依赖一次随机结果</p></section>
+<section><h3><b>02</b>列出两个回报，记录最高单次分</h3><details><summary>查看第 2 格代码</summary><pre class="code">rewards = {&#x27;ask&#x27;:y,&#x27;guide&#x27;:3}
+top = max(rewards.values())
+print(&quot;最高单次分&quot;, round(top, 4))
+if (x, y) == (6, 5):
+    assert isclose(top, 5, abs_tol=0.000051)</pre></details><pre>最高单次分 5</pre><p><strong>核对要点</strong>　只报最好的一次，无法描述一整套策略</p></section>
+<section><h3><b>03</b>算追问的贡献，追问贡献怎么算？</h3><details><summary>查看第 3 格代码</summary><pre class="code">p = tickets/len(bag)
+part = p*rewards[&#x27;ask&#x27;]
+print(&quot;追问贡献&quot;, round(part, 4))
+if (x, y) == (6, 5):
+    assert isclose(part, 3, abs_tol=0.000051)</pre></details><pre>追问贡献 3.0</pre><p><strong>核对要点</strong>　还有四成机会会走另一条路径，不能忘记</p></section>
+<section><h3><b>04</b>拼出期望回报，平均回报是多少？</h3><details><summary>查看第 4 格代码</summary><pre class="code">other = (1-p)*rewards[&#x27;guide&#x27;]
+expected = part+other
+print(&quot;平均回报&quot;, round(expected, 4))
+if (x, y) == (6, 5):
+    assert isclose(expected, 4.2, abs_tol=0.000051)</pre></details><pre>平均回报 4.2</pre><p><strong>核对要点</strong>　平均回报约为 4.2分</p></section>
+<section><h3><b>05</b>用枚举核对，比较距上限差额</h3><details><summary>查看第 5 格代码</summary><pre class="code">all_scores = [rewards[a] for a in bag]
+assert isclose(sum(all_scores)/10,expected)
+gap = top-expected
+print(&quot;距上限差额&quot;, round(gap, 4))
+if (x, y) == (6, 5):
+    assert isclose(gap, 0.8, abs_tol=0.000051)</pre></details><pre>距上限差额 0.8</pre><p><strong>核对要点</strong>　回报未知时，适量探索还可以获取新信息</p></section>
+</article>
+<article id="lesson-248"><div class="eyebrow">第 248 课　优势估计</div><h2>拿了六分，为什么还要少选它</h2><p>把状态价值当作比较基线，核对两个动作的优势和按策略求出的加权平均。</p><a href="../classrooms/248/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-248-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>写下行动概率，追踪追问贡献</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示先问得分，y 表示直答得分
+x, y = (6, 8)
+p = .25
+ask = x*p
+print(&quot;追问贡献&quot;, round(ask, 4))
+if (x, y) == (6, 8):
+    assert isclose(ask, 1.5, abs_tol=0.000051)</pre></details><pre>追问贡献 1.5</pre><p><strong>核对要点</strong>　这里比较的是同一道题里的不同动作</p></section>
+<section><h3><b>02</b>估计状态价值，核算平均基线</h3><details><summary>查看第 2 格代码</summary><pre class="code">direct = (1-p)*y
+value = direct+ask
+print(&quot;平均基线&quot;, round(value, 4))
+if (x, y) == (6, 8):
+    assert isclose(value, 7.5, abs_tol=0.000051)</pre></details><pre>平均基线 7.5</pre><p><strong>核对要点</strong>　这个基线用于比较两边，不随抽到的动作临时改变</p></section>
+<section><h3><b>03</b>判断追问表现，核对追问优势</h3><details><summary>查看第 3 格代码</summary><pre class="code">a = x-value
+print(&quot;追问优势&quot;, round(a, 4))
+if (x, y) == (6, 8):
+    assert isclose(a, -1.5, abs_tol=0.000051)</pre></details><pre>追问优势 -1.5</pre><p><strong>核对要点</strong>　追问优势约为 -1.5分</p></section>
+<section><h3><b>04</b>再看直接回答，先看直答优势</h3><details><summary>查看第 4 格代码</summary><pre class="code">b = y-value
+print(&quot;直答优势&quot;, round(b, 4))
+if (x, y) == (6, 8):
+    assert isclose(b, 0.5, abs_tol=0.000051)</pre></details><pre>直答优势 0.5</pre><p><strong>核对要点</strong>　直答优势约为 0.5分</p></section>
+<section><h3><b>05</b>验证加权归零，记录加权优势和</h3><details><summary>查看第 5 格代码</summary><pre class="code">balance = p*a+(1-p)*b
+assert isclose(balance,0,abs_tol=1e-9)
+print(&quot;加权优势和&quot;, round(balance, 4))
+if (x, y) == (6, 8):
+    assert isclose(balance, 0, abs_tol=0.000051)</pre></details><pre>加权优势和 0.0</pre><p><strong>核对要点</strong>　有限条采样记录的平均优势不一定精确等于零</p></section>
+</article>
+<article id="lesson-249"><div class="eyebrow">第 249 课　策略梯度</div><h2>怎样让高回报动作更常出现</h2><p>枚举两个动作的对数概率梯度，核对策略梯度和回报变化方向。</p><a href="../classrooms/249/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-249-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>恢复分数差，原始分差怎么算？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose, log, exp
+# x 表示追问概率成数，y 表示追问收益
+x, y = (4, 6)
+p = x/10
+z = log(p/(1-p))
+print(&quot;原始分差&quot;, round(z, 4))
+if (x, y) == (4, 6):
+    assert isclose(z, -0.4055, abs_tol=0.000051)</pre></details><pre>原始分差 -0.4055</pre><p><strong>核对要点</strong>　直接改分差比硬改概率更容易保证结果合法</p></section>
+<section><h3><b>02</b>拆出追问项，追问梯度项是多少？</h3><details><summary>查看第 2 格代码</summary><pre class="code">ask_grad = 1-p
+ask_part = p*y*ask_grad
+print(&quot;追问梯度项&quot;, round(ask_part, 4))
+if (x, y) == (4, 6):
+    assert isclose(ask_part, 1.44, abs_tol=0.000051)</pre></details><pre>追问梯度项 1.44</pre><p><strong>核对要点</strong>　每一项都要保留回报、导数和动作权重三部分</p></section>
+<section><h3><b>03</b>拆出直答项，比较直答梯度项</h3><details><summary>查看第 3 格代码</summary><pre class="code">direct_grad = -p
+direct_part = (1-p)*4*direct_grad
+print(&quot;直答梯度项&quot;, round(direct_part, 4))
+if (x, y) == (4, 6):
+    assert isclose(direct_part, -0.96, abs_tol=0.000051)</pre></details><pre>直答梯度项 -0.96</pre><p><strong>核对要点</strong>　单步得分都为正时，两条梯度仍可指向相反方向</p></section>
+<section><h3><b>04</b>核对期望导数，追踪总梯度</h3><details><summary>查看第 4 格代码</summary><pre class="code">grad = ask_part+direct_part
+assert isclose(grad,p*(1-p)*(y-4),abs_tol=1e-9)
+print(&quot;总梯度&quot;, round(grad, 4))
+if (x, y) == (4, 6):
+    assert isclose(grad, 0.48, abs_tol=0.000051)</pre></details><pre>总梯度 0.48</pre><p><strong>核对要点</strong>　这次目标是让回报变大，因此要沿梯度上升</p></section>
+<section><h3><b>05</b>执行一次上升，核算新追问概率</h3><details><summary>查看第 5 格代码</summary><pre class="code">updated = z+.5*grad
+new_p = 1/(1+exp(-updated))
+assert (new_p-p)*(y-4)&gt;=-1e-9
+result = 100*new_p
+print(&quot;新追问概率&quot;, round(result, 4))
+if (x, y) == (4, 6):
+    assert isclose(result, 45.8728, abs_tol=0.000051)</pre></details><pre>新追问概率 45.8728</pre><p><strong>核对要点</strong>　把追问得分调到四分以下，观察更新方向如何翻转</p></section>
+</article>
+<article id="lesson-250"><div class="eyebrow">第 250 课　参考策略</div><h2>步子迈得太远，要付多少代价</h2><p>在两个动作上逐项计算相对熵，量出相对参考策略的偏移成本。</p><a href="../classrooms/250/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-250-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>规定比较方向，核对直接回答概率差</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose, log
+# x 表示当前概率成数，y 表示参考概率成数
+x, y = (8, 5)
+p,q = x/10,y/10
+gap = 100*(p-q)
+print(&quot;直接回答概率差&quot;, round(gap, 4))
+if (x, y) == (8, 5):
+    assert isclose(gap, 30, abs_tol=0.000051)</pre></details><pre>直接回答概率差 30.0</pre><p><strong>核对要点</strong>　直接回答概率差约为 30个百分点</p></section>
+<section><h3><b>02</b>计算直接回答项，先看直答贡献</h3><details><summary>查看第 2 格代码</summary><pre class="code">a = p*log(p/q)
+print(&quot;直答贡献&quot;, round(a, 4))
+if (x, y) == (8, 5):
+    assert isclose(a, 0.376, abs_tol=0.000051)</pre></details><pre>直答贡献 0.376</pre><p><strong>核对要点</strong>　直答贡献约为 0.376</p></section>
+<section><h3><b>03</b>加入追问一项，记录追问贡献</h3><details><summary>查看第 3 格代码</summary><pre class="code">p_ask,q_ask = 1-p,1-q
+b = p_ask*log(p_ask/q_ask)
+print(&quot;追问贡献&quot;, round(b, 4))
+if (x, y) == (8, 5):
+    assert isclose(b, -0.1833, abs_tol=0.000051)</pre></details><pre>追问贡献 -0.1833</pre><p><strong>核对要点</strong>　只抽到一次追问时，也可能观察到这样的负贡献</p></section>
+<section><h3><b>04</b>合成相对熵，相对熵怎么算？</h3><details><summary>查看第 4 格代码</summary><pre class="code">kl = a+b
+assert kl&gt;=-1e-10
+print(&quot;相对熵&quot;, round(kl, 4))
+if (x, y) == (8, 5):
+    assert isclose(kl, 0.1927, abs_tol=0.000051)</pre></details><pre>相对熵 0.1927</pre><p><strong>核对要点</strong>　调换谁作分母和谁作权重，通常会得到另一个结果</p></section>
+<section><h3><b>05</b>从回报中扣除，约束后得分是多少？</h3><details><summary>查看第 5 格代码</summary><pre class="code">reward = 4*p+2*(1-p)
+beta = 2
+score = reward-beta*kl
+print(&quot;约束后得分&quot;, round(score, 4))
+if (x, y) == (8, 5):
+    assert isclose(score, 3.2145, abs_tol=0.000051)</pre></details><pre>约束后得分 3.2145</pre><p><strong>核对要点</strong>　最终效果还要看任务收益是否值得这次偏移</p></section>
+</article>
+<article id="lesson-251"><div class="eyebrow">第 251 课　概率比率</div><h2>旧策略采来的回答还能用吗</h2><p>把旧策略样本按新旧概率比重加权，比较准确期望与单条样本的影响。</p><a href="../classrooms/251/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-251-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>生成旧版记录，比较旧均值</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示旧追问成数，y 表示新追问成数
+x, y = (3, 6)
+old,new = x/10,y/10
+actions = [1]*x+[0]*(10-x)
+baseline = sum(2+4*a for a in actions)/10
+print(&quot;旧均值&quot;, round(baseline, 4))
+if (x, y) == (3, 6):
+    assert isclose(baseline, 3.2, abs_tol=0.000051)</pre></details><pre>旧均值 3.2</pre><p><strong>核对要点</strong>　这里特意排成固定比例，暂时把采样波动放在一边</p></section>
+<section><h3><b>02</b>给追问重加权，追踪追问权重</h3><details><summary>查看第 2 格代码</summary><pre class="code">w_ask = new/old
+print(&quot;追问权重&quot;, round(w_ask, 4))
+if (x, y) == (3, 6):
+    assert isclose(w_ask, 2, abs_tol=0.000051)</pre></details><pre>追问权重 2.0</pre><p><strong>核对要点</strong>　追问权重约为 2倍</p></section>
+<section><h3><b>03</b>重新分配直答，核算直答权重</h3><details><summary>查看第 3 格代码</summary><pre class="code">w_direct = (1-new)/(1-old)
+print(&quot;直答权重&quot;, round(w_direct, 4))
+if (x, y) == (3, 6):
+    assert isclose(w_direct, 0.5714, abs_tol=0.000051)</pre></details><pre>直答权重 0.5714</pre><p><strong>核对要点</strong>　两边必须按各自的新旧概率比计算</p></section>
+<section><h3><b>04</b>还原目标期望，核对加权均值</h3><details><summary>查看第 4 格代码</summary><pre class="code">weights = [w_ask if a else w_direct for a in actions]
+assert isclose(sum(weights),10)
+scores = [w*(2+4*a) for w,a in zip(weights,actions)]
+weighted = sum(scores)/10
+print(&quot;加权均值&quot;, round(weighted, 4))
+if (x, y) == (3, 6):
+    assert isclose(weighted, 4.4, abs_tol=0.000051)</pre></details><pre>加权均值 4.4</pre><p><strong>核对要点</strong>　不要把这条演示断言直接搬到随机训练日志上</p></section>
+<section><h3><b>05</b>观察大权重，先看最大权重</h3><details><summary>查看第 5 格代码</summary><pre class="code">assert isclose(weighted,6*new+2*(1-new))
+peak = max(weights)
+print(&quot;最大权重&quot;, round(peak, 4))
+if (x, y) == (3, 6):
+    assert isclose(peak, 2, abs_tol=0.000051)</pre></details><pre>最大权重 2.0</pre><p><strong>核对要点</strong>　旧策略完全没有覆盖的动作，无法靠加权补出结果</p></section>
+</article>
+<article id="lesson-252"><div class="eyebrow">第 252 课　近端更新</div><h2>把比率裁掉，两种方向都停吗</h2><p>固定旧概率为一半，分别重算正负优势下的裁剪代理目标。</p><a href="../classrooms/252/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-252-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>复原动作比率，记录新旧比</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示新概率成数，y 表示优势加三个单位
+x, y = (7, 5)
+adv = y-3
+old = .5
+ratio = (x/10)/old
+print(&quot;新旧比&quot;, round(ratio, 4))
+if (x, y) == (7, 5):
+    assert isclose(ratio, 1.4, abs_tol=0.000051)</pre></details><pre>新旧比 1.4</pre><p><strong>核对要点</strong>　新旧比约为 1.4倍</p></section>
+<section><h3><b>02</b>画好裁剪区间，裁后比率怎么算？</h3><details><summary>查看第 2 格代码</summary><pre class="code">eps = .2
+clipped = min(1+eps,max(1-eps,ratio))
+print(&quot;裁后比率&quot;, round(clipped, 4))
+if (x, y) == (7, 5):
+    assert isclose(clipped, 1.2, abs_tol=0.000051)</pre></details><pre>裁后比率 1.2</pre><p><strong>核对要点</strong>　最后要比较两条路径，不能提前丢掉原值</p></section>
+<section><h3><b>03</b>算未裁剪目标，原始贡献是多少？</h3><details><summary>查看第 3 格代码</summary><pre class="code">raw = ratio*adv
+print(&quot;原始贡献&quot;, round(raw, 4))
+if (x, y) == (7, 5):
+    assert isclose(raw, 2.8, abs_tol=0.000051)</pre></details><pre>原始贡献 2.8</pre><p><strong>核对要点</strong>　后面应该取哪一条路径，取决于乘完之后的数值</p></section>
+<section><h3><b>04</b>取较小的贡献，比较裁剪目标</h3><details><summary>查看第 4 格代码</summary><pre class="code">candidate = clipped*adv
+objective = min(raw,candidate)
+print(&quot;裁剪目标&quot;, round(objective, 4))
+if (x, y) == (7, 5):
+    assert isclose(objective, 2.4, abs_tol=0.000051)</pre></details><pre>裁剪目标 2.4</pre><p><strong>核对要点</strong>　裁剪目标约为 2.4</p></section>
+<section><h3><b>05</b>定位平台区间，追踪被削收益</h3><details><summary>查看第 5 格代码</summary><pre class="code">removed = raw-objective
+assert removed&gt;=0
+print(&quot;被削收益&quot;, round(removed, 4))
+if (x, y) == (7, 5):
+    assert isclose(removed, 0.4, abs_tol=0.000051)</pre></details><pre>被削收益 0.4</pre><p><strong>核对要点</strong>　裁剪没有强迫新概率本身留在这个区间里</p></section>
+</article>
+<article id="lesson-253"><div class="eyebrow">第 253 课　直接偏好优化</div><h2>不单独训练打分器也能学偏好吗</h2><p>把胜负两条回答的对数概率分别与参考模型比较，再计算直接偏好损失。</p><a href="../classrooms/253/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-253-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>固定偏好次序，核算偏好项概率</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose, log, log1p, exp
+# x 表示当前偏好成数，y 表示参考偏好成数
+x, y = (7, 4)
+p,r = x/10,y/10
+chosen = p
+print(&quot;偏好项概率&quot;, round(chosen, 4))
+if (x, y) == (7, 4):
+    assert isclose(chosen, 0.7, abs_tol=0.000051)</pre></details><pre>偏好项概率 0.7</pre><p><strong>核对要点</strong>　把两条候选写反，会让更新方向也跟着反过来</p></section>
+<section><h3><b>02</b>比较胜者变化，核对胜者对数比</h3><details><summary>查看第 2 格代码</summary><pre class="code">positive = log(p)-log(r)
+print(&quot;胜者对数比&quot;, round(positive, 4))
+if (x, y) == (7, 4):
+    assert isclose(positive, 0.5596, abs_tol=0.000051)</pre></details><pre>胜者对数比 0.5596</pre><p><strong>核对要点</strong>　胜者对数比约为 0.5596</p></section>
+<section><h3><b>03</b>比较败者变化，先看败者对数比</h3><details><summary>查看第 3 格代码</summary><pre class="code">negative = log(1-p)-log(1-r)
+print(&quot;败者对数比&quot;, round(negative, 4))
+if (x, y) == (7, 4):
+    assert isclose(negative, -0.6931, abs_tol=0.000051)</pre></details><pre>败者对数比 -0.6931</pre><p><strong>核对要点</strong>　两项都要明确取出，不能只盯着胜者变化</p></section>
+<section><h3><b>04</b>计算相对间隔，记录偏好间隔</h3><details><summary>查看第 4 格代码</summary><pre class="code">margin = positive-negative
+assert isclose(margin,log(p/(1-p))-log(r/(1-r)),abs_tol=1e-9)
+print(&quot;偏好间隔&quot;, round(margin, 4))
+if (x, y) == (7, 4):
+    assert isclose(margin, 1.2528, abs_tol=0.000051)</pre></details><pre>偏好间隔 1.2528</pre><p><strong>核对要点</strong>　偏好间隔约为 1.2528</p></section>
+<section><h3><b>05</b>换成训练代价，偏好损失怎么算？</h3><details><summary>查看第 5 格代码</summary><pre class="code">beta = 1.
+loss = log1p(exp(-beta*margin))
+print(&quot;偏好损失&quot;, round(loss, 4))
+if (x, y) == (7, 4):
+    assert isclose(loss, 0.2513, abs_tol=0.000051)</pre></details><pre>偏好损失 0.2513</pre><p><strong>核对要点</strong>　偏好损失约为 0.2513</p></section>
+</article>
+<article id="lesson-254"><div class="eyebrow">第 254 课　偏好强度</div><h2>同一对答案，更新力度为什么变了</h2><p>比较偏好系数在正负间隔下对逻辑损失和局部梯度的影响。</p><a href="../classrooms/254/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-254-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>恢复间隔符号，相对间隔是多少？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose, log1p, exp
+# x 表示强度十分数，y 表示间隔加二
+x, y = (5, 4)
+beta = x/10
+m = y-2
+print(&quot;相对间隔&quot;, round(m, 4))
+if (x, y) == (5, 4):
+    assert isclose(m, 2, abs_tol=0.000051)</pre></details><pre>相对间隔 2</pre><p><strong>核对要点</strong>　强度输入用十分数表示，填五代表零点五</p></section>
+<section><h3><b>02</b>算缩放后的分差，比较有效分差</h3><details><summary>查看第 2 格代码</summary><pre class="code">z = beta*m
+print(&quot;有效分差&quot;, round(z, 4))
+if (x, y) == (5, 4):
+    assert isclose(z, 1, abs_tol=0.000051)</pre></details><pre>有效分差 1.0</pre><p><strong>核对要点</strong>　先检查符号，才知道下一步损失会朝哪边走</p></section>
+<section><h3><b>03</b>求出单对损失，追踪逻辑损失</h3><details><summary>查看第 3 格代码</summary><pre class="code">loss = log1p(exp(-z))
+print(&quot;逻辑损失&quot;, round(loss, 4))
+if (x, y) == (5, 4):
+    assert isclose(loss, 0.3133, abs_tol=0.000051)</pre></details><pre>逻辑损失 0.3133</pre><p><strong>核对要点</strong>　逻辑损失约为 0.3133</p></section>
+<section><h3><b>04</b>分开看导数，核算间隔梯度</h3><details><summary>查看第 4 格代码</summary><pre class="code">grad = -beta/(1+exp(z))
+print(&quot;间隔梯度&quot;, round(grad, 4))
+if (x, y) == (5, 4):
+    assert isclose(grad, -0.1345, abs_tol=0.000051)</pre></details><pre>间隔梯度 -0.1345</pre><p><strong>核对要点</strong>　这里讨论的是对间隔求导，并没有对系数本身求导</p></section>
+<section><h3><b>05</b>数值差分验证，核对下降后的间隔</h3><details><summary>查看第 5 格代码</summary><pre class="code">def objective(v):
+    return log1p(exp(-beta*v))
+h = 1e-5
+fd = (objective(m+h)-objective(m-h))/(2*h)
+assert isclose(fd,grad,abs_tol=1e-7)
+updated = m-.2*grad
+print(&quot;下降后的间隔&quot;, round(updated, 4))
+if (x, y) == (5, 4):
+    assert isclose(updated, 2.0269, abs_tol=0.000051)</pre></details><pre>下降后的间隔 2.0269</pre><p><strong>核对要点</strong>　下降后的间隔约为 2.0269</p></section>
+</article>
+<article id="lesson-255"><div class="eyebrow">第 255 课　序列概率</div><h2>多说几个字会改变偏好判断吗</h2><p>累加回答区间的对数概率，比较总和与按长度平均的排序差别。</p><a href="../classrooms/255/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-255-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>圈定计分区间，先看回答位置差</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose, log, exp
+# x 表示短答长度，y 表示长答长度
+x, y = (2, 6)
+short = [.6]*x
+long = [.8]*y
+extra = len(long)-len(short)
+print(&quot;回答位置差&quot;, round(extra, 4))
+if (x, y) == (2, 6):
+    assert isclose(extra, 4, abs_tol=0.000051)</pre></details><pre>回答位置差 4</pre><p><strong>核对要点</strong>　回答位置差约为 4个</p></section>
+<section><h3><b>02</b>计算短答总分，记录短答对数和</h3><details><summary>查看第 2 格代码</summary><pre class="code">def seq(probs):
+    return sum(log(t) for t in probs)
+a = seq(short)
+print(&quot;短答对数和&quot;, round(a, 4))
+if (x, y) == (2, 6):
+    assert isclose(a, -1.0217, abs_tol=0.000051)</pre></details><pre>短答对数和 -1.0217</pre><p><strong>核对要点</strong>　零点三六取对数可以用来检查这个求和结果</p></section>
+<section><h3><b>03</b>逐项累加长答，长答对数和怎么算？</h3><details><summary>查看第 3 格代码</summary><pre class="code">b = seq(long)
+assert isclose(exp(b),.8**y)
+print(&quot;长答对数和&quot;, round(b, 4))
+if (x, y) == (2, 6):
+    assert isclose(b, -1.3389, abs_tol=0.000051)</pre></details><pre>长答对数和 -1.3389</pre><p><strong>核对要点</strong>　这个差别来自长度和每步概率共同作用</p></section>
+<section><h3><b>04</b>比较两种口径，长答平均优势是多少？</h3><details><summary>查看第 4 格代码</summary><pre class="code">mean_gap = b/y-a/x
+print(&quot;长答平均优势&quot;, round(mean_gap, 4))
+if (x, y) == (2, 6):
+    assert isclose(mean_gap, 0.2877, abs_tol=0.000051)</pre></details><pre>长答平均优势 0.2877</pre><p><strong>核对要点</strong>　使用平均还是求和，取决于你定义的训练目标</p></section>
+<section><h3><b>05</b>引入参考序列，比较相对偏好间隔</h3><details><summary>查看第 5 格代码</summary><pre class="code">ref_a = seq([.5]*x)
+ref_b = seq([.5]*y)
+margin = (b-ref_b)-(a-ref_a)
+print(&quot;相对偏好间隔&quot;, round(margin, 4))
+if (x, y) == (2, 6):
+    assert isclose(margin, 2.4554, abs_tol=0.000051)</pre></details><pre>相对偏好间隔 2.4554</pre><p><strong>核对要点</strong>　它既不同于当前整段概率差，也不同于简单平均</p></section>
+</article>
+<article id="lesson-256"><div class="eyebrow">第 256 课　组内比较</div><h2>同一道题采四次，谁值得鼓励</h2><p>在同一个提示的四条答复中计算组均值、总体标准差和标准化优势。</p><a href="../classrooms/256/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-256-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>固定同一个问题，追踪组内平均</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose, sqrt
+# x 表示首答奖励，y 表示次答奖励
+x, y = (8, 4)
+rewards = [x,y,2,6]
+n = len(rewards)
+mean = sum(rewards)/n
+print(&quot;组内平均&quot;, round(mean, 4))
+if (x, y) == (8, 4):
+    assert isclose(mean, 5, abs_tol=0.000051)</pre></details><pre>组内平均 5.0</pre><p><strong>核对要点</strong>　若混进另一道容易得分的问题，基线含义就变了</p></section>
+<section><h3><b>02</b>减去组内基线，核算首答离差</h3><details><summary>查看第 2 格代码</summary><pre class="code">centered = [v-mean for v in rewards]
+assert isclose(sum(centered),0,abs_tol=1e-9)
+first = centered[0]
+print(&quot;首答离差&quot;, round(first, 4))
+if (x, y) == (8, 4):
+    assert isclose(first, 3, abs_tol=0.000051)</pre></details><pre>首答离差 3.0</pre><p><strong>核对要点</strong>　这条检查能帮助发现把另一组的均值拿来用的错误</p></section>
+<section><h3><b>03</b>估计分数波动，核对总体方差</h3><details><summary>查看第 3 格代码</summary><pre class="code">squares = [v*v for v in centered]
+var = sum(squares)/n
+print(&quot;总体方差&quot;, round(var, 4))
+if (x, y) == (8, 4):
+    assert isclose(var, 5, abs_tol=0.000051)</pre></details><pre>总体方差 5.0</pre><p><strong>核对要点</strong>　改用样本方差的实现时，分母会少一</p></section>
+<section><h3><b>04</b>回到分数单位，先看组标准差</h3><details><summary>查看第 4 格代码</summary><pre class="code">sd = sqrt(var)
+assert sd&gt;0
+print(&quot;组标准差&quot;, round(sd, 4))
+if (x, y) == (8, 4):
+    assert isclose(sd, 2.2361, abs_tol=0.000051)</pre></details><pre>组标准差 2.2361</pre><p><strong>核对要点</strong>　没有这种保障的组，必须考虑分母为零时怎么办</p></section>
+<section><h3><b>05</b>量出相对优势，记录首答标准化优势</h3><details><summary>查看第 5 格代码</summary><pre class="code">adv = [v/sd for v in centered]
+assert isclose(sum(v*v for v in adv)/n,1)
+score = adv[0]
+print(&quot;首答标准化优势&quot;, round(score, 4))
+if (x, y) == (8, 4):
+    assert isclose(score, 1.3416, abs_tol=0.000051)</pre></details><pre>首答标准化优势 1.3416</pre><p><strong>核对要点</strong>　首答标准化优势约为 1.3416</p></section>
+</article>
+<article id="lesson-257"><div class="eyebrow">第 257 课　无差异组</div><h2>一组答案全答对了还会学到什么</h2><p>在多组二值奖励中统计有区分度的组，验证零方差组的中心化信号。</p><a href="../classrooms/257/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-257-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>准备三类题组，提示总数怎么算？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose, sqrt
+# x 表示全对题组，y 表示全错题组
+x, y = (3, 1)
+groups = [[1]*4 for _ in range(x)]+[[0]*4 for _ in range(y)]+[[1,0,1,0],[0,0,1,0]]
+count = len(groups)
+print(&quot;提示总数&quot;, round(count, 4))
+if (x, y) == (3, 1):
+    assert isclose(count, 6, abs_tol=0.000051)</pre></details><pre>提示总数 6</pre><p><strong>核对要点</strong>　不要把所有回答摊平去求一个公共的均值</p></section>
+<section><h3><b>02</b>单独看正确率，总体答对率是多少？</h3><details><summary>查看第 2 格代码</summary><pre class="code">hits = sum(map(sum,groups))
+rate = 100*hits/(4*count)
+print(&quot;总体答对率&quot;, round(rate, 4))
+if (x, y) == (3, 1):
+    assert isclose(rate, 62.5, abs_tol=0.000051)</pre></details><pre>总体答对率 62.5</pre><p><strong>核对要点</strong>　总体答对率约为 62.5%</p></section>
+<section><h3><b>03</b>识别无差异题组，比较同分组数</h3><details><summary>查看第 3 格代码</summary><pre class="code">flags = [max(g)==min(g) for g in groups]
+flat = sum(flags)
+assert flat==x+y
+print(&quot;同分组数&quot;, round(flat, 4))
+if (x, y) == (3, 1):
+    assert isclose(flat, 4, abs_tol=0.000051)</pre></details><pre>同分组数 4</pre><p><strong>核对要点</strong>　同分组数约为 4组</p></section>
+<section><h3><b>04</b>安全处理分母，追踪非零优势数</h3><details><summary>查看第 4 格代码</summary><pre class="code">def advantages(g):
+    m = sum(g)/len(g)
+    dev = [t-m for t in g]
+    sq = [v*v for v in dev]
+    sd = sqrt(sum(sq)/len(g))
+    return [v/(sd+1e-8) for v in dev]
+all_a = [advantages(g) for g in groups]
+nonzero = sum(abs(t)&gt;1e-7 for row in all_a for t in row)
+print(&quot;非零优势数&quot;, round(nonzero, 4))
+if (x, y) == (3, 1):
+    assert isclose(nonzero, 8, abs_tol=0.000051)</pre></details><pre>非零优势数 8</pre><p><strong>核对要点</strong>　默认只有两组混合候选给出非零优势</p></section>
+<section><h3><b>05</b>估计有效组占比，核算有差异组占比</h3><details><summary>查看第 5 格代码</summary><pre class="code">informative = count-flat
+fraction = 100*informative/count
+print(&quot;有差异组占比&quot;, round(fraction, 4))
+if (x, y) == (3, 1):
+    assert isclose(fraction, 33.3333, abs_tol=0.000051)</pre></details><pre>有差异组占比 33.3333</pre><p><strong>核对要点</strong>　后续再检查题目难度或候选多样性</p></section>
+</article>
+<article id="lesson-258"><div class="eyebrow">第 258 课　可验证奖励</div><h2>报对场次数就算订票成功了吗</h2><p>为预约结果同时检查数量、唯一性和回执，用反例识别表面通过。</p><a href="../classrooms/258/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-258-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先看数量匹配，核对长度通过标志</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose
+# x 表示要求场次，y 表示返回场次
+x, y = (3, 3)
+requested = x
+ids = list(range(1,y+1))
+length_ok = int(len(ids)==requested)
+print(&quot;长度通过标志&quot;, round(length_ok, 4))
+if (x, y) == (3, 3):
+    assert isclose(length_ok, 1, abs_tol=0.000051)</pre></details><pre>长度通过标志 1</pre><p><strong>核对要点</strong>　现在故意构造一个数量看起来完全正常的失败案例</p></section>
+<section><h3><b>02</b>制造重复回执，先看实际不同编号</h3><details><summary>查看第 2 格代码</summary><pre class="code">bad = ids.copy()
+bad[-1] = bad[0]
+unique = len(set(bad))
+print(&quot;实际不同编号&quot;, round(unique, 4))
+if (x, y) == (3, 3):
+    assert isclose(unique, 2, abs_tol=0.000051)</pre></details><pre>实际不同编号 2</pre><p><strong>核对要点</strong>　测试集里要明确保留这样的边界情况</p></section>
+<section><h3><b>03</b>区分有效回执，记录可查证编号</h3><details><summary>查看第 3 格代码</summary><pre class="code">confirmed = set(range(1,5))
+found = len(set(ids) &amp; confirmed)
+print(&quot;可查证编号&quot;, round(found, 4))
+if (x, y) == (3, 3):
+    assert isclose(found, 3, abs_tol=0.000051)</pre></details><pre>可查证编号 3</pre><p><strong>核对要点</strong>　没有独立回执时先不要给成交奖励</p></section>
+<section><h3><b>04</b>组合验收规则，原列表得分怎么算？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def verify(seq):
+    count_ok = len(seq)==requested
+    ids = set(seq)
+    distinct = len(ids)==len(seq)
+    known = ids&lt;=confirmed
+    return int(count_ok and distinct and known)
+valid = verify(ids)
+print(&quot;原列表得分&quot;, round(valid, 4))
+if (x, y) == (3, 3):
+    assert isclose(valid, 1, abs_tol=0.000051)</pre></details><pre>原列表得分 1</pre><p><strong>核对要点</strong>　这个规则没有检查题目没有提供的日期和账户信息</p></section>
+<section><h3><b>05</b>用失败样例回测，重复列表得分是多少？</h3><details><summary>查看第 5 格代码</summary><pre class="code">trial = verify(bad)
+assert y==1 or trial==0
+assert verify([99]*x)==0
+print(&quot;重复列表得分&quot;, round(trial, 4))
+if (x, y) == (3, 3):
+    assert isclose(trial, 0, abs_tol=0.000051)</pre></details><pre>重复列表得分 0</pre><p><strong>核对要点</strong>　重复列表得分约为 0分</p></section>
+</article>
+<article id="lesson-259"><div class="eyebrow">第 259 课　胜率评测</div><h2>赢了六场就能宣布新版更好吗</h2><p>在胜率相同但独立样本量不同的情况下，计算威尔逊区间并检查是否跨过一半。</p><a href="../classrooms/259/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-259-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>核对独立题数，比较有效对比</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose, sqrt
+# x 表示每十题胜场，y 表示独立批数
+x, y = (6, 1)
+n = 10*y
+wins = x*y
+total = n
+print(&quot;有效对比&quot;, round(total, 4))
+if (x, y) == (6, 1):
+    assert isclose(total, 10, abs_tol=0.000051)</pre></details><pre>有效对比 10</pre><p><strong>核对要点</strong>　有效对比约为 10组</p></section>
+<section><h3><b>02</b>算点估计，追踪观察胜率</h3><details><summary>查看第 2 格代码</summary><pre class="code">p = wins/n
+percent = 100*p
+print(&quot;观察胜率&quot;, round(percent, 4))
+if (x, y) == (6, 1):
+    assert isclose(percent, 60, abs_tol=0.000051)</pre></details><pre>观察胜率 60.0</pre><p><strong>核对要点</strong>　点估计完全不动，下一步的区间却会变化</p></section>
+<section><h3><b>03</b>计算调整中心，核算区间中心</h3><details><summary>查看第 3 格代码</summary><pre class="code">z = 1.96
+den = 1+z*z/n
+center = (p+z*z/(2*n))/den
+middle = 100*center
+print(&quot;区间中心&quot;, round(middle, 4))
+if (x, y) == (6, 1):
+    assert isclose(middle, 57.2246, abs_tol=0.000051)</pre></details><pre>区间中心 57.2246</pre><p><strong>核对要点</strong>　区间中心约为 57.2246%</p></section>
+<section><h3><b>04</b>展开两侧边界，核对区间半宽</h3><details><summary>查看第 4 格代码</summary><pre class="code">var = p*(1-p)/n+z*z/(4*n*n)
+radius = z*sqrt(var)/den
+width = 100*radius
+print(&quot;区间半宽&quot;, round(width, 4))
+if (x, y) == (6, 1):
+    assert isclose(width, 25.9576, abs_tol=0.000051)</pre></details><pre>区间半宽 25.9576</pre><p><strong>核对要点</strong>　把批数从一改成八，可以看到区间收窄</p></section>
+<section><h3><b>05</b>判断是否跨线，先看区间下界</h3><details><summary>查看第 5 格代码</summary><pre class="code">low,high = center-radius,center+radius
+assert -1e-9&lt;=low&lt;=p+1e-9 and p&lt;=high+1e-9 and high&lt;=1+1e-9
+lower = low*100
+print(&quot;区间下界&quot;, round(lower, 4))
+if (x, y) == (6, 1):
+    assert isclose(lower, 31.267, abs_tol=0.000051)</pre></details><pre>区间下界 31.267</pre><p><strong>核对要点</strong>　上线还要单独检查严重错误和业务成本</p></section>
+</article>
+<article id="lesson-260"><div class="eyebrow">第 260 课　第十三季综合实战</div><h2>用偏好对教会球馆助手先问再答</h2><p>用一个真实可更新的二选一策略学习先追问缺失条件，再对信息完整的问题做回归检查。</p><a href="../classrooms/260/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-260-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>编码两类选择，记录初始追问率</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isclose, log1p, exp
+# x 表示更新次数，y 表示步长成数
+x, y = (4, 5)
+def sigmoid(t):
+    return 1/(1+exp(-t))
+train = [(1,1),(-1,-1)]
+ref = 0.
+w = ref
+initial = 100*sigmoid(w)
+print(&quot;初始追问率&quot;, round(initial, 4))
+if (x, y) == (4, 5):
+    assert isclose(initial, 50, abs_tol=0.000051)</pre></details><pre>初始追问率 50.0</pre><p><strong>核对要点</strong>　参考参数固定为零，所以开始时两边各有一半机会</p></section>
+<section><h3><b>02</b>建立偏好目标，更新前损失怎么算？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def loss(v):
+    losses = []
+    for s,a in train:
+        m = a*s*(v-ref)
+        loss_i = log1p(exp(-m))
+        losses.append(loss_i)
+    return sum(losses)/len(train)
+start = loss(w)
+print(&quot;更新前损失&quot;, round(start, 4))
+if (x, y) == (4, 5):
+    assert isclose(start, 0.6931, abs_tol=0.000051)</pre></details><pre>更新前损失 0.6931</pre><p><strong>核对要点</strong>　这样可以直接使用偏好标签，不必另外拟合打分器</p></section>
+<section><h3><b>03</b>更新共享参数，训练后参数是多少？</h3><details><summary>查看第 3 格代码</summary><pre class="code">rate = y/10
+history = [start]
+for _ in range(x):
+    terms = [-a*s*sigmoid(-a*s*(w-ref)) for s,a in train]
+    grad = sum(terms)/len(terms)
+    w -= rate*grad
+    history.append(loss(w))
+assert all(i&gt;j for i,j in zip(history,history[1:]))
+fitted = w
+print(&quot;训练后参数&quot;, round(fitted, 4))
+if (x, y) == (4, 5):
+    assert isclose(fitted, 0.8316, abs_tol=0.000051)</pre></details><pre>训练后参数 0.8316</pre><p><strong>核对要点</strong>　训练后参数约为 0.8316</p></section>
+<section><h3><b>04</b>测缺失信息，比较新版追问率</h3><details><summary>查看第 4 格代码</summary><pre class="code">ask = sigmoid(fitted)
+assert ref==0 and ask&gt;.5
+ask_pct = 100*ask
+print(&quot;新版追问率&quot;, round(ask_pct, 4))
+if (x, y) == (4, 5):
+    assert isclose(ask_pct, 69.6686, abs_tol=0.000051)</pre></details><pre>新版追问率 69.6686</pre><p><strong>核对要点</strong>　真实系统若有必填字段，还得在工具入口强制检查</p></section>
+<section><h3><b>05</b>防止逢题必问，追踪完整题追问率</h3><details><summary>查看第 5 格代码</summary><pre class="code">clear = sigmoid(-fitted)
+assert isclose(clear+ask,1)
+assert clear&lt;.5 and loss(w)&lt;start
+unneeded = 100*clear
+print(&quot;完整题追问率&quot;, round(unneeded, 4))
+if (x, y) == (4, 5):
+    assert isclose(unneeded, 30.3314, abs_tol=0.000051)</pre></details><pre>完整题追问率 30.3314</pre><p><strong>核对要点</strong>　保留两类样本一起验收，可以发现一味追问的偏差</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>

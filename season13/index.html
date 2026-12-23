@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Infra 第十三季｜强化学习与模型对齐</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123640;font:16px/1.65 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:auto}header,nav,.start,.buttons,footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px}
+a{color:#006e61;text-underline-offset:4px;font-weight:650}nav,footer{font-size:15px}a:hover{text-decoration:underline}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;padding:clamp(22px,4vw,44px);border-radius:24px;background:#0e1d39;color:#fff;align-items:center;gap:1%}
+.intro>div{z-index:1}.intro img{width:100%;display:block}.intro p{color:#cce3db;max-width:39em}.intro a{color:#fff}.intro .cta{background:#ffc089;padding:10px 16px;color:#0c2932;border-radius:10px;text-decoration:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.5vw,55px);line-height:1.23;margin:14px 0 17px;letter-spacing:-1.5px}h1 span{color:#ffd37e}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.38;margin:7px 0}h3{font-size:19px;line-height:1.5}h3 a{color:#163b43;text-decoration:none}
+.start{margin-top:22px;font-size:15px}section{margin:42px 0;scroll-margin-top:18px}.unit{font-size:14px;color:#057265;font-weight:bold;letter-spacing:1px}.intro .unit{color:#b2e9d7;font-size:14px}
+section>p{margin-bottom:18px;color:#46616a}article{display:grid;grid-template-columns:max-content minmax(0,1fr) 225px;gap:18px;border-top:1px solid #cdd9d5;padding:19px 0;align-items:center}
+.number{white-space:nowrap;min-width:2.2em;font-variant-numeric:tabular-nums;font-size:32px;font-weight:750;color:#006657;text-align:center;line-height:1.25}.number small{display:block;font:13px monospace;color:#44636a;margin-top:6px}
+article p{color:#506970;font-size:15px;margin-top:6px}.buttons{font-size:14px;gap:6px 11px;justify-content:flex-end}.buttons a{padding:3px 0;text-decoration:none}.buttons .enter{background:#d5ede4;border-radius:9px;padding:6px 11px}.buttons a:hover{color:#a03e15;text-decoration:underline}
+.report{padding:24px;background:#fff;border-radius:18px}.report a{display:inline-block;margin-right:19px}footer{border-top:1px solid #c4d5d2;padding:16px 0 36px;justify-content:space-between}
+@media(max-width:780px){article{grid-template-columns:max-content minmax(0,1fr);gap:10px}.buttons{grid-column:2;justify-content:flex-start}h3{font-size:17px}.number{font-size:26px}.intro{grid-template-columns:1fr}.intro img{display:none}nav{font-size:14px}.start{font-size:14px;gap:13px}.intro .unit{font-size:13px}.buttons{gap:6px 12px}.text p{font-size:14px}.number{align-self:start}.unit{font-size:13px}}
+
+.intro .bili-full,.buttons a,.intro .runtime{white-space:nowrap}
+.intro .bili-full{color:#ffd59d}
+.buttons .bili-part{background:#e5f2ed;padding:6px 9px;border-radius:9px}
+.buttons .local-files{display:flex;align-items:center;justify-content:flex-end;gap:6px 11px;flex-wrap:wrap;flex-basis:100%}
+@media(max-width:780px){.buttons .local-files{justify-content:flex-start}.buttons a{padding-top:6px;padding-bottom:6px}}
+@media(max-width:485px){.intro .unit{letter-spacing:0}.intro .runtime{display:inline-block}.intro .start{column-gap:17px}}
+@media(max-width:365px){.buttons{font-size:13px}}
+
+nav[id^="plan"]{margin:24px 0;gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav[id^="plan"] a{background:#e5f2ed;padding:11px;border-radius:10px;text-decoration:none;text-align:center}
+nav[id^="plan"] a:hover{background:#c9e9dc}
+article:target{background:#e7f3eb;outline:2px solid #008174;border-radius:12px;padding-inline:10px}
+article{scroll-margin-top:10px}
+@media(max-width:900px){nav[id^="plan"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:415px){nav[id^="plan"] a{padding:9px 5px;font-size:13px}header nav{gap:10px}}
+@media(max-width:370px){nav[id^="plan"]{grid-template-columns:1fr}}
+.intro img{height:auto;border-radius:14px}
+.intro h1{text-wrap:balance}
+.intro h1 span{display:block;text-wrap:balance}
+.intro>div{min-width:0}
+.report p{margin:8px 0 14px}
+.report .files{display:flex;flex-wrap:wrap;gap:8px 0;font-size:14px;margin-top:12px}
+</style></head><body><main id="top">
+<header><strong>AI Infra　/　强化学习与模型对齐</strong><nav><a href="../index.html#season-13">← 第十三季筛选</a><a href="../index.html">课程总目录</a><a href="实验输出对照.html">实验输出对照</a><a href="结课验收台.html">结课验收台</a></nav></header>
+<div class="intro"><div><div class="unit">第十三季 · 第 241–260 课　/　20 课　/　<span class="runtime">1 小时 36 分 57 秒</span></div>
+<h1>强化学习与模型对齐<span>用偏好对教会球馆助手先问再答</span></h1>
+<p>奖励上升，回答就一定更好吗？拆开球馆助手的偏好对，检查奖励漏洞、策略更新和组内比较，保留一份人工可复核的对照。</p>
+<div class="start" id="plan"><a class="cta" href="../classrooms/241/index.html">从第 241 课开始</a><a class="bili-full" href="https://www.bilibili.com/video/BV1tcUXzAEee/" target="_blank" rel="noopener noreferrer">B 站全集 ↗</a><a href="#results">结课实验</a></div>
+</div><img src="../classrooms/241/poster.jpg" alt="第 241 课封面"></div>
+<nav id="plan13" aria-label="本季单元"><a href="#g1">01 把成对偏好转成分数</a><a href="#g2">02 用奖励更新策略</a><a href="#g3">03 比较 PPO 与 DPO</a><a href="#g4">04 从组内奖励到偏好验收</a></nav>
+<section id="g1"><div class="unit">单元 01　 /　 第 241–245 课</div>
+<h2>把成对偏好转成分数</h2><p>偏好标注　·　标注一致性　·　位置偏差　·　奖励模型　·　奖励拟合</p>
+<article id="lesson-241">
+<div class="number">241<small>04:43</small></div>
+<div class="text"><h3><a href="../classrooms/241/index.html">同一个问题的两条回复该怎样比</a></h3><p>把两条答复组成偏好对，比较忽略平局与平局各计半分两种统计。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/241/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=1" target="_blank" rel="noopener noreferrer">B 站 P1 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/241.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-241-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-241">实跑输出</a><a href="../labs/AI-Infra-241-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-241.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-242">
+<div class="number">242<small>04:45</small></div>
+<div class="text"><h3><a href="../classrooms/242/index.html">两名评委意见一致就够了吗</a></h3><p>整理两位评委的四格计数，按各自的选项倾向扣除偶然一致。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/242/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=2" target="_blank" rel="noopener noreferrer">B 站 P2 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/242.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-242-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-242">实跑输出</a><a href="../labs/AI-Infra-242-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-242.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-243">
+<div class="number">243<small>04:41</small></div>
+<div class="text"><h3><a href="../classrooms/243/index.html">把答案顺序对调，赢家会换人吗</a></h3><p>对调两条答复的位置，用同题两轮判断识别偏向首位的迹象。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/243/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=3" target="_blank" rel="noopener noreferrer">B 站 P3 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/243.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-243-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-243">实跑输出</a><a href="../labs/AI-Infra-243-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-243.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-244">
+<div class="number">244<small>04:50</small></div>
+<div class="text"><h3><a href="../classrooms/244/index.html">分数多一分，胜算能多多少</a></h3><p>从奖励差计算胜算与胜率，验证同时平移两个分数不影响偏好。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/244/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=4" target="_blank" rel="noopener noreferrer">B 站 P4 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/244.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-244-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-244">实跑输出</a><a href="../labs/AI-Infra-244-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-244.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-245">
+<div class="number">245<small>05:08</small></div>
+<div class="text"><h3><a href="../classrooms/245/index.html">让评委喜欢的回复拉开差距</a></h3><p>用一组成对投票更新奖励差，复算交叉熵并与目标胜率比较。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/245/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=5" target="_blank" rel="noopener noreferrer">B 站 P5 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/245.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-245-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-245">实跑输出</a><a href="../labs/AI-Infra-245-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-245.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g2"><div class="unit">单元 02　 /　 第 246–250 课</div>
+<h2>用奖励更新策略</h2><p>奖励漏洞　·　策略采样　·　优势估计　·　策略梯度　·　参考策略</p>
+<article id="lesson-246">
+<div class="number">246<small>04:44</small></div>
+<div class="text"><h3><a href="../classrooms/246/index.html">反复说谢谢也能拿高分吗</a></h3><p>构造一个会奖励重复语的打分器，加入可核对的业务条件再比较排序。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/246/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=6" target="_blank" rel="noopener noreferrer">B 站 P6 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/246.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-246-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-246">实跑输出</a><a href="../labs/AI-Infra-246-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-246.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-247">
+<div class="number">247<small>04:46</small></div>
+<div class="text"><h3><a href="../classrooms/247/index.html">偶尔选到低分答案有用吗</a></h3><p>用两个动作的概率计算期望回报，区分一回合抽样和长期表现。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/247/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=7" target="_blank" rel="noopener noreferrer">B 站 P7 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/247.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-247-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-247">实跑输出</a><a href="../labs/AI-Infra-247-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-247.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-248">
+<div class="number">248<small>04:38</small></div>
+<div class="text"><h3><a href="../classrooms/248/index.html">拿了六分，为什么还要少选它</a></h3><p>把状态价值当作比较基线，核对两个动作的优势和按策略求出的加权平均。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/248/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=8" target="_blank" rel="noopener noreferrer">B 站 P8 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/248.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-248-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-248">实跑输出</a><a href="../labs/AI-Infra-248-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-248.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-249">
+<div class="number">249<small>04:51</small></div>
+<div class="text"><h3><a href="../classrooms/249/index.html">怎样让高回报动作更常出现</a></h3><p>枚举两个动作的对数概率梯度，核对策略梯度和回报变化方向。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/249/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=9" target="_blank" rel="noopener noreferrer">B 站 P9 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/249.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-249-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-249">实跑输出</a><a href="../labs/AI-Infra-249-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-249.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-250">
+<div class="number">250<small>04:58</small></div>
+<div class="text"><h3><a href="../classrooms/250/index.html">步子迈得太远，要付多少代价</a></h3><p>在两个动作上逐项计算相对熵，量出相对参考策略的偏移成本。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/250/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=10" target="_blank" rel="noopener noreferrer">B 站 P10 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/250.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-250-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-250">实跑输出</a><a href="../labs/AI-Infra-250-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-250.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g3"><div class="unit">单元 03　 /　 第 251–255 课</div>
+<h2>比较 PPO 与 DPO</h2><p>概率比率　·　近端更新　·　直接偏好优化　·　偏好强度　·　序列概率</p>
+<article id="lesson-251">
+<div class="number">251<small>04:47</small></div>
+<div class="text"><h3><a href="../classrooms/251/index.html">旧策略采来的回答还能用吗</a></h3><p>把旧策略样本按新旧概率比重加权，比较准确期望与单条样本的影响。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/251/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=11" target="_blank" rel="noopener noreferrer">B 站 P11 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/251.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-251-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-251">实跑输出</a><a href="../labs/AI-Infra-251-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-251.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-252">
+<div class="number">252<small>04:45</small></div>
+<div class="text"><h3><a href="../classrooms/252/index.html">把比率裁掉，两种方向都停吗</a></h3><p>固定旧概率为一半，分别重算正负优势下的裁剪代理目标。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/252/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=12" target="_blank" rel="noopener noreferrer">B 站 P12 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/252.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-252-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-252">实跑输出</a><a href="../labs/AI-Infra-252-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-252.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-253">
+<div class="number">253<small>05:02</small></div>
+<div class="text"><h3><a href="../classrooms/253/index.html">不单独训练打分器也能学偏好吗</a></h3><p>把胜负两条回答的对数概率分别与参考模型比较，再计算直接偏好损失。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/253/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=13" target="_blank" rel="noopener noreferrer">B 站 P13 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/253.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-253-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-253">实跑输出</a><a href="../labs/AI-Infra-253-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-253.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-254">
+<div class="number">254<small>04:44</small></div>
+<div class="text"><h3><a href="../classrooms/254/index.html">同一对答案，更新力度为什么变了</a></h3><p>比较偏好系数在正负间隔下对逻辑损失和局部梯度的影响。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/254/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=14" target="_blank" rel="noopener noreferrer">B 站 P14 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/254.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-254-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-254">实跑输出</a><a href="../labs/AI-Infra-254-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-254.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-255">
+<div class="number">255<small>05:01</small></div>
+<div class="text"><h3><a href="../classrooms/255/index.html">多说几个字会改变偏好判断吗</a></h3><p>累加回答区间的对数概率，比较总和与按长度平均的排序差别。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/255/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=15" target="_blank" rel="noopener noreferrer">B 站 P15 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/255.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-255-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-255">实跑输出</a><a href="../labs/AI-Infra-255-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-255.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g4"><div class="unit">单元 04　 /　 第 256–260 课</div>
+<h2>从组内奖励到偏好验收</h2><p>组内比较　·　无差异组　·　可验证奖励　·　胜率评测　·　第十三季综合实战</p>
+<article id="lesson-256">
+<div class="number">256<small>04:38</small></div>
+<div class="text"><h3><a href="../classrooms/256/index.html">同一道题采四次，谁值得鼓励</a></h3><p>在同一个提示的四条答复中计算组均值、总体标准差和标准化优势。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/256/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=16" target="_blank" rel="noopener noreferrer">B 站 P16 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/256.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-256-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-256">实跑输出</a><a href="../labs/AI-Infra-256-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-256.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-257">
+<div class="number">257<small>04:49</small></div>
+<div class="text"><h3><a href="../classrooms/257/index.html">一组答案全答对了还会学到什么</a></h3><p>在多组二值奖励中统计有区分度的组，验证零方差组的中心化信号。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/257/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=17" target="_blank" rel="noopener noreferrer">B 站 P17 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/257.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-257-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-257">实跑输出</a><a href="../labs/AI-Infra-257-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-257.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-258">
+<div class="number">258<small>04:46</small></div>
+<div class="text"><h3><a href="../classrooms/258/index.html">报对场次数就算订票成功了吗</a></h3><p>为预约结果同时检查数量、唯一性和回执，用反例识别表面通过。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/258/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=18" target="_blank" rel="noopener noreferrer">B 站 P18 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/258.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-258-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-258">实跑输出</a><a href="../labs/AI-Infra-258-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-258.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-259">
+<div class="number">259<small>04:58</small></div>
+<div class="text"><h3><a href="../classrooms/259/index.html">赢了六场就能宣布新版更好吗</a></h3><p>在胜率相同但独立样本量不同的情况下，计算威尔逊区间并检查是否跨过一半。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/259/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=19" target="_blank" rel="noopener noreferrer">B 站 P19 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/259.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-259-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-259">实跑输出</a><a href="../labs/AI-Infra-259-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-259.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-260">
+<div class="number">260<small>05:21</small></div>
+<div class="text"><h3><a href="../classrooms/260/index.html">用偏好对教会球馆助手先问再答</a></h3><p>用一个真实可更新的二选一策略学习先追问缺失条件，再对信息完整的问题做回归检查。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/260/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1tcUXzAEee/?p=20" target="_blank" rel="noopener noreferrer">B 站 P20 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/260.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-260-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-260">实跑输出</a><a href="../labs/AI-Infra-260-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-260.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="results" class="report"><div id="report13"><div class="unit">第 260 课　 /　综合实战</div>
+<h2>用偏好对教会球馆助手先问再答</h2><p>用一个真实可更新的二选一策略学习先追问缺失条件，再对信息完整的问题做回归检查。</p>
+<a href="../classrooms/260/index.html">进入结课实验 →</a><a href="结课验收台.html">试一试结课验收台 →</a></div></section>
+
+<footer>橘猫AI实验室　·　AI Infra 第十三季　·　含 AI 辅助制作内容 <a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>
