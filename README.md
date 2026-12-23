@@ -1,10 +1,10 @@
-# AI Infra · 从推理入门到分布式推理实战 160 课
+# AI Infra · 从推理入门到分布式训练实战 180 课
 
 **独立专题 · [Rattle 编程入门 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/)**　[讲义、源码与练习](rattle/README.md)　从 Rust 到形式化验证，跟着咖啡店案例找反例、写契约。
 
-**[全部 160 课](https://ymf1234.github.io/ai-infra-labs/)　｜　[第一季 · 推理入门 01–20](https://ymf1234.github.io/ai-infra-labs/#season-1)　｜　[第二季 · 工程实战 21–40](https://ymf1234.github.io/ai-infra-labs/#season-2)　｜　[第三季 · 训练与交付 41–60](https://ymf1234.github.io/ai-infra-labs/#season-3)　｜　[第四季 · 从检索到问答 61–80](https://ymf1234.github.io/ai-infra-labs/#season-4)　｜　[第五季 · 从问答到行动 81–100](https://ymf1234.github.io/ai-infra-labs/#season-5)　｜　[第六季 · 从模型到服务 101–120](https://ymf1234.github.io/ai-infra-labs/#season-6)　｜　[第七季 · 手写推理引擎 121–140](https://ymf1234.github.io/ai-infra-labs/#season-7)　｜　[第八季 · 分布式推理实战 141–160](https://ymf1234.github.io/ai-infra-labs/#season-8)**
+**[全部 180 课](https://ymf1234.github.io/ai-infra-labs/)　｜　[第一季 · 推理入门 01–20](https://ymf1234.github.io/ai-infra-labs/#season-1)　｜　[第二季 · 工程实战 21–40](https://ymf1234.github.io/ai-infra-labs/#season-2)　｜　[第三季 · 训练与交付 41–60](https://ymf1234.github.io/ai-infra-labs/#season-3)　｜　[第四季 · 从检索到问答 61–80](https://ymf1234.github.io/ai-infra-labs/#season-4)　｜　[第五季 · 从问答到行动 81–100](https://ymf1234.github.io/ai-infra-labs/#season-5)　｜　[第六季 · 从模型到服务 101–120](https://ymf1234.github.io/ai-infra-labs/#season-6)　｜　[第七季 · 手写推理引擎 121–140](https://ymf1234.github.io/ai-infra-labs/#season-7)　｜　[第八季 · 分布式推理实战 141–160](https://ymf1234.github.io/ai-infra-labs/#season-8)　｜　[第九季 · 分布式训练实战 161–180](https://ymf1234.github.io/ai-infra-labs/#season-9)**
 
-八季共用一个课程目录。点课名进入互动课堂，点视频列的分 P 直达 B 站对应课程。每季视频从 P1 开始，依次对应第 1 课、第 21 课、第 41 课、第 61 课、第 81 课、第 101 课、第 121 课、第 141 课。
+九季共用一个课程目录。点课名进入互动课堂，点视频列的分 P 直达 B 站对应课程。每季视频从 P1 开始，依次对应第 1 课、第 21 课、第 41 课、第 61 课、第 81 课、第 101 课、第 121 课、第 141 课、第 161 课。
 
 - **第一季**　从显存和注意力开始，学到单卡部署与并发压测。[在 B 站看第一季全集 ↗](https://www.bilibili.com/video/BV1fmUWzMEub/)
 - **第二季**　从 PyTorch 张量开始，手写注意力和生成器，最后做推理优化实验。[在 B 站看第二季全集 ↗](https://www.bilibili.com/video/BV1NpU6z8Ei2/)
@@ -14,6 +14,7 @@
 - **第六季**　训练一个小型分类器，在本机[启动 HTTP 服务](season6/service/README.md)，测并发、停后端、练回滚。先到[结课验收台](https://ymf1234.github.io/ai-infra-labs/season6/结课验收台.html)找出两道错题。[在 B 站看第六季全集 ↗](https://www.bilibili.com/video/BV1HKUUzVEAV/)
 - **第七季**　用 Python 写出逐词生成、分页缓存和连续批处理。打开[结课验收台](https://ymf1234.github.io/ai-infra-labs/season7/结课验收台.html)，看看同样七个词元，为什么能少用两轮。[在 B 站看第七季全集 ↗](https://www.bilibili.com/video/BV15dU2zwEeM/)
 - **第八季**　把球馆的播报模型分给两个进程，逐项核对完整计算和分片结果。到[结课验收台](https://ymf1234.github.io/ai-infra-labs/season8/结课验收台.html)试试少一份回执时，播报机会不会继续报答案。[在 B 站看第八季全集 ↗](https://www.bilibili.com/video/BV1J2U2zMEK3/)
+- **第九季**　用球馆预约记录练习梯度同步和断点续训。打开[结课验收台](https://ymf1234.github.io/ai-infra-labs/season9/结课验收台.html)，看看丢失动量后，为什么第三步梯度算对了，权重却更新错了。[在 B 站看第九季全集 ↗](https://www.bilibili.com/video/BV1ArUUznEr1/)
 
 <a id="season-1"></a>
 
@@ -387,6 +388,60 @@
 
 进阶选做 [Qwen 前馈层分片实验](season8/qwen/README.md)。将第 0 层的 4,864 个中间单元分给两个进程，用求和结果替换原层输出。这条球馆通知在替换前后都选出「下午」。[误差与词元记录](season8/qwen/results.json)包含故意错配权重的对照。此项需另装 Transformers 和模型。
 
+<a id="season-9"></a>
+
+## 第九季 · 分布式训练实战，让两个进程接力训完球馆预测器
+
+二十人预约，三十人进场，预测器却只报十人。再加两张票，小白把其中两张交给零号进程，另一张交给一号进程。两边算出的平均梯度能各占一半吗？跟橘子从一次更新开始，先留一份单机答案，再分配记录、同步梯度，最后停掉两个进程，从第二步的存档接着训练。
+
+**[进入第九季课堂](https://ymf1234.github.io/ai-infra-labs/#season-9)**　·　[分单元学习](https://ymf1234.github.io/ai-infra-labs/season9/)　·　[看 20 集视频](https://www.bilibili.com/video/BV1ArUUznEr1/)　·　[对照实验输出](https://ymf1234.github.io/ai-infra-labs/season9/实验输出对照.html)　·　[下载完整配套资料](https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip)
+
+### 先花 10 分钟
+
+1. 读[第 161 课图文](articles/161.md)，把预约量和实际客流都换成十人一份。初始系数是 0.5，先猜预测比实际少几份。
+2. 在[第 161 课互动课堂](https://ymf1234.github.io/ai-infra-labs/classrooms/161/)的「改变学习率」里，试试「学习率为零」「取八分之一」「取四分之一」。同一张记录的预测依次是 10 人、20 人、30 人。
+3. 在 [第 161 课 Colab](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-161-Colab.ipynb) 依次运行五格代码。最后一格用两张票分别检查更新前后的损失。为什么第一张从 2 降到 0.5，第二张却从 0 升到 2？
+
+### 按课练习
+
+- **[161–165 · 从一次更新开始](https://ymf1234.github.io/ai-infra-labs/season9/#g1)**　用两侧的损失核对梯度，追踪每次更新用到的记录，再让两个进程的结果与单机对齐。
+- **[166–170 · 让每条样本权重正确](https://ymf1234.github.io/ai-infra-labs/season9/#g2)**　按样本数或有效词元数合并梯度。比较同步前裁剪和同步后裁剪，再看旧动量怎样影响下一步。
+- **[171–175 · 核算训练资源](https://ymf1234.github.io/ai-infra-labs/season9/#g3)**　复现半精度下溢，估算分片后每个进程保留的状态。重算中间激活，再画时间线比较不同分桶方案。
+- **[176–180 · 验收一次完整训练](https://ymf1234.github.io/ai-infra-labs/season9/#g4)**　查找重复的验证记录，模拟断点写到一半时停机，计入失败重跑的时间。最后逐步核对两个进程的训练结果。
+
+| 课号 | 互动课堂 | 自己试试 | 视频 | Colab | 文件 |
+|---|---|---|---|---|---|
+| 161 | [怎样知道模型真的学了一步](https://ymf1234.github.io/ai-infra-labs/classrooms/161/) | 用同一个新系数重算两张票的损失，比较训练记录和留出记录。 | [P1](https://www.bilibili.com/video/BV1ArUUznEr1/?p=1) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-161-Colab.ipynb) | [图文](articles/161.md) · [笔记本](labs/AI-Infra-161-Colab.ipynb) · [字幕](subtitles/AI-Infra-161.srt) |
+| 162 | [为什么要往梯度的反方向走](https://ymf1234.github.io/ai-infra-labs/classrooms/162/) | 换一张预约量不同的票，检查梯度公式里是否漏乘了输入。 | [P2](https://www.bilibili.com/video/BV1ArUUznEr1/?p=2) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-162-Colab.ipynb) | [图文](articles/162.md) · [笔记本](labs/AI-Infra-162-Colab.ipynb) · [字幕](subtitles/AI-Infra-162.srt) |
+| 163 | [小批、进程数和更新次数怎么算](https://ymf1234.github.io/ai-infra-labs/classrooms/163/) | 按编号重建一次更新用到的样本，比较保留和丢掉尾批时各更新几次。 | [P3](https://www.bilibili.com/video/BV1ArUUznEr1/?p=3) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-163-Colab.ipynb) | [图文](articles/163.md) · [笔记本](labs/AI-Infra-163-Colab.ipynb) · [字幕](subtitles/AI-Infra-163.srt) |
+| 164 | [同一张票为什么被学了两次](https://ymf1234.github.io/ai-infra-labs/classrooms/164/) | 把七张票切给两个进程，查找补齐产生的重复编号，再试两种丢尾设置。 | [P4](https://www.bilibili.com/video/BV1ArUUznEr1/?p=4) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-164-Colab.ipynb) | [图文](articles/164.md) · [笔记本](labs/AI-Infra-164-Colab.ipynb) · [字幕](subtitles/AI-Infra-164.srt) |
+| 165 | [两个人各学一半，怎样对齐单机](https://ymf1234.github.io/ai-infra-labs/classrooms/165/) | 让两个副本都多除一次，检查它们彼此一致时能否通过单机对照。 | [P5](https://www.bilibili.com/video/BV1ArUUznEr1/?p=5) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-165-Colab.ipynb) | [图文](articles/165.md) · [笔记本](labs/AI-Infra-165-Colab.ipynb) · [字幕](subtitles/AI-Infra-165.srt) |
+| 166 | [每边都取平均，为什么会算偏](https://ymf1234.github.io/ai-infra-labs/classrooms/166/) | 把四张票分成三张和一张，找出平均梯度从 −1.25 变成 0.5 的原因。 | [P6](https://www.bilibili.com/video/BV1ArUUznEr1/?p=6) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-166-Colab.ipynb) | [图文](articles/166.md) · [笔记本](labs/AI-Infra-166-Colab.ipynb) · [字幕](subtitles/AI-Infra-166.srt) |
+| 167 | [补齐的空位也要算进损失吗](https://ymf1234.github.io/ai-infra-labs/classrooms/167/) | 去掉补齐位置的损失，再换分母，比较每句等权与每个有效词元等权。 | [P7](https://www.bilibili.com/video/BV1ArUUznEr1/?p=7) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-167-Colab.ipynb) | [图文](articles/167.md) · [笔记本](labs/AI-Infra-167-Colab.ipynb) · [字幕](subtitles/AI-Infra-167.srt) |
+| 168 | [放不下大批次，可以分几次算吗](https://ymf1234.github.io/ai-infra-labs/classrooms/168/) | 把五条样本拆成三批，最后只剩一条，检查累积后的一次更新。 | [P8](https://www.bilibili.com/video/BV1ArUUznEr1/?p=8) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-168-Colab.ipynb) | [图文](articles/168.md) · [笔记本](labs/AI-Infra-168-Colab.ipynb) · [字幕](subtitles/AI-Infra-168.srt) |
+| 169 | [先裁剪再合并，方向会变吗](https://ymf1234.github.io/ai-infra-labs/classrooms/169/) | 对同一组二维梯度调换同步和裁剪顺序，比较结果的长度与方向。 | [P9](https://www.bilibili.com/video/BV1ArUUznEr1/?p=9) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-169-Colab.ipynb) | [图文](articles/169.md) · [笔记本](labs/AI-Infra-169-Colab.ipynb) · [字幕](subtitles/AI-Infra-169.srt) |
+| 170 | [梯度归零了，参数怎么还在动](https://ymf1234.github.io/ai-infra-labs/classrooms/170/) | 对比梯度为零和梯度缺失两种情况，核对下一次更新是否相同。 | [P10](https://www.bilibili.com/video/BV1ArUUznEr1/?p=10) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-170-Colab.ipynb) | [图文](articles/170.md) · [笔记本](labs/AI-Infra-170-Colab.ipynb) · [字幕](subtitles/AI-Infra-170.srt) |
+| 171 | [小梯度消失了，放大能救回来吗](https://ymf1234.github.io/ai-infra-labs/classrooms/171/) | 把同一个小梯度先缩放再转半精度，调换顺序后看看还能否还原。 | [P11](https://www.bilibili.com/video/BV1ArUUznEr1/?p=11) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-171-Colab.ipynb) | [图文](articles/171.md) · [笔记本](labs/AI-Infra-171-Colab.ipynb) · [字幕](subtitles/AI-Infra-171.srt) |
+| 172 | [训练一份权重要留几份空间](https://ymf1234.github.io/ai-infra-labs/classrooms/172/) | 列出三个时刻同时存在的训练状态与临时数据，找出内存峰值。 | [P12](https://www.bilibili.com/video/BV1ArUUznEr1/?p=12) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-172-Colab.ipynb) | [图文](articles/172.md) · [笔记本](labs/AI-Infra-172-Colab.ipynb) · [字幕](subtitles/AI-Infra-172.srt) |
+| 173 | [每个进程能少存哪些训练状态](https://ymf1234.github.io/ai-infra-labs/classrooms/173/) | 逐项切分优化器状态、梯度和参数，估算每个进程要留多少空间。 | [P13](https://www.bilibili.com/video/BV1ArUUznEr1/?p=13) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-173-Colab.ipynb) | [图文](articles/173.md) · [笔记本](labs/AI-Infra-173-Colab.ipynb) · [字幕](subtitles/AI-Infra-173.srt) |
+| 174 | [忘掉中间结果，还能算对梯度吗](https://ymf1234.github.io/ai-infra-labs/classrooms/174/) | 重算时换掉第一层的开关，检查损失相同的两条路径各自算出了什么梯度。 | [P14](https://www.bilibili.com/video/BV1ArUUznEr1/?p=14) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-174-Colab.ipynb) | [图文](articles/174.md) · [笔记本](labs/AI-Infra-174-Colab.ipynb) · [字幕](subtitles/AI-Infra-174.srt) |
+| 175 | [梯度分几桶，谁在等最后一桶](https://ymf1234.github.io/ai-infra-labs/classrooms/175/) | 把四份梯度分成一桶、两桶和四桶，比较计算结束后要再等多久。 | [P15](https://www.bilibili.com/video/BV1ArUUznEr1/?p=15) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-175-Colab.ipynb) | [图文](articles/175.md) · [笔记本](labs/AI-Infra-175-Colab.ipynb) · [字幕](subtitles/AI-Infra-175.srt) |
+| 176 | [两个赛场的准确率能直接平均吗](https://ymf1234.github.io/ai-infra-labs/classrooms/176/) | 让五场比赛补齐到六条记录，按编号去重，核对每场一票的准确率。 | [P16](https://www.bilibili.com/video/BV1ArUUznEr1/?p=16) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-176-Colab.ipynb) | [图文](articles/176.md) · [笔记本](labs/AI-Infra-176-Colab.ipynb) · [字幕](subtitles/AI-Infra-176.srt) |
+| 177 | [只保存权重，为什么续不上下一步](https://ymf1234.github.io/ai-infra-labs/classrooms/177/) | 从相同权重恢复，分别丢掉动量和读错下一条样本，找出首次偏离。 | [P17](https://www.bilibili.com/video/BV1ArUUznEr1/?p=17) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-177-Colab.ipynb) | [图文](articles/177.md) · [笔记本](labs/AI-Infra-177-Colab.ipynb) · [字幕](subtitles/AI-Infra-177.srt) |
+| 178 | [写到一半断了，应该从哪一步重来](https://ymf1234.github.io/ai-infra-labs/classrooms/178/) | 在新断点写到一半时中断，再检查恢复程序读到哪个完整版本。 | [P18](https://www.bilibili.com/video/BV1ArUUznEr1/?p=18) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-178-Colab.ipynb) | [图文](articles/178.md) · [笔记本](labs/AI-Infra-178-Colab.ipynb) · [字幕](subtitles/AI-Infra-178.srt) |
+| 179 | [多加一倍进程，多久能达标](https://ymf1234.github.io/ai-infra-labs/classrooms/179/) | 把验证和故障重跑计入总用时，比较两组记录第一次达标的时间。 | [P19](https://www.bilibili.com/video/BV1ArUUznEr1/?p=19) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-179-Colab.ipynb) | [图文](articles/179.md) · [笔记本](labs/AI-Infra-179-Colab.ipynb) · [字幕](subtitles/AI-Infra-179.srt) |
+| 180 | [让两个进程接力训完球馆预测器](https://ymf1234.github.io/ai-infra-labs/classrooms/180/) | 让两个子进程分头算梯度，从第二步存档恢复，逐步对照单机的四次更新。 | [P20](https://www.bilibili.com/video/BV1ArUUznEr1/?p=20) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-180-Colab.ipynb) | [图文](articles/180.md) · [笔记本](labs/AI-Infra-180-Colab.ipynb) · [字幕](subtitles/AI-Infra-180.srt) |
+
+### 最后交付什么
+
+先在[结课验收台](https://ymf1234.github.io/ai-infra-labs/season9/结课验收台.html)选择「恢复时丢失动量」。第三步梯度仍为 `7/6`，权重却从应有的 `9/4` 变成 `43/24`。点「恢复正常」，再点「运行 10 项验收」，检查正常路径和四种故障。浏览器在本地模拟计算。运行[第 180 课笔记本](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-180-Colab.ipynb)，用两个子进程分头算梯度，核对四次更新后的最终权重 **209/96**。
+
+到[第九季目录](https://ymf1234.github.io/ai-infra-labs/season9/#practice)点「下载三组训练实验」。本机的独立实验包名为 `AI-Infra-S9-训练实战.zip`，离线整季包里也有这三组实验，放在「实战拓展」目录。解压后进入 `engine` 目录，运行 `python3 engine.py --drill`，再按[双进程训练指南](season9/engine/README.md)核对每步的梯度、动量与权重。两步之后原进程退出，新进程从第三批 `CDA` 继续。
+
+选做 [PyTorch DDP 断点续训](season9/gloo/README.md)。打开[本机 CPU 训练记录](season9/gloo/results.json)，把 `continuous_by_rank` 和 `restarted_by_rank` 分别与 `reference` 逐步比较。两条路径、两个进程、四次更新，每次检查三个数，合计 48 项。
+
+回到第 167、168 课，选做[不等长序列的梯度累积](season9/tokens/README.md)。同样排除 6 个补齐位置，按微批平均的最大绝对误差约为 0.07332。改用全部 10 个有效位置作分母，再试一次延后同步，对照[三组梯度误差](season9/tokens/results.json)。
+
 ## 实验环境与注意事项
 
 - **01–16** 都不用下载大模型。第 02、14 课若想做 GPU 对照，需要 Colab 分配到相应的 GPU，Flash 内核还取决于硬件、数据类型和运行环境。第 15、16 课用单机模拟分工。
@@ -400,11 +455,12 @@
 - **101–120** 二十份笔记本各自独立，每课五格按顺序运行，只需 CPU 和 Python 标准库。本机 HTTP 实验需要允许回环连接，请勿将教学服务暴露到公网。第 105 课用预设响应模拟 vLLM 后端，第 109、118 课按假设推算显存和副本数，第 119 课使用模拟流量与耗时。配套服务已在 Podman 容器中实测，Kubernetes 清单仅做静态校验。六道回归题无法代表线上准确率和容量。可选的 Qwen 实验另需安装依赖、下载约 988 MB 权重。
 - **121–140** 每课五格代码按顺序运行。课程笔记本和双槽引擎只用 CPU 与 Python 标准库，无需下载权重。引擎实际计算标量注意力并执行分页与调度，工作负载为教学设定。第 139 课使用模拟时间，调度轮数不能换算成硬件加速倍数。选做的 Qwen 实验另需安装依赖并下载约 988 MB 的权重。实测仅覆盖一条提示，计时只含模型前向调用，不含加载、分词和选词，未测 GPU。
 - **141–160** 每课五格代码按顺序运行。笔记本只用 CPU 和 Python 标准库，无需下载模型。第 143、160 课会启动本机子进程。容量、调度轮次与通信时间使用教学设定。结课分类器采用手写权重，无需训练。可选的 Gloo 实验需安装支持 Gloo 的 PyTorch，并允许本机回环通信。实测只覆盖单机双进程正常通信，异常回执另在主实验和验收台演练，未测多机或 GPU 性能。
+- **161–180** 每课五格代码按顺序运行，20 份笔记本只需 CPU 和 Python 标准库。第 180 课启动本机子进程计算梯度，主进程用文本模拟断点。独立的 engine 实验使用 Python 3.10 或更高版本，实际写入文件并重启工作进程。两组选做实验另需支持 Gloo 的 PyTorch 和本机回环通信，无需下载模型。课程使用教学数据，内存和通信时间为推算值，未测多机或 GPU 加速比。
 - 点击 Colab 无法载入时，下载笔记本，在 [Google Colab](https://colab.research.google.com/) 选择「文件 → 上传笔记本」。只运行你已检查、信任的代码。请勿把密钥或私人数据写入公开笔记本。
 
 ## 离线使用
 
-下载并完整解压 ZIP，打开根目录的 `index.html`，可切换「全部」「第一季」「第二季」「第三季」「第四季」「第五季」「第六季」「第七季」「第八季」。课堂插图和随堂练习可以本地使用。视频、云端实验和外部参考资料需要联网。初学者也可以直接运行 [第 1 课 Python 脚本](labs/lab.py)。
+下载并完整解压 ZIP，打开根目录的 `index.html`，可切换「全部」「第一季」「第二季」「第三季」「第四季」「第五季」「第六季」「第七季」「第八季」「第九季」。课堂插图和随堂练习可以本地使用。视频、云端实验和外部参考资料需要联网。初学者也可以直接运行 [第 1 课 Python 脚本](labs/lab.py)。
 
 ## 来源
 

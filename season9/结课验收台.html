@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 180 课 · 结课验收台｜分布式训练实战</title>
+<style>
+:root{color-scheme:light;--night:#232248;--ink:#242340;--muted:#64647b;--paper:#f7f6fb;--line:#dedeea;--lav:#ebe7ff;--violet:#5646aa;--amber:#ffcd74;--warn:#8e3b12;--red:#a12b37;--good:#16634f;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;overflow-wrap:anywhere}
+main,header,footer{width:min(1120px,92%);margin:auto}
+header{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:24px 0 18px;color:var(--violet);font-size:14px;font-weight:650}
+header a{margin-left:auto;color:var(--violet);text-underline-offset:4px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--night);font-size:17px}
+.brand svg{width:36px;height:32px}
+main{display:grid;gap:18px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(27px,4vw,41px);line-height:1.25;letter-spacing:-.035em}
+h2{font-size:21px;line-height:1.4}h3{font-size:17px}
+p{line-height:1.65}small,.sub,footer{font-size:14px;color:var(--muted)}
+label{font-size:14px;font-weight:650}
+button,select{font:inherit;color:inherit;border-radius:10px;border:1px solid #cecede;background:#fff;min-height:42px;padding:8px 14px;cursor:pointer;max-width:100%}
+button:hover,select:hover{border-color:var(--violet)}
+button:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #cd841b;outline-offset:3px}
+button{font-size:15px;font-weight:650}
+button.primary{color:white;background:var(--violet);border-color:var(--violet)}
+button.primary:hover{background:#41328d}
+select{font-size:15px}
+.panel{background:white;border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2.3vw,28px);min-width:0}
+.hero{color:white;border:0;background:radial-gradient(ellipse at 100% 0,#434077,transparent 60%),var(--night);padding:clamp(18px,2.9vw,34px)}
+.hero .sub{color:#dad7f3;margin-top:12px;font-size:15px;text-wrap:balance}
+.eyebrow{font-weight:650;letter-spacing:.1em;color:var(--amber);font-size:13px;margin-bottom:10px}
+.intro{display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:24px}
+.intro>*,.pair>*,.inside>*{min-width:0}
+.checkpoint{border:1px solid #666396;background:#211f4780;border-radius:14px;padding:15px 18px}
+.checkpoint strong{color:var(--amber);font-size:15px}.checkpoint small{color:#dddaf6}
+#saved{display:flex;flex-wrap:wrap;gap:7px 16px;font:600 17px/1.5 var(--mono);margin:7px 0}
+.steps{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2.4vw,32px);margin-top:24px}
+.steps::before{content:"";position:absolute;left:10%;right:10%;height:2px;top:50%;background:#7773b0}
+.steps button{z-index:1;position:relative;padding:10px 6px;background:#353361;border:1px solid #6c6a98;color:#efeeff}
+.steps button:hover{border-color:#fff}
+.steps button b{display:block;font:650 18px/1.5 var(--mono);color:#cbc5ff;letter-spacing:.09em}
+.steps button[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:var(--night)}
+.steps button[aria-pressed=true] b{color:var(--night)}
+.steps::after{content:"";position:absolute;top:-7px;bottom:-7px;left:calc(50% - 1px);border-left:2px dashed var(--amber)}
+.toolbar,.section-head,.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.section-head{justify-content:space-between;margin-bottom:14px}
+.toolbar{margin-bottom:16px}
+.toolbar button{margin-left:auto}
+#statusBox{border-radius:13px;padding:13px 17px;background:#e6f6ef;color:var(--good);font-size:15px}
+#statusBox[data-state=mismatch]{background:#fff3db;color:var(--warn)}
+#statusBox[data-state=rejected]{background:#ffecef;color:var(--red)}
+#statusBox strong{font-size:17px}
+#notice{margin-top:3px}
+.pair{display:grid;grid-template-columns:1fr 1.12fr;gap:22px;align-items:center;margin-top:22px}
+#chart{width:100%;display:block}
+#plot{min-width:0;background:#f9f8fd;border-radius:15px;padding:12px 15px}
+.legend{display:flex;gap:13px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;gap:5px;align-items:center}
+.legend i{width:16px;height:3px;background:var(--violet)}
+.legend span:last-child i{background:#c37610;height:0;border-top:3px dashed #c37610}
+#caption{font-size:13px;color:var(--muted);line-height:1.5}
+.readouts{display:grid;gap:10px}
+.rec{border:1px solid var(--line);border-radius:13px;padding:12px 15px}
+.rec.final{background:#f6f4ff;border-color:#c6c0ea}
+.rec .bar{justify-content:space-between;font-weight:650}
+.rec .bar span{color:var(--violet);font-size:13px}
+.rec.problem{background:#fff5e5;border-color:#efca92}
+.rec.problem .bar span{color:var(--warn)}
+.triplet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:7px}
+.triplet b,.figure{display:block;font:650 clamp(15px,1.45vw,18px)/1.5 var(--mono);font-variant-numeric:tabular-nums}
+.triplet small{font-size:13px}
+.triplet>div{min-width:0}
+.inside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.rank{border-radius:14px;padding:15px;background:#f4f2ff}
+.rank:nth-child(2){background:#fff5e0}
+.rank .bar{justify-content:space-between}
+.eq{font-family:var(--mono);font-size:15px;line-height:1.6;margin:6px 0}
+#formula{background:#f7f7fb;border-radius:14px;margin:14px 0 12px;padding:12px 15px}
+#formula p{margin:4px 0}
+#formula strong{color:var(--violet)}
+summary{color:var(--violet);font-weight:650;cursor:pointer}
+details{padding:0 1px}
+details[open] summary{margin-bottom:10px}
+details p{font-size:15px;margin-top:10px}
+.data{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.data div{background:var(--paper);padding:10px 12px;border-radius:10px;font-size:14px}
+.data b{display:block;color:var(--violet);font-size:18px}
+#auditBox{background:#eeebff;border-color:#d8d2ec}
+#auditBox .section-head{margin-bottom:0}
+#auditBox p{margin-top:4px}
+#verdict{font-weight:700;color:var(--good)}
+#results{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-bottom:0}
+#results:empty{display:none}
+#results li{border-radius:8px;background:#ffffffb3;font-size:14px;padding:9px 12px}
+#results li b{margin-right:7px;color:var(--good)}
+#results li.failed b,#auditBox[data-pass=false] #verdict{color:var(--red)}
+footer{padding:21px 0 36px}
+@media(max-width:940px){.pair,.intro{grid-template-columns:1fr}.intro{gap:14px}.pair{gap:14px}.readouts{grid-template-columns:repeat(3,minmax(0,1fr))}.triplet{grid-template-columns:1fr}.triplet>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px}.data{grid-template-columns:1fr 1fr}#chart{max-height:255px}.rec{padding:10px}}
+@media(max-width:730px){.readouts,.inside,#results{grid-template-columns:1fr}.triplet{grid-template-columns:repeat(3,minmax(0,1fr))}.triplet>div{display:block}.triplet b{font-size:16px}.toolbar button{margin-left:0}.section-head,.bar{gap:7px}.toolbar label{width:100%}.toolbar select{flex:1;min-width:0}#plot{padding:10px}.rec{padding:12px 14px}.steps button{font-size:14px}.steps button b{font-size:16px}header{padding:15px 0;gap:6px 12px}.checkpoint{padding:11px 13px}.checkpoint strong{font-size:14px}#saved{font-size:15px}.hero .sub{font-size:14px}.steps{margin-top:17px}}
+@media(max-width:450px){.toolbar select,.toolbar button{width:100%;flex:auto}.triplet b{font-size:14px}.triplet small{font-size:12px}.rec{padding:12px 10px}.rank,#formula{padding:11px}.steps button{font-size:13px;padding:9px 1px}.steps button b{font-size:15px}.eq{font-size:14px}.data div{padding:8px}.data div span{display:block}#plot{padding:9px 7px}.legend{gap:8px}.section-head h2{font-size:19px}#audit{width:100%;margin-top:8px}.hero{padding:16px}main{gap:12px}.hero h1{font-size:26px}#statusBox{padding:12px}header{font-size:13px}.brand{font-size:16px}.checkpoint small{font-size:12px}}
+@media(max-width:359px){.triplet b{font-size:13px}.triplet{gap:2px}.triplet small{font-size:12px}.data div{font-size:13px}#saved{font-size:14px}.steps button{font-size:12px}.hero h1{font-size:23px}.rec .bar{gap:3px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 42 36" aria-hidden="true">
+<path d="M4 20 L6 3 Q7 1 10 4 L16 9 Q21 7 26 9 L32 4 Q35 1 36 3 L38 20 C42 39 0 39 4 20Z" fill="#ffc96b" stroke="#29274d" stroke-width="2.2"/>
+<path d="M16 9l1 4m4-5v5m5-4-1 4" stroke="#d97d20" stroke-width="2.7" stroke-linecap="round"/>
+<ellipse cx="21" cy="25" rx="11" ry="6" fill="#fff2db"/>
+<path d="M13 18v3m16-3v3m-11 4q1 2 3 0 2 2 3 0M1 22l7 1m-6 5 6-2m33-4-7 1m6 5-6-2" stroke="#29274d" stroke-width="2" stroke-linecap="round" fill="none"/>
+<path d="M18 22h6l-3 3Z" fill="#29274d"/></svg> AI Infra</div>
+<span>第九季　/　第 180 课</span>
+<a href="../index.html#season-9">← 第九季目录</a></header>
+<main>
+<section class="panel hero">
+<div class="intro">
+<div><div class="eyebrow">分布式训练实战　·　结课验收台</div>
+<h1>两个进程，接力训练四步</h1>
+<p class="sub">第二步结束后停机，读回断点继续训练。点选任一步，检查梯度、动量和参数是否与单机一致。</p></div>
+<div class="checkpoint">
+<strong>第 2 步存档　→　第 3 步接手</strong>
+<div id="saved"></div>
+<small id="meta"></small>
+</div>
+</div>
+<nav class="steps" aria-label="查看训练步骤">
+<button data-step="1" aria-pressed="false">第 1 步<b>ABC</b></button>
+<button data-step="2" aria-pressed="false">第 2 步<b>BD</b></button>
+<button data-step="3" aria-pressed="true">第 3 步<b>CDA</b></button>
+<button data-step="4" aria-pressed="false">第 4 步<b>AB</b></button>
+</nav>
+</section>
+<section class="panel">
+<div class="toolbar">
+<label for="fault">切换实验</label>
+<select id="fault">
+<option value="normal">正常续训</option>
+<option value="mean">错把两个进程等权平均</option>
+<option value="momentum">恢复时丢失动量</option>
+<option value="cursor">下一批游标退回一格</option>
+<option value="version">载入过期的数据版本</option>
+</select>
+<button id="restore">恢复正常</button>
+</div>
+<div id="statusBox" data-state="ok" role="status" aria-live="polite"><strong id="headline"></strong><p id="notice"></p></div>
+<div class="pair">
+<div id="plot">
+<div class="section-head"><h3>参数 w 的轨迹</h3><div class="legend"><span><i></i>单机</span><span><i></i>含断点的路径</span></div></div>
+<svg id="chart" viewBox="0 0 380 191" role="img" aria-label="四步训练的参数变化"></svg>
+<p id="caption"></p>
+</div>
+<div id="readouts" class="readouts"></div>
+</div>
+</section>
+<section class="panel">
+<div class="section-head"><h2 id="detailTitle">拆开本步计算</h2><span id="start" class="sub"></span></div>
+<div class="inside" id="ranks"></div>
+<div id="formula"></div>
+<details id="dataGuide">
+<summary>查看四条售票记录与计算规则</summary>
+<p>预约量 x 和实际客流 y 都以十人为单位。A 到 D 是固定的教学记录，各批次可以重复使用同一条记录。</p>
+<div class="data" id="examples"></div>
+<p>预测值为 w × x，单条损失取预测误差平方的一半。求导得到 (w × x − y) × x。进程 0 取批内第 1、3 条，进程 1 取第 2 条。正常情况下，两个梯度和相加再除以记录总数。</p>
+<p>初始参数 w 为 0.5，动量 v 为 0。每步先算 v = 0.5 × 旧动量 + 平均梯度，再算 w = 旧参数 − 0.25 × v。游标从 0 开始，完成两步后应指向 2，也就是批次 CDA。读回断点时校验版本、步数和游标。</p>
+</details>
+</section>
+<section class="panel" id="auditBox">
+<div class="section-head">
+<div><h2>整季结课验收</h2><p class="sub">一次检查正常训练、恢复结果与四种故障。保留当前选项。</p></div>
+<button class="primary" id="audit">运行 10 项验收</button>
+</div>
+<p id="verdict" role="status" aria-live="polite"></p>
+<ul id="results"></ul>
+</section>
+</main>
+<footer>橘猫AI实验室　·　用 JavaScript 在当前页面模拟两份数据的计算和断点交接。页面使用双精度数值，按绝对误差 10⁻¹⁰ 比较，展示值做了四舍五入。真实双进程实验请运行第 180 课配套程序。</footer>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const dataset={A:[1,2],B:[2,4],C:[1,1],D:[2,3]};
+const batches=['ABC','BD','CDA','AB'], version='courts-v1',tol=1e-10;
+const eq=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=tol;
+const equal=(a,b)=>!!a&&!!b&&['w','g','v'].every(k=>eq(a[k],b[k]));
+const fmt=(n,d=5)=>String(+n.toFixed(d)).replace('-','−');
+const factor=n=>n<0?'('+fmt(n)+')':fmt(n);
+const initial=()=>({w:.5,v:0,done:0,cursor:0,version});
+const grad=(key,w)=>{const [x,y]=dataset[key];return (w*x-y)*x};
+const sum=arr=>arr.reduce((a,b)=>a+b,0);
+const shard=(keys,w)=>{
+ const values=keys.map(k=>grad(k,w));
+ return {keys,values,total:sum(values),n:keys.length};
+};
+function advance(start,mode){
+ const id=start.cursor, batch=batches[id],keys=[...batch];
+ let g,parts=[];
+ if(mode==='single'){
+  g=sum(keys.map(k=>grad(k,start.w)))/keys.length;
+ }else{
+  parts=[0,1].map(i=>shard(keys.filter((k,j)=>j%2===i),start.w));
+  const [l,r]=parts;
+  g=mode==='mean'?(l.total/l.n+r.total/r.n)/2:(l.total+r.total)/(l.n+r.n);
+ }
+ const v=.5*start.v+g,w=start.w-.25*v;
+ return {startW:start.w,startV:start.v,batch,parts,g,v,w,cursor:id+1,done:start.done+1,version};
+}
+function trace(mode,state=initial()){
+ const run=[];
+ for(let i=state.done;i<batches.length;i++){
+  state=advance(state,mode);
+  run.push(state);
+ }
+ return run;
+}
+function checkpoint(state){
+ const {w,v,done,cursor,version}=state;
+ return JSON.stringify({w,v,done,cursor,version});
+}
+function resume(saved,fault,mode){
+ const draft=JSON.parse(saved);
+ if(fault==='cursor') draft.cursor--;
+ if(fault==='version') draft.version='courts-v0';
+ if(fault==='momentum') draft.v=0;
+ const error=draft.version!==version?'version':
+   draft.done!==2||draft.cursor!==draft.done?'cursor':null;
+ return {draft,error,tail:error?[]:trace(mode,draft)};
+}
+function experiment(fault){
+ const mode=fault==='mean'?'mean':'weighted';
+ const single=trace('single'),continuous=trace(mode);
+ const saved=checkpoint(continuous[1]);
+ const {draft,error,tail}=resume(saved,fault,mode);
+ const resumed=[...continuous.slice(0,2),...tail];
+ const first=single.findIndex((s,i)=>!equal(s,resumed[i]))+1;
+ return {fault,single,continuous,saved:JSON.parse(saved),draft,error,resumed,first};
+}
+let step=3, current=experiment('normal');
+const reasons={
+ mean:'第一步左右各有两条和一条。按进程平均得到 −3.5，按三条记录平均应为 −8/3。连续训练与续训会一起偏离。',
+ momentum:'原动量 −11/3 被清零。第三步的梯度仍正确，但新动量从 −2/3 变成 7/6，参数随之改变。',
+ cursor:'已完成两步，下一批游标应为 2。读回 1 会重复使用 BD，所以在第三步开始前拒绝恢复。',
+ version:'需要 courts-v1，却读到 courts-v0。版本不一致，第三步开始前已停止续训。'
+};
+function summary(){
+ const {single,resumed,error,first,fault}=current;
+ const now=resumed[step-1];
+ const state=!now?'rejected':equal(now,single[step-1])?'ok':'mismatch';
+ $('statusBox').dataset.state=state;
+ let head='第 '+step+' 步 · '+({ok:'三条路径一致',mismatch:'结果偏离单机',rejected:'断点被拒绝'})[state];
+ let notice;
+ if(fault==='normal'){
+  notice=step<3?'这一批还在停机前。对照整批与两份局部结果，检查每条记录是否等权。':
+    step===3?'第三步读回第二步末的参数和动量，从 CDA 继续。三个结果都能对上。':
+    '四步都已对齐。终点参数为 209/96，动量为 7/24。';
+ }else{
+  notice=(step<first?'故障影响从第 '+first+' 步开始。':'')+reasons[fault];
+ }
+ $('headline').textContent=head;
+ $('notice').textContent=notice;
+}
+function card(id,title,row,base){
+ const problem=!equal(row,base);
+ let tag=id==='single'?'参照':!row?'未执行':problem?'有偏差':'一致';
+ if(id==='resumed'&&step<=2) tag='停机前 · '+tag;
+ const cells=['g','v','w'].map((key,i)=>'<div><small>'+['梯度 g','动量 v','参数 w'][i]+'</small><b id="'+id+'-'+key+'">'+(row?fmt(row[key]):'—')+'</b></div>').join('');
+ return '<div class="rec'+(problem?' problem':'')+(id==='resumed'?' final':'')+'"><div class="bar">'+title+'<span>'+tag+'</span></div><div class="triplet">'+cells+'</div></div>';
+}
+function chart(){
+ const single=[.5,...current.single.map(r=>r.w)],via=[.5,...current.resumed.map(r=>r.w)];
+ const top=Math.max(2.5,Math.ceil(Math.max(...single,...via)*2)/2);
+ const x=i=>35+i*80,y=w=>154-128*w/top;
+ let svg='<rect x="'+(x(step)-14)+'" y="16" width="28" height="144" rx="5" fill="#e7e1ff"/>';
+ for(const val of [0,top/2,top]){
+  svg+='<path d="M35 '+y(val)+'H360" stroke="#dcd9ea"/><text x="28" y="'+(y(val)+4)+'" text-anchor="end" fill="#615e78" font-size="12">'+fmt(val)+'</text>';
+ }
+ svg+='<path d="M235 18V161" stroke="#bfaade" stroke-dasharray="3 4"/><text x="235" y="12" text-anchor="middle" fill="#64578d" font-size="12">恢复</text>';
+ for(let i=0;i<=4;i++)svg+='<text x="'+x(i)+'" y="181" fill="'+(i===step?'#463093':'#635f74')+'" text-anchor="middle" font-weight="'+(i===step?'700':'400')+'" font-size="13">'+(i?i+' 步':'初值')+'</text>';
+ [single,via].forEach((values,j)=>{
+  const pts=values.map((w,i)=>x(i)+','+y(w)).join(' ');
+  svg+='<polyline fill="none" points="'+pts+'" stroke="'+(j?'#d27f18':'#5846ae')+'" stroke-width="'+(j?2.5:4.4)+'" '+(j?'stroke-dasharray="5 5"':'')+' stroke-linecap="round" stroke-linejoin="round"/>';
+  values.forEach((w,i)=>{
+   svg+='<circle cx="'+x(i)+'" cy="'+y(w)+'" r="'+((i===step?8:6)-(j?3:0))+'" fill="'+(j?'#ffba51':'#5846ae')+'" stroke="#fff" stroke-width="1.5"/>';
+  });
+ });
+ $('chart').innerHTML=svg;
+ $('chart').setAttribute('aria-label','单机参数 '+single.map(v=>fmt(v)).join('，')+'。含断点路径参数 '+via.map(v=>fmt(v)).join('，'));
+ $('caption').textContent=current.error?'断点未通过校验，琥珀色路径止于第二步。':current.first?'从第 '+current.first+' 步开始偏离单机，切换步骤可对照具体数值。':'没有偏差时，琥珀色虚线与紫色实线重合。';
+}
+function details(){
+ const {resumed,continuous,fault}=current;
+ const row=resumed[step-1]||continuous[step-1];
+ const [l,r]=row.parts;
+ const path=!resumed[step-1]?'连续训练参照':step<=2?'停机前':'恢复后';
+ $('detailTitle').textContent='第 '+step+' 步 · '+row.batch+' · '+path;
+ $('start').textContent='进入本步　w = '+fmt(row.startW)+'　v = '+fmt(row.startV);
+ $('ranks').innerHTML=[l,r].map((p,i)=>
+  '<div class="rank"><div class="bar"><h3>进程 '+i+'　'+p.keys.join(' · ')+'</h3><small>'+p.n+' 条记录</small></div>'+
+  p.keys.map((key,j)=>{
+   const [x,y]=dataset[key];
+   return '<div class="eq">'+key+'　('+fmt(row.startW)+' × '+x+' − '+y+') × '+x+' ≈ '+fmt(p.values[j])+'</div>';
+  }).join('')+'<div class="figure">梯度和　'+fmt(p.total)+'</div></div>'
+ ).join('');
+ const expr=fault==='mean'?'('+fmt(l.total)+' ÷ '+l.n+' + '+factor(r.total)+' ÷ '+r.n+') ÷ 2':
+   '('+fmt(l.total)+' + '+factor(r.total)+') ÷ ('+l.n+' + '+r.n+')';
+ $('formula').innerHTML='<p><strong>'+(fault==='mean'?'错误的等权平均':'按样本数平均')+'</strong>　g = '+expr+' ≈ '+fmt(row.g)+'</p>'+
+  '<p><strong>动量</strong>　v = 0.5 × '+factor(row.startV)+' + '+factor(row.g)+' ≈ '+fmt(row.v)+'</p>'+
+  '<p><strong>参数</strong>　w = '+fmt(row.startW)+' − 0.25 × '+factor(row.v)+' ≈ '+fmt(row.w)+'</p>';
+}
+function render(){
+ document.querySelectorAll('[data-step]').forEach(el=>el.setAttribute('aria-pressed',String(+el.dataset.step===step)));
+ const {saved,single,continuous,resumed}=current,i=step-1;
+ $('saved').innerHTML='<span>w = '+fmt(saved.w)+'</span><span>v = '+fmt(saved.v)+'</span>';
+ $('meta').textContent='完成 '+saved.done+' 步　游标 '+saved.cursor+'　'+saved.version;
+ summary();
+ $('readouts').innerHTML=card('single','单机整批',single[i],single[i])+card('continuous','双进程 · 连续',continuous[i],single[i])+card('resumed','双进程 · 含断点',resumed[i],single[i]);
+ chart();
+ details();
+}
+function setFault(fault){
+ $('fault').value=fault;
+ current=experiment(fault);
+ step=current.first||3;
+ render();
+}
+function audit(){
+ const clean=experiment('normal'),single=clean.single,first=clean.continuous[0],parts=first.parts;
+ const mean=experiment('mean'),lost=experiment('momentum'),cur=experiment('cursor'),ver=experiment('version');
+ const targets=[[-8/3,-8/3,7/6],[-7/3,-11/3,25/12],[7/6,-2/3,9/4],[5/8,7/24,209/96]];
+ const checks=[
+  ['单机的四步数值符合手算',targets.every(([g,v,w],i)=>equal(single[i],{g,v,w}))],
+  ['首步两边分别上交 −2 和 −6',parts[0].n===2&&parts[1].n===1&&eq(parts[0].total,-2)&&eq(parts[1].total,-6)],
+  ['首步平均梯度为 −8/3',eq(first.g,-8/3)],
+  ['双进程连续训练逐步对齐',single.every((row,i)=>equal(row,clean.continuous[i]))],
+  ['第二步断点保留完整状态',clean.saved.version===version&&clean.saved.cursor===2&&clean.saved.done===2&&eq(clean.saved.v,-11/3)&&eq(clean.saved.w,25/12)],
+  ['第三、四步续训结果与单机一致',clean.resumed.length===4&&!clean.first&&clean.resumed[2].batch==='CDA'&&single.every((row,i)=>equal(row,clean.resumed[i]))],
+  ['错误等权平均在第一步被识别',mean.first===1&&eq(mean.resumed[0].g,-3.5)],
+  ['动量丢失在第三步被识别',lost.first===3&&eq(lost.resumed[2].g,single[2].g)&&!eq(lost.resumed[2].w,single[2].w)],
+  ['游标错位时拒绝恢复',cur.error==='cursor'&&cur.resumed.length===2],
+  ['数据版本不一致时拒绝恢复',ver.error==='version'&&ver.resumed.length===2]
+ ];
+ const n=checks.filter(x=>x[1]).length;
+ $('auditBox').dataset.pass=String(n===checks.length);
+ $('verdict').textContent=n+' / '+checks.length+' 项通过';
+ $('results').innerHTML=checks.map(([title,ok])=>'<li class="'+(ok?'passed':'failed')+'"><b>'+(ok?'通过':'异常')+'</b>'+title+'</li>').join('');
+}
+$('examples').innerHTML=Object.entries(dataset).map(([name,[x,y]])=>'<div><b>'+name+'</b><span>预约 '+x+'　</span><span>客流 '+y+'</span></div>').join('');
+document.querySelectorAll('[data-step]').forEach(button=>button.addEventListener('click',()=>{step=+button.dataset.step;render()}));
+$('fault').addEventListener('change',e=>setFault(e.target.value));
+$('restore').addEventListener('click',()=>setFault('normal'));
+$('audit').addEventListener('click',audit);
+setFault('normal');
+</script>
+</body>
+</html>

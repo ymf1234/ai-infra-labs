@@ -1,0 +1,229 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小梯度消失了，放大能救回来吗 · AI Infra 第九季 第 171 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-9" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第九季 · 第 171 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-9"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../170/index.html">← 第 170 课</a><a href="../172/index.html">第 172 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第九季　/　第 171 课</div>
+    <h1>混合精度<span class="teal">：小梯度消失了，放大能救回来吗</span></h1>
+    <p>用半精度格式复现梯度下溢，比较缩放顺序，验证遇到溢出时两份副本都跳过本次更新。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local" hidden><video></video><nav class="chapters"></nav>
+<input id="auto" type="checkbox"><button id="resume"></button><button id="jumpLab"></button></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s9-bili="171" href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=11" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 171 课，小梯度消失了，放大能救回来吗">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:13</h2>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=11&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=11&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>复现小数消失</a>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=11&amp;t=95" target="_blank" rel="noopener noreferrer"><span>01:35</span>改动缩放顺序</a>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=11&amp;t=162" target="_blank" rel="noopener noreferrer"><span>02:42</span>保存更新细节</a>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=11&amp;t=230" target="_blank" rel="noopener noreferrer"><span>03:50</span>识别放大过头</a>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=11&amp;t=295" target="_blank" rel="noopener noreferrer"><span>04:55</span>同步跳步</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=11" target="_blank" rel="noopener noreferrer">第 171 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-171.srt" download="AI-Infra-171.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/171.md">图文教程</a>
+  <a href="../../season9/实验输出对照.html#lesson-171">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>按顺序运行五格代码，只用 Python 标准库。用 Python 标准库真实转换半精度数值，单独观察舍入和溢出。梯度缩放和跳步用教学规则模拟。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-171-Colab.ipynb" download="AI-Infra-171-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-171-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>明明算出一个很小的梯度，为什么换个格式保存就变成了零？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验</h2>
+<p style="margin-top:8px">把很小和很大的梯度放在同一次更新里。依次运行 <code>vals,ok,nxt = check([2**-26,16],s)</code>，让 s 分别取 1、4、4096。把每次的 <code>vals[0]/s</code> 与原值比较。只看 ok 就能保证两个梯度都被保留了吗？</p>
+<details><summary>做完再核对变式</summary><p>缩放 1 倍时没有溢出，ok 为真，但小梯度已舍入到零。4 倍时小梯度达到半精度最小正数，大梯度为 64，两项都可还原。4096 倍时小梯度可还原，大梯度却溢出，整次更新跳过。有限性检查发现不了已经归零的值。</p></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">检查训练记录时，把损失缩放倍数、非有限梯度次数和实际更新次数放在一起。发现小梯度过早归零，先定位第一次舍入发生在哪，再检查更新所用的主权重精度。这里用标准库转换数值格式，其他运算保留较高精度，两个副本也是单机模拟，不能据此推断硬件加速效果。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://arxiv.org/abs/1710.03740">混合精度训练原论文 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.python.org/3/library/struct.html">Python 标准库 · 半精度浮点格式 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.nvidia.com/deeplearning/performance/mixed-precision-training/index.html">NVIDIA · 损失缩放与溢出处理 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-9"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../170/index.html">← 第 170 课</a><a href="../172/index.html">第 172 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第九季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/171.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 171, "starts": [0.0, 31.044, 94.664, 161.5, 229.944, 295.46], "duration": 372.684, "chaps": ["今天的任务", "复现小数消失", "改动缩放顺序", "保存更新细节", "识别放大过头", "同步跳步"], "pauses": [87.019, 153.951, 219.9, 287.431, 354.397], "steps": [{"name": "复现小数消失", "title": "梯度在哪一步变成了零", "note": "先保留原值，再做一次格式转换", "text": "先给球馆预测器一个刻意缩小的测试输入，大小是八千一百九十二分之一，方便观察舍入发生在哪。把权重设成一，目标设成零，预测残差就等于输入，残差再乘一次输入就是这条记录的梯度。这个正数很小，写进十六位半精度格式时，连最小正数的一半都不到，所以读回来变成了零。\n\n第一格用标准库把数装进两个字节，再从里面取出来，分别打印原始梯度和转换后的结果。为了方便比较，再把半精度能表示的最小正数打印出来，它正好是原始梯度的四倍。这里真正做了数值格式转换，前面的乘法仍由普通浮点数完成，方便把这一次舍入单独找出来。", "code": "import struct,math\ndef half(v):\n    raw=struct.pack(\">e\",v)\n    return struct.unpack(\">e\",raw)[0]\nx=1/8192\nw,y=1.0,0.0\ng=(w*x-y)*x\ntiny=2**-24\nprint(g,half(g),tiny)\nassert g>0 and half(g)==0 and 4*g==tiny\nassert half(3*tiny/4)==half(tiny)==tiny", "quiz": ["原始梯度在什么地方变成了零？", ["输入生成时", "写入半精度时", "乘输入之前"], 1, "较高精度下梯度为正数，写入半精度后它离零最近。"], "lab": ["检查最小正数附近", "半精度最小正数是二的负二十四次方，采用就近舍入。", [["最小正数的四分之一", "变为零", "离零更近。"], ["最小正数的四分之三", "最小正数", "离最小正数更近。"], ["最小正数本身", "数值不变", "恰好可以表示。"]]]}, {"name": "改动缩放顺序", "title": "什么时候放大才来得及", "note": "反向前放大损失，更新前还原", "text": "把损失乘上四千零九十六，乘数不随权重变化，反向求导时梯度也会跟着放大同样的倍数。小白试了相反的顺序，先把小梯度写成半精度，再把读出的零放大，得到的依然是零。橘子让放大的梯度先通过半精度这一步，再用较高精度除回原来的倍数，成功拿回最初的数。\n\n看第二格，代码先放大残差，再去乘输入，这正是放大后的损失对权重求导得到的结果。这组数特意选成二的整数次幂，还原后能和原始值完全相等，普通小数通常仍会留下舍入误差。如果更早的前向计算已经丢了信息，放大后面的损失也补不回来，缩放的位置要放在出问题的环节之前。", "code": "scale=4096\nscaled=half((scale*(w*x-y))*x)\nrestored=scaled/scale\nlate=half(g)*scale\nprint(scaled,restored,late)\nassert scaled==2**-14 and restored==g\nassert late==0 and half(g*4)/4==g", "quiz": ["先把梯度舍入成零，再乘四千零九十六，会怎样？", ["仍然为零", "恢复原始梯度", "变成无穷大"], 0, "已经舍入为零的数乘有限倍数仍是零，需要提前缩放。"], "lab": ["选择转换位置", "原始梯度是半精度最小正数的四分之一。", [["直接存", "读回零", "数值太小。"], ["放大四倍再存", "可以还原", "写入值恰好是最小正数。"], ["放大四千零九十六倍", "可以还原", "写入值为二的负十四次方。"]]]}, {"name": "保存更新细节", "title": "梯度没丢，权重怎么还没变", "note": "更新主权重，再生成低精度副本", "text": "换一组更容易看清更新的数字，让权重从一开始，每次减去八千一百九十二分之一，连续减四次。如果每次更新完就把权重写回半精度，这点变化都会被舍去，下一次读取时又得从一开始。现在单独留一份三十二位的主权重，把每次变化积累在这里，只有拿去做低精度计算时才转换。\n\n第三格并排列出两种保存方式，每行依次是直接存的权重、主权重和从主权重转换的副本。请特别看最后一行，直接存的还是一，主权重已经少了两千零四十八分之一，半精度副本也跟着变了。这次用固定的更新量隔离保存误差，即使保留主权重，特别小的变化仍可能超出它的精度。", "code": "def single(v):\n    return struct.unpack(\">f\",struct.pack(\">f\",v))[0]\ndirect=master=1.0\ndelta=1/8192\nfor _ in range(4):\n    direct=half(direct-delta)\n    master=single(master-delta)\n    print(direct,master,half(master))\nassert direct==1 and master==1-1/2048\nassert half(master)==master", "quiz": ["四次更新后，哪种做法保留了累积变化？", ["每次都写回半精度", "每次重新读取初始值", "用三十二位主权重更新"], 2, "单次变化在三十二位格式中能保留，累计四次后低精度副本也能看出差异。"], "lab": ["试几次更新", "初始为一，每次减去八千一百九十二分之一，只看主权重的累计改变量。", [["一次", "一小格", "主权重保留这次变化。"], ["两次", "两小格", "累计减去四千零九十六分之一。"], ["四次", "四小格", "累计减去两千零四十八分之一。"]]]}, {"name": "识别放大过头", "title": "一个分量溢出，其他参数还更新吗", "note": "整个优化器跳过本步，缩小倍数", "text": "再给预测器一个大一点的梯度十六，乘上刚才的缩放倍数，得到六万五千五百三十六。半精度能表达的最大有限值是六万五千五百零四，这次写入会溢出，程序用无穷大记录它。只要这个优化器管理的梯度里出现非有限值，我们就跳过本次更新，权重和已有的动量一起保留。\n\n第四格给一组梯度同时放进一和十六，检查每个分量是否有限，别只检查排在第一位的小数。看输出里的状态记录，更新次数仍然为零，缩放倍数从四千零九十六减半到两千零四十八。减半属于这次演示的调节规则，下一次要从原来的计算重新得到梯度，不能拿无穷大直接除以二。", "code": "def store(v):\n    try:\n        return half(float(v))\n    except (OverflowError,struct.error):\n        return math.copysign(math.inf,v)\ndef check(grads,s):\n    vals=[store(v*s) for v in grads]\n    valid=all(map(math.isfinite,vals))\n    return vals,valid,s if valid else s/2\nstate=(1.0,0.25,0)\nvals,ok,next_scale=check([1,16],scale)\nprint(vals,ok,next_scale,state)\nassert not ok and math.isinf(vals[1])\nassert next_scale==2048 and store(16*next_scale)==32768", "quiz": ["出现无穷大时，本例怎样处理已有动量？", ["清零", "保持不变", "继续累积无穷大"], 1, "整个优化器都不执行这次更新，所以已有动量不会被修改。"], "lab": ["改变缩放倍数", "固定原始梯度为十六，观察放大后的半精度数。", [["放大一千零二十四倍", "一万六千三百八十四", "能保存。"], ["放大两千零四十八倍", "三万二千七百六十八", "能保存。"], ["放大四千零九十六倍", "溢出", "本步跳过更新。"]]]}, {"name": "同步跳步", "title": "只有一边超出范围怎么办", "note": "两个副本对这次更新做同一决定", "text": "把刚才的两个分量换成两个进程各自拿到的梯度，零号拿到一，放大四千零九十六倍仍然可以保存。一号手里的梯度是十六，用相同倍数会超出半精度的有限范围，不能直接拿来更新。如果零号照常往前走，一号留在原地，下一轮它们手里的权重和动量就会分开。\n\n请运行最后一格，先检查本轮的两个标记，只要其中一个不合格，两边都保留原状态，更新次数仍然为零。再把倍数降到二千零四十八，重新用这组数做一次演练，两个梯度还原后的平均值是八点五。这次两边都完成一次相同的更新，实际使用训练框架时要核实梯度通信的精度、缩放策略和不同进程的处理顺序。", "code": "def joint(old,s):\n    pairs=[check([grad],s) for grad in (1.,16.)]\n    flags=[p[1] for p in pairs]\n    if not all(flags):\n        return old,flags\n    avg=sum(p[0][0]/s for p in pairs)/2\n    result=[]\n    for weight,momentum,steps in old:\n        v=.5*momentum+avg\n        result.append((weight-.01*v,v,steps+1))\n    return result,flags\ncopies=[state,state]\npaused,flags=joint(copies,scale)\nprint(flags,paused)\nassert flags==[True,False] and paused==copies\ndone,flags=joint(paused,next_scale)\nprint(flags,done)\nassert all(flags) and done[0]==done[1] and done[0][1:]==(8.625,1)", "quiz": ["一号出现非有限梯度，本课的零号怎么办？", ["独自更新", "一起跳过本次更新", "把一号的梯度改成零"], 1, "两份参数和优化器状态需要保持一致，下一轮共同调整缩放倍数。"], "lab": ["模拟全局决定", "两边采用相同倍数，只在检查通过后更新。", [["两边正常", "共同更新", "先合并再使用"], ["仅一边异常", "共同跳步", "保留各自原状态"], ["降低倍数后通过", "共同更新", "用重新计算的梯度"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra9-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和练习记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('放大后还能写进半精度吗？','正整数梯度乘二的整数次幂，超过最大有限值时按本课规则跳步。色条表示占有限范围的比例。',[['梯度大小',1,32,16],['二的指数',0,14,12]],(g,k)=>{const x=g*2**k;return [x>65504?'跳过这一步':'可以写入','放大后为 '+x+'，最大有限值为 65504。',Math.min(1,x/65504)]})
+
+</script></body></html>

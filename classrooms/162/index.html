@@ -1,0 +1,229 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>为什么要往梯度的反方向走 · AI Infra 第九季 第 162 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-9" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第九季 · 第 162 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-9"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../161/index.html">← 第 161 课</a><a href="../163/index.html">第 163 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第九季　/　第 162 课</div>
+    <h1>梯度检查<span class="teal">：为什么要往梯度的反方向走</span></h1>
+    <p>用两侧损失复算梯度，抓出漏乘输入的错误，再试出学习率过大和差分间隔过小的后果。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local" hidden><video></video><nav class="chapters"></nav>
+<input id="auto" type="checkbox"><button id="resume"></button><button id="jumpLab"></button></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s9-bili="162" href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=2" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 162 课，为什么要往梯度的反方向走">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:45</h2>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=2&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=2&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>先试左右两边</a>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=2&amp;t=93" target="_blank" rel="noopener noreferrer"><span>01:33</span>用斜率查梯度</a>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=2&amp;t=152" target="_blank" rel="noopener noreferrer"><span>02:32</span>找到漏掉的因子</a>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=2&amp;t=213" target="_blank" rel="noopener noreferrer"><span>03:33</span>调整步幅</a>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=2&amp;t=273" target="_blank" rel="noopener noreferrer"><span>04:33</span>检查数值精度</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=2" target="_blank" rel="noopener noreferrer">第 162 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-162.srt" download="AI-Infra-162.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/162.md">图文教程</a>
+  <a href="../../season9/实验输出对照.html#lesson-162">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>按顺序运行五格代码，只用 Python 标准库。对同一个平方损失比较手写梯度和中心差分。改变输入后，差分函数也要读取新输入。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-162-Colab.ipynb" download="AI-Infra-162-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-162-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>梯度写成了负四，怎样只靠几次预测，检查这个数字算得对不对？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验</h2>
+<p style="margin-top:8px">设 <code>f = lambda v: loss(v,3,3)</code>，在 t 取 1 和 0.75 时分别比较 <code>numerical(f,t,1/8)</code>、<code>grad(t,3,3)</code> 和漏乘输入的 <code>3*t-3</code>。为什么只在第一处检查会放过错误？</p>
+<details><summary>做完再核对变式</summary><p>当 t 为 1，预测恰好命中，残差为零。三项检查都给出 0。当 t 为 0.75，差分与正确梯度都为 −2.25，漏乘输入的结果只有 −0.75。补一个残差非零且输入不为 1 的点，错误就暴露了。</p></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">给手写的求导函数准备几个不同尺度的输入，固定同一批数据，先用双精度做中心差分，再试几档间隔。检查点要避开不可导的折角，随机操作也要固定。这里的二次损失正好便于手算，复杂模型通常只能要求两种结果在误差范围内一致。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://cs231n.github.io/neural-networks-3/">斯坦福 CS231n · 用中心差分检查梯度 ↗</a></p><p><a target="_blank" rel="noopener" href="https://developers.google.com/machine-learning/crash-course/linear-regression/gradient-descent">Google 机器学习速成课程 · 梯度下降 ↗</a></p><p><a target="_blank" rel="noopener" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season9/engine/README.md">球馆客流预测器 · 用标准库做双进程训练与断点演练 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-9"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../161/index.html">← 第 161 课</a><a href="../163/index.html">第 163 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第九季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/162.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 162, "starts": [0.0, 31.14, 92.816, 151.708, 213.0, 273.068], "duration": 345.084, "chaps": ["今天的任务", "先试左右两边", "用斜率查梯度", "找到漏掉的因子", "调整步幅", "检查数值精度"], "pauses": [84.828, 144.991, 205.645, 265.925, 328.768], "steps": [{"name": "先试左右两边", "title": "系数变大，损失往哪走？", "note": "只改系数，输入保持相同", "text": "取出同一张练习记录，二十人预约，三十人到场，用十人作单位，输入就是二，目标就是三。起点系数仍然取零点五，预测值是一，减去三得到负二，残差平方再除以二，损失等于二。这次先把学习率放到一旁，在起点左右各走四分之一，看看损失朝哪一边变小。\n\n第一格同一个函数连算三次，左边系数零点二五，中间零点五，右边零点七五。从左到右读出三点一二五、二和一点一二五，往右试的那一次最接近真实客流。三次预测只改了系数，如果连票上的预约人数也一起改，就分不清是什么让损失下降了。", "code": "from math import isclose\nx,y=2,3\nw,h=0.5,0.25\ndef loss(v,x=x,y=y):\n    return (v*x-y)**2/2\nleft,mid,right=[loss(v) for v in (w-h,w,w+h)]\nprint(left,mid,right)\nassert (left,mid,right)==(3.125,2,1.125)", "quiz": ["做这组三点试探时，应该固定什么？", ["输入和目标值", "每次的预测值", "每次的损失"], 0, "只改变被检查的参数，让损失的变化能归到这一个量上。"], "lab": ["围着起点选位置", "预测等于系数乘二，目标为三，单位十人。", [["系数零点二五", "损失三点一二五", "残差负二点五。"], ["系数零点五", "损失二", "残差负二。"], ["系数零点七五", "损失一点一二五", "残差负一点五。"]]]}, {"name": "用斜率查梯度", "title": "两边的损失要除以多远？", "note": "左右各走一步，间距是两步", "text": "想知道起点附近的坡有多陡，先算右边的损失减去左边的损失，得到负二。再看看两次试探的位置，左边离中心四分之一，右边也离中心四分之一，两点之间相隔一半。把刚才的负二除以零点五，算出来的斜率是负四，正好对上我们想检查的梯度。\n\n第二格把这套办法写成中心差分函数，传进去的是损失函数、当前系数和单边试探距离。再只用右边和中间两点算一次，结果就成了负三点五，少了左边的信息，斜率也变了。这道题的损失是二次函数，两侧对称取点刚好能抵消弯曲带来的那部分偏差。", "code": "def numerical(f,v,delta):\n    if delta\u003c=0 or v+delta==v or v-delta==v:\n        raise ValueError(\"step\")\n    diff=f(v+delta)-f(v-delta)\n    return diff/(2*delta)\ndef grad(v,x,y):\n    return (v*x-y)*x\ng=numerical(loss,w,h)\nslopes=[(mid-left)/h,(right-mid)/h,g]\nprint(slopes)\nassert slopes==[-4.5,-3.5,-4]\nassert g==grad(w,x,y)", "quiz": ["两边各移动四分之一，分母是多少？", ["四分之一", "二", "二分之一"], 2, "右侧位置减左侧位置，得到两个四分之一。"], "lab": ["换一种斜率", "沿着系数增大的方向相减，比较三组点。", [["左边到中间", "负四点五", "损失下降一点一二五。"], ["中间到右边", "负三点五", "损失下降零点八七五。"], ["左边到右边", "负四", "损失下降二，横跨半格。"]]]}, {"name": "找到漏掉的因子", "title": "梯度少乘一次，为什么没发现？", "note": "换掉恰好能掩盖错误的输入", "text": "橘子故意把梯度函数最后乘输入的那一步删掉，现在它只会交出预测减去实际得到的残差。第一张票只有十人预约，换算以后输入正好是一，少乘一个一，怎么比较都看不出区别。第二张换成二十人预约，输入变成二，错误程序报负二，而中心差分仍然算出负四。\n\n第三格对每张票单独建一个损失函数，保留同一个系数和目标，把两种梯度都记下来。再加一张没人预约的票，输入为零，预测永远是零，正确梯度也得是零，错误程序却给负三。只挑一个方便的输入很容易漏掉这种错误，所以同一段计算要换不同数值反复检查。", "code": "checks=[]\nfor a in (1,2,0):\n    wrong=w*a-y\n    exact=grad(w,a,y)\n    check=numerical(lambda v:loss(v,a,y),w,h)\n    assert isclose(exact,check)\n    checks.append((a,wrong,check))\nprint(checks)\nassert checks==[(1,-2.5,-2.5),(2,-4/2,-4),(0,-3,0)]", "quiz": ["为什么输入为一时没查出错误？", ["目标值变成零", "少乘一不改变结果", "差分不能检查梯度"], 1, "正确公式和错误公式恰好在这个输入上取值相同。"], "lab": ["把实际人数固定在三十", "系数固定零点五，输入以十人为单位，比较错误结果和正确结果。", [["输入一", "两者都是负二点五", "漏乘一无影响。"], ["输入二", "负二对负四", "少乘二。"], ["输入零", "负三对零", "预测与系数无关。"]]]}, {"name": "调整步幅", "title": "方向对了，走得远一定好吗？", "note": "从当前系数减去学习率乘梯度", "text": "刚才的梯度是负四，沿反方向更新，等于让原来零点五的系数往右边走。如果学习率取四分之一，系数正好增加一，走到一点五，预测三，损失降到零。同样的方向，如果把学习率调成一，系数就直接跑到四点五，预测九，损失反而涨到十八。\n\n请你先预测学习率取二分之一的结果，再把三种步幅交给代码，观察打印的最后一列。这一步从最低点的左侧跨到了同样远的右侧，损失回到原来的二，参数却已经不同。梯度只描述眼前这一小段的变化，能不能放心走那么远，还要把更新后的损失算出来核对。", "code": "trials=[]\nfor lr in (.25,.5,1):\n    after=w-lr*g\n    trials.append((lr,after,loss(after)))\nprint(trials)\nassert [t[-1] for t in trials]==[0,2,18]", "quiz": ["学习率取二分之一，更新后损失是多少？", ["二", "零", "十八"], 0, "系数变成二点五，预测五，残差二，损失二。"], "lab": ["从同一位置出发", "梯度固定为负四，改变学习率。", [["四分之一", "损失零", "刚好到最低点"], ["二分之一", "损失二", "跨到对面等远位置"], ["一", "损失十八", "跨得太远"]]]}, {"name": "检查数值精度", "title": "差分的距离越小越好吗？", "note": "先确认左右两点能被区分", "text": "用四分之一做间隔，在这个二次函数上，左右对称的取样正好给出了准确的斜率。现在把间隔缩到一千零二十四分之一，左右两个位置仍能分清楚，结果依然是负四。继续缩到十的负二十次方，浮点数能够表达的精度有限，两边的系数都被舍入到原来的零点五。\n\n先运行最后一格的加减比较，再看数值梯度函数遇到这个间隔时，能不能主动报告错误。如果直接拿两个一样的函数值相减，分子会变成零，容易让人误以为已经找到了最低点。以后检查复杂模型时可以试几个不同量级的间隔，结合浮点精度和损失曲线来判断结果是否可靠。", "code": "tiny=1e-20\nprint(w-tiny,w,w+tiny)\nassert w-tiny==w==w+tiny\nassert numerical(loss,w,1/1024)==-4\ntry: numerical(loss,w,tiny)\nexcept ValueError: print('间隔过小')\nelse: raise AssertionError", "quiz": ["差分两侧的位置舍入成同一个数，应当怎么做？", ["把梯度记成零", "确认已经收敛", "换能区分两侧的间隔"], 2, "两次求值实际在同一处，无法提供斜率信息。"], "lab": ["只换间隔", "固定系数零点五和同一条数据。", [["四分之一", "负四", "正好对称"], ["一千零二十四分之一", "负四", "左右位置仍然不同"], ["十的负二十次方", "拒绝计算", "左右位置均被舍入"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra9-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和练习记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('一步会跨过最低点吗？','预约量是二，实际客流是三，单位十人。系数起点用十分之一为单位，学习率用八分之一为单位。',[['起点乘十',1,25,5],['学习率乘八',0,8,1]],(a,b)=>{let w=a/10,g=(2*w-3)*2,v=w-b*g/8,l=(2*v-3)**2/2;return ['新系数 '+v.toFixed(2),'当前梯度 '+g.toFixed(2)+'，更新后损失 '+l.toFixed(3)+'。',Math.min(1,l/36)]})
+
+</script></body></html>

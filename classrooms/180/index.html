@@ -1,0 +1,229 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>让两个进程接力训完球馆预测器 · AI Infra 第九季 第 180 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-9" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第九季 · 第 180 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-9"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../179/index.html">← 第 179 课</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第九季　/　第 180 课</div>
+    <h1>第九季综合实战<span class="teal">：让两个进程接力训完球馆预测器</span></h1>
+    <p>运行两个本机子进程算局部梯度，把四次更新和单机逐步核对，模拟从第二步的记录恢复训练。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div id="local" hidden><video></video><nav class="chapters"></nav>
+<input id="auto" type="checkbox"><button id="resume"></button><button id="jumpLab"></button></div>
+<div class="screen" id="screen">
+  <a class="poster" data-s9-bili="180" href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=20" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 180 课，让两个进程接力训完球馆预测器">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:12</h2>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=20&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=20&amp;t=33" target="_blank" rel="noopener noreferrer"><span>00:33</span>四步基线</a>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=20&amp;t=97" target="_blank" rel="noopener noreferrer"><span>01:37</span>分发工作</a>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=20&amp;t=162" target="_blank" rel="noopener noreferrer"><span>02:42</span>同步一次</a>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=20&amp;t=222" target="_blank" rel="noopener noreferrer"><span>03:42</span>保存与重启</a>
+    <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=20&amp;t=284" target="_blank" rel="noopener noreferrer"><span>04:44</span>反向验收</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1ArUUznEr1/?p=20" target="_blank" rel="noopener noreferrer">第 180 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-180.srt" download="AI-Infra-180.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/180.md">图文教程</a>
+  <a href="../../season9/实验输出对照.html#lesson-180">实验输出对照</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>按顺序运行五格代码，只用 Python 标准库。每次分批计算都启动两个本机 Python 子进程。笔记本用 JSON 字符串演示保存与恢复，文末的独立程序会把检查点写到临时文件，再重启工作进程。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-180-Colab.ipynb" download="AI-Infra-180-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-180-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>让两个进程分头算梯度，第二步之后停下来，再启动还能走回原来的路吗？</h2></div>
+<p class="guide">跟橘子做五步实验。每一步都能展开讲解和代码，先试着做题，再用 Colab 核对结果。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<div class="jump"><button id="playstep" class="local-only">↻ 重看这一节</button><button id="next"></button><button class="primary local-only" id="cont">继续播放 ▶</button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验</h2>
+<p style="margin-top:8px">把首批顺序从 ABC 改为 BAC，令 <code>ps = split(.5,&quot;BAC&quot;)</code>。分别计算 <code>combine(ps)</code> 和 <code>sum(p[2]/p[3] for p in ps)/2</code>，交给 <code>update(.5,0.,g)</code>。同样三场比赛，只改变分配方式，哪种更新仍和原来的 <code>ref[0]</code> 对齐？</p>
+<details><summary>做完再核对变式</summary><p>零号拿 B、C，梯度和为 −6.5。一号拿 A，梯度和为 −1.5。两边合计除以 3 仍是 −8/3，新权重仍为 7/6。给每个进程一半权重会算出 −2.375，新权重变成 1.09375。原顺序用同一种错误算法得到 1.375。换分组能帮助发现样本权重错误。</p></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">把单机对照、分片明细和重启测试保留下来，再试自己的数据。基础笔记本用子进程计算梯度，主进程负责更新，断点用文本演练。拓展包里另有真正重启进程的训练实验。四条记录用来核对计算，不能据此判断实际客流预测效果或硬件加速比。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/tutorials/intermediate/ddp_tutorial.html">PyTorch 分布式数据并行 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.python.org/3/library/subprocess.html">Python 子进程通信 ↗</a></p><p><a target="_blank" rel="noopener" href="https://docs.pytorch.org/tutorials/beginner/saving_loading_models.html">PyTorch 保存训练状态 ↗</a></p><p><a target="_blank" rel="noopener" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season9/engine/README.md">球馆客流预测器 · 用标准库做双进程训练与断点演练 ↗</a></p><p><a target="_blank" rel="noopener" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season9/gloo/README.md">PyTorch DDP 与 Gloo · 对照连续训练和重启后的每一步 ↗</a></p><p><a target="_blank" rel="noopener" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season9/tokens/README.md">PyTorch DDP · 核对有效词元计数、梯度累积与延后同步 ↗</a></p></details></section>
+<p class="report-link"><a href="../../season9/结课验收台.html">打开结课验收台 →</a></p>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-9"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../179/index.html">← 第 179 课</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第九季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/180.md";
+}
+</script>
+<script>
+'use strict';
+const data={"n": 180, "starts": [0.0, 32.58, 97.472, 161.788, 221.736, 284.372], "duration": 371.652, "chaps": ["今天的任务", "四步基线", "分发工作", "同步一次", "保存与重启", "反向验收"], "pauses": [89.505, 155.484, 214.413, 276.061, 343.609], "steps": [{"name": "四步基线", "title": "为每一步留下可核对的答案", "note": "固定批次顺序和初始状态", "text": "我们先把四张比赛记录写成四对数字，每对左边是预约量，右边是到场量，单位都是十个人。这次分四批训练，前两批分别用三条和两条记录，后面两批再按给定顺序选三条和两条。初始权重取零点五，初始动量为零，每一步保留一半旧动量，学习率固定为四分之一。\n\n先不分工，让单机把每批的梯度加起来除以条数，更新动量之后再从权重里减去四分之一的新动量。运行这一格，观察四行记录里的权重，第二步约为二点零八三，第三步是二点二五。最后一步权重反而小了一些，先别判错，参数向哪个方向移动取决于这一步的梯度和历史动量。", "code": "from math import isclose\nrows = dict(A=(1,2),B=(2,4),C=(1,1),D=(2,3))\nbatches = ['ABC','BD','CDA','AB']\ndef update(w,v,g):\n    v = .5*v+g\n    return w-.25*v,v\ndef gradient(w,keys):\n    pairs = [rows[k] for k in keys]\n    return sum((w*x-y)*x for x,y in pairs)/len(keys)\nw,v = .5,0.\nref = []\nfor keys in batches:\n    g = gradient(w,keys)\n    w,v = update(w,v,g)\n    ref.append((w,v,g))\n    print(keys,w,v,g)\nassert isclose(ref[1][0],25/12) and isclose(w,209/96)", "quiz": ["这一段一共更新多少次参数？", ["十次", "四次", "两次"], 1, "四个批次各更新一次，批次中的每条记录都会贡献梯度。"], "lab": ["读取单机轨迹", "比较不同更新边界上的权重。", [["第一步", "约 1.167", "动量是负数"], ["第二步", "约 2.083", "准备保存"], ["第四步", "约 2.177", "以完整轨迹为准"]]]}, {"name": "分发工作", "title": "一边两条，另一边只有一条", "note": "让子进程报告梯度和以及条数", "text": "第一批的三条记录里，零号进程拿走第一条和第三条，在起点算出的梯度分别是负一点五和负零点五。一号进程只分到第二条，预约量二，实际客流四，算出的梯度正好是负六。两边都把自己的编号、收到的记录编号、梯度总和和样本条数交回来，先不改手里的权重。\n\n现在运行代码，主进程用两个线程分别等候两个新的解释器，传给它们相同的权重和各自的数据。观察打印的两份回执，零号交回负二和两条，一号交回负六和一条，与手算结果逐一比对。这份笔记本为了方便观察，每批都新开两个子进程，进程启动时间不能当作实际训练框架的通信开销。", "code": "import json,subprocess,sys\nfrom concurrent.futures import ThreadPoolExecutor\nchild = '''\nimport json,sys\nrank,w,items=json.load(sys.stdin)\ntotal=sum((w*x-y)*x for key,x,y in items)\nprint(json.dumps([rank,[r[0] for r in items],total,len(items)]))\n'''\ndef split(w,keys):\n    def run(rank):\n        ids = keys[rank::2]\n        items = [[k,*rows[k]] for k in ids]\n        job = json.dumps([rank,w,items])\n        p = subprocess.run([sys.executable,'-c',child],input=job,\n                           capture_output=True,text=True,check=True,timeout=15)\n        return json.loads(p.stdout)\n    with ThreadPoolExecutor(max_workers=2) as pool:\n        parts = list(pool.map(run,[0,1]))\n    for rank,(r,ids,s,n) in enumerate(parts):\n        assert r==rank and ids==list(keys[r::2]) and n==len(ids)\n    return parts\nparts = split(.5,batches[0])\nprint(parts)\nassert [p[2:] for p in parts]==[[-2.,2],[-6.,1]]", "quiz": ["第一批里零号要交回哪两个统计量？", ["负二和两条", "负一和两条", "负二和三条"], 0, "零号两条梯度相加为负二，计数为二。"], "lab": ["划分下一批", "按批内位置交替分配给零号和一号。", [["第一批三条", "两条和一条", "零号拿第一和第三条"], ["第二批两条", "一条和一条", "零号只拿第一条"], ["第三批三条", "两条和一条", "换了内容仍按位置分配"]]]}, {"name": "同步一次", "title": "先平均两边的梯度会差多少", "note": "按全批样本总数做一次除法", "text": "把零号的负二和一号的负六加起来，再除以三条记录，得到负三分之八。如果每个人都先除以自己的记录数，再让他们平分话语权，就会得到负三点五。从同一个起点更新，正确方法走到约一点一七，错误做法则会走到一点三七五。\n\n请把下一格里的两个结果并排打印，再把第一条单机记录拿出来，对照权重、动量和梯度。你还可以换成两条记录的第二批试一次，那时两边各拿一条，错误方法恰好也会答对。这就是我们故意交替安排奇数和偶数批量的原因，测试要覆盖能让差异显现出来的条件。", "code": "def combine(ps):\n    total = sum(p[2] for p in ps)\n    n = sum(p[3] for p in ps)\n    return total/n\ndef close(a,b):\n    return len(a)==len(b) and all(isclose(x,y,abs_tol=1e-10,rel_tol=0) for x,y in zip(a,b))\ng1 = combine(parts)\nwrong = sum(p[2]/p[3] for p in parts)/2\none = (*update(.5,0.,g1),g1)\nprint(one,update(.5,0.,wrong))\nassert close(one,ref[0]) and wrong==-3.5\nassert update(.5,0.,wrong)[0]==1.375", "quiz": ["两边的局部平均梯度分别是负一和负六，应该各占多少？", ["各一半", "三分之一和三分之二", "三分之二和三分之一"], 2, "零号负责两条，一号负责一条，按实际样本分配。"], "lab": ["选择合并规则", "从零点五开始，只算第一步。", [["梯度和除以三", "约 1.167", "对齐单机"], ["各自平均再平分", "1.375", "一号影响偏大"], ["直接用总和", "2.5", "梯度放大三倍"]]]}, {"name": "保存与重启", "title": "第二步结束该给明天留下什么", "note": "同一时刻保存权重、动量、游标与版本", "text": "做完第二步，手里的权重已经变成十二分之二十五，我们现在模拟球馆关门。第三批的下标是二，第一条是编号为第三个字母的记录，不能把第二批再学一遍。还要记住动量是负三分之十一，下一步更新会继续使用其中的一半。\n\n在程序里，先把前两步交给双进程计算，把同一时刻的两项数值连同步数、游标和版本写进文本。接着只用读回来的状态和原先的批次计划执行剩下两步，再检查恢复后的最后一行。这次进程只负责局部计算，主程序在内存里模拟保存和加载，拓展实验还会真正写入文件并重新启动。", "code": "def train(w,v,start,end):\n    history = []\n    for keys in batches[start:end]:\n        g = combine(split(w,keys))\n        w,v = update(w,v,g)\n        history.append((w,v,g))\n    return history\nhead = train(.5,0.,0,2)\nw,v,_ = head[-1]\nblob = json.dumps(dict(w=w,v=v,step=2,cursor=2,version='courts-v1'))\ndef resume(s):\n    if s['version']!='courts-v1' or s['cursor']!=s['step'] or s['step']!=2:\n        raise ValueError('断点不匹配')\n    return train(s['w'],s['v'],s['cursor'],4)\nsaved = json.loads(blob)\ntrack = head+resume(saved)\nprint(track[-1])\nassert close((w,v),(25/12,-11/3)) and close(track[-1],ref[-1])", "quiz": ["两步已经完成，这时恢复要从哪个批次开始？", ["第三批", "第一批", "第二批"], 0, "从零开始的游标二指向第三批，已经完成的两批不再计算。"], "lab": ["对照恢复清单", "第二步结束后再交班。", [["权重", "十二分之二十五", "影响下一批预测"], ["动量", "负三分之十一", "影响下一次更新"], ["游标", "二", "第三批从这里读取"]]]}, {"name": "反向验收", "title": "清零动量后，什么时候开始偏离", "note": "既要能复现，也要能发现错误", "text": "先检查完整的四步记录，每一步都对照单机权重、动量和梯度，容许小范围的浮点舍入。故意让恢复时的动量清零，两边在第三步开始前仍有相同的权重，这一步的梯度也会相同。再试着把游标往前挪一格，或者换成旧的数据版本，这两种情况都应该在恢复之前被拒绝。\n\n请比较正常和清零动量之后的第三步，正常权重是二点二五，错误路径只有一点七九左右。最后核对第四步，正常答案约为二点一七七，四条样本的任务只是检查训练过程，不能证明预测质量。如果想亲手追踪框架怎样同步，接着打开实战包的双进程实验，把每一条更新都和这张单机答卷对一遍。", "code": "assert len(track)==len(ref)==4\nfor a,b in zip(track,ref):\n    assert close(a,b)\nbad = resume(dict(saved,v=0.))\nprint(track[2],bad[0])\nassert close([bad[0][2]],[ref[2][2]])\nassert not close(bad[0],ref[2])\nfor case in [dict(saved,cursor=1),dict(saved,version='old')]:\n    try: resume(case)\n    except ValueError as err: print(err)\n    else: raise AssertionError\nprint('全部四步通过',track[-1][0])", "quiz": ["清零旧动量后的第三步，哪一项仍然能与单机对上？", ["更新后的动量", "本步计算的梯度", "更新后的权重"], 1, "梯度使用更新前的权重和同一批样本，旧动量影响的是随后发生的更新。"], "lab": ["排查恢复故障", "从完全相同的第二步记录开始，只改一项。", [["动量清零", "第三步偏离", "历史贡献丢失"], ["游标改成一", "拒收", "和已完成步数不符"], ["数据版本过旧", "拒收", "无法保证数据顺序"]]]}]};
+const el=id=>document.getElementById(id), video=document.querySelector('video'), online=document.body.classList.contains('online');
+const key='aiinfra9-step-'+data.n;
+let state={right:[],time:0,page:0,auto:true,lab:{}},current=0,last=0,waiting=-1;
+try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const btn=(label,action,parent)=>{const b=document.createElement('button');b.textContent=label;b.onclick=action;parent.appendChild(b);return b}
+const seekLabel=t=>[Math.floor(t/60),Math.floor(t%60)].map(x=>('0'+x).slice(-2)).join(':');
+const put=(id,t)=>{el(id).textContent=t};
+const result=(id,title,body,bad=false)=>{let e=el(id);e.hidden=false;e.classList.toggle('wrong',bad);let a=document.createElement('strong');a.textContent=title;e.replaceChildren(a,document.createTextNode(body))}
+const go=id=>el(id).scrollIntoView({block:'start'});
+const playAt=t=>{if(online)return;video.currentTime=t;last=t;el('stop').hidden=true;waiting=-1;video.play().catch(()=>put('message','请点击视频播放，确认同目录有配套 MP4。'));go('local')};
+const chapters=data.chaps.map((name,i)=>{let b=btn(name,()=>{draw(Math.max(0,i-1));playAt(data.starts[i])},document.querySelector('.chapters')),s=document.createElement('span');s.textContent=seekLabel(data.starts[i]);b.prepend(s);return b});
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+function progress(){
+ tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+ put('meter','已答对 '+state.right.length+' / 5');
+ el('finish').hidden=state.right.length<5;
+ put('finish','五题全部答对！再试试下方滑块，找出一个能改变结论的条件。');
+ save()
+}
+function draw(i){
+ current=state.page=i;
+ let s=data.steps[i], [name,hint,opts]=s.lab,[title,choices,correct,reason]=s.quiz;
+ put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+ put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);
+ el('detail').open=false;el('feedback').hidden=true;el('conditions').replaceChildren();el('answers').replaceChildren();
+ put('next',i===4?'回到第一步 ↑':'下一步 →');el('next').onclick=()=>{draw((i+1)%5);go('practice')};
+ const cases=opts.map(([t,a,b],j)=>btn(t,()=>{cases.forEach((x,k)=>x.setAttribute('aria-pressed',k===j));result('outcome',a,b);state.lab[i]=j;save()},el('conditions')));
+ if(state.lab[i]!==undefined&&cases[state.lab[i]])cases[state.lab[i]].click();else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+ const picks=choices.map((t,j)=>{let b=btn(t,()=>{
+  let good=j===correct;picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+  if(good&&!state.right.includes(i))state.right.push(i);
+  result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+ },el('answers'));let a=document.createElement('b');a.textContent='ABC'[j];b.prepend(a);return b});
+ if(state.right.includes(i))picks[correct].click();progress()
+}
+el('auto').checked=state.auto;el('auto').onchange=e=>{state.auto=e.target.checked;save()};
+el('jumpLab').onclick=()=>{video.pause();go('practice')};
+el('playstep').onclick=()=>playAt(data.starts[current+1]);
+el('cont').onclick=()=>playAt(waiting<0?video.currentTime:data.pauses[waiting]+.12);
+el('reset').onclick=()=>{
+ if(!confirm('清除本课的答题和练习记录？'))return;
+ video.pause();if(video.readyState)video.currentTime=0;
+ state={right:[],time:0,page:0,auto:true,lab:{}};last=0;waiting=-1;
+ el('auto').checked=true;el('stop').hidden=el('resume').hidden=true;draw(0)
+};
+if(!online){
+ let resume=state.time;
+ if(resume>4&&resume<data.duration-2){el('resume').hidden=false;put('resume','从 '+seekLabel(resume)+' 继续');el('resume').onclick=()=>playAt(resume)}
+ video.onplay=()=>{el('resume').hidden=el('stop').hidden=true;waiting=-1};
+ video.onerror=()=>put('message','请解压完整课程包，将视频与课堂放在同一文件夹。');
+ video.onseeked=()=>{last=video.currentTime};
+ video.ontimeupdate=()=>{
+  const t=video.currentTime;
+  let k=0;data.starts.forEach((x,i)=>{if(t>=x)k=i});chapters.forEach((b,i)=>b.setAttribute('aria-current',i===k));
+  if(!video.seeking&&!video.paused&&state.auto){
+   const j=data.pauses.findIndex((x,i)=>last<x&&x<=t&&!state.right.includes(i));
+   if(j>=0){video.pause();waiting=j;draw(j);el('stop').hidden=false;put('stop','视频已暂停 · 第 '+(j+1)+' 题，作答后可继续听讲解。');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});go('practice')}
+  }
+  last=t;if(t>0){state.time=t;save()}
+ };
+ chapters[0].setAttribute('aria-current','true')
+}
+draw(state.page);
+function calculator(title,tip,fields,compute){
+ put('calcTitle',title);put('calcTip',tip);
+ const inputs=fields.map(([name,min,max,value,step=1])=>{
+  let label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+  Object.assign(x,{type:'range',min,max,step,value});x.oninput=update;
+  label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+ });
+ function update(){
+  const v=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+  let [a,b,f]=compute(...v);put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+ }
+ update()
+}
+calculator('少数样本的声音会被放大多少？','沿用首步的局部平均梯度，零号为负一，一号为负六。调整各自样本数，比较两种算法。',[['零号条数',1,10,2],['一号条数',1,10,1]],(a,b)=>{let g=-(a+6*b)/(a+b);return ['按样本合并 '+g.toFixed(4),'直接平均为 -3.5。按样本更新后，权重为 '+(.5-.25*g).toFixed(4)+'。',b/(a+b)]})
+
+</script></body></html>
