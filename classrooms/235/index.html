@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>攒几轮梯度再更新，步数怎么算 · AI Infra 第十二季 第 235 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-12" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十二季 · 第 235 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-12"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../234/index.html">← 第 234 课</a><a href="../236/index.html">第 236 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第十二季　/　第 235 课</div>
+    <h1>训练预算<span class="teal">：攒几轮梯度再更新，步数怎么算</span></h1>
+    <p>在末尾残组也执行更新的约定下，核对更新次数和最后一次平均梯度。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s12-bili="235" href="https://www.bilibili.com/video/BV1V4UXzLE2H/?p=15" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 235 课，攒几轮梯度再更新，步数怎么算">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 04:29</h2>
+    <a href="https://www.bilibili.com/video/BV1V4UXzLE2H/?p=15&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1V4UXzLE2H/?p=15&amp;t=29" target="_blank" rel="noopener noreferrer"><span>00:29</span>先划完整组</a>
+    <a href="https://www.bilibili.com/video/BV1V4UXzLE2H/?p=15&amp;t=75" target="_blank" rel="noopener noreferrer"><span>01:15</span>清点最后一组</a>
+    <a href="https://www.bilibili.com/video/BV1V4UXzLE2H/?p=15&amp;t=121" target="_blank" rel="noopener noreferrer"><span>02:01</span>列出更新日程</a>
+    <a href="https://www.bilibili.com/video/BV1V4UXzLE2H/?p=15&amp;t=167" target="_blank" rel="noopener noreferrer"><span>02:47</span>核对尾组平均</a>
+    <a href="https://www.bilibili.com/video/BV1V4UXzLE2H/?p=15&amp;t=213" target="_blank" rel="noopener noreferrer"><span>03:33</span>找固定分母误差</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1V4UXzLE2H/?p=15" target="_blank" rel="noopener noreferrer">第 235 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-235.srt" download="AI-Infra-235.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/235.md">图文教程</a>
+  <a href="../../season12/实验输出对照.html#lesson-235">实验输出对照</a>
+  <a href="../../season12/index.html">第十二季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-235-Colab.ipynb" download="AI-Infra-235-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-235-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>计划写着每轮十个微批，每四个微批更新一次。</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 找固定分母误差对照</h2>
+<p style="margin-top:8px">先按微批总数为10，累积轮数为4计算，再换一个条件，对比梯度低估量。 依次试试「原设置」、「微批总数7」、「微批总数6」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>原设置 → 4.75　固定微批总数为10、累积轮数为4，先记下基准。</li><li>微批总数7 → 1.5　微批总数改为7，从第一格重算，梯度低估量降到1.5。</li><li>微批总数6 → 2.75　微批总数改为6，从第一格重算，梯度低估量降到2.75。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">这里每个微批只贡献一条等权记录，最后不够一组也照常更新。真实语言模型任务要按有效词元等实际目标数处理不等长批次。先记录训练器对尾组的策略，再设置预热步数、存档频率和日志横轴。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/docs/accelerate/en/usage_guides/gradient_accumulation">Accelerate · 梯度累积 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://huggingface.co/docs/transformers/en/main_classes/optimizer_schedules">Transformers · 学习率计划 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-12"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../234/index.html">← 第 234 课</a><a href="../236/index.html">第 236 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第十二季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 235, "starts": [0.0, 28.596, 74.888, 120.892, 167.472, 212.972], "duration": 269.46, "chaps": ["今天的任务", "先划完整组", "清点最后一组", "列出更新日程", "核对尾组平均", "找固定分母误差"], "pauses": [63.846, 109.963, 156.529, 201.309, 252.647], "steps": [{"name": "先划完整组", "title": "先划完整组，比较完整组数", "note": "这个数字还没有算上最后不够四个的部分", "lab": ["先划完整组对照", "先按微批总数为10，累积轮数为4计算，再换一个条件，对比完整组数。", [["原设置", "2组", "固定微批总数为10、累积轮数为4，先记下基准。"], ["微批总数4", "1组", "微批总数改为4，从第一格重算，完整组数降到1组。"], ["微批总数12", "3组", "微批总数改为12，从第一格重算，完整组数升到3组。"]]], "quiz": ["微批总数改为4，完整组数约为多少？", ["2组", "1组", "3组"], 1, "原设置下完整组数为2组。微批总数改为4，从第一格重算，完整组数降到1组。"], "code": "from math import isclose\n# x 表示微批总数，y 表示累积轮数\nx, y = (10, 4)\nmicro = list(range(1,x+1))\nfull = len(micro)//y\nprint(\"完整组数\", round(full, 4))\nif (x, y) == (10, 4):\n    assert isclose(full, 2, abs_tol=0.000051)", "text": "给十个微批依次编号，一到十也正好是这十个教学梯度。每积累四个微批，优化器就有一份完整的更新材料。初始完整组数为 2组。\n\n用整数除法得到完整组的数量。这个数字还没有算上最后不够四个的部分。 试把微批总数改为4，重算后完整组数降到1组。"}, {"name": "清点最后一组", "title": "清点最后一组，追踪余下微批", "note": "是否丢弃余数由训练约定决定", "lab": ["清点最后一组对照", "先按微批总数为10，累积轮数为4计算，再换一个条件，对比余下微批。", [["原设置", "2个", "固定微批总数为10、累积轮数为4，先记下基准。"], ["微批总数5", "1个", "微批总数改为5，从第一格重算，余下微批降到1个。"], ["微批总数8", "0个", "微批总数改为8，从第一格重算，余下微批降到0个。"]]], "quiz": ["微批总数改为8，余下微批约为多少？", ["0个", "2个", "1个"], 0, "原设置下余下微批为2个。微批总数改为8，从第一格重算，余下微批降到0个。"], "code": "tail = x%y\nprint(\"余下微批\", round(tail, 4))\nif (x, y) == (10, 4):\n    assert isclose(tail, 2, abs_tol=0.000051)", "text": "整除后再看余数，就知道最后还有几个微批没有归入完整组。前两组消耗八个微批，余下编号九和十。初始余下微批为 2个。\n\n余数恰好为零时，不应该凭空补出一次空更新。是否丢弃余数由训练约定决定。 试把微批总数改为5，重算后余下微批降到1个。"}, {"name": "列出更新日程", "title": "列出更新日程，核算更新次数", "note": "十个微批就会对应三个更新时刻", "lab": ["列出更新日程对照", "先按微批总数为10，累积轮数为4计算，再换一个条件，对比更新次数。", [["原设置", "3次", "固定微批总数为10、累积轮数为4，先记下基准。"], ["微批总数5", "2次", "微批总数改为5，从第一格重算，更新次数降到2次。"], ["累积轮数3", "4次", "累积轮数改为3，从第一格重算，更新次数升到4次。"]]], "quiz": ["微批总数改为5，更新次数约为多少？", ["3次", "4次", "2次"], 2, "原设置下更新次数为3次。微批总数改为5，从第一格重算，更新次数降到2次。"], "code": "groups = [micro[i:i+y] for i in range(0,x,y)]\nupdates = len(groups)\nassert updates==full+int(tail>0)\nprint(\"更新次数\", round(updates, 4))\nif (x, y) == (10, 4):\n    assert isclose(updates, 3, abs_tol=0.000051)", "text": "这次规定一轮结束时把余下的微批也提交一次。用步长为四的切片得到实际分组，再和完整组数加一次尾组核对。初始更新次数为 3次。\n\n优化器每更新一次才推进一次本课的学习率计划。十个微批就会对应三个更新时刻。 试把微批总数改为5，重算后更新次数降到2次。"}, {"name": "核对尾组平均", "title": "核对尾组平均，核对末组均值", "note": "统一用列表实际长度，两个分支都能处理", "lab": ["核对尾组平均对照", "先按微批总数为10，累积轮数为4计算，再换一个条件，对比末组均值。", [["原设置", "9.5", "固定微批总数为10、累积轮数为4，先记下基准。"], ["微批总数9", "9", "微批总数改为9，从第一格重算，末组均值降到9。"], ["微批总数12", "10.5", "微批总数改为12，从第一格重算，末组均值升到10.5。"]]], "quiz": ["微批总数改为12，末组均值约为多少？", ["9.5", "10.5", "9"], 1, "原设置下末组均值为9.5。微批总数改为12，从第一格重算，末组均值升到10.5。"], "code": "last = groups[-1]\nmean = sum(last)/len(last)\nprint(\"末组均值\", round(mean, 4))\nif (x, y) == (10, 4):\n    assert isclose(mean, 9.5, abs_tol=0.000051)", "text": "取出真正提交的最后一组，查看它实际有几条记录。九和十加起来十九，除以二得到九点五。初始末组均值为 9.5。\n\n如果微批数量恰好整除，最后一组也会有完整的四个。统一用列表实际长度，两个分支都能处理。 试把微批总数改为9，重算后末组均值降到9。"}, {"name": "找固定分母误差", "title": "找固定分母误差，先看梯度低估量", "note": "把微批总数换成八，你会看到这类尾组偏差消失", "lab": ["找固定分母误差对照", "先按微批总数为10，累积轮数为4计算，再换一个条件，对比梯度低估量。", [["原设置", "4.75", "固定微批总数为10、累积轮数为4，先记下基准。"], ["微批总数7", "1.5", "微批总数改为7，从第一格重算，梯度低估量降到1.5。"], ["微批总数6", "2.75", "微批总数改为6，从第一格重算，梯度低估量降到2.75。"]]], "quiz": ["十个等权微批每四个一组，最后的梯度和除以几？", ["二", "四", "十"], 0, "尾组只含九和十两个微批，平均时按实际个数除。"], "code": "wrong = sum(last)/y\ngap = mean-wrong\nassert gap>=0\nprint(\"梯度低估量\", round(gap, 4))\nif (x, y) == (10, 4):\n    assert isclose(gap, 4.75, abs_tol=0.000051)", "text": "如果一直除以配置的累积轮数，十九除以四就只剩四点七五。用正确均值减这个结果，得到本次被低估的梯度量。初始梯度低估量为 4.75。\n\n这组梯度都是正数，负梯度时应另看方向和绝对值。把微批总数换成八，你会看到这类尾组偏差消失。 试把微批总数改为7，重算后梯度低估量降到1.5。"}], "outputs": ["完整组数 2", "余下微批 2", "更新次数 3", "末组均值 9.5", "梯度低估量 4.75"]};
+const key='aiinfra12-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/235.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('训练预算实验','拖动两项输入，按顺序重算五格。色条显示最后一项在本课取值范围内的相对位置。',[["微批总数", 4, 12, 10], ["累积轮数", 2, 5, 4]],(x,y)=>{const p=[[2,0,2,3.5,0],[1,1,2,4,2.6667],[1,0,1,2.5,0],[0,4,1,2.5,0.5],[2,1,3,5,2.5],[1,2,2,4.5,1.5],[1,1,2,5,3.75],[1,0,1,3,0],[3,0,3,5.5,0],[2,0,2,5,0],[1,2,2,5.5,2.75],[1,1,2,6,4.8],[3,1,4,7,3.5],[2,1,3,7,4.6667],[1,3,2,6,1.5],[1,2,2,6.5,3.9],[4,0,4,7.5,0],[2,2,3,7.5,2.5],[2,0,2,6.5,0],[1,3,2,7,2.8],[4,1,5,9,4.5],[3,0,3,8,0],[2,1,3,9,6.75],[1,4,2,7.5,1.5],[5,0,5,9.5,0],[3,1,4,10,6.6667],[2,2,3,9.5,4.75],[2,0,2,8,0],[5,1,6,11,5.5],[3,2,4,10.5,3.5],[2,3,3,10,2.5],[2,1,3,11,8.8],[6,0,6,11.5,0],[4,0,4,11,0],[3,0,3,10.5,0],[2,2,3,11.5,6.9]][(x-4)*4+(y-2)];return ['梯度低估量 '+p[4]+'','完整组数 '+p[0]+'组'+'，'+'余下微批 '+p[1]+'个'+'，'+'更新次数 '+p[2]+'次'+'，'+'末组均值 '+p[3]+'',Math.max(0,Math.min(1,(p[4]-(0))/(8.8)))]})
+</script></body></html>
