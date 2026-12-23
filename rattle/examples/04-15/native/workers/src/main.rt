@@ -1,0 +1,27 @@
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
+
+fn serve(stock: &Mutex<u8>, sold: &Mutex<u8>, seen: &AtomicUsize) {
+    let mut left = stock.lock();
+    let mut done = sold.lock();
+    if *left > 0 && *done < 255 {
+        *left -= 1;
+        *done += 1;
+    }
+    seen.fetch_add(1, Ordering::Relaxed);
+}
+
+#[unconfined]
+fn main() {
+    let stock = Mutex::new(2u8);
+    let sold = Mutex::new(0u8);
+    let seen = AtomicUsize::new(0);
+    thread::join(
+        || serve(&stock, &sold, &seen),
+        || serve(&stock, &sold, &seen),
+    );
+    let left = stock.into_inner();
+    let done = sold.into_inner();
+    println!("free {} sold {} visits {}", left, done, seen.load(Ordering::Relaxed));
+}

@@ -1,0 +1,90 @@
+Rattle 咖啡店 · 数学证明与报表对照
+2026-12-23  Darwin x86_64  macOS 26.7.4
+在 math 目录运行。记录中的 $d 指向临时输出目录。
+
+Count.lean  SHA-256 cc9f4f8d4fbc910faaf88b6f589029eb8713e9655f58b0b5b89db439ad934c27
+report.rs  SHA-256 24094f4d1a87e1fa536c2ca006ca30d703692e5d4f94c366ef411fd69c96783b
+
+第 5、6 课 · Lean 4
+lean-4.36.0-darwin.tar.zst 647745019 字节
+SHA-256 476f9dcf7bee6a070e39a6b15cab7ada48b0086bd91d6e61aa1a454d3da409ce
+与官方发布清单相符。
+$ lean --version
+Lean (version 4.36.0, x86_64-apple-darwin24.6.0, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+$ lean Count.lean
+"tea"
+none
+9
+'ledger' does not depend on any axioms
+退出码 0
+
+临时反例。只把 atOrder 调用中的下标 2 改成 3。
+$ lean BadIndex.lean
+BadIndex.lean:8:45: error: Tactic `decide` proved that the proposition
+  3 < ["tea", "coffee", "tea"].length
+is false
+none
+9
+'ledger' does not depend on any axioms
+退出码 1 （预期拒绝）
+
+临时反例。只去掉归纳命令中的 generalizing start。
+$ lean FixedStart.lean
+"tea"
+none
+FixedStart.lean:32:38: error: Function expected at
+  ih
+but this term has type
+  drive start rest = start + batch rest
+
+Note: Expected a function because this term is being applied to the argument
+  (start + a)
+9
+'ledger' depends on axioms: [sorryAx]
+退出码 1 （预期拒绝）
+
+第 8 课 · 菜单报表
+$ rustc --version
+rustc 1.96.0 (ac68faa20 2026-05-25)
+$ rustc --edition=2021 -D warnings report.rs -o "$d/report"
+退出码 0
+$ rustc --edition=2021 -D warnings --test report.rs -o "$d/report_tests"
+退出码 0
+$ "$d/report_tests" --test-threads=1
+running 8 tests
+test tests::both_result_paths_borrow_input ... ok
+test tests::checks_each_name_separately ... ok
+test tests::compare_with_an_independent_small_menu ... ok
+test tests::no_tokens_means_no_rows ... ok
+test tests::preserves_case_and_punctuation ... ok
+test tests::rejects_first_overflow_in_input_order ... ok
+test tests::rows_ignore_arrival_order ... ok
+test tests::splits_whitespace_including_unicode ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+退出码 0
+
+$ "$d/report"
+coffee 1
+tea 2
+退出码 0
+
+$ "$d/report" "tea Tea tea!"
+Tea 1
+tea 1
+tea! 1
+退出码 0
+
+$ "$d/report" ""
+（标准输出为空）
+退出码 0
+
+$ "$d/report" "$(printf 'tea %.0s' {1..256})"
+标准输出为空，标准错误如下
+超过 255 杯，报表未导出。首个超限饮品为 tea
+退出码 2
+
+与第 8 课 Python report 逐项比对，12 组样本一致。
+样本包括空串、制表与换行、全角空格、大小写与标点、255 / 256 杯边界和两种首个超限顺序。
+
+以上是 Lean 定理和 Rust 基线的独立检查。Rattle 的构建、证明与运行单独核对。

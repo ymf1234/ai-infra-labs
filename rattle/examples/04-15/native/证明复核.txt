@@ -1,0 +1,85 @@
+== scan/specs/Lib.antt ==
+scan-eq tail (start + cup)  →  scan-eq tail start
+error: `omega`: the goal does not follow from what it read. All of that holds, and the goal fails, at `scan start (cup ∷ tail)` = 1, `start` = 0, `cup` = 0, `total tail` = 0, `scan start tail` = 0. These values may be no real counterexample: `omega` takes `scan start (cup ∷ tail)` for a number of its own, and may not know how it depends on `start`. It read 1 hypothesis about numbers. It passed over 1 in reach that it does not read. A fact that it needs may stand in no hypothesis: hand it over in the list, `omega h`
+  --> scan/specs/Lib.antt:15:30
+   |
+15 | scan-eq (cup ∷ tail) start = omega (scan-eq tail start)
+   |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+      `grind` with the same list may prove it: it also splits on the premise of a hypothesis, opens more records and compares products by their factors
+
+found 1 error
+exit=1
+
+== pick/proofs/Lib.antt ==
+inl smaller ↦ grind_qf  →  inl smaller ↦ ?
+error: this hole needs `known.if-x-y.value ≡ larger known.args.x known.args.y`
+  --> pick/proofs/Lib.antt:15:19
+   |
+15 |     inl smaller ↦ ?
+   |                   ^
+    this_target : ThisTarget
+    known : needs.max-known-2 {𝓁}
+    smaller : record {if-x-y : record {is : known.args.x < known.args.y}; value-is : Equal {𝓁} ℕ known.if-x-y.value known.args.y}
+
+found 1 error
+exit=1
+
+== lanes/src/main.rt ==
+[ 0, 255, 2, 1 ]  →  [ 255, 255, 2, 1 ]
+error: computed as far as they go, the two types differ only where one has `255` (expected) and the other has `0` (found)
+  --> lanes/proofs/Lib.antt:14:3
+   |
+14 |   known.add.ensures.value ∙ λ j.
+   |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      expected type `next_four-ensures-as-written {𝓁} record {} known.this-call known.add.result`, but this has type `known.add.result ≡ 0 ∷ 255 ∷ 2 ∷ 1 ∷ []`
+      one side (found) is shown computed, as a hole's goal is
+      (to paste this, add: from Rattle.lanes.crate.contracts use next_four-ensures-as-written; from std.List use [], ◌∷◌; from std.Path use ◌≡◌)
+
+found 1 error
+exit=1
+
+== shift/src/main.rt ==
+n > 255 - current  →  n >= 255 - current
+error: `add_batch` has goals that its tactic doesn't prove
+ --> shift/src/main.rt:2:1
+  |
+2 | fn add_batch(current: u8, n: u8) -> (bool, u8)
+  | ^
+      this-call : ThisCall
+      args : { current : ℕ; n : ℕ; }
+      ranges : { current : args.current < (2 ^ 8); n : args.n < (2 ^ 8); }
+      if-n-eq0 : { is : ¬ (args.n ≡ 0); }
+      if-n-current : { is : args.n < (255 - args.current); }
+      -- no longer known: if-n-eq0, if-n-current
+      if-n-eq0 : { value : TupleOf (cons Bool (cons ℕ nil)); branch :
+      | inl way
+        if-n-eq0 : { is : args.n ≡ 0; }
+        value-is : if-n-eq0.value ≡ (false, args.current)
+      | inr way
+        if-n-eq0 : { is : ¬ (args.n ≡ 0); }
+        if-n-current : { value : TupleOf (cons Bool (cons ℕ nil)); branch :
+        | inl way
+          if-n-current : { is : (255 - args.current) ≤ args.n; }
+          value-is : if-n-current.value ≡ (false, args.current)
+        | inr way
+          if-n-current : { is : args.n < (255 - args.current); }
+          value-is : if-n-current.value ≡ (true, args.current + args.n)
+        }
+        ranges-if-n-current : { value-field-1 : if-n-current.value.1 < (2 ^ 8); }
+        value-is : if-n-eq0.value ≡ if-n-current.value
+      }
+      ranges-if-n-eq0 : { value-field-1 : if-n-eq0.value.1 < (2 ^ 8); }
+    goal returns-clause-accept, line 13 : ⟦0 < n → current + n ≤ 255 → result ≡ (true, current + n)⟧ where current = args.current, n = args.n, result = if-n-eq0.value
+    if a goal is false, fix the code, its contract or an invariant
+    otherwise answer each goal in proofs/, like this:
+      from RattleGenerated.Prelude use ThisTarget
+      mod proofs ⦃this_target : ThisTarget⦄ where
+      from Rattle.shift.crate.needs use add_batch-returns-clause-accept-goal
+      pub add_batch-returns-clause-accept {𝓁} : add_batch-returns-clause-accept-goal {𝓁}
+      -- A tactic sees inside an `unfoldable` spec only with the line `unfolding NAME` here.
+      add_batch-returns-clause-accept known = grind_qf
+
+found 1 error
+exit=1
+
+临时改动的 4 个副本均按预期拒绝。

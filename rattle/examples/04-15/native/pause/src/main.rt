@@ -1,0 +1,25 @@
+use core::future::{Future, pending, ready};
+use core::task::{Context, Poll, Waker};
+
+async fn receipt(wait: bool) -> u8 {
+    if wait {
+        pending::<()>().await;
+    }
+    ready(7u8).await
+}
+
+#[unconfined]
+fn inspect(wait: bool) {
+    let mut order = receipt(wait);
+    let mut context = Context::from_waker(Waker::noop());
+    match Future::poll(&pin mut order, &mut context) {
+        Poll::Pending => println!("pending"),
+        Poll::Ready(id) => println!("ready {}", id),
+    }
+}
+
+#[unconfined]
+fn main() {
+    inspect(true);
+    inspect(false);
+}

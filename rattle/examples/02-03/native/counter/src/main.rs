@@ -1,0 +1,20 @@
+fn count(orders: &[&str], target: &str) -> usize {
+    let mut total = 0usize;
+    for item in orders {
+        if *item == target {
+            total += 1;
+        }
+    }
+    total
+}
+
+fn main() {
+    let orders = ["tea", "coffee", "tea"];
+    println!("tea = {}", count(&orders, "tea"));
+    println!("milk = {}", count(&orders, "milk"));
+    println!("empty = {}", count(&[], "tea"));
+    println!("case = {}", count(&["Tea", "tea!", "tea"], "tea"));
+    println!("blank = {}", count(&["", "tea", ""], ""));
+    println!("solo = {}", count(&["tea"], "tea"));
+    println!("other = {}", count(&["coffee"], "tea"));
+}
