@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>客流算对了为何仍不能上线 · AI Infra 第十七季 第 335 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-17" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十七季 · 第 335 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-17"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../334/index.html">← 第 334 课</a><a href="../336/index.html">第 336 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第十七季　/　第 335 课</div>
+    <h1>联合验收<span class="teal">：客流算对了为何仍不能上线</span></h1>
+    <p>从同一服务入口回放两场预测和三条问询，分别注入模型、规则和漏回包故障，核对发布结论。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s17-bili="335" href="https://www.bilibili.com/video/BV16YUQzHERH/?p=15" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 335 课，客流算对了为何仍不能上线">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:06</h2>
+    <a href="https://www.bilibili.com/video/BV16YUQzHERH/?p=15&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV16YUQzHERH/?p=15&amp;t=33" target="_blank" rel="noopener noreferrer"><span>00:33</span>把答案先封好</a>
+    <a href="https://www.bilibili.com/video/BV16YUQzHERH/?p=15&amp;t=98" target="_blank" rel="noopener noreferrer"><span>01:38</span>验算客流误差</a>
+    <a href="https://www.bilibili.com/video/BV16YUQzHERH/?p=15&amp;t=162" target="_blank" rel="noopener noreferrer"><span>02:42</span>把旧地址混进去</a>
+    <a href="https://www.bilibili.com/video/BV16YUQzHERH/?p=15&amp;t=226" target="_blank" rel="noopener noreferrer"><span>03:46</span>从同一入口回放</a>
+    <a href="https://www.bilibili.com/video/BV16YUQzHERH/?p=15&amp;t=291" target="_blank" rel="noopener noreferrer"><span>04:51</span>把关发布条件</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV16YUQzHERH/?p=15" target="_blank" rel="noopener noreferrer">第 335 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-335.srt" download="AI-Infra-335.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/335.md">图文教程</a>
+  <a href="../../season17/实验输出对照.html#lesson-335">实验输出对照</a>
+  <a href="../../season17/index.html">第十七季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-335-Colab.ipynb" download="AI-Infra-335-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-335-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>两场比赛平均只差一个人，把车引到了旧停车场，这版能上线吗？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 读出回放结论</h2>
+<p style="margin-top:8px">五份回执已经齐全，查规要求三题全对，预测允许平均绝对误差至多两人。 依次试试「两人且三题通过」、「一人且两题通过」、「三人且一题通过」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>两人且三题通过 → 可以进入演练　误差恰好等于上限。</li><li>一人且两题通过 → 查规失败　预测不能代替咨询验收。</li><li>三人且一题通过 → 两项都失败　留下两个原因，分别回查。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">把预测和查询的样例保存在待测版本之外，给每次回放留下请求编号、实际输出和失败原因。再分别破坏一项，确认检查确实会拦住问题。本课只有五条虚构记录，过关仅代表可以进入下一轮发布演练，负载和真实场次仍需另测。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://developers.google.com/machine-learning/guides/rules-of-ml">Google 机器学习工程规则 · 独立测试基础设施 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.mean_absolute_error.html">scikit-learn 指标文档 · 平均绝对误差 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://docs.python.org/3/library/unittest.html">Python 标准库 · 测试用例与测试集 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season17/extras/README.md">第十七季拓展实验 · AI Infra 综合项目 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-17"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../334/index.html">← 第 334 课</a><a href="../336/index.html">第 336 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第十七季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 335, "starts": [0.0, 32.676, 97.712, 161.572, 225.576, 290.804], "duration": 365.892, "chaps": ["今天的任务", "把答案先封好", "验算客流误差", "把旧地址混进去", "从同一入口回放", "把关发布条件"], "pauses": [88.451, 153.062, 216.635, 281.964, 347.779], "steps": [{"name": "把答案先封好", "title": "怎样防止改错规则还得满分？", "note": "验收答案与服务数据分开保存", "lab": ["查看验收卡背面", "三张查询卡都用东馆第十天的同一份有效规定。", [["北门停车", "答复并引用", "地点应为二号停车场。"], ["存包", "拒答", "清单中没有存包规定。"], ["停车", "追问", "两个入口对应不同地点。"]]], "quiz": ["候选版本把二号停车场误写成四号，哪种做法能发现？", ["直接拿候选规则生成答案", "单独保存事先核准的地址", "只核对有没有返回字符串"], 1, "期望值和待测规则同步变化，会让错误解释成正确，必须有独立对照。"], "code": "from fractions import Fraction\nfrom statistics import mean\nrequests={\"F1\":(\"预测\",80),\"F2\":(\"预测\",120),\n          \"Q1\":(\"查规\",\"北门停车\"),\"Q2\":(\"查规\",\"存包\"),\"Q3\":(\"查规\",\"停车\")}\nexpected={\"F1\":65,\"F2\":95,\n          \"Q1\":(\"答复\",\"二号停车场\",(\"东馆\",\"P1\",10)),\n          \"Q2\":(\"拒答\",None,None),\"Q3\":(\"追问\",None,None)}\nfids=[\"F1\",\"F2\"]\nqids=[\"Q1\",\"Q2\",\"Q3\"]\nprint(sorted(requests),sorted(expected),len(fids),len(qids))\nassert set(requests)==set(expected)==set(fids+qids)\nassert all(requests[i][0]==\"预测\" for i in fids)\nassert all(requests[i][0]==\"查规\" for i in qids)", "text": "给 5 道题各留一份输入和一份标准答案。requests 只存任务和输入，例如 F1 交给模型的是预约 80 人，实际到场 65 人写在 expected 里。先比两边编号集合，再确认 F1、F2 都走预测，另三张卡都走查规。若把标准地址从待测手册临时抄来，手册写错时答案也会跟着错，编号再齐也验不出来。"}, {"name": "验算客流误差", "title": "一场少一人一场多一人能抵吗？", "note": "每场先取绝对值再求平均", "lab": ["改变预测结果", "实际到场六十五人和九十五人，平均绝对误差至多两人。", [["六十四和九十六", "平均差一人", "两场各差一人。"], ["六十二和九十六", "平均差两人", "三加一再除以二，压线通过。"], ["六十二和九十七", "平均差二点五人", "绝对偏差合计五人，超过四人。"]]], "quiz": ["两场分别少估三人、多估一人，平均绝对误差是多少？", ["一人", "四人", "两人"], 2, "先取绝对值得三和一，总和四除以两场得到两人，恰好达标。"], "code": "train=[(50,40),(100,80),(150,120)]\nw=Fraction(sum(x*y for x,y in train),sum(x*x for x,y in train))\ndef predict(weight,booked):\n    if type(booked) is not int or not 0\u003c=booked\u003c=500:\n        raise ValueError(\"预约人数不合法\")\n    return int(weight*booked+Fraction(1,2))\ndef mae(out):\n    def error(i):\n        return out[i]-expected[i]\n    errors=map(error,fids)\n    return mean(map(abs,errors))\ntrial={i:predict(w,requests[i][1]) for i in fids}\nbase={i:predict(1,requests[i][1]) for i in fids}\nprint(w,trial,mae(trial),mae(base))\nassert w==Fraction(4,5) and trial=={\"F1\":64,\"F2\":96}\nassert mae(trial)==1 and mae(base)==20", "text": "三场训练数据的预约数与到场数乘积之和为 28000，预约数平方和为 35000，系数约分得到五分之四。对 80 和 120 人的预约分别报 64 和 96 人，与实际相比少 1 人、多 1 人。mae 先取绝对值再平均，结果是 1 人。换成直接照报预约数的基线，两次偏差为 15 和 25 人，平均达到 20 人。"}, {"name": "把旧地址混进去", "title": "三个应答状态全对就够了吗？", "note": "地点和引用也要逐项比对", "lab": ["对查规结果做小改动", "另外两题保持正确，第一题要同时核对动作、地址和引用。", [["只改地址", "两题通过", "二号换成四号就失分。"], ["只改引用日期", "两题通过", "地点碰巧正确也不能引用错版。"], ["保留正确三项", "三题通过", "其余两题的动作和空字段也一致。"]]], "quiz": ["旧版为什么能通过只检查状态的测试？", ["它同样返回答复状态", "它的地点也正确", "它自动改回了第十天版本"], 0, "状态只能说明程序采取的动作，旧版也会答复，地址和引用却不对。"], "code": "rules={\"P1\":({\"北门\",\"停车\"},\"二号停车场\",10),\n       \"P2\":({\"南门\",\"停车\"},\"一号停车场\",1),\n       \"T1\":({\"北门\",\"检票\"},\"三号窗口\",1)}\nwrong=dict(rules,P1=({\"北门\",\"停车\"},\"四号停车场\",1))\ndef ask(book,text):\n    q={text[i:i+2] for i in range(0,len(text),2)}\n    ids=sorted(i for i,(tags,_,_) in book.items() if q and q\u003c=tags)\n    if not ids:\n        return \"拒答\",None,None\n    if len(ids)!=1 or len(q)!=2:\n        return \"追问\",None,None\n    i=ids[0]\n    _,address,start=book[i]\n    return \"答复\",address,(\"东馆\",i,start)\ndef passed(out):\n    return sum(out[i]==expected[i]\n               for i in qids)\ngood={i:ask(rules,requests[i][1]) for i in qids}\nbad={i:ask(wrong,requests[i][1]) for i in qids}\nprint(good[\"Q1\"],bad[\"Q1\"],passed(good),passed(bad))\nassert all(bad[i][0]==expected[i][0] for i in qids)\nassert passed(good)==3 and passed(bad)==2", "text": "同样回放 3 条问询，把北门规定替换为第一天的旧指引，bad 仍然依次给出答复、拒答和追问。拆开 Q1 回执才发现，二号停车场变成四号，引用的生效日也从 10 退回到 1。passed 将每份完整回执与事先核准的元组比对，正确清单通过 3 题，错版只通过 2 题。单查动作会把两套都放行。"}, {"name": "从同一入口回放", "title": "收到五张回执就齐了吗？", "note": "同时核对回执数量和编号集合", "lab": ["调整回执堆", "预期编号共五个且各出现一次，允许到达顺序改变。", [["倒序送达", "齐全", "总数与编号集合都相符。"], ["缺一份再复制另一份", "编号不齐", "总数对了，集合少一项。"], ["五份齐全再多一份", "总量不符", "六份回执不能直接转字典。"]]], "quiz": ["五张不同回执全都在，另多了一份副本，哪项能发现？", ["只看不同编号的集合", "检查回执总数", "只看第一份地址"], 1, "集合去掉了重复项，收到六份而非五份要靠总数检查才能发现。"], "code": "def serve(request,weight,book):\n    task,value=request\n    if task==\"预测\":\n        return predict(weight,value)\n    if task==\"查规\":\n        return ask(book,value)\n    raise ValueError(task)\ndef replay(weight,book):\n    return [(i,serve(req,weight,book)) for i,req in requests.items()]\ndef complete(rows):\n    ids=[i for i,_ in rows]\n    goal=set(expected)\n    return (len(ids)==len(goal)\n            and set(ids)==goal)\nrows=replay(w,rules)\nmixed=[row for row in rows if row[0]!=\"Q2\"]+[rows[2]]\nextra=rows+[rows[2]]\nprint([(len(r),complete(r)) for r in (rows,mixed,extra)])\nassert complete(rows[::-1]) and not complete(mixed) and not complete(extra)", "text": "由 serve 统一分发任务，先把返回的编号和结果逐条装进列表。抽走 Q2，再抄一份 Q1，总数仍为 5，不同编号却只剩 4 个。另一种错误是原有 5 份都在，额外又来一份 Q1，集合对得上，总数却变成 6。complete 同时比较数量和集合，能识别两种问题，也允许完整的回执倒序送达。"}, {"name": "把关发布条件", "title": "一项优秀能抵掉另一项失误吗？", "note": "完整、误差达标、三题全对缺一不可", "lab": ["读出回放结论", "五份回执已经齐全，查规要求三题全对，预测允许平均绝对误差至多两人。", [["两人且三题通过", "可以进入演练", "误差恰好等于上限。"], ["一人且两题通过", "查规失败", "预测不能代替咨询验收。"], ["三人且一题通过", "两项都失败", "留下两个原因，分别回查。"]]], "quiz": ["新版本平均绝对误差为零，查规通过两题，结论如何？", ["直接发布", "只记录三项平均分", "暂缓并检查查规"], 2, "两项条件必须同时成立，一张查规卡出错就不满足本轮发布条件。"], "code": "def gate(rows):\n    if not complete(rows):\n        return [\"回执\"]\n    out=dict(rows)\n    failed=[]\n    if mae(out)>2:\n        failed.append(\"预测\")\n    if passed(out)!=3:\n        failed.append(\"查规\")\n    return failed or [\"通过\"]\nmissing=[row for row in rows if row[0]!=\"Q2\"]\nruns=[rows,replay(1,rules),replay(w,wrong),missing,replay(1,wrong)]\nreport=[gate(run) for run in runs]\nprint(report)\nassert report==[[\"通过\"],[\"预测\"],[\"查规\"],[\"回执\"],[\"预测\",\"查规\"]]\nassert gate(mixed)==gate(extra)==gate([])==[\"回执\"]", "text": "检查发布条件时，gate 先拦住回执不齐的批次，避免漏答被当成少考一道题。回执齐全才检查平均绝对误差是否至多 2 人、查规是否 3 题全对。把系数改为 1 会单独触发预测失败，换上旧地址则只报查规失败。两处一起改，report 末项应同时留下两个原因，方便复查。通过只对本轮搭配和样例有效。"}], "outputs": ["['F1', 'F2', 'Q1', 'Q2', 'Q3'] ['F1', 'F2', 'Q1', 'Q2', 'Q3'] 2 3", "4/5 {'F1': 64, 'F2': 96} 1 20", "('答复', '二号停车场', ('东馆', 'P1', 10)) ('答复', '四号停车场', ('东馆', 'P1', 1)) 3 2", "[(5, True), (5, False), (6, False)]", "[['通过'], ['预测'], ['查规'], ['回执'], ['预测', '查规']]"]};
+const key='aiinfra17-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/335.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('这套版本能通过回放吗？','固定两场预测、三道查规题且回包齐全。平均绝对误差至多两人，查规三题全对。色条表示通过的任务占比。',[['两场绝对误差之和',0,40,2],['查规通过题数',0,3,2]],(a,b)=>{let ok=Number(a<=4)+Number(b===3);return [ok===2?'允许进入发布演练':'暂缓发布','平均绝对误差为 '+a/2+' 人，查规通过 '+b+' / 3。',ok/2]})
+</script></body></html>

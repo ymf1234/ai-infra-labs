@@ -1,0 +1,1251 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第十七季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第十七季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。不同设备和版本可能产生数值差异，优先检查形状、趋势和断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-321">第 321 课　服务验收单</option><option value="lesson-322">第 322 课　场次数据契约</option><option value="lesson-323">第 323 课　去重与更正</option><option value="lesson-324">第 324 课　时间切分</option><option value="lesson-325">第 325 课　基线与指标</option><option value="lesson-326">第 326 课　训练预测器</option><option value="lesson-327">第 327 课　模型交接</option><option value="lesson-328">第 328 课　推理接口</option><option value="lesson-329">第 329 课　批量推理</option><option value="lesson-330">第 330 课　查询缓存</option><option value="lesson-331">第 331 课　规则入库</option><option value="lesson-332">第 332 课　检索候选</option><option value="lesson-333">第 333 课　检索排序</option><option value="lesson-334">第 334 课　有据回答</option><option value="lesson-335">第 335 课　联合验收</option><option value="lesson-336">第 336 课　版本发布</option><option value="lesson-337">第 337 课　灰度分流</option><option value="lesson-338">第 338 课　运行监控</option><option value="lesson-339">第 339 课　故障回滚</option><option value="lesson-340">第 340 课　第十七季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-321"><div class="eyebrow">第 321 课　服务验收单</div><h2>球馆开门前怎样才算交付成功</h2><p>把两场客流和两道咨询写成验收样例，分别查误差、引文和拒答，再给出能复查的交付结论。</p><a href="../classrooms/321/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-321-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>谁在等这两个结果？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from statistics import mean
+booked = [80, 120]
+queries = [&quot;东馆北门停车&quot;, &quot;东馆存包&quot;]
+tasks = {&quot;预测&quot;, &quot;查规&quot;}
+sheet = {&quot;预测&quot;: booked, &quot;查规&quot;: queries}
+short = {&quot;预测&quot;: booked}
+missing = sorted(tasks.difference(short))
+sizes = [len(sheet[k]) for k in (&quot;预测&quot;, &quot;查规&quot;)]
+print(sizes, missing)
+assert sizes == [2, 2] and missing == [&quot;查规&quot;]
+assert tasks == set(sheet)</pre></details><pre>[2, 2] [&#x27;查规&#x27;]</pre><p><strong>核对要点</strong>　备水看人数，问路看依据</p></section>
+<section><h3><b>02</b>少报和多报能抵消吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">actual = [65, 95]
+pred = [64, 96]
+assert len(booked) == len(pred) == len(actual) &gt; 0
+pairs = zip(pred, actual)
+delta = [p-y for p,y in pairs]
+mae = mean(map(abs, delta))
+crowd_ok = mae &lt;= 2
+print(delta, mean(delta), mae, crowd_ok)
+assert delta == [-1, 1] and mean(delta) == 0
+assert mae == 1 and crowd_ok</pre></details><pre>[-1, 1] 0 1 True</pre><p><strong>核对要点</strong>　先逐场取绝对值，再平均</p></section>
+<section><h3><b>03</b>地点正确就能给分吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">key = queries[0]
+want = (&quot;二号停车场&quot;, &quot;P1&quot;)
+def park_ok(reply):
+    return reply == want
+cases = [(&quot;二号停车场&quot;, &quot;P1&quot;), (&quot;二号停车场&quot;, None), (&quot;一号停车场&quot;, &quot;P1&quot;)]
+parking = [park_ok(c) for c in cases]
+print(key, parking)
+assert parking == [True, False, False]</pre></details><pre>东馆北门停车 [True, False, False]</pre><p><strong>核对要点</strong>　答复和规则编号要能对上</p></section>
+<section><h3><b>04</b>查不到和没回应一样吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">unknown = (&quot;未查到&quot;, None)
+def abstain_ok(reply):
+    return reply == unknown
+replies = [(&quot;未查到&quot;, None), None, (&quot;未查到&quot;, &quot;P1&quot;)]
+refusal = [abstain_ok(r) for r in replies]
+print(queries[1], refusal)
+assert refusal == [True, False, False]</pre></details><pre>东馆存包 [True, False, False]</pre><p><strong>核对要点</strong>　明确拒答也要写进预期</p></section>
+<section><h3><b>05</b>有一张回执错了怎么办？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def failures(error, park, bag):
+    p = park_ok(park)
+    ok = p and abstain_ok(bag)
+    checks = {&quot;预测&quot;: error &lt;= 2,
+              &quot;查规&quot;: ok}
+    return [k for k,v in checks.items() if not v]
+good = failures(mae, cases[0], replies[0])
+bad = failures(mae, cases[1], replies[0])
+print(good, bad)
+assert good == [] and bad == [&quot;查规&quot;]
+assert failures(3, cases[1], replies[0]) == [&quot;预测&quot;, &quot;查规&quot;]</pre></details><pre>[] [&#x27;查规&#x27;]</pre><p><strong>核对要点</strong>　逐项记下原由，再决定交付</p></section>
+</article>
+<article id="lesson-322"><div class="eyebrow">第 322 课　场次数据契约</div><h2>一行坏数据会让看台多出多少人</h2><p>给场次记录写必填、类型和范围检查，隔离错行再按行号复查，算出多写一个零的影响。</p><a href="../classrooms/322/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-322-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>空白和零人能合并吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import Counter
+cols = (&quot;game&quot;, &quot;booked&quot;, &quot;actual&quot;)
+def shape(row):
+    if type(row) is not dict:
+        return &quot;非字典&quot;
+    for k in cols:
+        if k not in row:
+            return &quot;缺少&quot; + k
+    game = row[&quot;game&quot;]
+    if type(game) is not str or not game.strip():
+        return &quot;编号无效&quot;
+    return &quot;通过&quot;
+row = dict(game=&quot;A&quot;, booked=50, actual=0)
+missing = dict(game=&quot;B&quot;, booked=100)
+shapes = [shape(r) for r in [row, missing, dict(row, game=&quot;  &quot;)]]
+print(shapes)
+assert shapes == [&quot;通过&quot;, &quot;缺少actual&quot;, &quot;编号无效&quot;]
+assert shape(None) == &quot;非字典&quot;</pre></details><pre>[&#x27;通过&#x27;, &#x27;缺少actual&#x27;, &#x27;编号无效&#x27;]</pre><p><strong>核对要点</strong>　先查字段存在，再查字段值</p></section>
+<section><h3><b>02</b>一个勾怎么变成了一人？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def integer(v):
+    return type(v) is int
+values = [1, True, 1.0, &quot;1&quot;]
+flags = [(isinstance(v, int), integer(v)) for v in values]
+print(True + 1, flags)
+assert flags == [(True,True), (True,False), (False,False), (False,False)]
+assert not integer(False)</pre></details><pre>2 [(True, True), (True, False), (False, False), (False, False)]</pre><p><strong>核对要点</strong>　人数只接收原生整数</p></section>
+<section><h3><b>03</b>五百人坐满要退表吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def count_error(v):
+    if not integer(v):
+        return &quot;类型错误&quot;
+    if not 0 &lt;= v &lt;= 500:
+        return &quot;越界&quot;
+    return &quot;通过&quot;
+bounds = [count_error(v) for v in (-1, 0, 500, 501)]
+extra = 5000 - 500
+print(bounds, count_error(5000), extra)
+assert bounds == [&quot;越界&quot;, &quot;通过&quot;, &quot;通过&quot;, &quot;越界&quot;]
+assert count_error(5000) == &quot;越界&quot; and extra == 4500
+assert count_error(400) == &quot;通过&quot; and count_error(&quot;400&quot;) == &quot;类型错误&quot;</pre></details><pre>[&#x27;越界&#x27;, &#x27;通过&#x27;, &#x27;通过&#x27;, &#x27;越界&#x27;] 越界 4500</pre><p><strong>核对要点</strong>　整数通过后再验闭区间</p></section>
+<section><h3><b>04</b>收了五张表，哪里出了错？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def inspect_row(r):
+    reason = shape(r)
+    if reason != &quot;通过&quot;:
+        return reason
+    for k in cols[1:]:
+        reason = count_error(r[k])
+        if reason != &quot;通过&quot;:
+            return k + reason
+    return &quot;通过&quot;
+rows = [dict(row,actual=40), missing, dict(game=&quot;C&quot;,booked=True,actual=120),
+        dict(game=&quot;D&quot;,booked=500,actual=5000), dict(game=&quot;E&quot;,booked=80,actual=65)]
+def split(batch):
+    good, bad = [], {}
+    for i,r in enumerate(batch, 1):
+        reason = inspect_row(r)
+        if reason == &quot;通过&quot;:
+            good.append(i)
+        else:
+            bad[i] = reason
+    return good,bad
+good,bad = split(rows)
+print(good,bad)
+assert good == [1,5] and bad == {2:&quot;缺少actual&quot;,3:&quot;booked类型错误&quot;,4:&quot;actual越界&quot;}
+assert sorted(good + list(bad)) == list(range(1,6))</pre></details><pre>[1, 5] {2: &#x27;缺少actual&#x27;, 3: &#x27;booked类型错误&#x27;, 4: &#x27;actual越界&#x27;}</pre><p><strong>核对要点</strong>　行号和首个错误一起保留</p></section>
+<section><h3><b>05</b>改好三行，原表还在吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">counts = Counter(bad.values())
+fix = {2:{&quot;actual&quot;:80}, 3:{&quot;booked&quot;:150}, 4:{&quot;actual&quot;:500}}
+clean = [r.copy() for r in rows]
+for i,patch in fix.items():
+    clean[i-1].update(patch)
+passed, pending = split(clean)
+total = sum(r[&quot;actual&quot;] for r in clean)
+print(sorted(counts.items()), passed, pending, total)
+print(rows[3][&quot;actual&quot;], clean[3][&quot;actual&quot;])
+assert sorted(counts.values()) == [1,1,1]
+assert passed == [1,2,3,4,5] and pending == {} and total == 805
+assert rows[3][&quot;actual&quot;] == 5000 and clean[3][&quot;actual&quot;] == 500</pre></details><pre>[(&#x27;actual越界&#x27;, 1), (&#x27;booked类型错误&#x27;, 1), (&#x27;缺少actual&#x27;, 1)] [1, 2, 3, 4, 5] {} 805
+5000 500</pre><p><strong>核对要点</strong>　保存原件，副本重跑全部检查</p></section>
+</article>
+<article id="lesson-323"><div class="eyebrow">第 323 课　去重与更正</div><h2>同一场比赛有三张报表该信哪张</h2><p>以场次和版号归并消息，分清重发、更正与冲突，通过乱序重放核对最终人数和异常清单。</p><a href="../classrooms/323/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-323-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>为什么不能把三张表相加？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from itertools import permutations
+first = (&quot;A&quot;, 1, 50, 38)
+second = (&quot;A&quot;, 2, 50, 40)
+mail = [first, second, second]
+raw = sum(r[3] for r in mail)
+print(raw, raw - second[3])
+assert raw == 118 and raw - second[3] == 78</pre></details><pre>118 78</pre><p><strong>核对要点</strong>　累计快照覆盖旧值</p></section>
+<section><h3><b>02</b>两张表的身份怎么认？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def collect(events):
+    seen = {}
+    for g,v,b,a in events:
+        key = (g,v)
+        if key not in seen:
+            seen[key] = set()
+        seen[key].add((b,a))
+    return seen
+seen = collect(mail)
+print([(k,sorted(v)) for k,v in sorted(seen.items())])
+assert seen == {(&quot;A&quot;,1):{(50,38)}, (&quot;A&quot;,2):{(50,40)}}
+assert len(collect(mail + [(&quot;B&quot;,2,50,40)])) == 3</pre></details><pre>[((&#x27;A&#x27;, 1), [(50, 38)]), ((&#x27;A&#x27;, 2), [(50, 40)])]</pre><p><strong>核对要点</strong>　场次加版号识别同次上报</p></section>
+<section><h3><b>03</b>旧报表压轴，采用哪一张？</h3><details><summary>查看第 3 格代码</summary><pre class="code">late = [second,first]
+archive = collect(late)
+only_a = [v for g,v in archive
+          if g==&quot;A&quot;]
+v = max(only_a)
+body, = archive[(&quot;A&quot;,v)]
+print(late[-1][3], body[1], v)
+assert late[-1][3] == 38 and body == (50,40) and v == 2</pre></details><pre>38 40 2</pre><p><strong>核对要点</strong>　同场按数值挑最大版号</p></section>
+<section><h3><b>04</b>有人给第二版写了另一个数</h3><details><summary>查看第 4 格代码</summary><pre class="code">other = (&quot;B&quot;,1,100,80)
+conflict = (&quot;A&quot;,2,50,41)
+def merge(events):
+    history = collect(events)
+    blocked = set()
+    for (g,v),data in history.items():
+        if len(data) &gt; 1:
+            blocked.add(g)
+    result = {}
+    for (g,v),data in sorted(history.items()):
+        if g not in blocked:
+            body, = data
+            result[g] = (v, *body)
+    return result,sorted(blocked)
+mixed = mail + [other,conflict]
+resolved = merge(mixed)
+print(resolved, sorted(collect(mixed)[(&quot;A&quot;,2)]))
+assert resolved == ({&quot;B&quot;:(1,100,80)}, [&quot;A&quot;])
+assert merge(reversed(mixed)) == resolved</pre></details><pre>({&#x27;B&#x27;: (1, 100, 80)}, [&#x27;A&#x27;]) [(50, 40), (50, 41)]</pre><p><strong>核对要点</strong>　同一身份多份正文要隔离</p></section>
+<section><h3><b>05</b>同一批发两遍还会涨吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">batch = mail + [other]
+expect = ({&quot;A&quot;:(2,50,40),&quot;B&quot;:(1,100,80)}, [])
+assert merge(batch * 2) == expect
+orders = list(permutations(batch))
+for order in orders:
+    assert merge(order) == expect
+total = sum(r[2] for r in merge(batch)[0].values())
+print(total, len(orders), len(set(orders)))
+assert (total,len(orders),len(set(orders))) == (120,24,12)
+assert merge(batch + [(&quot;A&quot;,3,50,39)])[0][&quot;A&quot;] == (3,50,39)</pre></details><pre>120 24 12</pre><p><strong>核对要点</strong>　既查重复投递，也查顺序</p></section>
+</article>
+<article id="lesson-324"><div class="eyebrow">第 324 课　时间切分</div><h2>昨天的预测偷看了今天的答案吗</h2><p>从两种时间还原开赛前一小时的预约快照，按日期留出两场验证，再排除尚未到达的训练标签。</p><a href="../classrooms/324/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-324-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>同一张表为什么有两个时间？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from statistics import mean
+cut = -60
+old = (-120,-120,80)
+late = (-75,-50,83)
+made,seen,booked = late
+print(made &lt;= cut, seen &lt;= cut, seen-made, seen-cut)
+assert made &lt;= cut &lt; seen and seen - made == 25 and seen - cut == 10</pre></details><pre>True False 25 10</pre><p><strong>核对要点</strong>　先写清预测、生成和可见时刻</p></section>
+<section><h3><b>02</b>旧表和补传表该挑哪一份？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def at(records, t):
+    visible = []
+    for m,s,x in records:
+        if m &lt;= t and s &lt;= t:
+            visible.append((m,x))
+    if not visible:
+        return None
+    return max(visible)[1]
+updates = [old,late]
+pair = [at(updates,t) for t in (cut,-50)]
+print(pair, at([late],cut))
+assert pair == [80,83] and at([late],cut) is None
+assert at(list(reversed(updates)),cut) == 80
+assert at([(-90,-80,0)],cut) == 0</pre></details><pre>[80, 83] None</pre><p><strong>核对要点</strong>　在当时可见的快照里挑最新</p></section>
+<section><h3><b>03</b>最后收到的就是最后一场吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">games = [(4,at(updates,cut),65), (1,50,40), (5,120,95),
+         (2,100,80), (3,150,120)]
+train, valid = [], []
+days = sorted(games)
+start = 4
+for r in days:
+    if r[0] &lt; start:
+        train.append(r)
+    else:
+        valid.append(r)
+def ids(rs):
+    return [r[0] for r in rs]
+print(ids(games),ids(train),ids(valid))
+assert max(ids(train)) &lt; min(ids(valid))
+assert len(train) + len(valid) == 5
+assert ids(train) == [1,2,3] and ids(valid) == [4,5]
+assert max(ids(games[:3])) &gt; min(ids(games[3:]))</pre></details><pre>[4, 1, 5, 2, 3] [1, 2, 3] [4, 5]</pre><p><strong>核对要点</strong>　按赛程排序后划定训练和验证</p></section>
+<section><h3><b>04</b>昨天比完了，今天就能训练吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">ready = {1:1, 2:2, 3:3}
+lagged = {**ready, 3:5}
+def available(rows, released):
+    return [r for r in rows if released[r[0]] &lt; start]
+full = available(train,ready)
+short = available(train,lagged)
+print(ids(full),ids(short),ids(valid))
+assert full == train and ids(short) == [1,2]
+assert ids(valid) == [4,5]
+assert available(train,{**ready,3:4}) == short</pre></details><pre>[1, 2, 3] [1, 2] [4, 5]</pre><p><strong>核对要点</strong>　实际人数也有自己的到达时间</p></section>
+<section><h3><b>05</b>零误差究竟是怎么来的？</h3><details><summary>查看第 5 格代码</summary><pre class="code">inputs = [b for _,b,_ in valid]
+labels = [a for _,_,a in valid]
+def score(pred):
+    assert len(pred) == len(labels) &gt; 0
+    return mean(abs(p-y) for p,y in zip(pred,labels))
+honest = score(inputs)
+leak = score(labels)
+print(inputs,labels,honest,leak)
+assert inputs == [80,120] and labels == [65,95]
+assert (honest,leak) == (20,0)</pre></details><pre>[80, 120] [65, 95] 20 0</pre><p><strong>核对要点</strong>　留出日期和输入可用性分别验</p></section>
+</article>
+<article id="lesson-325"><div class="eyebrow">第 325 课　基线与指标</div><h2>直接照抄预约人数能打几分</h2><p>在固定两场上给照抄预约数的基线打分，再按场次规模拆分误差，检验分组汇总有没有算偏。</p><a href="../classrooms/325/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-325-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>没有模型也能参加比较吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from statistics import mean
+booked = [80,120]
+actual = [65,95]
+def baseline(b):
+    return b
+pred = [baseline(b) for b in booked]
+print(pred,actual)
+assert pred == [80,120] and len(pred) == len(actual) == 2
+assert baseline(0) == 0 and baseline(500) == 500</pre></details><pre>[80, 120] [65, 95]</pre><p><strong>核对要点</strong>　先记录现有流程的预测值</p></section>
+<section><h3><b>02</b>四十瓶余水能当场均误差吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def gaps(p,y):
+    assert len(p) == len(y) &gt; 0
+    return [a-b for a,b in zip(p,y)]
+delta = gaps(pred, actual)
+shortage = gaps([50], [65])[0]
+print(delta,sum(delta),shortage)
+assert delta == [15,25] and sum(delta) == 40
+assert shortage == -15 and delta[0] + shortage == 0</pre></details><pre>[15, 25] 40 -15</pre><p><strong>核对要点</strong>　逐场相减，保留误差方向</p></section>
+<section><h3><b>03</b>少一瓶和多一瓶怎么合计？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def mae(errors):
+    assert len(errors) &gt; 0
+    return mean(map(abs,errors))
+base = mae(delta)
+opposite = mae([delta[0],shortage])
+print(base,opposite,base-2,base/2)
+assert (base,opposite) == (20,15)
+assert base-2 == 18 and base/2 &gt; 2</pre></details><pre>20 15 18 10.0</pre><p><strong>核对要点</strong>　绝对误差的平均值仍以人计</p></section>
+<section><h3><b>04</b>两组均值可以直接平分吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def size(b):
+    return &quot;小&quot; if b &lt; 100 else &quot;大&quot;
+extra = list(zip(booked,delta)) + [(60,baseline(60)-55)]
+groups = {&quot;小&quot;:[], &quot;大&quot;:[]}
+for b,d in extra:
+    groups[size(b)].append(d)
+stats = [(len(ds),mae(ds)) for ds in groups.values()]
+n = sum(k for k,m in stats)
+total = sum(k*m for k,m in stats)
+pooled = total/n
+flat = mean(m for k,m in stats)
+print(stats,pooled,flat)
+assert size(100) == &quot;大&quot; and stats == [(2,10),(1,25)]
+assert pooled == mae([d for b,d in extra]) == 15 and flat == 17.5
+assert booked == [80,120] and delta == [15,25]</pre></details><pre>[(2, 10), (1, 25)] 15.0 17.5</pre><p><strong>核对要点</strong>　还原总偏差再除以总场次</p></section>
+<section><h3><b>05</b>平均过线就能忘掉大场吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def report(values):
+    errors = gaps(values,actual)
+    score = mae(errors)
+    better = score &lt; base
+    passed = score &lt;= 2
+    return errors,score,better,passed
+results = [report(v) for v in (pred,[65,99],[75,105])]
+print(results)
+assert results == [([15,25],20,False,False), ([0,4],2,True,True),
+                   ([10,10],10,True,False)]</pre></details><pre>[([15, 25], 20, False, False), ([0, 4], 2, True, True), ([10, 10], 10, True, False)]</pre><p><strong>核对要点</strong>　保留逐场误差和门槛判断</p></section>
+</article>
+<article id="lesson-326"><div class="eyebrow">第 326 课　训练预测器</div><h2>怎样从三场球赛学出到场比例</h2><p>用三场记录拟合一个过原点的预测器，再用两场留出记录核对它能否通过客流验收。</p><a href="../classrooms/326/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-326-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>没人预约时应该报几人？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from fractions import Fraction
+train=[(50,40),(100,80),(150,120)]
+def estimate(w,booked):
+    return w*booked
+trial=Fraction(4,5)
+first=estimate(trial,train[0][0])
+print(train,first,estimate(trial,0))
+assert first==train[0][1]==40 and estimate(trial,0)==0</pre></details><pre>[(50, 40), (100, 80), (150, 120)] 40 0</pre><p><strong>核对要点</strong>　先看过原点是否合情理</p></section>
+<section><h3><b>02</b>三场各差多少人值得计较？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def errors(w,rows):
+    return [estimate(w,x)-y for x,y in rows]
+def sse(w,rows):
+    diffs=errors(w,rows)
+    return sum(d*d for d in diffs)
+high,low=Fraction(9,10),Fraction(7,10)
+print([int(d) for d in errors(high,train)],sse(high,train),sse(low,train))
+assert errors(high,train)==[5,10,15]
+assert sse(high,train)==sse(low,train)==350</pre></details><pre>[5, 10, 15] 350 350</pre><p><strong>核对要点</strong>　用人数残差平方和选系数</p></section>
+<section><h3><b>03</b>两列乘积怎样给出最小值？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def fit(rows):
+    xy=sum(x*y for x,y in rows)
+    xx=sum(x*x for x,y in rows)
+    if xx==0:
+        raise ValueError(&quot;no positive bookings&quot;)
+    return Fraction(xy,xx)
+w=fit(train)
+print(sum(x*y for x,y in train),sum(x*x for x,y in train),w,sse(w,train))
+assert w==Fraction(4,5) and sse(w,train)==0
+try:
+    fit([(0,3)])
+except ValueError as exc:
+    assert str(exc)==&quot;no positive bookings&quot;
+else:
+    raise AssertionError(&quot;expected failure&quot;)</pre></details><pre>28000 35000 4/5 0</pre><p><strong>核对要点</strong>　交叉乘积和除以预约平方和</p></section>
+<section><h3><b>04</b>为什么大场对系数影响更大？</h3><details><summary>查看第 4 格代码</summary><pre class="code">extra=[(50,50),(100,70)]
+mean_rate=Fraction(17,20)
+weighted=fit(extra)
+scores=[sse(t,extra) for t in (mean_rate,weighted)]
+print(float(weighted),errors(weighted,extra),list(map(float,scores)))
+assert weighted==Fraction(19,25) and errors(weighted,extra)==[-12,6]
+assert scores==[Fraction(1125,4),180]</pre></details><pre>0.76 [Fraction(-12, 1), Fraction(6, 1)] [281.25, 180.0]</pre><p><strong>核对要点</strong>　预约量翻倍，平方权重变四倍</p></section>
+<section><h3><b>05</b>新系数能把平均偏差压到几人？</h3><details><summary>查看第 5 格代码</summary><pre class="code">held=[(80,65),(120,95)]
+def forecast(weight,x):
+    return int(estimate(weight,x)+Fraction(1,2))
+def mae(weight):
+    gaps=[abs(forecast(weight,x)-y) for x,y in held]
+    return sum(gaps)/len(gaps)
+baseline=mae(1)
+candidate=mae(w)
+predictions=[forecast(w,x) for x,y in held]
+print(predictions,baseline,candidate,candidate&lt;=2)
+assert predictions==[64,96]
+assert (baseline,candidate)==(20,1) and candidate&lt;=2</pre></details><pre>[64, 96] 20.0 1.0 True</pre><p><strong>核对要点</strong>　验收按整数预测的绝对误差算</p></section>
+</article>
+<article id="lesson-327"><div class="eyebrow">第 327 课　模型交接</div><h2>换台电脑怎样复现同一次预测</h2><p>把参数和输入约定打包，用独立样例复算预测，并让格式错误和参数错装都停在接单之前。</p><a href="../classrooms/327/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-327-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一个系数还缺哪些说明？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import json
+pack=dict(schema=1,model=&quot;v2&quot;,
+    feature=&quot;booked&quot;,unit=&quot;person&quot;,
+    rounding=&quot;half_up&quot;,p=4,q=5)
+print(pack[&quot;schema&quot;],pack[&quot;model&quot;],pack[&quot;feature&quot;],pack[&quot;unit&quot;],pack[&quot;p&quot;]/pack[&quot;q&quot;])
+assert pack[&quot;p&quot;]*5==pack[&quot;q&quot;]*4 and pack[&quot;rounding&quot;]==&quot;half_up&quot;</pre></details><pre>1 v2 booked person 0.8</pre><p><strong>核对要点</strong>　格式版本与模型版本各管一件事</p></section>
+<section><h3><b>02</b>为什么接收端要重新解码？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def encode(d):
+    t=json.dumps(d,sort_keys=True)
+    return t.encode(&quot;utf-8&quot;)
+wire=encode(pack)
+copy=json.loads(wire)
+assert copy==pack and copy is not pack
+backwards=dict(reversed(list(pack.items())))
+assert wire==encode(backwards)
+copy[&quot;p&quot;]=3
+print(pack[&quot;p&quot;],copy[&quot;p&quot;],json.loads(wire)[&quot;p&quot;])
+assert (pack[&quot;p&quot;],copy[&quot;p&quot;],json.loads(wire)[&quot;p&quot;])==(4,3,4)</pre></details><pre>4 3 4</pre><p><strong>核对要点</strong>　用字节串模拟跨程序交接</p></section>
+<section><h3><b>03</b>能读出字典就可以乘了吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def load(data):
+    d=json.loads(data)
+    required={&quot;schema&quot;,&quot;model&quot;,&quot;feature&quot;,&quot;unit&quot;,&quot;rounding&quot;,&quot;p&quot;,&quot;q&quot;}
+    if type(d) is not dict or set(d)!=required:
+        raise ValueError(&quot;keys&quot;)
+    if type(d[&quot;schema&quot;]) is not int or d[&quot;schema&quot;]!=1:
+        raise ValueError(&quot;schema&quot;)
+    if type(d[&quot;model&quot;]) is not str or not d[&quot;model&quot;].strip():
+        raise ValueError(&quot;model&quot;)
+    if (d[&quot;feature&quot;],d[&quot;unit&quot;],d[&quot;rounding&quot;])!=(&quot;booked&quot;,&quot;person&quot;,&quot;half_up&quot;):
+        raise ValueError(&quot;contract&quot;)
+    p,q=d[&quot;p&quot;],d[&quot;q&quot;]
+    if type(p)!=int or type(q)!=int:
+        raise ValueError(&quot;type&quot;)
+    if not 0&lt;=p&lt;=q or q==0:
+        raise ValueError(&quot;ratio&quot;)
+    return d
+model=load(wire)
+rejections=[]
+for change in [dict(schema=2),dict(unit=&quot;group&quot;),dict(q=0),dict(p=True)]:
+    try:
+        load(encode(dict(pack,**change)))
+    except ValueError as exc:
+        rejections.append(str(exc))
+print(model[&quot;model&quot;],rejections)
+assert rejections==[&quot;schema&quot;,&quot;contract&quot;,&quot;ratio&quot;,&quot;type&quot;]</pre></details><pre>v2 [&#x27;schema&#x27;, &#x27;contract&#x27;, &#x27;ratio&#x27;, &#x27;type&#x27;]</pre><p><strong>核对要点</strong>　先查格式、字段、类型和范围</p></section>
+<section><h3><b>04</b>零人这道题能发现错装吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def predict(d,x):
+    p,q=d[&quot;p&quot;],d[&quot;q&quot;]
+    return (2*p*x+q)//(2*q)
+cases=[(0,0),(3,2),(80,64)]
+bad_pack=dict(pack,p=79,q=100)
+wrong=load(encode(bad_pack))
+rows=[(x,y,predict(model,x),predict(wrong,x)) for x,y in cases]
+for row in rows:
+    print(row)
+assert all(y==ok for x,y,ok,bad in rows)
+assert [x for x,y,ok,bad in rows if y!=bad]==[80]</pre></details><pre>(0, 0, 0, 0)
+(3, 2, 2, 2)
+(80, 64, 64, 63)</pre><p><strong>核对要点</strong>　同时准备零值、小数与常规样例</p></section>
+<section><h3><b>05</b>接班失败要留下什么结果？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def prepare(data):
+    d=load(data)
+    if d[&quot;model&quot;]!=&quot;v2&quot;:
+        raise ValueError(&quot;version&quot;)
+    for x,y in cases:
+        got=predict(d,x)
+        if got!=y:
+            raise ValueError(f&quot;sample {x} {y} {got}&quot;)
+    return d
+checks=[]
+for data in [encode(dict(pack,model=&quot;v3&quot;)),encode(wrong),wire]:
+    ready=None
+    try:
+        ready=prepare(data)
+    except ValueError as exc:
+        checks.append(str(exc))
+    else:
+        checks.append(&quot;ready&quot;)
+    print(checks[-1],ready is not None)
+assert checks==[&quot;version&quot;,&quot;sample 80 64 63&quot;,&quot;ready&quot;] and ready==model</pre></details><pre>version False
+sample 80 64 63 False
+ready True</pre><p><strong>核对要点</strong>　核对版本与样例后再标记就绪</p></section>
+</article>
+<article id="lesson-328"><div class="eyebrow">第 328 课　推理接口</div><h2>传来半个人的预约该怎么答</h2><p>写一个单次预测接口，拒收不合约定的输入，并逐个核对零到五百人的整数预测。</p><a href="../classrooms/328/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-328-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>零预约和漏填预约能混在一起吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from decimal import Decimal,ROUND_HALF_UP
+def extract(req):
+    if type(req) is not dict:
+        raise ValueError(&quot;fields&quot;)
+    if set(req)!={&quot;booked&quot;}:
+        raise ValueError(&quot;fields&quot;)
+    return req[&quot;booked&quot;]
+def inspect_input(fn,value):
+    try:
+        return fn(value)
+    except ValueError as exc:
+        return str(exc)
+forms=[{&quot;booked&quot;:0},{},{&quot;booked&quot;:80,&quot;actual&quot;:65}]
+values=[inspect_input(extract,r) for r in forms]
+print(values)
+assert values==[0,&quot;fields&quot;,&quot;fields&quot;]</pre></details><pre>[0, &#x27;fields&#x27;, &#x27;fields&#x27;]</pre><p><strong>核对要点</strong>　先验字段，再取出原值</p></section>
+<section><h3><b>02</b>勾选框怎么混成了一人？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def integer(x):
+    if type(x) is not int:
+        raise ValueError(&quot;type&quot;)
+    return x
+print(int(2.5),int(True),isinstance(True,int))
+typed=[inspect_input(integer,x) for x in (2.5,True,&quot;2&quot;,2)]
+print(typed)
+assert isinstance(True,int) and typed==[&quot;type&quot;,&quot;type&quot;,&quot;type&quot;,2]</pre></details><pre>2 1 True
+[&#x27;type&#x27;, &#x27;type&#x27;, &#x27;type&#x27;, 2]</pre><p><strong>核对要点</strong>　布尔值参与运算前就要拦下</p></section>
+<section><h3><b>03</b>多报一人就按满场算行吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def validate(x):
+    n=integer(x)
+    if not 0&lt;=n&lt;=500:
+        raise ValueError(&quot;range&quot;)
+    return n
+edges=[inspect_input(validate,x) for x in (-1,0,500,501)]
+print(edges)
+assert edges==[&quot;range&quot;,0,500,&quot;range&quot;]</pre></details><pre>[&#x27;range&#x27;, 0, 500, &#x27;range&#x27;]</pre><p><strong>核对要点</strong>　零和五百都合法，越界直接退回</p></section>
+<section><h3><b>04</b>二点五的预测为什么要报三？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def predict(n,percent=80):
+    return (n*percent+50)//100
+rates=(48,50,52)
+demo=[predict(5,p) for p in rates]
+print(round(2.5),demo)
+assert round(2.5)==2 and demo==[2,3,3]
+assert all(n*80%100!=50 for n in range(501))</pre></details><pre>2 [2, 3, 3]</pre><p><strong>核对要点</strong>　输入保持原样，输出按约定取整</p></section>
+<section><h3><b>05</b>怎样区分零预测和请求失败？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def serve(req):
+    try:
+        n=validate(extract(req))
+    except ValueError as exc:
+        return {&quot;error&quot;:str(exc)}
+    return {&quot;model&quot;:&quot;v2&quot;,&quot;people&quot;:predict(n)}
+requests=[{&quot;booked&quot;:0},{&quot;booked&quot;:80},{},{&quot;booked&quot;:False},{&quot;booked&quot;:501}]
+responses=[serve(r) for r in requests]
+print(responses)
+assert responses==[dict(model=&quot;v2&quot;,people=0),dict(model=&quot;v2&quot;,people=64),
+                   {&quot;error&quot;:&quot;fields&quot;},{&quot;error&quot;:&quot;type&quot;},{&quot;error&quot;:&quot;range&quot;}]
+passed=0
+for n in range(501):
+    expected=int((Decimal(n)*Decimal(&quot;0.8&quot;)).quantize(Decimal(&quot;1&quot;),rounding=ROUND_HALF_UP))
+    result=serve({&quot;booked&quot;:n})
+    assert result=={&quot;model&quot;:&quot;v2&quot;,&quot;people&quot;:expected} and type(result[&quot;people&quot;]) is int
+    passed+=1
+print(passed)
+assert passed==501</pre></details><pre>[{&#x27;model&#x27;: &#x27;v2&#x27;, &#x27;people&#x27;: 0}, {&#x27;model&#x27;: &#x27;v2&#x27;, &#x27;people&#x27;: 64}, {&#x27;error&#x27;: &#x27;fields&#x27;}, {&#x27;error&#x27;: &#x27;type&#x27;}, {&#x27;error&#x27;: &#x27;range&#x27;}]
+501</pre><p><strong>核对要点</strong>　成功才写人数，失败只给错误原因</p></section>
+</article>
+<article id="lesson-329"><div class="eyebrow">第 329 课　批量推理</div><h2>合并两批预约会把结果发错人吗</h2><p>给每条请求保留批号和原位置，分开处理坏输入，再验证任意完成顺序都能还原两批回执。</p><a href="../classrooms/329/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-329-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>两个窗口都有八十人怎么办？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from itertools import permutations
+batches=[[80,True,20],[120,80,501]]
+flat=[]
+for b,group in enumerate(batches):
+    for i,n in enumerate(group):
+        flat.append(((b,i),n))
+twins=[key for key,n in flat if n==80]
+print(flat,twins)
+assert len(flat)==len(dict(flat))==6 and twins==[(0,0),(1,1)]</pre></details><pre>[((0, 0), 80), ((0, 1), True), ((0, 2), 20), ((1, 0), 120), ((1, 1), 80), ((1, 2), 501)] [(0, 0), (1, 1)]</pre><p><strong>核对要点</strong>　用批号和批内位置标记请求</p></section>
+<section><h3><b>02</b>中间一张填错，整批都得重来吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def split(items):
+    rejected,jobs={},[]
+    for key,n in items:
+        if type(n) is not int:
+            rejected[key]=&quot;type&quot;
+        elif not 0&lt;=n&lt;=500:
+            rejected[key]=&quot;range&quot;
+        else:
+            jobs.append((key,n))
+    return rejected,jobs
+rejected,jobs=split(flat)
+print(rejected,jobs)
+assert rejected=={(0,1):&quot;type&quot;,(1,2):&quot;range&quot;}
+assert len(jobs)==4 and jobs[1]==((0,2),20)
+assert set(rejected).isdisjoint(dict(jobs))
+assert set(rejected).union(dict(jobs))==set(dict(flat))</pre></details><pre>{(0, 1): &#x27;type&#x27;, (1, 2): &#x27;range&#x27;} [((0, 0), 80), ((0, 2), 20), ((1, 0), 120), ((1, 1), 80)]</pre><p><strong>核对要点</strong>　错误也占一个原始回执位</p></section>
+<section><h3><b>03</b>四道乘法全对怎么会全发错？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def forecast(n):
+    return (8*n+5)//10
+order=sorted(jobs,key=lambda t:t[1])
+results=[(key,forecast(n)) for key,n in order]
+mismatch=[(forecast(n),y) for (_,n),(_,y) in zip(jobs,results)]
+print(mismatch)
+assert mismatch==[(64,16),(16,64),(96,64),(64,96)]
+assert sum(a!=b for a,b in mismatch)==4</pre></details><pre>[(64, 16), (16, 64), (96, 64), (64, 96)]</pre><p><strong>核对要点</strong>　完成顺序不一定等于输入顺序</p></section>
+<section><h3><b>04</b>怎样让六张回执各就各位？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def restore(receipts):
+    pending=set(dict(jobs))
+    out=rejected.copy()
+    for key,y in receipts:
+        if key not in pending:
+            raise ValueError(&quot;key&quot;)
+        pending.remove(key)
+        out[key]=y
+    if pending:
+        raise ValueError(&quot;missing&quot;)
+    return [[out[b,i] for i in range(len(group))] for b,group in enumerate(batches)]
+expected=[[64,&quot;type&quot;,16],[96,64,&quot;range&quot;]]
+print(restore(results))
+assert restore(results)==expected</pre></details><pre>[[64, &#x27;type&#x27;, 16], [96, 64, &#x27;range&#x27;]]</pre><p><strong>核对要点</strong>　每个待算地址只能交付一次</p></section>
+<section><h3><b>05</b>四张单有多少种完成次序？</h3><details><summary>查看第 5 格代码</summary><pre class="code">passed=0
+for seq in permutations(results):
+    assert restore(seq)==expected
+    passed+=1
+failures=[]
+for seq in [results[:-1],results[:-1]+results[:1],results+[((9,9),0)]]:
+    try:
+        restore(seq)
+    except ValueError as exc:
+        failures.append(str(exc))
+print(passed,failures)
+assert passed==24 and failures==[&quot;missing&quot;,&quot;key&quot;,&quot;key&quot;]</pre></details><pre>24 [&#x27;missing&#x27;, &#x27;key&#x27;, &#x27;key&#x27;]</pre><p><strong>核对要点</strong>　同时检查乱序、重复和丢失</p></section>
+</article>
+<article id="lesson-330"><div class="eyebrow">第 330 课　查询缓存</div><h2>换了模型为什么还报旧人数</h2><p>复现一次旧预测误命中，给缓存加上模型版本，并在切换和回退时逐次核对返回人数。</p><a href="../classrooms/330/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-330-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>为什么多约一人反而少报七人？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from functools import lru_cache
+rates={&quot;v1&quot;:9,&quot;v2&quot;:8}
+def direct(version,n):
+    return (rates[version]*n+5)//10
+naive={}
+def unsafe_lookup(v,n):
+    if n not in naive:
+        naive[n]=direct(v,n)
+    return naive[n]
+history=[unsafe_lookup(&quot;v1&quot;,80),unsafe_lookup(&quot;v2&quot;,80),unsafe_lookup(&quot;v2&quot;,81)]
+print(history,direct(&quot;v2&quot;,80))
+assert history==[72,72,65] and direct(&quot;v2&quot;,80)==64</pre></details><pre>[72, 72, 65] 64</pre><p><strong>核对要点</strong>　故意只按预约量存预测</p></section>
+<section><h3><b>02</b>两份八十人的答案能共存吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">stored={}
+def lookup(v,n):
+    key=(v,n)
+    hit=key in stored
+    if not hit:
+        stored[key]=direct(v,n)
+    return stored[key],hit
+sequence=[lookup(v,80) for v in (&quot;v1&quot;,&quot;v2&quot;,&quot;v2&quot;)]
+print(sequence,stored)
+assert sequence==[(72,False),(64,False),(64,True)]
+assert stored=={(&quot;v1&quot;,80):72,(&quot;v2&quot;,80):64}</pre></details><pre>[(72, False), (64, False), (64, True)] {(&#x27;v1&#x27;, 80): 72, (&#x27;v2&#x27;, 80): 64}</pre><p><strong>核对要点</strong>　同一版本必须指向同一套计算</p></section>
+<section><h3><b>03</b>为什么打个勾也会命中一人？</h3><details><summary>查看第 3 格代码</summary><pre class="code">lookup(&quot;v2&quot;,1)
+leak=lookup(&quot;v2&quot;,True)
+before=stored.copy()
+def checked(v,n,read):
+    if type(v) is not str or v not in rates:
+        raise ValueError(&quot;version&quot;)
+    if type(n) is not int:
+        raise ValueError(&quot;type&quot;)
+    if not 0&lt;=n&lt;=500:
+        raise ValueError(&quot;range&quot;)
+    return read(v,n)
+errors=[]
+for v,n in [(&quot;v2&quot;,True),(&quot;v2&quot;,-1),(&quot;v9&quot;,1)]:
+    try:
+        checked(v,n,lookup)
+    except ValueError as exc:
+        errors.append(str(exc))
+print(leak,errors,stored==before)
+assert leak==(1,True) and errors==[&quot;type&quot;,&quot;range&quot;,&quot;version&quot;] and stored==before</pre></details><pre>(1, True) [&#x27;type&#x27;, &#x27;range&#x27;, &#x27;version&#x27;] True</pre><p><strong>核对要点</strong>　先校验，再查询缓存</p></section>
+<section><h3><b>04</b>先来的八十人为何没被挤掉？</h3><details><summary>查看第 4 格代码</summary><pre class="code">@lru_cache(maxsize=2)
+def bounded(v,n):
+    return direct(v,n)
+visits=[80,120,80,20,120]
+outputs=[checked(&quot;v2&quot;,n,bounded) for n in visits]
+info=bounded.cache_info()
+print(outputs,info)
+assert outputs==[64,96,64,16,96]
+assert (info.hits,info.misses,info.currsize)==(1,4,2)</pre></details><pre>[64, 96, 64, 16, 96] CacheInfo(hits=1, misses=4, maxsize=2, currsize=2)</pre><p><strong>核对要点</strong>　满了就淘汰最久没用的记录</p></section>
+<section><h3><b>05</b>切回旧版还能放心复用吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">bounded.cache_clear()
+versions=[&quot;v1&quot;,&quot;v2&quot;,&quot;v2&quot;,&quot;v1&quot;]
+replay=[]
+for v in versions:
+    y=checked(v,80,bounded)
+    replay.append((v,y,direct(v,80)))
+    print(replay[-1])
+stats=bounded.cache_info()
+print(stats.hits,stats.misses)
+assert all(y==expected for v,y,expected in replay)
+assert [y for v,y,expected in replay]==[72,64,64,72]
+assert (stats.hits,stats.misses)==(2,2)</pre></details><pre>(&#x27;v1&#x27;, 72, 72)
+(&#x27;v2&#x27;, 64, 64)
+(&#x27;v2&#x27;, 64, 64)
+(&#x27;v1&#x27;, 72, 72)
+2 2</pre><p><strong>核对要点</strong>　逐次对比缓存结果和直接计算</p></section>
+</article>
+<article id="lesson-331"><div class="eyebrow">第 331 课　规则入库</div><h2>两座球馆同名的入口怎么分</h2><p>给规则加上场馆和有效期，找出撞号、重叠和空档，按比赛日取出一份可供检索的清单。</p><a href="../classrooms/331/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-331-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>西馆通知怎么盖住了东馆？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import namedtuple
+rows=[(&quot;东馆&quot;,&quot;P1&quot;,&quot;二号停车场&quot;),(&quot;西馆&quot;,&quot;P1&quot;,&quot;五号停车场&quot;)]
+def by_id(rows):
+    return {i:a for h,i,a in rows}
+bad=by_id(rows)
+good={(h,i):a for h,i,a in rows}
+print(bad,good)
+assert len(bad)==1 and bad[&quot;P1&quot;]==&quot;五号停车场&quot;
+assert by_id(rows[::-1])[&quot;P1&quot;]==&quot;二号停车场&quot;
+assert len(good)==2 and good[&quot;东馆&quot;,&quot;P1&quot;]==&quot;二号停车场&quot;</pre></details><pre>{&#x27;P1&#x27;: &#x27;五号停车场&#x27;} {(&#x27;东馆&#x27;, &#x27;P1&#x27;): &#x27;二号停车场&#x27;, (&#x27;西馆&#x27;, &#x27;P1&#x27;): &#x27;五号停车场&#x27;}</pre><p><strong>核对要点</strong>　场馆和馆内编号合起来查</p></section>
+<section><h3><b>02</b>怎样给同一规定存两个版本？</h3><details><summary>查看第 2 格代码</summary><pre class="code">Rule=namedtuple(&quot;Rule&quot;,&quot;hall rid start end title answer&quot;)
+old=Rule(&quot;东馆&quot;,&quot;P1&quot;,1,10,&quot;北门停车&quot;,&quot;四号停车场&quot;)
+new=Rule(&quot;东馆&quot;,&quot;P1&quot;,10,21,&quot;北门停车&quot;,&quot;二号停车场&quot;)
+west=Rule(&quot;西馆&quot;,&quot;P1&quot;,1,21,&quot;北门停车&quot;,&quot;五号停车场&quot;)
+history=[old,new,west]
+def key(r):
+    return r.hall,r.rid,r.start
+def unique(rs):
+    return len({key(r) for r in rs})==len(rs)
+print(list(map(key,history)),unique(history),unique(history+[new]))
+assert unique(history) and not unique(history+[new])</pre></details><pre>[(&#x27;东馆&#x27;, &#x27;P1&#x27;, 1), (&#x27;东馆&#x27;, &#x27;P1&#x27;, 10), (&#x27;西馆&#x27;, &#x27;P1&#x27;, 1)] True False</pre><p><strong>核对要点</strong>　用生效日区分版本并检查重复</p></section>
+<section><h3><b>03</b>第十天到底该用哪一版？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def active(r,day):
+    return r.start&lt;=day&lt;r.end
+flags=[(d,active(old,d),active(new,d)) for d in (9,10,21)]
+lengths=[r.end-r.start for r in (old,new)]
+print(flags,lengths)
+assert flags==[(9,True,False),(10,False,True),(21,False,False)]
+assert lengths==[9,11]</pre></details><pre>[(9, True, False), (10, False, True), (21, False, False)] [9, 11]</pre><p><strong>核对要点</strong>　起始日算入，结束日排除</p></section>
+<section><h3><b>04</b>相邻两版能差一天吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def gap(a,b):
+    return b.start-a.end
+def valid(rs):
+    if not unique(rs) or any(r.start&gt;=r.end for r in rs):
+        return False
+    groups={}
+    for r in rs:
+        groups.setdefault((r.hall,r.rid),[]).append(r)
+    for group in groups.values():
+        group.sort(key=lambda r:r.start)
+        if any(gap(a,b)!=0 for a,b in zip(group,group[1:])):
+            return False
+    return True
+cases=[new._replace(start=d) for d in (11,9,10)]
+print([gap(old,r) for r in cases],[valid([old,r]) for r in cases])
+assert [valid([old,r]) for r in cases]==[False,False,True]
+assert valid(history[::-1]) and not valid([old._replace(end=1)])</pre></details><pre>[1, -1, 0] [False, False, True]</pre><p><strong>核对要点</strong>　先查区间是否合法，再查交叉</p></section>
+<section><h3><b>05</b>下一步切词能看见哪些通知？</h3><details><summary>查看第 5 格代码</summary><pre class="code">rules=history+[Rule(&quot;东馆&quot;,&quot;P2&quot;,1,21,&quot;南门停车&quot;,&quot;一号停车场&quot;),
+               Rule(&quot;东馆&quot;,&quot;T1&quot;,1,21,&quot;北门检票&quot;,&quot;三号窗口&quot;)]
+def snapshot(rs,hall,day):
+    if not valid(rs):
+        raise ValueError(&quot;请核对版本和有效期&quot;)
+    return {r.rid:r for r in rs
+            if r.hall==hall
+            and active(r,day)}
+east=snapshot(rules,&quot;东馆&quot;,10)
+other=snapshot(rules,&quot;西馆&quot;,10)
+print([(i,r.title,r.answer) for i,r in east.items()],other[&quot;P1&quot;].answer)
+assert len(east)==3 and east[&quot;P1&quot;]==new
+assert len(other)==1 and other[&quot;P1&quot;]==west
+assert snapshot(rules,&quot;东馆&quot;,9)[&quot;P1&quot;]==old
+assert snapshot(rules,&quot;东馆&quot;,21)=={}</pre></details><pre>[(&#x27;P1&#x27;, &#x27;北门停车&#x27;, &#x27;二号停车场&#x27;), (&#x27;P2&#x27;, &#x27;南门停车&#x27;, &#x27;一号停车场&#x27;), (&#x27;T1&#x27;, &#x27;北门检票&#x27;, &#x27;三号窗口&#x27;)] 五号停车场</pre><p><strong>核对要点</strong>　先限定场馆和日期，再建索引</p></section>
+</article>
+<article id="lesson-332"><div class="eyebrow">第 332 课　检索候选</div><h2>问北门停车为何搜到南门</h2><p>用五个中文短词建立倒排索引，手算三条候选的来路，并用逐条扫描核对检索结果。</p><a href="../classrooms/332/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-332-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>四个连写的字怎么拆成两段？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import defaultdict
+vocab={&quot;北门&quot;,&quot;南门&quot;,&quot;停车&quot;,&quot;检票&quot;,&quot;存包&quot;}
+def cut(text):
+    s=&quot;&quot;.join(text.split())
+    words,extra=[],[]
+    i=0
+    while i&lt;len(s):
+        pair=s[i:i+2]
+        if pair in vocab:
+            words.append(pair)
+            i+=2
+        else:
+            extra.append(s[i])
+            i+=1
+    return words,&quot;&quot;.join(extra)
+plain=&quot;北门停车&quot;
+print(plain.split(),cut(&quot;北门 停车&quot;),cut(&quot;北门不能停车&quot;))
+assert plain.split()==[plain] and cut(plain)==cut(&quot;北门 停车&quot;)
+assert cut(&quot;北门不能停车&quot;)==([&quot;北门&quot;,&quot;停车&quot;],&quot;不能&quot;)</pre></details><pre>[&#x27;北门停车&#x27;] ([&#x27;北门&#x27;, &#x27;停车&#x27;], &#x27;&#x27;) ([&#x27;北门&#x27;, &#x27;停车&#x27;], &#x27;不能&#x27;)</pre><p><strong>核对要点</strong>　规则标题和查询使用同一张词表</p></section>
+<section><h3><b>02</b>三份通知要写进几张名单？</h3><details><summary>查看第 2 格代码</summary><pre class="code">titles={&quot;P1&quot;:&quot;北门停车&quot;,&quot;P2&quot;:&quot;南门停车&quot;,&quot;T1&quot;:&quot;北门检票&quot;}
+index=defaultdict(set)
+for rid,title in titles.items():
+    words,extra=cut(title)
+    if extra or not words:
+        raise ValueError(title)
+    for term in set(words):
+        index[term].add(rid)
+size=sum(map(len,index.values()))
+print({t:sorted(index[t]) for t in sorted(index)},size)
+assert len(index)==4 and size==6 and &quot;存包&quot; not in index
+assert index[&quot;北门&quot;]=={&quot;P1&quot;,&quot;T1&quot;} and index[&quot;停车&quot;]=={&quot;P1&quot;,&quot;P2&quot;}</pre></details><pre>{&#x27;停车&#x27;: [&#x27;P1&#x27;, &#x27;P2&#x27;], &#x27;北门&#x27;: [&#x27;P1&#x27;, &#x27;T1&#x27;], &#x27;南门&#x27;: [&#x27;P2&#x27;], &#x27;检票&#x27;: [&#x27;T1&#x27;]} 6</pre><p><strong>核对要点</strong>　给每个不同的词存一组规则编号</p></section>
+<section><h3><b>03</b>查北门停车为什么返回三条？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def candidates(words):
+    ids=set()
+    for w in set(words):
+        ids.update(index.get(w,()))
+    return sorted(ids)
+q=cut(plain)[0]
+other=cut(&quot;南门检票&quot;)[0]
+print(candidates(q),candidates(other),candidates([&quot;存包&quot;]))
+assert candidates(q)==[&quot;P1&quot;,&quot;P2&quot;,&quot;T1&quot;]
+assert candidates(other)==[&quot;P2&quot;,&quot;T1&quot;] and not candidates([&quot;存包&quot;])
+assert len(index)==4</pre></details><pre>[&#x27;P1&#x27;, &#x27;P2&#x27;, &#x27;T1&#x27;] [&#x27;P2&#x27;, &#x27;T1&#x27;] []</pre><p><strong>核对要点</strong>　任意词命中就进入候选</p></section>
+<section><h3><b>04</b>要求两个词都在会少掉谁？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def every(words):
+    if not words:
+        return []
+    ids=set(index.get(words[0],()))
+    for word in words[1:]:
+        ids.intersection_update(
+            index.get(word,()))
+    return sorted(ids)
+print(every(q),every(other),every([]),sorted(index[&quot;北门&quot;]))
+assert every(q)==[&quot;P1&quot;] and every(other)==every([])==[]
+assert every([&quot;北门&quot;])==[&quot;P1&quot;,&quot;T1&quot;] and not every([&quot;北门&quot;,&quot;存包&quot;])</pre></details><pre>[&#x27;P1&#x27;] [] [] [&#x27;P1&#x27;, &#x27;T1&#x27;]</pre><p><strong>核对要点</strong>　交集只留下所有词共同的编号</p></section>
+<section><h3><b>05</b>同一组问题能查出同一批编号吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def scan(words):
+    return sorted(i for i,t in titles.items() if set(words).intersection(cut(t)[0]))
+def query(text):
+    words,extra=cut(text)
+    if extra:
+        return None
+    return candidates(words)
+for text in (plain,&quot;停车停车&quot;,&quot;南门检票&quot;,&quot;存包&quot;,&quot;北门存包&quot;):
+    result=query(text)
+    print(text,result)
+    assert result==scan(cut(text)[0])
+print(&quot;未识别&quot;,query(&quot;北门不能停车&quot;))
+assert query(&quot;北门不能停车&quot;) is None and query(&quot;存包&quot;)==[]
+assert query(&quot;北门存包&quot;)==[&quot;P1&quot;,&quot;T1&quot;]
+assert cut(&quot;南门检票&quot;)==([&quot;南门&quot;,&quot;检票&quot;],&quot;&quot;)</pre></details><pre>北门停车 [&#x27;P1&#x27;, &#x27;P2&#x27;, &#x27;T1&#x27;]
+停车停车 [&#x27;P1&#x27;, &#x27;P2&#x27;]
+南门检票 [&#x27;P2&#x27;, &#x27;T1&#x27;]
+存包 []
+北门存包 [&#x27;P1&#x27;, &#x27;T1&#x27;]
+未识别 None</pre><p><strong>核对要点</strong>　逐条扫描核对候选，另测切词</p></section>
+</article>
+<article id="lesson-333"><div class="eyebrow">第 333 课　检索排序</div><h2>得分一样时哪条规定排在前面</h2><p>用去重后的查询词给候选计分，遍历六种输入顺序验证排名一致，再找出首位并列的问法。</p><a href="../classrooms/333/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-333-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>停车连说两遍能加分吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from fractions import Fraction
+from itertools import permutations
+docs={&quot;P1&quot;:{&quot;北门&quot;,&quot;停车&quot;},&quot;T1&quot;:{&quot;北门&quot;,&quot;检票&quot;},&quot;P2&quot;:{&quot;南门&quot;,&quot;停车&quot;}}
+terms=[&quot;北门&quot;,&quot;停车&quot;,&quot;停车&quot;]
+q=set(terms)
+hits=q.intersection(docs[&quot;P2&quot;])
+def counted(words):
+    return Fraction(sum(w in docs[&quot;P2&quot;] for w in words),len(words))
+print(sorted(q),counted(terms),counted(terms+[&quot;停车&quot;]),Fraction(len(hits),len(q)))
+assert len(q)==2 and hits=={&quot;停车&quot;}
+assert counted(terms)==Fraction(2,3) and counted(terms+[&quot;停车&quot;])==Fraction(3,4)</pre></details><pre>[&#x27;停车&#x27;, &#x27;北门&#x27;] 2/3 3/4 1/2</pre><p><strong>核对要点</strong>　每个查询词只计一次</p></section>
+<section><h3><b>02</b>北门检票和南门停车谁分高？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def score(words,rid):
+    needed=set(words)
+    if not needed:
+        return Fraction(0)
+    hits=needed.intersection(docs[rid])
+    return Fraction(len(hits),len(needed))
+scores={i:score(q,i) for i in docs}
+more=terms+[&quot;存包&quot;]
+print({i:str(s) for i,s in scores.items()},score(more,&quot;P1&quot;),sorted(set(more)-docs[&quot;P1&quot;]))
+assert scores=={&quot;P1&quot;:1,&quot;P2&quot;:Fraction(1,2),&quot;T1&quot;:Fraction(1,2)}
+assert score(more,&quot;P1&quot;)==Fraction(2,3) and score(more,&quot;T1&quot;)==Fraction(1,3)
+assert score([],&quot;P1&quot;)==0</pre></details><pre>{&#x27;P1&#x27;: &#x27;1&#x27;, &#x27;T1&#x27;: &#x27;1/2&#x27;, &#x27;P2&#x27;: &#x27;1/2&#x27;} 2/3 [&#x27;存包&#x27;]</pre><p><strong>核对要点</strong>　命中词数除以不同查询词数</p></section>
+<section><h3><b>03</b>稳定排序为什么还会换名次？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def by_score(ids):
+    return sorted(ids,reverse=True,
+                  key=scores.get)
+order=list(docs)
+one=by_score(order)
+two=by_score(order[::-1])
+print(one[:2],two[:2])
+assert one[:2]==[&quot;P1&quot;,&quot;T1&quot;] and two[:2]==[&quot;P1&quot;,&quot;P2&quot;]
+assert [scores[i] for i in one]==[scores[i] for i in two]</pre></details><pre>[&#x27;P1&#x27;, &#x27;T1&#x27;] [&#x27;P1&#x27;, &#x27;P2&#x27;]</pre><p><strong>核对要点</strong>　同分时保留各自的输入次序</p></section>
+<section><h3><b>04</b>六种顺序能排出同一张榜吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def rank(words,ids):
+    values={i:score(words,i) for i in ids}
+    matched=[i for i,s in values.items() if s&gt;0]
+    def tie(i):
+        return -values[i],i
+    return sorted(matched,key=tie)
+inputs=list(permutations(order))
+boards={tuple(rank(q,ids)) for ids in inputs}
+print(len(inputs),sorted(boards),sorted([&quot;P2&quot;,&quot;P10&quot;]))
+assert len(inputs)==6 and boards=={(&quot;P1&quot;,&quot;P2&quot;,&quot;T1&quot;)}
+assert rank([],order)==[]</pre></details><pre>6 [(&#x27;P1&#x27;, &#x27;P2&#x27;, &#x27;T1&#x27;)] [&#x27;P10&#x27;, &#x27;P2&#x27;]</pre><p><strong>核对要点</strong>　分数降序，同分按编号字符串升序</p></section>
+<section><h3><b>05</b>第一名满分就能指路吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">places={&quot;P1&quot;:&quot;二号停车场&quot;,&quot;P2&quot;:&quot;一号停车场&quot;,&quot;T1&quot;:&quot;三号窗口&quot;}
+def full(words):
+    return [i for i in rank(words,order) if score(words,i)==1]
+best=full([&quot;停车&quot;])
+all_places={places[i] for i in best}
+shown={places[i] for i in best[:1]}
+print(best,sorted(shown),sorted(all_places),full([&quot;北门&quot;,&quot;存包&quot;]))
+assert len(shown)==1 and len(all_places)==2
+assert full(q)==[&quot;P1&quot;] and full([&quot;北门&quot;,&quot;存包&quot;])==[]</pre></details><pre>[&#x27;P1&#x27;, &#x27;P2&#x27;] [&#x27;二号停车场&#x27;] [&#x27;一号停车场&#x27;, &#x27;二号停车场&#x27;] []</pre><p><strong>核对要点</strong>　先查满分并列，再决定是否追问</p></section>
+</article>
+<article id="lesson-334"><div class="eyebrow">第 334 课　有据回答</div><h2>找不到存包规定还要给建议吗</h2><p>把规则原文和版本一起交给观众，用缺词、歧义和失效引用三类反例检查系统是否知道何时停下。</p><a href="../classrooms/334/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-334-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>北门存包能找出什么？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import namedtuple
+Entry=namedtuple(&quot;Entry&quot;,&quot;tags text start&quot;)
+book={&quot;P1&quot;:Entry({&quot;北门&quot;,&quot;停车&quot;},&quot;二号停车场&quot;,10),
+      &quot;P2&quot;:Entry({&quot;南门&quot;,&quot;停车&quot;},&quot;一号停车场&quot;,1),
+      &quot;T1&quot;:Entry({&quot;北门&quot;,&quot;检票&quot;},&quot;三号窗口&quot;,1)}
+def near(words):
+    return sorted(i for i,r in book.items() if set(words).intersection(r.tags))
+def full(words):
+    q=set(words)
+    return [i for i in near(words)
+            if q&lt;=book[i].tags]
+bag=[&quot;北门&quot;,&quot;存包&quot;]
+car=[&quot;北门&quot;,&quot;停车&quot;]
+for words in ([&quot;存包&quot;],bag,car):
+    print(words,near(words),full(words))
+assert near([&quot;存包&quot;])==[] and near(bag)==[&quot;P1&quot;,&quot;T1&quot;]
+assert full(bag)==[] and full(car)==[&quot;P1&quot;]</pre></details><pre>[&#x27;存包&#x27;] [] []
+[&#x27;北门&#x27;, &#x27;存包&#x27;] [&#x27;P1&#x27;, &#x27;T1&#x27;] []
+[&#x27;北门&#x27;, &#x27;停车&#x27;] [&#x27;P1&#x27;, &#x27;P2&#x27;, &#x27;T1&#x27;] [&#x27;P1&#x27;]</pre><p><strong>核对要点</strong>　候选数量与证据是否充分分开记</p></section>
+<section><h3><b>02</b>怎样让值班员找回那张纸？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def cite(i):
+    r=book[i]
+    ref=(&quot;东馆&quot;,i,r.start)
+    return &quot;答复&quot;,r.text,ref
+reply=cite(full(car)[0])
+print(reply)
+assert reply==(&quot;答复&quot;,&quot;二号停车场&quot;,(&quot;东馆&quot;,&quot;P1&quot;,10))
+assert book[reply[2][1]].text==reply[1]</pre></details><pre>(&#x27;答复&#x27;, &#x27;二号停车场&#x27;, (&#x27;东馆&#x27;, &#x27;P1&#x27;, 10))</pre><p><strong>核对要点</strong>　同时交付原文和可定位的版本</p></section>
+<section><h3><b>03</b>只说停车要不要直接报地址？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def answer(words):
+    ids=full(words)
+    if not ids:
+        return &quot;拒答&quot;,&quot;暂未查到&quot;,None
+    places={book[i].text for i in ids}
+    if len(places)!=1 or len(set(words))!=2:
+        return &quot;追问&quot;,&quot;请补充入口或事项&quot;,None
+    return cite(ids[0])
+tests=[bag,[&quot;停车&quot;],[&quot;检票&quot;],car]
+states=[answer(w)[0] for w in tests]
+print(states,answer([&quot;停车&quot;]),answer(car))
+assert states==[&quot;拒答&quot;,&quot;追问&quot;,&quot;追问&quot;,&quot;答复&quot;]
+assert answer(bag)[2] is None and answer(car)==reply</pre></details><pre>[&#x27;拒答&#x27;, &#x27;追问&#x27;, &#x27;追问&#x27;, &#x27;答复&#x27;] (&#x27;追问&#x27;, &#x27;请补充入口或事项&#x27;, None) (&#x27;答复&#x27;, &#x27;二号停车场&#x27;, (&#x27;东馆&#x27;, &#x27;P1&#x27;, 10))</pre><p><strong>核对要点</strong>　缺依据就拒答，有歧义就追问</p></section>
+<section><h3><b>04</b>编号是真的，回答就可信吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def supported(words,result):
+    state,text,ref=result
+    if state!=&quot;答复&quot; or not ref:
+        return False
+    hall,i,start=ref
+    r=book.get(i)
+    if not r or hall!=&quot;东馆&quot; or start!=r.start:
+        return False
+    return (set(words)==r.tags
+            and text==r.text)
+stale=(&quot;答复&quot;,reply[1],(&quot;东馆&quot;,&quot;P1&quot;,1))
+extra=(&quot;答复&quot;,&quot;二号停车场免费&quot;,reply[2])
+checks=[supported(car,x) for x in (reply,stale,cite(&quot;P2&quot;),extra)]
+print(checks)
+assert checks==[True,False,False,False]</pre></details><pre>[True, False, False, False]</pre><p><strong>核对要点</strong>　逐项核对出处、条件和原文</p></section>
+<section><h3><b>05</b>全都回答和全都拒绝能得几分？</h3><details><summary>查看第 5 格代码</summary><pre class="code">cases=[(car,&quot;答复&quot;),([&quot;南门&quot;,&quot;停车&quot;],&quot;答复&quot;),
+       ([&quot;存包&quot;],&quot;拒答&quot;),(bag,&quot;拒答&quot;),([&quot;停车&quot;],&quot;追问&quot;)]
+def check(words,expected,result):
+    state,text,ref=result
+    if state!=expected:
+        return False
+    if state==&quot;答复&quot;:
+        return supported(words,result)
+    return ref is None and text=={&quot;拒答&quot;:&quot;暂未查到&quot;,&quot;追问&quot;:&quot;请补充入口或事项&quot;}[state]
+def grade(fn):
+    return sum(check(w,e,fn(w))
+               for w,e in cases)
+scores=[grade(answer),grade(lambda w:(&quot;拒答&quot;,&quot;暂未查到&quot;,None)),grade(lambda w:reply)]
+print(scores)
+assert scores==[5,2,1]</pre></details><pre>[5, 2, 1]</pre><p><strong>核对要点</strong>　按题目预先标注应采取的动作</p></section>
+</article>
+<article id="lesson-335"><div class="eyebrow">第 335 课　联合验收</div><h2>客流算对了为何仍不能上线</h2><p>从同一服务入口回放两场预测和三条问询，分别注入模型、规则和漏回包故障，核对发布结论。</p><a href="../classrooms/335/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-335-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>怎样防止改错规则还得满分？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from fractions import Fraction
+from statistics import mean
+requests={&quot;F1&quot;:(&quot;预测&quot;,80),&quot;F2&quot;:(&quot;预测&quot;,120),
+          &quot;Q1&quot;:(&quot;查规&quot;,&quot;北门停车&quot;),&quot;Q2&quot;:(&quot;查规&quot;,&quot;存包&quot;),&quot;Q3&quot;:(&quot;查规&quot;,&quot;停车&quot;)}
+expected={&quot;F1&quot;:65,&quot;F2&quot;:95,
+          &quot;Q1&quot;:(&quot;答复&quot;,&quot;二号停车场&quot;,(&quot;东馆&quot;,&quot;P1&quot;,10)),
+          &quot;Q2&quot;:(&quot;拒答&quot;,None,None),&quot;Q3&quot;:(&quot;追问&quot;,None,None)}
+fids=[&quot;F1&quot;,&quot;F2&quot;]
+qids=[&quot;Q1&quot;,&quot;Q2&quot;,&quot;Q3&quot;]
+print(sorted(requests),sorted(expected),len(fids),len(qids))
+assert set(requests)==set(expected)==set(fids+qids)
+assert all(requests[i][0]==&quot;预测&quot; for i in fids)
+assert all(requests[i][0]==&quot;查规&quot; for i in qids)</pre></details><pre>[&#x27;F1&#x27;, &#x27;F2&#x27;, &#x27;Q1&#x27;, &#x27;Q2&#x27;, &#x27;Q3&#x27;] [&#x27;F1&#x27;, &#x27;F2&#x27;, &#x27;Q1&#x27;, &#x27;Q2&#x27;, &#x27;Q3&#x27;] 2 3</pre><p><strong>核对要点</strong>　验收答案与服务数据分开保存</p></section>
+<section><h3><b>02</b>一场少一人一场多一人能抵吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">train=[(50,40),(100,80),(150,120)]
+w=Fraction(sum(x*y for x,y in train),sum(x*x for x,y in train))
+def predict(weight,booked):
+    if type(booked) is not int or not 0&lt;=booked&lt;=500:
+        raise ValueError(&quot;预约人数不合法&quot;)
+    return int(weight*booked+Fraction(1,2))
+def mae(out):
+    def error(i):
+        return out[i]-expected[i]
+    errors=map(error,fids)
+    return mean(map(abs,errors))
+trial={i:predict(w,requests[i][1]) for i in fids}
+base={i:predict(1,requests[i][1]) for i in fids}
+print(w,trial,mae(trial),mae(base))
+assert w==Fraction(4,5) and trial=={&quot;F1&quot;:64,&quot;F2&quot;:96}
+assert mae(trial)==1 and mae(base)==20</pre></details><pre>4/5 {&#x27;F1&#x27;: 64, &#x27;F2&#x27;: 96} 1 20</pre><p><strong>核对要点</strong>　每场先取绝对值再求平均</p></section>
+<section><h3><b>03</b>三个应答状态全对就够了吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">rules={&quot;P1&quot;:({&quot;北门&quot;,&quot;停车&quot;},&quot;二号停车场&quot;,10),
+       &quot;P2&quot;:({&quot;南门&quot;,&quot;停车&quot;},&quot;一号停车场&quot;,1),
+       &quot;T1&quot;:({&quot;北门&quot;,&quot;检票&quot;},&quot;三号窗口&quot;,1)}
+wrong=dict(rules,P1=({&quot;北门&quot;,&quot;停车&quot;},&quot;四号停车场&quot;,1))
+def ask(book,text):
+    q={text[i:i+2] for i in range(0,len(text),2)}
+    ids=sorted(i for i,(tags,_,_) in book.items() if q and q&lt;=tags)
+    if not ids:
+        return &quot;拒答&quot;,None,None
+    if len(ids)!=1 or len(q)!=2:
+        return &quot;追问&quot;,None,None
+    i=ids[0]
+    _,address,start=book[i]
+    return &quot;答复&quot;,address,(&quot;东馆&quot;,i,start)
+def passed(out):
+    return sum(out[i]==expected[i]
+               for i in qids)
+good={i:ask(rules,requests[i][1]) for i in qids}
+bad={i:ask(wrong,requests[i][1]) for i in qids}
+print(good[&quot;Q1&quot;],bad[&quot;Q1&quot;],passed(good),passed(bad))
+assert all(bad[i][0]==expected[i][0] for i in qids)
+assert passed(good)==3 and passed(bad)==2</pre></details><pre>(&#x27;答复&#x27;, &#x27;二号停车场&#x27;, (&#x27;东馆&#x27;, &#x27;P1&#x27;, 10)) (&#x27;答复&#x27;, &#x27;四号停车场&#x27;, (&#x27;东馆&#x27;, &#x27;P1&#x27;, 1)) 3 2</pre><p><strong>核对要点</strong>　地点和引用也要逐项比对</p></section>
+<section><h3><b>04</b>收到五张回执就齐了吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def serve(request,weight,book):
+    task,value=request
+    if task==&quot;预测&quot;:
+        return predict(weight,value)
+    if task==&quot;查规&quot;:
+        return ask(book,value)
+    raise ValueError(task)
+def replay(weight,book):
+    return [(i,serve(req,weight,book)) for i,req in requests.items()]
+def complete(rows):
+    ids=[i for i,_ in rows]
+    goal=set(expected)
+    return (len(ids)==len(goal)
+            and set(ids)==goal)
+rows=replay(w,rules)
+mixed=[row for row in rows if row[0]!=&quot;Q2&quot;]+[rows[2]]
+extra=rows+[rows[2]]
+print([(len(r),complete(r)) for r in (rows,mixed,extra)])
+assert complete(rows[::-1]) and not complete(mixed) and not complete(extra)</pre></details><pre>[(5, True), (5, False), (6, False)]</pre><p><strong>核对要点</strong>　同时核对回执数量和编号集合</p></section>
+<section><h3><b>05</b>一项优秀能抵掉另一项失误吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def gate(rows):
+    if not complete(rows):
+        return [&quot;回执&quot;]
+    out=dict(rows)
+    failed=[]
+    if mae(out)&gt;2:
+        failed.append(&quot;预测&quot;)
+    if passed(out)!=3:
+        failed.append(&quot;查规&quot;)
+    return failed or [&quot;通过&quot;]
+missing=[row for row in rows if row[0]!=&quot;Q2&quot;]
+runs=[rows,replay(1,rules),replay(w,wrong),missing,replay(1,wrong)]
+report=[gate(run) for run in runs]
+print(report)
+assert report==[[&quot;通过&quot;],[&quot;预测&quot;],[&quot;查规&quot;],[&quot;回执&quot;],[&quot;预测&quot;,&quot;查规&quot;]]
+assert gate(mixed)==gate(extra)==gate([])==[&quot;回执&quot;]</pre></details><pre>[[&#x27;通过&#x27;], [&#x27;预测&#x27;], [&#x27;查规&#x27;], [&#x27;回执&#x27;], [&#x27;预测&#x27;, &#x27;查规&#x27;]]</pre><p><strong>核对要点</strong>　完整、误差达标、三题全对缺一不可</p></section>
+</article>
+<article id="lesson-336"><div class="eyebrow">第 336 课　版本发布</div><h2>怎样一次换好模型和规则</h2><p>在临时目录发布两套球馆方案，故意中断一次写入，再核对切换前后两张回执的版本。</p><a href="../classrooms/336/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-336-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>两次赋值之间能读到什么</h3><details><summary>查看第 1 格代码</summary><pre class="code">slots=[&#x27;M1&#x27;,&#x27;R1&#x27;]
+history=[tuple(slots)]
+slots[0]=&#x27;M2&#x27;
+history.append(tuple(slots))
+slots[1]=&#x27;R2&#x27;
+history.append(tuple(slots))
+approved={(&#x27;M1&#x27;,&#x27;R1&#x27;),(&#x27;M2&#x27;,&#x27;R2&#x27;)}
+print(history)
+assert [pair in approved for pair in history]==[True,False,True]</pre></details><pre>[(&#x27;M1&#x27;, &#x27;R1&#x27;), (&#x27;M2&#x27;, &#x27;R1&#x27;), (&#x27;M2&#x27;, &#x27;R2&#x27;)]</pre><p><strong>核对要点</strong>　把一次更新拆开观察</p></section>
+<section><h3><b>02</b>清单上漏掉一本手册怎么办</h3><details><summary>查看第 2 格代码</summary><pre class="code">plans={&#x27;v1&#x27;:history[0],
+       &#x27;v2&#x27;:history[2]}
+stock={&#x27;M1&#x27;,&#x27;M2&#x27;,&#x27;R1&#x27;,&#x27;R2&#x27;}
+def ready(pair,available):
+    return set(pair)&lt;=available and pair in approved
+checks=[ready(plans[&#x27;v2&#x27;],stock),ready(history[1],stock),ready(plans[&#x27;v2&#x27;],stock-{&#x27;R2&#x27;})]
+print(plans,checks)
+assert checks==[True,False,False]</pre></details><pre>{&#x27;v1&#x27;: (&#x27;M1&#x27;, &#x27;R1&#x27;), &#x27;v2&#x27;: (&#x27;M2&#x27;, &#x27;R2&#x27;)} [True, False, False]</pre><p><strong>核对要点</strong>　切换前查齐资源和配对记录</p></section>
+<section><h3><b>03</b>写了一半谁能看见</h3><details><summary>查看第 3 格代码</summary><pre class="code">from tempfile import TemporaryDirectory
+from pathlib import Path
+with TemporaryDirectory() as d:
+    live=Path(d)/&#x27;current&#x27;
+    draft=Path(d)/&#x27;next&#x27;
+    live.write_text(&#x27;v1&#x27;)
+    draft.write_text(&#x27;v&#x27;)
+    seen=live.read_text()
+    print(draft.read_text(),seen)
+    assert seen==&#x27;v1&#x27; and draft.read_text() not in plans
+assert not live.exists()</pre></details><pre>v v1</pre><p><strong>核对要点</strong>　候选文件与正式入口分开</p></section>
+<section><h3><b>04</b>怎样让两件物料一起生效</h3><details><summary>查看第 4 格代码</summary><pre class="code">import os
+with TemporaryDirectory() as d:
+    live=Path(d)/&#x27;current&#x27;
+    draft=Path(d)/&#x27;next&#x27;
+    live.write_text(&#x27;v1&#x27;)
+    draft.write_text(&#x27;v2&#x27;)
+    if not ready(plans[draft.read_text()],stock):
+        raise ValueError(&#x27;unapproved&#x27;)
+    before=live.read_text()
+    os.replace(draft,live)
+    after=live.read_text()
+    print(before,after,plans[after],draft.exists())
+    assert (before,after)==(&#x27;v1&#x27;,&#x27;v2&#x27;) and not draft.exists()
+    assert plans[after]==(&#x27;M2&#x27;,&#x27;R2&#x27;)</pre></details><pre>v1 v2 (&#x27;M2&#x27;, &#x27;R2&#x27;) False</pre><p><strong>核对要点</strong>　同目录写完再执行一次替换</p></section>
+<section><h3><b>05</b>切换时已经进门的观众怎么办</h3><details><summary>查看第 5 格代码</summary><pre class="code">pinned=before
+model=plans[pinned][0]
+current=after
+rule=plans[pinned][1]
+mixed=(model,plans[current][1])
+print((model,rule),plans[current],mixed)
+assert (model,rule)==(&#x27;M1&#x27;,&#x27;R1&#x27;) and plans[current]==(&#x27;M2&#x27;,&#x27;R2&#x27;)
+assert mixed not in approved</pre></details><pre>(&#x27;M1&#x27;, &#x27;R1&#x27;) (&#x27;M2&#x27;, &#x27;R2&#x27;) (&#x27;M1&#x27;, &#x27;R2&#x27;)</pre><p><strong>核对要点</strong>　请求开始时固定清单</p></section>
+</article>
+<article id="lesson-337"><div class="eyebrow">第 337 课　灰度分流</div><h2>同一场球赛会被分到两个版本吗</h2><p>给场次分配固定桶号，复算扩量前后的名单，再分别按场次和请求统计新版占比。</p><a href="../classrooms/337/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-337-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>重试一次怎么就换了版本</h3><details><summary>查看第 1 格代码</summary><pre class="code">calls=[&#x27;E02&#x27;,&#x27;E02&#x27;,&#x27;E03&#x27;]
+table={&#x27;E02&#x27;:&#x27;v2&#x27;,&#x27;E03&#x27;:&#x27;v1&#x27;}
+by_turn=[&#x27;v1&#x27; if i%2==0 else &#x27;v2&#x27; for i in range(len(calls))]
+by_game=[table[k] for k in calls]
+print(by_turn,by_game)
+assert by_turn[0]!=by_turn[1] and by_game==[&#x27;v2&#x27;,&#x27;v2&#x27;,&#x27;v1&#x27;]</pre></details><pre>[&#x27;v1&#x27;, &#x27;v2&#x27;, &#x27;v1&#x27;] [&#x27;v2&#x27;, &#x27;v2&#x27;, &#x27;v1&#x27;]</pre><p><strong>核对要点</strong>　让场次号决定分组</p></section>
+<section><h3><b>02</b>不填大表也能复算分组吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">from hashlib import sha256
+def bucket(game):
+    data=game.encode(&#x27;utf-8&#x27;)
+    key=sha256(data).hexdigest()
+    return int(key,16)%100
+ids=[bucket(k) for k in calls]
+print(ids)
+assert ids==[13,13,42]
+assert [bucket(k) for k in reversed(calls)]==ids[::-1]</pre></details><pre>[13, 13, 42]</pre><p><strong>核对要点</strong>　摘要转整数后取一百的余数</p></section>
+<section><h3><b>03</b>开放两成要不要算上二十号桶</h3><details><summary>查看第 3 格代码</summary><pre class="code">games=[f&#x27;E{i:02}&#x27; for i in range(1,11)]
+def cohort(limit):
+    return [g for g in games if bucket(g)&lt;limit]
+opened=[b for b in range(100)
+        if b&lt;20]
+small=cohort(20)
+print(len(opened),small)
+assert len(opened)==20 and small==[&#x27;E02&#x27;,&#x27;E04&#x27;]
+assert cohort(0)==[] and cohort(100)==games</pre></details><pre>20 [&#x27;E02&#x27;, &#x27;E04&#x27;]</pre><p><strong>核对要点</strong>　桶号严格小于开放数</p></section>
+<section><h3><b>04</b>放到四成时原来两场还在吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">large=cohort(40)
+added=sorted(set(large)-set(small))
+lost=sorted(set(small)-set(large))
+print(large,added,lost)
+assert added==[&#x27;E01&#x27;,&#x27;E06&#x27;,&#x27;E07&#x27;,&#x27;E09&#x27;,&#x27;E10&#x27;] and not lost
+assert [len(cohort(p)) for p in [13,14,40]]==[1,2,7]</pre></details><pre>[&#x27;E01&#x27;, &#x27;E02&#x27;, &#x27;E04&#x27;, &#x27;E06&#x27;, &#x27;E07&#x27;, &#x27;E09&#x27;, &#x27;E10&#x27;] [&#x27;E01&#x27;, &#x27;E06&#x27;, &#x27;E07&#x27;, &#x27;E09&#x27;, &#x27;E10&#x27;] []</pre><p><strong>核对要点</strong>　保持算法和键不变再升门槛</p></section>
+<section><h3><b>05</b>两场比赛怎么接走一半电话</h3><details><summary>查看第 5 格代码</summary><pre class="code">counts=dict.fromkeys(games,1)
+counts[&#x27;E02&#x27;]=7
+total=sum(counts.values())
+new=sum(counts[g] for g in small)
+print(len(small),len(games),new,total,new/total)
+assert (len(small),len(games),new,total)==(2,10,8,16)
+assert new/total==0.5</pre></details><pre>2 10 8 16 0.5</pre><p><strong>核对要点</strong>　按场次和按请求分开统计</p></section>
+</article>
+<article id="lesson-338"><div class="eyebrow">第 338 课　运行监控</div><h2>平均耗时达标为何还有人等太久</h2><p>从二十条模拟请求计算尾延迟，合并慢请求和失败请求，再按版本复核是否应该暂停扩量。</p><a href="../classrooms/338/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-338-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>平均二十毫秒是怎么算的</h3><details><summary>查看第 1 格代码</summary><pre class="code">from statistics import mean
+ms=[10]*18+[90,130]
+flat=[20]*20
+def slow(values):
+    return [i for i,t in enumerate(values,1) if t&gt;50]
+print(sum(ms),mean(ms),mean(flat),slow(ms),slow(flat))
+assert mean(ms)==mean(flat)==20 and slow(ms)==[19,20] and not slow(flat)</pre></details><pre>400 20 20 [19, 20] []</pre><p><strong>核对要点</strong>　给慢请求单独留一列</p></section>
+<section><h3><b>02</b>怎样读九十五分位数</h3><details><summary>查看第 2 格代码</summary><pre class="code">def p95(values):
+    if not values:
+        raise ValueError(&#x27;empty window&#x27;)
+    rank=(95*len(values)+99)//100
+    return sorted(values)[rank-1]
+trial=ms[:-1]+[3000]
+print(p95(ms),p95(trial),max(trial))
+assert p95(ms)==p95(trial)==90 and p95(ms[:-1]+[40])==40</pre></details><pre>90 90 3000</pre><p><strong>核对要点</strong>　按最近秩法向上取整</p></section>
+<section><h3><b>03</b>慢了还失败要扣两次吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">late=set(slow(ms))
+failed={20}
+bad=late.union(failed)
+print(sorted(late.intersection(failed)),sorted(bad))
+assert bad=={19,20} and len(late.union({1}))==3</pre></details><pre>[20] [19, 20]</pre><p><strong>核对要点</strong>　按请求编号取并集</p></section>
+<section><h3><b>04</b>十九次合格算不算达标</h3><details><summary>查看第 4 格代码</summary><pre class="code">def budget(n):
+    return n*5//100
+allowed=budget(len(ms))
+balance=allowed-len(bad)
+print(allowed,balance,budget(19),budget(40))
+assert (allowed,balance)==(1,-1)
+assert budget(19)==0 and budget(40)==2</pre></details><pre>1 -1 0 2</pre><p><strong>核对要点</strong>　按整单数计算允许的上限</p></section>
+<section><h3><b>05</b>超支后先检查哪几张回执</h3><details><summary>查看第 5 格代码</summary><pre class="code">groups={&#x27;v1&#x27;:set(range(1,16)),&#x27;v2&#x27;:set(range(16,21))}
+report=[(len(bad &amp; ids),len(ids))
+        for ids in groups.values()]
+pause=balance&lt;0
+print(list(zip(groups,report)),len(bad)/len(ms),pause)
+assert report==[(0,15),(2,5)] and pause
+assert sum(a for a,b in report)/sum(b for a,b in report)==0.1</pre></details><pre>[(&#x27;v1&#x27;, (0, 15)), (&#x27;v2&#x27;, (2, 5))] 0.1 True</pre><p><strong>核对要点</strong>　分版本保留计数与样本量</p></section>
+</article>
+<article id="lesson-339"><div class="eyebrow">第 339 课　故障回滚</div><h2>新规答错后怎样恢复整套服务</h2><p>复现一次只退模型的失败，检查旧版能否继续读当前请求，再回退整套清单并重放问题单。</p><a href="../classrooms/339/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-339-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>编号一样就说明答对了吗</h3><details><summary>查看第 1 格代码</summary><pre class="code">truth=(&#x27;P1&#x27;,&#x27;二号停车场&#x27;)
+versions={&#x27;v1&#x27;:(79,{&#x27;北门停车&#x27;:(&#x27;P1&#x27;,&#x27;二号停车场&#x27;)}),&#x27;v2&#x27;:(80,{&#x27;北门停车&#x27;:(&#x27;P1&#x27;,&#x27;三号停车场&#x27;)})}
+def serve(bundle,n,q):
+    percent,rules=bundle
+    return (n*percent+50)//100,rules.get(q)
+ticket=(100,&#x27;北门停车&#x27;)
+current=&#x27;v2&#x27;
+bad=serve(versions[current],*ticket)
+trace=(current,ticket,bad)
+print(trace)
+assert bad[0]==80 and bad[1][0]==truth[0] and bad[1]!=truth</pre></details><pre>(&#x27;v2&#x27;, (100, &#x27;北门停车&#x27;), (80, (&#x27;P1&#x27;, &#x27;三号停车场&#x27;)))</pre><p><strong>核对要点</strong>　拿现场公告核对具体地点</p></section>
+<section><h3><b>02</b>人数变了，指引为什么没变</h3><details><summary>查看第 2 格代码</summary><pre class="code">old_model=versions[&#x27;v1&#x27;][0]
+bad_rules=versions[&#x27;v2&#x27;][1]
+mixed=serve((old_model,bad_rules),*ticket)
+print(bad,mixed)
+assert mixed[0]==79 and mixed[1]==bad[1]!=truth
+assert trace[2]==bad</pre></details><pre>(80, (&#x27;P1&#x27;, &#x27;三号停车场&#x27;)) (79, (&#x27;P1&#x27;, &#x27;三号停车场&#x27;))</pre><p><strong>核对要点</strong>　故障在规则，改参数无效</p></section>
+<section><h3><b>03</b>昨天的备份今天一定能用吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">def compatible(schema,day):
+    return schema==1 and 1&lt;=day&lt;21
+checks=[compatible(1,10),compatible(2,10),compatible(1,21)]
+print(checks)
+assert checks==[True,False,False] and compatible(1,20)</pre></details><pre>[True, False, False]</pre><p><strong>核对要点</strong>　输入格式和有效期都得通过</p></section>
+<section><h3><b>04</b>连按两次回退会跳回坏版吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">def revert(now,ok):
+    if now==&#x27;v2&#x27; and ok:
+        return &#x27;v1&#x27;
+    return now
+tested=compatible(1,10) and serve(versions[&#x27;v1&#x27;],*ticket)==(79,truth)
+current=revert(current,tested)
+again=revert(current,tested)
+print(current,again,revert(&#x27;v3&#x27;,tested))
+assert current==again==&#x27;v1&#x27; and revert(&#x27;v3&#x27;,True)==&#x27;v3&#x27;
+assert revert(&#x27;v2&#x27;,False)==&#x27;v2&#x27;</pre></details><pre>v1 v1 v3</pre><p><strong>核对要点</strong>　声明来源和目标，重复操作不翻转</p></section>
+<section><h3><b>05</b>指针回去就可以撤掉告警吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">active=versions[current]
+good=serve(active,*ticket)
+missing=serve(active,100,&#x27;北门存包&#x27;)
+print(good,missing,trace)
+assert good==(79,truth) and missing==(79,None)
+assert trace[0]==&#x27;v2&#x27; and trace[2][1]==(&#x27;P1&#x27;,&#x27;三号停车场&#x27;)</pre></details><pre>(79, (&#x27;P1&#x27;, &#x27;二号停车场&#x27;)) (79, None) (&#x27;v2&#x27;, (100, &#x27;北门停车&#x27;), (80, (&#x27;P1&#x27;, &#x27;三号停车场&#x27;)))</pre><p><strong>核对要点</strong>　复查正确答案、拒答和旧记录</p></section>
+</article>
+<article id="lesson-340"><div class="eyebrow">第 340 课　第十七季综合实战</div><h2>开馆前能跑通一次发布和撤回吗</h2><p>训练客流模型并建立规则索引，让候选版通过五张卡，再用一张新卡发现漏测路径并验证回退。</p><a href="../classrooms/340/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-340-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>五场记录哪几场能拿来训练</h3><details><summary>查看第 1 格代码</summary><pre class="code">from fractions import Fraction
+from hashlib import sha256
+games=[(50,40),(100,80),(150,120),(80,65),(120,95)]
+train,held=games[:3],games[3:]
+xy=sum(x*y for x,y in train)
+xx=sum(x*x for x,y in train)
+weight=Fraction(xy,xx)
+def predict(w,n):
+    if type(n) is not int or not 0&lt;=n&lt;=500:
+        raise ValueError(&#x27;booked&#x27;)
+    return int(w*n+Fraction(1,2))
+forecast=[predict(weight,x) for x,y in held]
+print(xy,xx,weight,forecast)
+assert (xy,xx,weight)==(28000,35000,Fraction(4,5))
+assert forecast==[64,96]</pre></details><pre>28000 35000 4/5 [64, 96]</pre><p><strong>核对要点</strong>　前三场训练，后两场留出</p></section>
+<section><h3><b>02</b>找得到停车就能直接指路吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">book={&#x27;P1&#x27;:(&#x27;北门&#x27;,&#x27;二号停车场&#x27;,10),&#x27;P2&#x27;:(&#x27;南门&#x27;,&#x27;一号停车场&#x27;,1)}
+def build(rows):
+    idx={}
+    for key,(gate,place,start) in rows.items():
+        for term in (gate,&#x27;停车&#x27;):
+            idx.setdefault(term,set()).add(key)
+    return rows,idx
+def ask(snapshot,terms):
+    rows,idx=snapshot
+    ids=set(rows)
+    for term in terms:
+        ids &amp;= idx.get(term,set())
+    if not terms or not ids:
+        return &#x27;拒答&#x27;,None,None
+    if len(ids)!=1 or len(set(terms))!=2:
+        return &#x27;追问&#x27;,None,None
+    key=next(iter(ids))
+    gate,place,start=rows[key]
+    return &#x27;答复&#x27;,place,(&#x27;东馆&#x27;,key,start)
+questions=[(&#x27;北门&#x27;,&#x27;停车&#x27;),(&#x27;存包&#x27;,),(&#x27;停车&#x27;,)]
+expected=[(&#x27;答复&#x27;,&#x27;二号停车场&#x27;,(&#x27;东馆&#x27;,&#x27;P1&#x27;,10)),(&#x27;拒答&#x27;,None,None),(&#x27;追问&#x27;,None,None)]
+index=build(book)
+print(sorted(index[1][&#x27;停车&#x27;]),[ask(index,q) for q in questions])
+assert [ask(index,q) for q in questions]==expected</pre></details><pre>[&#x27;P1&#x27;, &#x27;P2&#x27;] [(&#x27;答复&#x27;, &#x27;二号停车场&#x27;, (&#x27;东馆&#x27;, &#x27;P1&#x27;, 10)), (&#x27;拒答&#x27;, None, None), (&#x27;追问&#x27;, None, None)]</pre><p><strong>核对要点</strong>　先找词，再检查是否完整</p></section>
+<section><h3><b>03</b>错了一个地址也能拿满分吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">broken=dict(book,P2=(&#x27;南门&#x27;,&#x27;三号停车场&#x27;,1))
+releases={&#x27;v1&#x27;:(Fraction(79,100),index),&#x27;v2&#x27;:(weight,build(broken))}
+def review(version):
+    w,snapshot=releases[version]
+    mae=sum(abs(predict(w,x)-y) for x,y in held)/len(held)
+    replies=[ask(snapshot,q) for q in questions]
+    passed=sum(a==b for a,b in zip(replies,expected))
+    return mae,passed,mae&lt;=2 and replies==expected
+old=review(&#x27;v1&#x27;)
+new=review(&#x27;v2&#x27;)
+print(old,new)
+assert old==new==(1,3,True)</pre></details><pre>(1.0, 3, True) (1.0, 3, True)</pre><p><strong>核对要点</strong>　验收只覆盖提问过的路径</p></section>
+<section><h3><b>04</b>哪一场会撞上南门的错字</h3><details><summary>查看第 4 格代码</summary><pre class="code">south=(&#x27;南门&#x27;,&#x27;停车&#x27;)
+target=(&#x27;答复&#x27;,&#x27;一号停车场&#x27;,(&#x27;东馆&#x27;,&#x27;P2&#x27;,1))
+def visit(game,limit):
+    b=int(sha256(game.encode(&#x27;utf-8&#x27;)).hexdigest(),16)%100
+    v=&#x27;v2&#x27; if b&lt;limit else &#x27;v1&#x27;
+    w,snapshot=releases[v]
+    return game,b,v,predict(w,100),ask(snapshot,south)
+limit=20 if new[2] and old[2] else 0
+canary,control=visit(&#x27;E02&#x27;,limit),visit(&#x27;E03&#x27;,limit)
+print(canary,control)
+assert canary[1:4]==(13,&#x27;v2&#x27;,80) and control[1:4]==(42,&#x27;v1&#x27;,79)
+assert canary[-1]!=target and control[-1]==target</pre></details><pre>(&#x27;E02&#x27;, 13, &#x27;v2&#x27;, 80, (&#x27;答复&#x27;, &#x27;三号停车场&#x27;, (&#x27;东馆&#x27;, &#x27;P2&#x27;, 1))) (&#x27;E03&#x27;, 42, &#x27;v1&#x27;, 79, (&#x27;答复&#x27;, &#x27;一号停车场&#x27;, (&#x27;东馆&#x27;, &#x27;P2&#x27;, 1)))</pre><p><strong>核对要点</strong>　相同问题同时核对两版</p></section>
+<section><h3><b>05</b>同一场比赛再问一次会怎样</h3><details><summary>查看第 5 格代码</summary><pre class="code">if canary[-1]!=target and old[2] and control[-1]==target:
+    limit=0
+fixed=visit(&#x27;E02&#x27;,limit)
+questions=questions[:3]+[south]
+expected=expected[:3]+[target]
+final=[review(v) for v in (&#x27;v1&#x27;,&#x27;v2&#x27;)]
+print(fixed,final)
+assert fixed==(&#x27;E02&#x27;,13,&#x27;v1&#x27;,79,target)
+assert final==[(1,4,True),(1,3,False)]</pre></details><pre>(&#x27;E02&#x27;, 13, &#x27;v1&#x27;, 79, (&#x27;答复&#x27;, &#x27;一号停车场&#x27;, (&#x27;东馆&#x27;, &#x27;P2&#x27;, 1))) [(1.0, 4, True), (1.0, 3, False)]</pre><p><strong>核对要点</strong>　关闭试放并把漏题加入回归集</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>
