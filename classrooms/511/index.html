@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>只留下慢请求还能算全站成功率吗 · AI Infra 第二十六季 第 511 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-26" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十六季 · 第 511 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-26"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../510/index.html">← 第 510 课</a><a href="../512/index.html">第 512 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二十六季　/　第 511 课</div>
+    <h1>采样偏差<span class="teal">：只留下慢请求还能算全站成功率吗</span></h1>
+    <p>比较相同十票上的头部和尾部选择，穷举等概率五票样本，区分回包成功率与合格交付率。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s26-bili="511" href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=11" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 511 课，只留下慢请求还能算全站成功率吗">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:22</h2>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=11&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=11&amp;t=33" target="_blank" rel="noopener noreferrer"><span>00:33</span>重建全班底账</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=11&amp;t=98" target="_blank" rel="noopener noreferrer"><span>01:38</span>入口就做选择</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=11&amp;t=166" target="_blank" rel="noopener noreferrer"><span>02:46</span>穷举五票样本</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=11&amp;t=234" target="_blank" rel="noopener noreferrer"><span>03:54</span>完单以后再筛</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=11&amp;t=302" target="_blank" rel="noopener noreferrer"><span>05:02</span>对齐两道筛选</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=11" target="_blank" rel="noopener noreferrer">第 511 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-511.srt" download="AI-Infra-511.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/511.md">图文教程</a>
+  <a href="../../season26/实验输出对照.html#lesson-511">实验输出对照</a>
+  <a href="../../season26/index.html">第二十六季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-511-Colab.ipynb" download="AI-Infra-511-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-511-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>只留下超过半秒的问路追踪，为什么样本显示全部成功，全班却还有失败？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 改变头部通行范围</h2>
+<p style="margin-top:8px">尾部只留九号慢单与十号失败，先判断最终能拿到谁。 依次试试「入口全留」、「只留单号」、「只留双号」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>入口全留 → 九号和十号　两类都到齐。</li><li>只留单号 → 仅九号　失败未送达。</li><li>只留双号 → 仅十号　慢单未送达。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">日常报表要保存独立于追踪采样的接单、成功与合格总数，给排障样本标记选择规则和覆盖时段。本课假设一张业务票对应一条完整追踪。实际有重试、分片或跨服务乱序时，要先对账，再查尾部处理器的等待预算、内存和迟到跨度。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://opentelemetry.io/docs/concepts/sampling/">OpenTelemetry 采样策略 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/open-telemetry/opentelemetry-python/blob/v1.32.0/opentelemetry-sdk/src/opentelemetry/sdk/trace/sampling.py">Python SDK 源码 should sample ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://sre.google/workbook/implementing-slos/">Google SRE 服务目标 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://sre.google/sre-book/monitoring-distributed-systems/">Google SRE 四个黄金信号 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season26/extras/README.md">第二十六季拓展实验 · AI Infra 可观测性与成本优化 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-26"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../510/index.html">← 第 510 课</a><a href="../512/index.html">第 512 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十六季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 511, "starts": [0.0, 33.156, 97.688, 165.844, 234.288, 301.676], "duration": 381.564, "chaps": ["今天的任务", "重建全班底账", "入口就做选择", "穷举五票样本", "完单以后再筛", "对齐两道筛选"], "pauses": [89.381, 155.288, 225.419, 293.976, 362.476], "steps": [{"name": "重建全班底账", "title": "成功和合格各有多少票？", "note": "先用完整入口清单固定分母", "lab": ["换一列验收条件", "十张有效票不变，只在正常回包的基础上逐项增加要求。", [["只看状态", "九张", "十号报错。"], ["再限半秒", "八张", "九号迟到。"], ["再查路线", "七张", "八号答错。"]]], "quiz": ["这班十张有效票的正常回包率是多少？", ["八成", "九成", "七成"], 1, "本例只看正常状态，八号答错和九号迟到都曾正常回包。"], "code": "ms = [180,200,240,300,340,400,480,500,820,120]\nstatus = [200]*9+[500]\nrows = list(enumerate(zip(ms,status),1))\nok = {i for i,(t,s) in rows if s==200}\nfast = {i for i,(t,s) in rows if i in ok and t\u003c=500}\ngood = fast-{8}\nassert good==set(range(1,8))\nout = [len(group)/len(rows) for group in (ok,fast,good)]\nprint(out)\nassert out == [0.9,0.8,0.7]", "text": "先用入口记录确定十个不同请求。状态码为 200 算正常回包，在这部分里筛出完整耗时不超过 500 毫秒的，再排除答错的八号。三道检查的通过数依次为 9、8、7。十号虽然只花 120 毫秒，也不能作为准时成功样本。后面所有采样策略都在这张固定底表上回放。"}, {"name": "入口就做选择", "title": "接单时能保证留下报错吗？", "note": "用追踪标识做与结果无关的筛选", "lab": ["调整入口门槛", "十个演示抽签值恰好各不相同，零到九各出现一次，只留小于门槛的值。", [["门槛三", "留三条", "漏掉十号。"], ["门槛五", "留五条", "仍漏十号。"], ["门槛六", "留六条", "十号刚好入选。"]]], "quiz": ["单靠入口时的比例采样，为什么不能保证保留全部失败票？", ["决策时还没看到最终状态", "失败票都比其他票慢", "所有追踪标识相同"], 0, "入口决策不使用稍后才产生的回包结果，部分失败追踪可能在开始时已经被略过。"], "code": "draw = [0,8,1,6,3,9,4,7,2,5]\ndef choose(limit):\n    return [i for i,x in enumerate(draw,1) if x\u003climit]\nlimits = (3,5,6)\nout = [choose(k) for k in limits]\nprint(out)\nassert out == [[1,3,9],[1,3,5,7,9],[1,3,5,7,9,10]]", "text": "假设一票一条追踪。用一列预先指定的整数模拟头部决策，只检查抽签值是否小于门槛。门槛为五时入选一、三、五、七、九号，失败的十号没有留下。这里借鉴 Python SDK 的比例采样思路，实际实现对追踪标识取位后与阈值比较。不要直接拿递增业务票号冒充均匀随机标识。"}, {"name": "穷举五票样本", "title": "每张机会相同就能次次抽准吗？", "note": "区分抽样波动和系统性偏差", "lab": ["观察报错票去向", "假设等概率抽五张且不放回，先猜样本回包成功率。", [["抽到十号", "八成", "四张正常。"], ["没抽十号", "十成", "五张正常。"], ["遍历全部", "平均九成", "两种情形各半。"]]], "quiz": ["所有五张一组的等概率样本里，有多少组恰好显示九成成功？", ["一百二十六组", "两百五十二组", "零组"], 2, "五张样本中每多一次成功就增加二十个百分点，不可能凑到九成。"], "code": "from itertools import combinations\nfrom collections import Counter\npool = range(1,11)\ngroups = combinations(pool,5)\nwins = [sum(i!=10 for i in group) for group in groups]\ncounts = Counter(wins)\navg = sum(wins)/(5*len(wins))\nout = len(wins),counts[4],counts[5],avg\nprint(out)\nassert out == (252,126,126,0.9)", "text": "从十张不同的票中等概率选出五张，不计顺序，共有 252 种结果。唯一的失败票十号在其中 126 组内，另有 126 组不含它。对各组成功率取算术平均，得到 90%，但任何单组只能是 80% 或 100%。这个例子把随机抽样带来的波动单独展示出来，不代表每次头部采样都固定五张。"}, {"name": "完单以后再筛", "title": "专挑慢单会把成功率推到哪边？", "note": "结果相关的采样会改变样本组成", "lab": ["更换尾部条件", "慢指超过五百毫秒，失败只指状态码五百，预测保留记录中的回包成功率。", [["只留慢单", "十成", "仅九号正常。"], ["只留失败", "零成", "仅十号报错。"], ["两类都留", "五成", "一张成功一张失败。"]]], "quiz": ["只筛出超过半秒的请求后，哪两张问题票都不在里面？", ["八号和九号", "八号和十号", "九号和十号"], 1, "八号恰好半秒，十号快速失败，两者都没超过半秒。"], "code": "ms = [180,200,240,300,340,400,480,500,820,120]\nbad = {10}\nslow = {i for i,t in enumerate(ms,1) if t>500}\nboth = slow.union(bad)\ndef summary(ids):\n    return sorted(ids),len(ids-bad)/len(ids) if ids else None\ncases = (slow,bad,both)\nout = [summary(s) for s in cases]\nprint(out)\nassert out == [([9],1),([10],0),([9,10],0.5)]", "text": "模拟尾部决策，假设所有追踪都已到齐，而且处理器能看到网关终态。筛选时使用严格大于 500 毫秒的条件，八号刚好等于阈值，只有九号入选。再分别保留失败和两类的并集，样本成功率变为零和 50%。尾部规则可以帮助集中查看问题，但被直接排除的请求无法靠这份样本补回来。"}, {"name": "对齐两道筛选", "title": "尾部还能找回入口没留的票吗？", "note": "尾部只看得到真正送来的跨度", "lab": ["改变头部通行范围", "尾部只留九号慢单与十号失败，先判断最终能拿到谁。", [["入口全留", "九号和十号", "两类都到齐。"], ["只留单号", "仅九号", "失败未送达。"], ["只留双号", "仅十号", "慢单未送达。"]]], "quiz": ["入口没有把十号追踪送给尾部处理器，怎样核对本班失败总数？", ["查独立的全量终态计数", "把九号的耗时翻倍", "把保留比例直接当失败率"], 0, "尾部只能处理收到的资料，覆盖全部有效票的计数才保留了被过滤掉的失败情况。"], "code": "all_ids = set(range(1,11))\nodd = set(range(1,11,2))\nwanted = {9,10}\nsources = [all_ids,odd,all_ids-odd]\nseen = [sorted(s & wanted) for s in sources]\nstatus = [200]*9+[500]\nassert len(status)==len(all_ids)\nout = seen,status.count(200)/len(status)\nprint(out)\nassert out == ([[9,10],[9],[10]],0.9)", "text": "把九号和十号记成尾部希望保留的集合，再与上游实际交来的编号求交。入口丢弃且没有其他记录的追踪，后续筛选无法重建。奇偶分组只用于演示，实际应避免业务编号带来的选择偏差。另用未采样的入口与终态计数核算全班回包成功率为 90%，并检查这份指标的采集是否完整。"}], "outputs": ["[0.9, 0.8, 0.7]", "[[1, 3, 9], [1, 3, 5, 7, 9], [1, 3, 5, 7, 9, 10]]", "(252, 126, 126, 0.9)", "[([9], 1.0), ([10], 0.0), ([9, 10], 0.5)]", "([[9, 10], [9], [10]], 0.9)"]};
+const key='aiinfra26-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/511.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator("慢单抽屉里有几张票","沿用球馆十票，超过阈值才算慢。第二个开关设一时另保留失败票。色条是追踪覆盖比例，状态成功只认两百。",[["慢单阈值毫秒", 100, 900, 500], ["另留失败票", 0, 1, 0]],(a,b)=>{let ms=[180,200,240,300,340,400,480,500,820,120],ids=ms.map((x,i)=>i+1).filter(i=>ms[i-1]>a?true:b===1&&i===10),k=ids.length,ok=k-Number(ids.includes(10));return ['保留 '+k+' 条追踪',k?'样本回包成功率 '+(100*ok/k).toFixed(1)+'%，全班仍是 90%。':'没有样本，样本成功率无定义。',k/10]})
+</script></body></html>

@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同一次故障为何收到十条通知 · AI Infra 第二十六季 第 516 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-26" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十六季 · 第 516 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-26"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../515/index.html">← 第 515 课</a><a href="../517/index.html">第 517 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二十六季　/　第 516 课</div>
+    <h1>通知收敛<span class="teal">：同一次故障为何收到十条通知</span></h1>
+    <p>回放告警从等待到触发的时间线，核对十个实例的分组、补发和同馆抑制边界。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s26-bili="516" href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=16" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 516 课，同一次故障为何收到十条通知">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:12</h2>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=16&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=16&amp;t=32" target="_blank" rel="noopener noreferrer"><span>00:32</span>等满两分钟</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=16&amp;t=95" target="_blank" rel="noopener noreferrer"><span>01:35</span>十台装进一组</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=16&amp;t=161" target="_blank" rel="noopener noreferrer"><span>02:41</span>算清首发时刻</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=16&amp;t=231" target="_blank" rel="noopener noreferrer"><span>03:51</span>只压同馆提醒</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=16&amp;t=295" target="_blank" rel="noopener noreferrer"><span>04:55</span>恢复后再查一遍</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=16" target="_blank" rel="noopener noreferrer">第 516 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-516.srt" download="AI-Infra-516.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/516.md">图文教程</a>
+  <a href="../../season26/实验输出对照.html#lesson-516">实验输出对照</a>
+  <a href="../../season26/index.html">第二十六季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-516-Colab.ipynb" download="AI-Infra-516-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-516-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>球馆十台问路机同时报警，怎样少响几次，又不漏掉隔壁场馆的故障？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 逐步恢复东馆</h2>
+<p style="margin-top:8px">独立快照只算候选组，不推断实际发送次数。 依次试试「线路仍断」、「还坏一台」、「全都修好」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>线路仍断 → 线路一组　十台终端受抑制。</li><li>还坏一台 → 终端一组　上游已恢复。</li><li>全都修好 → 零个活跃组　另查恢复回执。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">先用历史告警回放一次，分别记下触发实例、通知组和受抑制名单，再让上游恢复，检查还没恢复的终端是否重新可见。本课只模拟一次路由和一个接收方，实测还要比对消息送达、失败重试与恢复通知，别用手机响声替代业务验收。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/">Prometheus 告警规则 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/prometheus/prometheus/blob/v3.5.0/rules/alerting.go">Prometheus 源码 ActiveAt 与 StatePending ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://prometheus.io/docs/alerting/latest/alertmanager/">Alertmanager 分组和抑制 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://prometheus.io/docs/alerting/latest/configuration/">Alertmanager 路由配置 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/prometheus/alertmanager/blob/v0.28.1/dispatch/dispatch.go">Alertmanager 源码 getGroupLabels ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season26/extras/README.md">第二十六季拓展实验 · AI Infra 可观测性与成本优化 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-26"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../515/index.html">← 第 515 课</a><a href="../517/index.html">第 517 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十六季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 516, "starts": [0.0, 31.524, 95.24, 160.684, 230.592, 295.244], "duration": 371.82, "chaps": ["今天的任务", "等满两分钟", "十台装进一组", "算清首发时刻", "只压同馆提醒", "恢复后再查一遍"], "pauses": [86.737, 152.465, 219.921, 288.279, 354.119], "steps": [{"name": "等满两分钟", "title": "两次异常就等了两分钟吗？", "note": "看首次异常到当前评估的时间差", "lab": ["拨动评估钟", "每分钟评估一次，从零分首次异常，持续门槛两分钟。", [["零分", "等待中", "刚开始计时。"], ["一分", "等待中", "只过一分钟。"], ["两分", "触发", "持续满两分钟。"]]], "quiz": ["零分起每分钟都查到异常，门槛两分钟，最早何时触发？", ["两分", "一分", "三分"], 0, "第二次检查只过去一分钟，第三次检查才覆盖完整的两分钟。"], "code": "bad = [1,1,0,1,1,1]\nstart = None\nout = []\nfor minute, hit in enumerate(bad):\n    if not hit:\n        start = None\n        out.append(\"正常\")\n        continue\n    if start is None:\n        start = minute\n    age = minute - start\n    out.append(\"触发\" if age >= 2 else \"等待\")\nprint(out)\nassert out == [\"等待\",\"等待\",\"正常\",\"等待\",\"等待\",\"触发\"]", "text": "Prometheus 告警规则的 for 控制触发前要持续多久。源码检查当前评估时刻减去 ActiveAt 是否达到等待时长。这里每分钟都能正常评估，标签固定，不加恢复宽限。零分和一分连续异常，两分正常，首次等待作废。三分重新起算，五分才达到两分钟，不能把两段异常拼起来。"}, {"name": "十台装进一组", "title": "十个实例一定要发十条吗？", "note": "保留终端身份，按共同标签分组", "lab": ["改变分组字段", "十台东馆终端同一路由同种故障，再加一台西馆对照。", [["带终端号", "十一组", "每台各一组。"], ["只按故障", "一组", "两馆混在一起。"], ["按馆和故障", "两组", "各自查明细。"]]], "quiz": ["同一路由按场馆和故障分组，东馆十台都报连接失败，有几组？", ["十组", "零组", "一组"], 2, "十台的场馆和故障相同，终端号仍保存在实例明细里。"], "code": "from collections import Counter\nrows = [(\"东\",\"断线\",i) for i in range(10)] + [(\"西\",\"断线\",10)]\nby_unit = Counter(rows)\nby_kind=Counter(r[1] for r in rows)\nby_hall = Counter(r[:2] for r in rows)\nout = len(by_unit),len(by_kind),len(by_hall),sorted(by_hall.values())\nprint(out)\nassert out == (11,1,2,[1,10])", "text": "这里的十台终端与上一班十张问路票没有一一对应关系。分组处理的是已触发的告警实例。假设它们走同一路由，Alertmanager 的 group_by 决定抽取哪些标签形成组键。源码中的 getGroupLabels 会选择相应字段。按馆和故障分组能区分两馆，同时让同馆终端出现在一组里。"}, {"name": "算清首发时刻", "title": "晚到的那台多久能报出来？", "note": "新增成员在下次检查时随组通知", "lab": ["改变最后到达时刻", "首台在零秒到达，首等三十秒，之后每六十秒检查一次。", [["二十秒", "首发带上", "赶上三十秒。"], ["四十秒", "九十秒补报", "等下次检查。"], ["一百秒", "一百五十秒补报", "错过九十秒。"]]], "quiz": ["首发在三十秒，组间隔六十秒，第四十秒加入的第十台何时通知？", ["四十秒", "九十秒", "一百秒"], 1, "组间隔沿三十、九十、一百五十秒推进，新增成员不会重新启动一只六十秒的钟。"], "code": "arrivals = [0]*8 + [20,40]\nout = []\nlast = set()\nfor t in (30,90,150):\n    now = {i for i,a in enumerate(arrivals) if a \u003c= t}\n    if now - last:\n        out.append((t,len(now)))\n        last = now\nprint(out)\nassert out == [(30,9),(90,10)]", "text": "本例用 group_wait 等三十秒凑齐首批，用 group_interval 每六十秒检查组内变化，重复提醒间隔长于实验窗口。假设首次触发和首次到达同时发生，忽略传输耗时，通知总是成功。第三次检查在一百五十秒，成员未变时没有新消息。补发列出当时整组仍活跃的终端，不止新增的一台。"}, {"name": "只压同馆提醒", "title": "东馆线路断了，西馆也静音吗？", "note": "用相等标签限制抑制范围", "lab": ["切换线路告警", "东馆十台西馆一台都离线，只数终端通知候选。", [["无线路告警", "十一台候选", "没有抑制来源。"], ["东馆线路断", "只剩西馆", "同馆十台受抑制。"], ["两馆线路断", "零台候选", "两条线路仍要报。"]]], "quiz": ["东馆线路故障只抑制同馆终端，哪条提醒应保留？", ["西馆终端离线", "东馆所有终端离线提醒", "两馆终端一律关闭"], 0, "西馆与来源告警的场馆不同，仍需独立排查。"], "code": "units = [\"东\"]*10 + [\"西\"]\ndef targets(lines):\n    return sum(h not in lines for h in units)\ncases = [set(),{\"东\"},{\"东\",\"西\"}]\nout = [targets(s) for s in cases],len(units)\nprint(out)\nassert out == ([11,1,0],11)", "text": "抑制规则分别指定来源告警、目标告警和必须相等的标签。这里只允许线路故障抑制同馆终端离线，线路和终端是不同告警类型。测试输入都带有合法馆名。Alertmanager 将缺失标签与空值视作相等，若两边都缺馆名，可能扩大抑制范围。上线前应核对标签完整性，并单独测试跨馆故障。"}, {"name": "恢复后再查一遍", "title": "线路修好，谁还该被看见？", "note": "上游恢复后重查仍活跃的终端", "lab": ["逐步恢复东馆", "独立快照只算候选组，不推断实际发送次数。", [["线路仍断", "线路一组", "十台终端受抑制。"], ["还坏一台", "终端一组", "上游已恢复。"], ["全都修好", "零个活跃组", "另查恢复回执。"]]], "quiz": ["线路恢复后还有一台东馆终端离线，应怎样验收？", ["沿用原抑制直到重启", "只确认组数仍为一", "确认终端组重新可见"], 2, "抑制依赖活跃的来源告警，线路恢复后要核对剩余终端的身份。"], "code": "def groups(line, offline):\n    if line:\n        return [\"线路\"]\n    return [\"终端\"] if offline else []\nstates = [(1,10),(0,1),(0,0)]\nout = [groups(*s) for s in states]\nprint(out)\nassert out == [[\"线路\"],[\"终端\"],[]]", "text": "把演练的验收值写成候选组名列表。第一份快照有线路故障和十台离线，第二份只有一台离线，第三份全部恢复。前两份各有一组，但责任对象从线路换成了具体终端。这里独立计算每张快照的通知资格，不模拟真实调度器的发送历史、重复提醒与恢复回执，不能把三张表当作手机收到的消息数。"}], "outputs": ["['等待', '等待', '正常', '等待', '等待', '触发']", "(11, 1, 2, [1, 10])", "[(30, 9), (90, 10)]", "([11, 1, 0], 11)", "[['线路'], ['终端'], []]"]};
+const key='aiinfra26-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/516.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator("一封通知能装几台机器","同一路由，每馆同一种故障，实例都在首轮等待期内到齐。按场馆分组，色条表示首轮减少的通知比例。",[["场馆个数", 1, 5, 1], ["每馆终端数", 1, 20, 10]],(a,b)=>{let n=a*b;return [n+' 个实例分成 '+a+' 组','逐台首发 '+n+' 条，按馆首发 '+a+' 条，少 '+(n-a)+' 条。',(n-a)/n]})
+</script></body></html>

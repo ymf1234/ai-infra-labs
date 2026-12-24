@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>球馆值班台 · 扩容验收</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#152d3e;background:#f3f3ed;font:16px/1.65 system-ui,-apple-system,"PingFang SC",sans-serif;font-variant-numeric:tabular-nums}main,header div{width:min(1100px,94%);margin:auto}
+header{background:#10283b;color:white;padding:30px 0 68px}header p{margin:0;color:#bbd1dc}header small{letter-spacing:2px;color:#8eebce}h1{font-size:clamp(27px,5vw,46px);margin:8px 0 14px;line-height:1.24;letter-spacing:-.03em}h2{font-size:22px;margin:0;line-height:1.4}h3,p{margin:8px 0}main{margin-top:-40px;padding-bottom:30px}section,.stat{border:1px solid #dbe3dd;border-radius:16px;background:white;padding:24px 28px;margin-bottom:18px}section p,small,footer{color:#486070}strong,b{font-weight:700}.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat{padding:16px 20px}.stat b{display:block;font-size:clamp(20px,2.6vw,32px);font-weight:650;line-height:1.4;color:#006d61}.stat:first-child b{color:#152d3e}.stat span{font-size:14px;color:#526978}button{cursor:pointer;font:inherit;color:#163e50;background:#f3f5f4;padding:5px 16px;border:1px solid #c5d3d1;border-radius:8px}button[aria-pressed=true]{color:white;background:#096b62;border-color:#096b62}button:focus-visible,input:focus-visible{outline:3px solid #e69523;outline-offset:2px}nav,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.idx{font:600 15px monospace;color:#138377;margin-right:12px}.chart{margin:14px 0}.lane{display:grid;grid-template-columns:100px auto 80px;align-items:center;font-size:14px;line-height:2.1}.lane b{text-align:right}.track{height:18px;background:repeating-linear-gradient(to right,#edf1ef 0,#edf1ef calc(25% - 1px),#ccd8d5 calc(25% - 1px),#ccd8d5 25%);position:relative;border-radius:4px}.bar{position:absolute;height:100%;border-radius:4px;background:#007b70}.parallel .bar{background:#8191ac}.queue .bar{background:#e29640}.caption{background:#eff7f4;padding:12px 16px;border-radius:9px;color:#16574c}.axis{display:flex;justify-content:space-between;margin:0 80px 0 100px;font-size:12px;color:#566874}.timeline{display:flex;gap:3px;margin-top:16px;height:38px}.timeline i{flex:1;min-width:1px;background:#459681;border-radius:3px}.timeline .firing{background:#bc492c}.timeline .pending{background:#eda740}.timeline .missing,.timeline .stale{background:repeating-linear-gradient(55deg,#aaaeb4,#aaaeb4 3px,#e9edee 3px,#e9edee 6px)}.timeline .low,.timeline .quiet,.timeline .warming{background:#dce5e9}.timeline i.sel{outline:2px solid #132f41;outline-offset:1px}
+input{accent-color:#147667;width:100%;margin:12px 0}.reading b{font-size:18px}.reading{display:flex;flex-wrap:wrap;gap:8px 28px}.chip{background:#152d3e;color:white;padding:5px 12px;border-radius:8px;font-size:15px}.labels{display:flex;justify-content:space-between;color:#5a6c7a;font-size:13px}.table{overflow:auto}table{border-collapse:collapse;width:100%;font-size:15px;text-align:right}th,td{padding:9px 10px;white-space:nowrap;border-bottom:1px solid #e0e8e5}th{background:#edf3ef}th:first-child,td:first-child{text-align:left}td.bad,.bad{color:#a73d29;font-weight:600}td.ok{color:#007463}details{margin-top:12px}summary{cursor:pointer;font-weight:600}footer{font-size:14px;padding:8px 4px}code{overflow-wrap:anywhere}#evidence{overflow-wrap:anywhere}
+@media(max-width:730px){header{padding-top:18px}section,.stat{padding:16px;margin-bottom:10px}.strip{grid-template-columns:repeat(2,1fr);gap:0 8px}.stat{padding:12px}h2{font-size:18px}.lane{grid-template-columns:67px auto 61px;font-size:13px}.axis{margin:0 61px 0 67px;font-size:10px}.timeline{gap:2px}body{font-size:15px}button{font-size:14px;padding:6px 13px}.stat span{font-size:12px}.stat b{font-size:20px}th,td{padding:7px;font-size:13px}}
+@media(max-width:520px){
+  .table table{table-layout:fixed}
+  .table td,.table th{white-space:normal;padding:8px 3px;overflow-wrap:anywhere;line-height:1.5}
+  .table td:first-child,.table th:first-child{padding-left:0}
+  .table th:last-child,.table td:last-child{padding-right:0}
+  .table.cost th:first-child{width:38%}
+  .table.cases th:first-child,.table.cases th:last-child{width:19%}
+  .table.cases td{vertical-align:middle}
+  .table.cases td:nth-child(2),.table.cases td:nth-child(3){word-break:keep-all}
+  .stamp{display:block}
+  .mid{display:none}
+}
+</style>
+<header><div><small>AI INFRA　/　26　　东馆 · 本机回放</small><h1 id="title">球馆值班台</h1><p id="lead"></p></div></header>
+<main>
+<div class="strip" id="stats"></div>
+<section>
+<div class="row"><h2 id="trace"></h2><nav><button id="before" aria-pressed="true">基准</button><button id="after" aria-pressed="false">扩容</button></nav></div>
+<p id="explain"></p>
+<div id="chart" class="chart"></div>
+<div class="caption" id="impact"></div>
+<details><summary>核对追踪证据与流式间隔</summary><p id="evidence"></p></details>
+</section>
+<section>
+<div class="row"><h2><span class="idx">02</span>告警何时才成立</h2><span class="chip" id="when"></span></div>
+<p id="policy"></p>
+<div id="timeline" class="timeline" aria-hidden="true"></div>
+<input type="range" min="1" max="27" value="10" id="minute" aria-label="查看回放分钟">
+<div class="labels"><span>第 1 分钟</span><span>拖动查看当时的判断</span><span id="end"></span></div>
+<div id="reading" class="reading"></div><p id="hint" class="caption" aria-live="polite"></p>
+<small>独立的值班样本。绿色为条件未触发，黄色为等待，红色为告警，斜纹表示缺失或过期，浅灰为窗口未齐或样本不足。</small>
+</section>
+<section>
+<h2><span class="idx">03</span>扩容值不值得留</h2>
+<p id="gate"></p>
+<div class="table cost"><table><thead><tr><th>同批票据</th><th>基准</th><th>扩容</th></tr></thead><tbody id="bills"></tbody></table></div>
+<p id="decision" class="caption"></p>
+</section>
+<section>
+<div class="row"><h2><span class="idx">04</span>逐票回查</h2><button id="filter" aria-pressed="true">仅看异常票</button></div>
+<p>任一版本未通过都会列入异常。耗时从入口起算，失败票显示终止耗时，不进成功延迟桶。</p>
+<div class="table cases"><table><thead><tr><th>入口票</th><th>基准</th><th>扩容</th><th>执行次数</th></tr></thead><tbody id="tickets"></tbody></table></div>
+</section>
+<footer>教学用合成样本 · 票号只用于本地回查。配对回放不能推断真实扩容的因果效果或线上长期服务水平。告警演练不发送通知。</footer>
+</main>
+<script id="payload" type="application/json">{"baseline": {"stats": {"ingress": 10, "deliveries": 12, "attempts": 11, "retries": 1, "duplicates": 1, "success": 9, "fast": 8, "good": 7, "bad": 3, "good_rate": 0.7, "median_ms": 340, "p95_ms": 820, "buckets": [3, 8, 9, 9], "sum_ms": 3460, "tickets": [{"q": 1, "attempts": 1, "attempt_end_ms": [180], "ok": true, "fast": true, "elapsed_ms": 180, "good": true, "issues": []}, {"q": 2, "attempts": 1, "attempt_end_ms": [200], "ok": true, "fast": true, "elapsed_ms": 200, "good": true, "issues": []}, {"q": 3, "attempts": 1, "attempt_end_ms": [240], "ok": true, "fast": true, "elapsed_ms": 240, "good": true, "issues": []}, {"q": 4, "attempts": 1, "attempt_end_ms": [300], "ok": true, "fast": true, "elapsed_ms": 300, "good": true, "issues": []}, {"q": 5, "attempts": 1, "attempt_end_ms": [340], "ok": true, "fast": true, "elapsed_ms": 340, "good": true, "issues": []}, {"q": 6, "attempts": 1, "attempt_end_ms": [400], "ok": true, "fast": true, "elapsed_ms": 400, "good": true, "issues": []}, {"q": 7, "attempts": 1, "attempt_end_ms": [480], "ok": true, "fast": true, "elapsed_ms": 480, "good": true, "issues": []}, {"q": 8, "attempts": 1, "attempt_end_ms": [500], "ok": true, "fast": true, "elapsed_ms": 500, "good": false, "issues": ["wrong"]}, {"q": 9, "attempts": 2, "attempt_end_ms": [430, 820], "ok": true, "fast": false, "elapsed_ms": 820, "good": false, "issues": ["late"]}, {"q": 10, "attempts": 1, "attempt_end_ms": [510], "ok": false, "fast": false, "elapsed_ms": 510, "good": false, "issues": ["failed"]}]}, "trace": {"q": 9, "trace_id": "99999999999999999999999999999999", "critical": ["queue", "search_timeout", "search_retry", "generate"], "elapsed_ms": 820, "sum_child_ms": 960, "durations_ms": {"queue": 350, "search_timeout": 80, "search_retry": 100, "guard": 140, "generate": 290}, "ttft_ms": 600, "gaps_ms": [50, 50, 60, 60], "max_gap_ms": 60, "mean_gap_ms": 55.0, "timeout_evidence": ["\u68c0\u7d22\u8d85\u65f6\uff0c\u89e6\u53d1\u7b2c\u4e8c\u6b21\u5c1d\u8bd5"]}, "bill": {"active_fen": 450.0, "idle_fen": 50.0, "fixed_fen": 200, "total_fen": 700, "allocation_fen": {"east": 467, "west": 233, "unassigned": 0}, "unit_fen": 100.0}}, "expanded": {"stats": {"ingress": 10, "deliveries": 12, "attempts": 11, "retries": 1, "duplicates": 1, "success": 10, "fast": 10, "good": 9, "bad": 1, "good_rate": 0.9, "median_ms": 370.0, "p95_ms": 500, "buckets": [3, 10, 10, 10], "sum_ms": 3600, "tickets": [{"q": 1, "attempts": 1, "attempt_end_ms": [180], "ok": true, "fast": true, "elapsed_ms": 180, "good": true, "issues": []}, {"q": 2, "attempts": 1, "attempt_end_ms": [200], "ok": true, "fast": true, "elapsed_ms": 200, "good": true, "issues": []}, {"q": 3, "attempts": 1, "attempt_end_ms": [240], "ok": true, "fast": true, "elapsed_ms": 240, "good": true, "issues": []}, {"q": 4, "attempts": 1, "attempt_end_ms": [300], "ok": true, "fast": true, "elapsed_ms": 300, "good": true, "issues": []}, {"q": 5, "attempts": 1, "attempt_end_ms": [340], "ok": true, "fast": true, "elapsed_ms": 340, "good": true, "issues": []}, {"q": 6, "attempts": 1, "attempt_end_ms": [400], "ok": true, "fast": true, "elapsed_ms": 400, "good": true, "issues": []}, {"q": 7, "attempts": 1, "attempt_end_ms": [480], "ok": true, "fast": true, "elapsed_ms": 480, "good": true, "issues": []}, {"q": 8, "attempts": 1, "attempt_end_ms": [500], "ok": true, "fast": true, "elapsed_ms": 500, "good": false, "issues": ["wrong"]}, {"q": 9, "attempts": 2, "attempt_end_ms": [80, 470], "ok": true, "fast": true, "elapsed_ms": 470, "good": true, "issues": []}, {"q": 10, "attempts": 1, "attempt_end_ms": [490], "ok": true, "fast": true, "elapsed_ms": 490, "good": true, "issues": []}]}, "trace": {"q": 9, "trace_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "critical": ["queue", "search_timeout", "search_retry", "generate"], "elapsed_ms": 470, "sum_child_ms": 610, "durations_ms": {"queue": 0, "search_timeout": 80, "search_retry": 100, "guard": 140, "generate": 290}, "ttft_ms": 250, "gaps_ms": [50, 50, 60, 60], "max_gap_ms": 60, "mean_gap_ms": 55.0, "timeout_evidence": ["\u68c0\u7d22\u8d85\u65f6\uff0c\u89e6\u53d1\u7b2c\u4e8c\u6b21\u5c1d\u8bd5"]}, "bill": {"active_fen": 530.0, "idle_fen": 80.0, "fixed_fen": 200, "total_fen": 810, "allocation_fen": {"east": 535, "west": 275, "unassigned": 0}, "unit_fen": 90.0}}, "decision": {"accept": true, "checks": {"quality": true, "tail": true, "budget": true, "savings": true, "no_regression": true, "allocated": true}, "gained": [9, 10], "lost": [], "remaining": [8], "bill_change_fen": 110, "saving_ratio": 0.1, "saved_ms": 350, "stage_saved_ms": {"queue": 350, "search_timeout": 0, "search_retry": 0, "guard": 0, "generate": 0}}, "acceptance": {"deadline_ms": 500, "min_good_bp": 9000, "max_p95_ms": 500, "max_bill_fen": 820, "min_saving_bp": 1000}, "policy": {"objective_bp": 9900, "short_minutes": 2, "long_minutes": 6, "min_per_minute": 20, "burn_threshold": 4, "hold_minutes": 1, "period_s": 15}, "alerts": [{"minute": 1, "short": {"state": "warming"}, "long": {"state": "warming"}, "state": "warming", "notify": null, "unresolved": false}, {"minute": 2, "short": {"state": "ok", "total": 200, "bad": 0, "burn": 0.0, "high": false}, "long": {"state": "warming"}, "state": "warming", "notify": null, "unresolved": false}, {"minute": 3, "short": {"state": "ok", "total": 200, "bad": 0, "burn": 0.0, "high": false}, "long": {"state": "warming"}, "state": "warming", "notify": null, "unresolved": false}, {"minute": 4, "short": {"state": "ok", "total": 200, "bad": 0, "burn": 0.0, "high": false}, "long": {"state": "warming"}, "state": "warming", "notify": null, "unresolved": false}, {"minute": 5, "short": {"state": "ok", "total": 200, "bad": 0, "burn": 0.0, "high": false}, "long": {"state": "warming"}, "state": "warming", "notify": null, "unresolved": false}, {"minute": 6, "short": {"state": "ok", "total": 200, "bad": 0, "burn": 0.0, "high": false}, "long": {"state": "ok", "total": 600, "bad": 0, "burn": 0.0, "high": false}, "state": "normal", "notify": null, "unresolved": false}, {"minute": 7, "short": {"state": "ok", "total": 200, "bad": 10, "burn": 5.0, "high": true}, "long": {"state": "ok", "total": 600, "bad": 10, "burn": 1.6666666666666667, "high": false}, "state": "normal", "notify": null, "unresolved": false}, {"minute": 8, "short": {"state": "ok", "total": 200, "bad": 20, "burn": 10.0, "high": true}, "long": {"state": "ok", "total": 600, "bad": 20, "burn": 3.3333333333333335, "high": false}, "state": "normal", "notify": null, "unresolved": false}, {"minute": 9, "short": {"state": "ok", "total": 200, "bad": 20, "burn": 10.0, "high": true}, "long": {"state": "ok", "total": 600, "bad": 30, "burn": 5.0, "high": true}, "state": "pending", "notify": null, "unresolved": false}, {"minute": 10, "short": {"state": "ok", "total": 200, "bad": 20, "burn": 10.0, "high": true}, "long": {"state": "ok", "total": 600, "bad": 40, "burn": 6.666666666666667, "high": true}, "state": "firing", "notify": "open", "unresolved": true}, {"minute": 11, "short": {"state": "ok", "total": 200, "bad": 20, "burn": 10.0, "high": true}, "long": {"state": "ok", "total": 600, "bad": 50, "burn": 8.333333333333334, "high": true}, "state": "firing", "notify": null, "unresolved": true}, {"minute": 12, "short": {"state": "ok", "total": 200, "bad": 10, "burn": 5.0, "high": true}, "long": {"state": "ok", "total": 600, "bad": 50, "burn": 8.333333333333334, "high": true}, "state": "firing", "notify": null, "unresolved": true}, {"minute": 13, "short": {"state": "ok", "total": 200, "bad": 0, "burn": 0.0, "high": false}, "long": {"state": "ok", "total": 600, "bad": 40, "burn": 6.666666666666667, "high": true}, "state": "normal", "notify": "resolve", "unresolved": false}, {"minute": 14, "short": {"state": "missing"}, "long": {"state": "missing"}, "state": "missing", "notify": null, "unresolved": false}, {"minute": 15, "short": {"state": "missing"}, "long": {"state": "missing"}, "state": "missing", "notify": null, "unresolved": false}, {"minute": 16, "short": {"state": "stale"}, "long": {"state": "missing"}, "state": "missing", "notify": null, "unresolved": false}, {"minute": 17, "short": {"state": "low", "total": 4, "bad": 2, "burn": 50.0, "high": true}, "long": {"state": "missing"}, "state": "missing", "notify": null, "unresolved": false}, {"minute": 18, "short": {"state": "low", "total": 4, "bad": 2, "burn": 50.0, "high": true}, "long": {"state": "missing"}, "state": "missing", "notify": null, "unresolved": false}, {"minute": 19, "short": {"state": "low", "total": 4, "bad": 2, "burn": 50.0, "high": true}, "long": {"state": "missing"}, "state": "missing", "notify": null, "unresolved": false}, {"minute": 20, "short": {"state": "low", "total": 4, "bad": 2, "burn": 50.0, "high": true}, "long": {"state": "stale"}, "state": "stale", "notify": null, "unresolved": false}, {"minute": 21, "short": {"state": "low", "total": 4, "bad": 2, "burn": 50.0, "high": true}, "long": {"state": "low", "total": 12, "bad": 6, "burn": 50.0, "high": true}, "state": "low", "notify": null, "unresolved": false}, {"minute": 22, "short": {"state": "ok", "total": 102, "bad": 1, "burn": 0.9803921568627451, "high": false}, "long": {"state": "low", "total": 110, "bad": 5, "burn": 4.545454545454546, "high": true}, "state": "low", "notify": null, "unresolved": false}, {"minute": 23, "short": {"state": "ok", "total": 200, "bad": 0, "burn": 0.0, "high": false}, "long": {"state": "ok", "total": 208, "bad": 4, "burn": 1.9230769230769231, "high": false}, "state": "normal", "notify": null, "unresolved": false}, {"minute": 24, "short": {"state": "ok", "total": 200, "bad": 0, "burn": 0.0, "high": false}, "long": {"state": "ok", "total": 306, "bad": 3, "burn": 0.9803921568627451, "high": false}, "state": "normal", "notify": null, "unresolved": false}, {"minute": 25, "short": {"state": "ok", "total": 200, "bad": 0, "burn": 0.0, "high": false}, "long": {"state": "ok", "total": 404, "bad": 2, "burn": 0.49504950495049505, "high": false}, "state": "normal", "notify": null, "unresolved": false}, {"minute": 26, "short": {"state": "ok", "total": 200, "bad": 0, "burn": 0.0, "high": false}, "long": {"state": "ok", "total": 502, "bad": 1, "burn": 0.199203187250996, "high": false}, "state": "normal", "notify": null, "unresolved": false}, {"minute": 27, "short": {"state": "ok", "total": 200, "bad": 0, "burn": 0.0, "high": false}, "long": {"state": "ok", "total": 600, "bad": 0, "burn": 0.0, "high": false}, "state": "normal", "notify": null, "unresolved": false}]}</script>
+<script>
+"use strict";
+const $=s=>document.getElementById(s),D=JSON.parse($("payload").textContent);
+const A=D.baseline,B=D.expanded,F=D.decision,P=D.policy,G=D.acceptance;
+function add(node,tag,text,cls=""){let e=document.createElement(tag);e.className=cls;e.textContent=text;node.append(e);return e}
+function fmt(v){return v==null?"未定义":Number(v.toFixed(2)).toString()}
+function pair(a,b){return fmt(a)+" → "+fmt(b)}
+const names={quality:"合格率",tail:"成功 P95",budget:"账单上限",savings:"单位成本",no_regression:"逐票无退步",allocated:"费用分配"};
+const left=F.remaining.join("、")||"无";
+$("title").textContent=F.accept?"扩容通过这轮验收":"扩容暂缓，先查未通过项";
+$("lead").textContent="同一批 "+A.stats.ingress+" 张入口票，新增合格 "+F.gained.length+" 张，退步 "+F.lost.length+" 张。扩容后仍不合格的票号为 "+left+"。";
+for(const [title,a,b,unit] of [["合格交付",A.stats.good,B.stats.good,"张"],["每张合格成本",A.bill.unit_fen,B.bill.unit_fen,"分"],["整班支出",A.bill.total_fen,B.bill.total_fen,"分"],["成功回包 P95",A.stats.p95_ms,B.stats.p95_ms,"毫秒"]]){
+ const e=add($("stats"),"div","","stat");add(e,"span",title+" · "+unit);add(e,"b",pair(a,b))
+}
+const legend={queue:"排队",search_timeout:"检索超时",search_retry:"二次检索",guard:"并行检查",generate:"生成"};
+function trace(isNew){
+ const t=(isNew?B:A).trace,m=t.durations_ms,n=Math.max(A.trace.elapsed_ms,B.trace.elapsed_ms,1);
+ $("before").setAttribute("aria-pressed",String(!isNew));$("after").setAttribute("aria-pressed",String(isNew));
+ $("trace").replaceChildren();add($("trace"),"span","01","idx");add($("trace"),"span","第 "+t.q+" 张票 · 末字 "+t.elapsed_ms+" 毫秒");
+ $("explain").textContent="各阶段合计 "+t.sum_child_ms+" 毫秒，其中 "+(t.sum_child_ms-t.elapsed_ms)+" 毫秒相互重叠。两版使用同一时间轴。";
+ const offset={queue:0,search_timeout:m.queue,search_retry:m.queue+m.search_timeout,guard:m.queue,generate:t.elapsed_ms-m.generate};
+ const graph=$("chart");graph.replaceChildren();
+ for(const key of Object.keys(legend)){
+  let lane=add(graph,"div","","lane "+(!t.critical.includes(key)?"parallel":key));add(lane,"span",legend[key]);
+  let bar=add(add(lane,"div","","track"),"div","","bar");
+  bar.style.left=100*offset[key]/n+"%";bar.style.width=100*m[key]/n+"%";add(lane,"b",m[key]+" ms")
+ }
+ const axis=add(graph,"div","","axis");for(let x of [0,.25,.5,.75,1])add(axis,"span",fmt(x*n));
+ $("impact").textContent="关键路径经过 "+t.critical.map(k=>legend[k]).join(" → ")+"。扩容后排队变化 "+(-F.stage_saved_ms.queue)+" 毫秒，末字变化 "+(-F.saved_ms)+" 毫秒。";
+ $("evidence").textContent="追踪号 "+t.trace_id+"。"+(t.timeout_evidence.join("，")||"未找到超时日志")+"。首词 "+t.ttft_ms+" 毫秒，之后的间隔为 "+(t.gaps_ms.join("、")||"无")+" 毫秒。"
+}
+$("before").onclick=()=>trace(false);$("after").onclick=()=>trace(true);trace(false);
+const ticks=D.alerts, slider=$("minute"),labels={warming:"窗口未齐",normal:"未触发",pending:"等待确认",firing:"告警中",missing:"样本缺失",stale:"样本过期",quiet:"无流量",low:"样本不足"};
+const messages={warming:"等长窗采满后再做判断。",normal:"两窗未同时达到门槛，仍要看各自读数。",pending:"两个窗口都已越线，持续时长还不够。",firing:"短窗和长窗同时越线并已满足持续时间。",missing:"至少有一分钟没有收到完整数据，不能按零错误处理。",stale:"至少有一份样本太旧，先查采集端。",quiet:"没有有效流量，比例未定义。",low:"分母太小，优先抽查失败样本，暂不按高流量策略触发。"};
+$("policy").textContent="合格目标 "+fmt(P.objective_bp/100)+"%，短窗 "+P.short_minutes+" 分钟，长窗 "+P.long_minutes+" 分钟。两窗燃烧率同时达到 "+P.burn_threshold+" 倍且持续 "+P.hold_minutes+" 分钟，窗口内平均每分钟至少 "+P.min_per_minute+" 张。";
+slider.max=ticks.length;slider.value=Math.min(10,ticks.length);$("end").textContent="第 "+ticks.length+" 分钟";
+const marks=ticks.map(t=>add($("timeline"),"i","",t.state));
+function draw(){
+ const t=ticks[Number(slider.value)-1];
+ marks.forEach((e,i)=>e.classList.toggle("sel",i===t.minute-1));$("when").textContent="第 "+t.minute+" 分钟 · "+labels[t.state];
+ $("reading").replaceChildren();
+ for(const [k,w] of [["短窗",t.short],["长窗",t.long]]){
+  const e=add($("reading"),"p",k+"  ");add(e,"b",w.burn==null?"—":fmt(w.burn)+" 倍");
+  if(w.total!=null)add(e,"small","　"+w.bad+" / "+w.total+" 张坏票")
+ }
+ $("hint").textContent=t.notify==="resolve"?"告警条件解除。检查短窗是否已回落，同时确认长窗是否仍在消耗预算。":messages[t.state]+(t.unresolved&&t.state!=="firing"?"上次事件尚未解除。":"")
+}
+slider.oninput=draw;draw();
+$("gate").textContent="合格率至少 "+fmt(G.min_good_bp/100)+"%，成功 P95 不超过 "+G.max_p95_ms+" 毫秒，总账最多 "+G.max_bill_fen+" 分，每张合格票至少节省 "+fmt(G.min_saving_bp/100)+"%。还要逐票无退步并完成分摊。";
+for(const [label,fn] of [["日志 / 执行 / 入口",v=>[v.stats.deliveries,v.stats.attempts,v.stats.ingress].join(" / ")],["成功 / 准时 / 合格",v=>[v.stats.success,v.stats.fast,v.stats.good].join(" / ")],["忙时 + 空闲 + 固定（分）",v=>[v.bill.active_fen,v.bill.idle_fen,v.bill.fixed_fen].map(fmt).join(" + ")],["东队 / 西队 / 未分（分）",v=>Object.values(v.bill.allocation_fen).join(" / ")],["每张合格成本（分）",v=>fmt(v.bill.unit_fen)]]){
+ const tr=add($("bills"),"tr","");for(const x of [label,fn(A),fn(B)])add(tr,"td",x)
+}
+const missed=Object.keys(F.checks).filter(k=>!F.checks[k]).map(k=>names[k]);
+$("decision").textContent="每张合格成本节省 "+(F.saving_ratio==null?"未定义":fmt(100*F.saving_ratio)+"%")+"。"+(missed.length?"未通过 "+missed.join("、")+"。":"本轮通过所有检查，仍需在真实流量上验证。");
+let badOnly=true;
+function tickets(){
+ const body=$("tickets");body.replaceChildren();const issues={failed:"失败",late:"超时",wrong:"答错"};
+ A.stats.tickets.forEach((a,i)=>{const b=B.stats.tickets[i];if(badOnly&&a.good&&b.good)return;
+ const tr=add(body,"tr","");add(tr,"td","#"+a.q);for(const t of [a,b]){
+  const cell=add(tr,"td","",t.good?"ok":"bad");
+  add(cell,"span",t.elapsed_ms+" ms","stamp"); add(cell,"span"," · ","mid");
+  add(cell,"span",t.good?"合格":t.issues.map(k=>issues[k]).join("、"));
+ }
+ add(tr,"td",pair(a.attempts,b.attempts))});
+ if(!body.children.length){add(add(body,"tr",""),"td","没有异常票").colSpan=4}
+}
+$("filter").onclick=()=>{badOnly=!badOnly;$("filter").setAttribute("aria-pressed",String(badOnly));tickets()};tickets();
+</script></html>

@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>各段耗时相加怎么比整单还长 · AI Infra 第二十六季 第 510 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-26" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十六季 · 第 510 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-26"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../509/index.html">← 第 509 课</a><a href="../511/index.html">第 511 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二十六季　/　第 510 课</div>
+    <h1>关键路径<span class="teal">：各段耗时相加怎么比整单还长</span></h1>
+    <p>用九号票的模拟起止时刻找出重叠区间，按依赖重算最早交付时间，检验哪一段提速真正有用。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s26-bili="510" href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=10" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 510 课，各段耗时相加怎么比整单还长">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:19</h2>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=10&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=10&amp;t=32" target="_blank" rel="noopener noreferrer"><span>00:32</span>对准同一张票</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=10&amp;t=96" target="_blank" rel="noopener noreferrer"><span>01:36</span>涂出重叠区间</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=10&amp;t=166" target="_blank" rel="noopener noreferrer"><span>02:46</span>等到最后一份</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=10&amp;t=236" target="_blank" rel="noopener noreferrer"><span>03:56</span>先改哪条分支</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=10&amp;t=302" target="_blank" rel="noopener noreferrer"><span>05:02</span>追查空白时间</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=10" target="_blank" rel="noopener noreferrer">第 510 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-510.srt" download="AI-Infra-510.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/510.md">图文教程</a>
+  <a href="../../season26/实验输出对照.html#lesson-510">实验输出对照</a>
+  <a href="../../season26/index.html">第二十六季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-510-Colab.ipynb" download="AI-Infra-510-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-510-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>九号票八百二十毫秒就交付了，三个子跨度怎么加出了九百八十毫秒？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 移动生成起点</h2>
+<p style="margin-top:8px">最后一路在三百四十毫秒结束，末字固定八百二十。 依次试试「三百四十」、「四百」、「三百三十」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>三百四十 → 零间隔　立即接上。</li><li>四百 → 空六十毫秒　等待原因未查。</li><li>三百三十 → 重查记录　违反到齐约定。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">排查自己的慢请求时，先标明开始、结束和真正必须等待的事件，再把并行分支画在同一条时间轴上。这里用合成跨度演示依赖关系，假设时钟已对齐、资源互不争抢。真实系统还要核对重试、跨机时钟偏差和缺失记录，改完以后重新测量整单。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://opentelemetry.io/docs/concepts/signals/traces/">OpenTelemetry 跨度和追踪 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://opentelemetry.io/docs/concepts/context-propagation/">OpenTelemetry 上下文传播 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://sre.google/sre-book/monitoring-distributed-systems/">Google SRE 四个黄金信号 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season26/extras/README.md">第二十六季拓展实验 · AI Infra 可观测性与成本优化 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-26"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../509/index.html">← 第 509 课</a><a href="../511/index.html">第 511 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十六季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 510, "starts": [0.0, 32.388, 96.128, 165.82, 235.56, 301.508], "duration": 379.164, "chaps": ["今天的任务", "对准同一张票", "涂出重叠区间", "等到最后一份", "先改哪条分支", "追查空白时间"], "pauses": [87.576, 156.428, 225.67, 291.81, 360.445], "steps": [{"name": "对准同一张票", "title": "三张工作单能相加吗？", "note": "根跨度已经包括内部等待", "lab": ["翻开工作单", "本例两个查询并行，生成等两路到齐，先分别算时长。", [["检索", "三百毫秒", "四十到三百四十。"], ["查图", "两百毫秒", "四十到两百四十。"], ["生成", "四百八十毫秒", "三百四十到八百二十。"]]], "quiz": ["九号票从网关接单到完整路线交回，一共用了多久？", ["八百二十毫秒", "九百八十毫秒", "一千八百毫秒"], 0, "根跨度起点为零，终点为八百二十，不应把内部工作再加一遍。"], "code": "root = (0,820)\nrows = [(40,340),(40,240),(340,820)]\nassert all(root[0]\u003c=a\u003c=b\u003c=root[1] for a,b in rows)\ncost = [b-a for a,b in rows]\nout = cost,sum(cost),root[1]-root[0]\nprint(out)\nassert out == ([300,200,480],980,820)", "text": "先固定九号票的网关计时范围，从零到 820 毫秒。将检索、查图、生成写成三个起止数对，依次算出 300、200、480 毫秒。每段都落在同一根跨度以内，三段相加却得到 980。单个跨度记录自己的经历时长，多路并行时这些时长不能直接代表观众一共等了多久。"}, {"name": "涂出重叠区间", "title": "多出来的一百六十去哪儿了？", "note": "重复两百毫秒，开头漏算四十", "lab": ["沿时间轴涂色", "每格一毫秒，包含左端不含右端，先猜哪几格要涂两遍。", [["起点到四十", "无色", "查询尚未开始。"], ["四十到二百四十", "两种颜色", "两路同时工作。"], ["二百四十到终点", "一种颜色", "检索再接生成。"]]], "quiz": ["从三个子跨度合计九百八十里扣除重复的两百，还差哪部分才能还原整单？", ["生成的四百八十毫秒", "再扣一次查图", "入口准备的四十毫秒"], 2, "去重后只覆盖七百八十毫秒，入口的四十毫秒没有包含在三个子跨度内。"], "code": "s = set(range(40,340))\nm = set(range(40,240))\ng = set(range(340,820))\ncovered = s.union(m,g)\nassert g.isdisjoint(s.union(m))\nmissing = set(range(820))-covered\nassert missing==set(range(40))\nout = len(s & m),len(covered),len(missing),980-820\nprint(out)\nassert out == (200,780,40,160)", "text": "将每个整数毫秒区间写成左闭右开的集合。检查检索与查图共有 200 格，生成与两路查询都没有交集。然后求三组时间格的并集，覆盖 780 毫秒。根跨度中未覆盖的 40 格对应本例已知的入口准备。这里逐格展开只为手算，长链路可按起止时刻排序后合并区间。"}, {"name": "等到最后一份", "title": "时长最短的查询也能拖住后面吗？", "note": "看必须完成的最晚时刻", "lab": ["推迟查图起点", "检索固定在三百四十毫秒完成，查图用两百，先猜生成何时开工。", [["四十开始", "三百四十", "查图提前结束。"], ["一百四十开始", "三百四十", "两路同时结束。"], ["一百八十开始", "三百八十", "查图晚四十。"]]], "quiz": ["查图从一百八十毫秒开始，生成还需四百八十毫秒，整单多久完成？", ["八百二十毫秒", "八百六十毫秒", "一千毫秒"], 1, "查图在三百八十毫秒完成，比检索晚四十，再加四百八十得到八百六十。"], "code": "def replay(start):\n    map_end = start+200\n    ready = max(340,map_end)\n    return ready,ready+480\nout = [replay(t) for t in (40,140,180)]\nprint(out)\nassert out == [(340,820),(340,820),(380,860)]", "text": "把最晚到齐作为生成的开始条件。检索固定在 340 毫秒结束，查图结束时刻等于它的启动时刻加 200。让查图在 40、140、180 毫秒分别启动，生成最早从 340、340、380 毫秒开始。比较的是结束时刻，直接取两路持续时长的较大者只适用于它们同时开始的情形。"}, {"name": "先改哪条分支", "title": "省一百五十，观众也少等这么久吗？", "note": "提速后关键路径可能换到另一边", "lab": ["试着缩短检索", "两路仍在第四十毫秒同时开始，查图固定两百毫秒，先估算整单节省量。", [["少五十", "省五十", "仍等检索。"], ["少一百", "省一百", "两路齐平。"], ["少一百五十", "也省一百", "改等查图。"]]], "quiz": ["只把原来两百毫秒的查图加快一倍，整单能少等多久？", ["零毫秒", "一百毫秒", "两百毫秒"], 0, "两路同时开始，检索仍需三百毫秒，查图提早完成也没让生成提前。"], "code": "def finish(search,chart):\n    a = 40+search+480\n    b = 40+chart+480\n    return max(a,b)\nbase = finish(300,200)\nassert base==820\nout = [base-finish(300-d,200) for d in (50,100,150)]\nout.append(base-finish(300,100))\nprint(out)\nassert out == [50,100,100,0]", "text": "两条路径都要经过入口准备和生成。原本经检索的一条长 820 毫秒，经查图的一条长 720 毫秒。先把检索减少 50、100、150 毫秒，每次重新比较两条路径，整单只能分别省下 50、100、100 毫秒。检索与查图同时结束时，两条路径都达到最长，想继续提速还可以检查共同的生成阶段。"}, {"name": "追查空白时间", "title": "总时长吻合就算定位了吗？", "note": "给查询结束与生成开始之间另记间隔", "lab": ["移动生成起点", "最后一路在三百四十毫秒结束，末字固定八百二十。", [["三百四十", "零间隔", "立即接上。"], ["四百", "空六十毫秒", "等待原因未查。"], ["三百三十", "重查记录", "违反到齐约定。"]]], "quiz": ["生成从四百毫秒开始，哪条证据能支持把六十毫秒归为排队？", ["根跨度恰好八百二十", "查图提前一百结束", "同一请求匹配的入队和出队时刻"], 2, "若完整间隔与真实队列事件相符，才有依据把这段时间计入队列等待。"], "code": "def inspect(start):\n    ready = max(340,240)\n    if start\u003cready:\n        return None\n    return start-ready,820-start\nout = [inspect(x) for x in (340,400,330)]\nprint(out)\nassert out == [(0,480),(60,420),None]", "text": "固定检索结束时刻 340 毫秒、查图结束时刻 240 毫秒，假定生成必须等两路完成。用生成起点减掉最晚就绪时刻，若差为负，拒绝这份不符合依赖的时间表。其余两份都在 820 毫秒结束，拆分后分别为等待零加生成 480、等待 60 加生成 420。仅凭间隔不能确定等待原因。"}], "outputs": ["([300, 200, 480], 980, 820)", "(200, 780, 40, 160)", "[(340, 820), (340, 820), (380, 860)]", "[50, 100, 100, 0]", "[(0, 480), (60, 420), None]"]};
+const key='aiinfra26-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/510.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator("哪条分支拖住交付","单位为毫秒。入口先用四十，两项查询同时启动且都要完成，随后生成用四百八十。色条是并行查询等待占整单的比例。",[["检索耗时", 0, 500, 300], ["查图耗时", 0, 500, 200]],(a,b)=>{let wait=Math.max(a,b),total=520+wait;return ['整单 '+total+' 毫秒',(a===b?'两路同时完成':a>b?'等检索完成':'等查图完成')+'，比两路串行少等 '+Math.min(a,b)+' 毫秒。',wait/total]})
+</script></body></html>

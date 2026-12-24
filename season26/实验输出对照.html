@@ -1,0 +1,874 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第二十六季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第二十六季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。不同设备和版本可能产生数值差异，优先检查形状、趋势和断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-501">第 501 课　交付口径</option><option value="lesson-502">第 502 课　请求对账</option><option value="lesson-503">第 503 课　监控采集</option><option value="lesson-504">第 504 课　标签基数</option><option value="lesson-505">第 505 课　计数器重置</option><option value="lesson-506">第 506 课　延迟分桶</option><option value="lesson-507">第 507 课　尾延迟</option><option value="lesson-508">第 508 课　值班看板</option><option value="lesson-509">第 509 课　链路传播</option><option value="lesson-510">第 510 课　关键路径</option><option value="lesson-511">第 511 课　采样偏差</option><option value="lesson-512">第 512 课　流式时延</option><option value="lesson-513">第 513 课　排队定位</option><option value="lesson-514">第 514 课　错误预算</option><option value="lesson-515">第 515 课　燃烧告警</option><option value="lesson-516">第 516 课　通知收敛</option><option value="lesson-517">第 517 课　资源账单</option><option value="lesson-518">第 518 课　共享分摊</option><option value="lesson-519">第 519 课　优化对照</option><option value="lesson-520">第 520 课　第二十六季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-501"><div class="eyebrow">第 501 课　交付口径</div><h2>十次请求到底交付了几次</h2><p>把接单、成功、准时和答对分列核验，用同一份编号清单算出合格率和单位成本。</p><a href="../classrooms/501/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-501-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>谁该进这张表？</h3><details><summary>查看第 1 格代码</summary><pre class="code">tickets = set(range(1, 11))
+seen = list(range(1, 10)) + [1]
+out = len(tickets), len(set(seen)), sorted(tickets - set(seen))
+print(out)
+assert out == (10, 9, [10])</pre></details><pre>(10, 9, [10])</pre><p><strong>核对要点</strong>　从入口取号，十个不同编号</p></section>
+<section><h3><b>02</b>正常返回就算答对吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">status = [200]*9 + [500]
+ok = sum(x == 200 for x in status)
+missing = status[:-1] + [None]
+out = ok, status.count(500), missing.count(None)
+print(out)
+assert out == (9, 1, 1)</pre></details><pre>(9, 1, 1)</pre><p><strong>核对要点</strong>　九张正常回包，一张失败</p></section>
+<section><h3><b>03</b>刚好半秒算迟到吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">ms = [180,200,240,300,340,400,480,500,820]
+limit = 500
+pairs = enumerate(ms, 1)
+out = [i for i,t in pairs if t &lt;= limit]
+print(out)
+assert out == list(range(1, 9))</pre></details><pre>[1, 2, 3, 4, 5, 6, 7, 8]</pre><p><strong>核对要点</strong>　五百毫秒也算准时</p></section>
+<section><h3><b>04</b>三张投诉各扣一次吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">good = set(range(1,10))
+fast = set(range(1,9))
+def count(wrong):
+    return len((good &amp; fast) - wrong)
+out = [count(x) for x in [{8},{9},set()]]
+print(out)
+assert out == [7,8,8]</pre></details><pre>[7, 8, 8]</pre><p><strong>核对要点</strong>　按票求交集，七张全过</p></section>
+<section><h3><b>05</b>七元该由几张票分？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def cost(n):
+    return 700/n if n else None
+out = [cost(n) for n in (0,7,10)]
+print(out)
+assert out == [None,100,70]</pre></details><pre>[None, 100.0, 70.0]</pre><p><strong>核对要点</strong>　所有支出除以合格交付量</p></section>
+</article>
+<article id="lesson-502"><div class="eyebrow">第 502 课　请求对账</div><h2>多出一行日志就多一位观众吗</h2><p>区分投递、尝试和用户请求，按事件主键去重，用终态核账，保留重试产生的真实工作量。</p><a href="../classrooms/502/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-502-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一串号码怎样认？</h3><details><summary>查看第 1 格代码</summary><pre class="code">row = dict(q=9, run=2, event=&#x27;乙&#x27;)
+keys = (&#x27;q&#x27;,&#x27;run&#x27;,&#x27;event&#x27;)
+out = tuple(row[k] for k in keys)
+print(out)
+assert out == (9,2,&#x27;乙&#x27;)</pre></details><pre>(9, 2, &#x27;乙&#x27;)</pre><p><strong>核对要点</strong>　提问号、尝试号、事件号各有用途</p></section>
+<section><h3><b>02</b>十二行能证明十二次执行吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows = [(&#x27;甲&#x27;,0),(&#x27;乙&#x27;,1),(&#x27;乙&#x27;,1)]
+unique = set(rows)
+out = len(rows)+9, len(unique)+9
+print(out)
+assert out == (12,11)</pre></details><pre>(12, 11)</pre><p><strong>核对要点</strong>　同键同值只留一次</p></section>
+<section><h3><b>03</b>同一编号两种结局信谁？</h3><details><summary>查看第 3 格代码</summary><pre class="code">rows = [(&#x27;甲&#x27;,0),(&#x27;乙&#x27;,1),(&#x27;乙&#x27;,0)]
+values = {}
+for k,v in rows:
+    values.setdefault(k,set())
+    values[k].add(v)
+out = sorted(k for k,v in values.items() if len(v)&gt;1)
+print(out)
+assert out == [&#x27;乙&#x27;]</pre></details><pre>[&#x27;乙&#x27;]</pre><p><strong>核对要点</strong>　先查键下有几个不同值</p></section>
+<section><h3><b>04</b>旧消息晚到会翻案吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def final(rows):
+    by = dict(rows)
+    if set(by)=={1,2}: return by[2]
+rows = [(2,&#x27;成&#x27;),(1,&#x27;败&#x27;)]
+out = [final(r) for r in [rows, rows[::-1],rows[1:]]]
+print(out)
+assert out == [&#x27;成&#x27;,&#x27;成&#x27;,None]</pre></details><pre>[&#x27;成&#x27;, &#x27;成&#x27;, None]</pre><p><strong>核对要点</strong>　串行重试按业务顺序认终态</p></section>
+<section><h3><b>05</b>哪份账要保留第一次失败？</h3><details><summary>查看第 5 格代码</summary><pre class="code">runs = [(q,1) for q in range(1,11)]
+runs.append((9,2))
+n = len({q for q,r in runs})
+out = n,len(runs),(len(runs)-n)*20
+print(out)
+assert out == (10,11,20)</pre></details><pre>(10, 11, 20)</pre><p><strong>核对要点</strong>　十张票对应十一次计算</p></section>
+</article>
+<article id="lesson-503"><div class="eyebrow">第 503 课　监控采集</div><h2>两次抓取之间来了多少单</h2><p>为完成量和排队数选择两种指标，拼出可读的文本样本，对照两次抓取还原区间变化。</p><a href="../classrooms/503/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-503-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>哪种表针能往回走？</h3><details><summary>查看第 1 格代码</summary><pre class="code">start, arrived = 3, 2
+waiting = start + arrived
+out = [waiting-n for n in [0,2,5]]
+print(out)
+assert out == [5,3,0]</pre></details><pre>[5, 3, 0]</pre><p><strong>核对要点</strong>　累计完成只增，当前排队可降</p></section>
+<section><h3><b>02</b>从哪里多出一次完成？</h3><details><summary>查看第 2 格代码</summary><pre class="code">counter = 40
+for status in [200]*9+[500]:
+    counter += 1
+out = counter,40+11
+print(out)
+assert out == (50,51)</pre></details><pre>(50, 51)</pre><p><strong>核对要点</strong>　只在业务终态累计一次</p></section>
+<section><h3><b>03</b>机器怎么认出类型？</h3><details><summary>查看第 3 格代码</summary><pre class="code">name = &#x27;venue_requests_total&#x27;
+a = f&#x27;# TYPE {name} counter\n{name} 50\n&#x27;
+b = &#x27;# TYPE venue_waiting gauge\nvenue_waiting 0\n&#x27;
+body = a + b
+print(body,end=&#x27;&#x27;)
+out = len(body.splitlines()),body.endswith(&#x27;\n&#x27;)
+print(out)
+assert out == (4,True)</pre></details><pre># TYPE venue_requests_total counter
+venue_requests_total 50
+# TYPE venue_waiting gauge
+venue_waiting 0
+(4, True)</pre><p><strong>核对要点</strong>　类型注释放前面，最后有换行</p></section>
+<section><h3><b>04</b>两张照片都空就没流量吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">delta = 50-40
+seconds = (5,10,20)
+out = [delta/s for s in seconds]
+print(out)
+assert out == [2,1,0.5]</pre></details><pre>[2.0, 1.0, 0.5]</pre><p><strong>核对要点</strong>　无重置时十秒新增十笔</p></section>
+<section><h3><b>05</b>抓不到和读到零一样吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def read(up,n):
+    return n if up else None
+pairs = [(1,0),(1,3),(0,None)]
+out = [read(*p) for p in pairs]
+assert read(1,None) is None
+print(out)
+assert out == [0,3,None]</pre></details><pre>[0, 3, None]</pre><p><strong>核对要点</strong>　目标可达性与业务读数分开</p></section>
+</article>
+<article id="lesson-504"><div class="eyebrow">第 504 课　标签基数</div><h2>把票号写上图例会多出几条线</h2><p>对比已出现的标签组合和容量上限，核算直方图开销，把逐票检索留给日志。</p><a href="../classrooms/504/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-504-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>改数字会新开曲线吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows = [(&#x27;东&#x27;,&#x27;成&#x27;,1),(&#x27;东&#x27;,&#x27;成&#x27;,2),(&#x27;西&#x27;,&#x27;成&#x27;,2),(&#x27;东&#x27;,&#x27;败&#x27;,1)]
+keys = {r[:2] for r in rows}
+out = len(rows),len(keys)
+print(out)
+assert out == (4,3)</pre></details><pre>(4, 3)</pre><p><strong>核对要点</strong>　同名同标签的不同时间点共线</p></section>
+<section><h3><b>02</b>上界怎么比实数大？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from itertools import product
+def size(n):
+    versions = range(n)
+    rows = product(&#x27;东西&#x27;,&#x27;成败&#x27;,versions)
+    return len(list(rows))
+out = [size(n) for n in (1,2,3)]
+print(out)
+assert out == [4,8,12]</pre></details><pre>[4, 8, 12]</pre><p><strong>核对要点</strong>　乘法计算可发生的全部搭配</p></section>
+<section><h3><b>03</b>十票为何变十条线？</h3><details><summary>查看第 3 格代码</summary><pre class="code">rows = [(&#x27;东&#x27;,q!=10,q) for q in range(1,11)]
+def groups(k):
+    keys = {r[:k] for r in rows}
+    return len(keys)
+out = [groups(k) for k in (1,2,3)]
+print(out)
+assert out == [1,2,10]</pre></details><pre>[1, 2, 10]</pre><p><strong>核对要点</strong>　把高基数标识留给日志</p></section>
+<section><h3><b>04</b>多一个桶会多几条线？</h3><details><summary>查看第 4 格代码</summary><pre class="code">groups = 4
+def budget(k):
+    return groups*(k+1+2)
+out = [budget(k) for k in (1,2,3)]
+print(out)
+assert out == [16,20,24]</pre></details><pre>[16, 20, 24]</pre><p><strong>核对要点</strong>　经典直方图还需总数和总和</p></section>
+<section><h3><b>05</b>版本标签该留下吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def over(k):
+    if k is None: return None
+    return max(0,4*k-8)
+out = [over(k) for k in [2,3,None]]
+print(out)
+assert out == [0,4,None]</pre></details><pre>[0, 4, None]</pre><p><strong>核对要点</strong>　先问能否定位，再核容量</p></section>
+</article>
+<article id="lesson-505"><div class="eyebrow">第 505 课　计数器重置</div><h2>机器重启后流量怎么成了负数</h2><p>重放一次被总量掩盖的重启，对照按实例求速率和先合并读数两条路径。</p><a href="../classrooms/505/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-505-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>每分钟六十次有多快？</h3><details><summary>查看第 1 格代码</summary><pre class="code">change = 100-40
+start = 1000
+out = [change/(t-start) for t in (1010,1030,1060)]
+print(out)
+assert out == [6,2,1]</pre></details><pre>[6.0, 2.0, 1.0]</pre><p><strong>核对要点</strong>　用样本时间差换算每秒速率</p></section>
+<section><h3><b>02</b>九十跌到三如何计数？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def inc(x,y):
+    if y &lt; x: return y
+    return y-x
+out = [inc(x,y) for x,y in [(90,95),(90,3),(3,3)]]
+print(out)
+assert out == [5,3,0]</pre></details><pre>[5, 3, 0]</pre><p><strong>核对要点</strong>　下降按归零处理，只计可见增量</p></section>
+<section><h3><b>03</b>两个读数相加会藏住什么？</h3><details><summary>查看第 3 格代码</summary><pre class="code">pairs = [(90,3),(10,100)]
+def inc(x,y):
+    return y if y&lt;x else y-x
+total = sum(inc(*p) for p in pairs)
+out = total,sum(y-x for x,y in pairs),total/10
+print(out)
+assert out == (93,3,9.3)</pre></details><pre>(93, 3, 9.3)</pre><p><strong>核对要点</strong>　三加九十，合计九十三次</p></section>
+<section><h3><b>04</b>为什么增量会有小数？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from fractions import Fraction
+rate = Fraction(105-100,8-2)
+out = [rate*t for t in (8,9,10)]
+print(out)
+assert out == [Fraction(20,3),Fraction(15,2),Fraction(25,3)]</pre></details><pre>[Fraction(20, 3), Fraction(15, 2), Fraction(25, 3)]</pre><p><strong>核对要点</strong>　邻近边界时可按斜率补齐</p></section>
+<section><h3><b>05</b>只抓到一点能算吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def slope(a):
+    if len(a)&lt;2: return None
+    return (a[-1]-a[-2])/10
+out = [slope(a) for a in [[40],[40,40],[40,50]]]
+print(out)
+assert out == [None,0,1]</pre></details><pre>[None, 0.0, 1.0]</pre><p><strong>核对要点</strong>　至少两个点才有斜率</p></section>
+</article>
+<article id="lesson-506"><div class="eyebrow">第 506 课　延迟分桶</div><h2>半秒内答完的请求有几笔</h2><p>给九次成功回包设置累计边界，从桶里还原区间人数，核对半秒达标率的分母。</p><a href="../classrooms/506/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-506-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>半秒在表里写多少？</h3><details><summary>查看第 1 格代码</summary><pre class="code">ms = [250,500,820]
+out = [t/1000 for t in ms]
+print(out)
+assert out == [0.25,0.5,0.82]</pre></details><pre>[0.25, 0.5, 0.82]</pre><p><strong>核对要点</strong>　毫秒除以一千换成秒</p></section>
+<section><h3><b>02</b>三个盒子为何装了二十张？</h3><details><summary>查看第 2 格代码</summary><pre class="code">times = [180,200,240,300,340,400,480,500,820]
+edges = [250,500,1000,float(&#x27;inf&#x27;)]
+def count(b):
+    return sum(t&lt;=b for t in times)
+out = [count(x) for x in edges]
+print(out)
+assert out == [3,8,9,9]</pre></details><pre>[3, 8, 9, 9]</pre><p><strong>核对要点</strong>　三、八、九是累计人数</p></section>
+<section><h3><b>03</b>中间这档到底有几人？</h3><details><summary>查看第 3 格代码</summary><pre class="code">c = [0,3,8,9,9]
+pairs = zip(c,c[1:])
+out = [b-a for a,b in pairs]
+assert sum(out)==c[-1]
+print(out)
+assert out == [3,5,1,0]</pre></details><pre>[3, 5, 1, 0]</pre><p><strong>核对要点</strong>　相邻累计值相减得独占区间</p></section>
+<section><h3><b>04</b>八成和近九成都对吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from fractions import Fraction as F
+fast,ok,all_n = 8,9,10
+service = F(fast,all_n)
+out = F(fast,ok),service,F(fast-1,all_n)
+print(out)
+assert out == (F(8,9), F(4,5), F(7,10))</pre></details><pre>(Fraction(8, 9), Fraction(4, 5), Fraction(7, 10))</pre><p><strong>核对要点</strong>　八除九与八除十回答不同问题</p></section>
+<section><h3><b>05</b>缺少四百毫秒桶怎么办？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def count(k):
+    middle = [300]*k+[450]*(5-k)
+    xs = [180,200,240]+middle+[820]
+    assert sum(t&lt;=500 for t in xs)==8
+    return sum(t&lt;=400 for t in xs)
+out = [count(k) for k in [5,3,0]]
+print(out)
+assert out == [8,6,3]</pre></details><pre>[8, 6, 3]</pre><p><strong>核对要点</strong>　只能先报三到八张的范围</p></section>
+</article>
+<article id="lesson-507"><div class="eyebrow">第 507 课　尾延迟</div><h2>两台机器的九五分位能平均吗</h2><p>用二十张票定位第十九名，合并不同实例的原始样本与同界累计桶，对照估算和精确秩次。</p><a href="../classrooms/507/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-507-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>九五分位先找谁？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def rank(n):
+    assert n&gt;0
+    return (95*n+99)//100
+out = [rank(n) for n in (9,20,21)]
+print(out)
+assert out == [9,19,20]</pre></details><pre>[9, 19, 20]</pre><p><strong>核对要点</strong>　二十乘九成五取上整</p></section>
+<section><h3><b>02</b>按人数加权还会偏吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">a = [100]*18
+b = [900,1000]
+def p(xs):
+    return sorted(xs)[(95*len(xs)+99)//100-1]
+out = (p(a)+p(b))/2,(18*p(a)+2*p(b))/20,p(a+b)
+print(out)
+assert out == (550,190,900)</pre></details><pre>(550.0, 190.0, 900)</pre><p><strong>核对要点</strong>　一百九十对九百毫秒</p></section>
+<section><h3><b>03</b>没有逐票记录怎么合并？</h3><details><summary>查看第 3 格代码</summary><pre class="code">inf = float(&#x27;inf&#x27;)
+a = {500:18,1000:18,inf:18}
+b = {500:0,1000:2,inf:2}
+assert a.keys()==b.keys()
+out = [a[k]+b[k] for k in sorted(a)]
+print(out)
+assert out == [18,20,20]</pre></details><pre>[18, 20, 20]</pre><p><strong>核对要点</strong>　相同上界的累计数相加</p></section>
+<section><h3><b>04</b>为什么看板写七百五十？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def estimate(rank):
+    f = (rank-18)/(20-18)
+    return 500+f*(1000-500)
+out = [estimate(r) for r in [18.5,19,19.5]]
+print(out)
+assert out == [625,750,875]</pre></details><pre>[625.0, 750.0, 875.0]</pre><p><strong>核对要点</strong>　区间内按均匀假设插值</p></section>
+<section><h3><b>05</b>要签八百毫秒承诺怎么办？</h3><details><summary>查看第 5 格代码</summary><pre class="code">pairs = [(600,700),(800,900),(900,1000)]
+def hits(pair):
+    limit = 800
+    return 18+sum(t&lt;=limit for t in pair)
+out = [hits(p) for p in pairs]
+print(out)
+assert out == [20,19,18]</pre></details><pre>[20, 19, 18]</pre><p><strong>核对要点</strong>　加精确阈值，比直接看估算可靠</p></section>
+</article>
+<article id="lesson-508"><div class="eyebrow">第 508 课　值班看板</div><h2>红灯消失就能宣布恢复吗</h2><p>把流量、错误、延迟和饱和度对齐，给无流量、缺采样和查询报错设计不同显示。</p><a href="../classrooms/508/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-508-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从哪四格开始看？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from statistics import median
+ms = [180,200,240,300,340,400,480,500,820]
+errors = 100*1/10
+occupied = 100*8/10
+out = 10,errors,median(ms),occupied
+print(out)
+assert out == (10,10,340,80)</pre></details><pre>(10, 10.0, 340, 80.0)</pre><p><strong>核对要点</strong>　问流量、错误、延迟和饱和</p></section>
+<section><h3><b>02</b>十分钟前的分母能借吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">req = {1:40,2:10}
+err = {2:1,3:2}
+times = sorted(set(req).union(err))
+out = [(i,req.get(i),err.get(i)) for i in times]
+print(out)
+assert out == [(1,40,None),(2,10,1),(3,None,2)]</pre></details><pre>[(1, 40, None), (2, 10, 1), (3, None, 2)]</pre><p><strong>核对要点</strong>　按时间键连接，保留缺口</p></section>
+<section><h3><b>03</b>零错误和没客人一样吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def display(n,e):
+    if None in (n,e): return &#x27;缺数据&#x27;
+    assert 0&lt;=e&lt;=n
+    return e/n if n else &#x27;无流量&#x27;
+out = [display(10,0),display(0,0),display(10,None)]
+print(out)
+assert out == [0,&#x27;无流量&#x27;,&#x27;缺数据&#x27;]</pre></details><pre>[0.0, &#x27;无流量&#x27;, &#x27;缺数据&#x27;]</pre><p><strong>核对要点</strong>　先查缺失，再查分母</p></section>
+<section><h3><b>04</b>查失败也算没数据吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def state(ok,xs):
+    if not ok: return &#x27;错误&#x27;
+    valid = any(x!=None for x in xs)
+    return &#x27;有数据&#x27; if valid else &#x27;无数据&#x27;
+out = [state(True,[0]),state(True,[]),state(False,[])]
+print(out)
+assert out == [&#x27;有数据&#x27;,&#x27;无数据&#x27;,&#x27;错误&#x27;]</pre></details><pre>[&#x27;有数据&#x27;, &#x27;无数据&#x27;, &#x27;错误&#x27;]</pre><p><strong>核对要点</strong>　无结果与执行错误分别检查</p></section>
+<section><h3><b>05</b>旧绿灯能当新证据吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">now,period = 100,15
+last = [85,70,65]
+assert all(t&lt;=now for t in last)
+out = [now-t&lt;=2*period for t in last]
+print(out)
+assert out == [True,True,False]</pre></details><pre>[True, True, False]</pre><p><strong>核对要点</strong>　超过两轮未更新先查采集</p></section>
+</article>
+<article id="lesson-509"><div class="eyebrow">第 509 课　链路传播</div><h2>跨了三道门怎样认出同一笔请求</h2><p>拆读追踪标识和父跨度，模拟跨服务传播与断链，按关联键找到九号的失败记录。</p><a href="../classrooms/509/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-509-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一笔请求能有几个跨度？</h3><details><summary>查看第 1 格代码</summary><pre class="code">parts = [&#x27;网关&#x27;,&#x27;检索&#x27;,&#x27;生成&#x27;]
+rows = [(&#x27;T&#x27;,s,9) for s in parts]
+out = [len(set(col)) for col in zip(*rows)]
+print(out)
+assert out == [1,3,1]</pre></details><pre>[1, 3, 1]</pre><p><strong>核对要点</strong>　追踪号相同，跨度号各异</p></section>
+<section><h3><b>02</b>线上编号长什么样？</h3><details><summary>查看第 2 格代码</summary><pre class="code">import re
+tid = &#x27;a&#x27;*32
+def valid(parent):
+    h = f&#x27;00-{tid}-{parent}-01&#x27;
+    pattern = r&#x27;00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}&#x27;
+    return bool(re.fullmatch(pattern,h) and int(tid,16) and int(parent,16))
+ids = [&#x27;b&#x27;*16,&#x27;0&#x27;*16,&#x27;c&#x27;*15]
+out = [valid(s) for s in ids]
+print(out)
+assert out == [True,False,False]</pre></details><pre>[True, False, False]</pre><p><strong>核对要点</strong>　版本零使用四段十六进制字段</p></section>
+<section><h3><b>03</b>下游该抄谁的编号？</h3><details><summary>查看第 3 格代码</summary><pre class="code">root = (&#x27;T&#x27;,&#x27;网关&#x27;,None)
+def child(p,s):
+    return p[0],s,p[1]
+search = child(root,&#x27;检索&#x27;)
+out = child(search,&#x27;生成&#x27;),child(root,&#x27;生成&#x27;)
+print(out)
+assert out == ((&#x27;T&#x27;,&#x27;生成&#x27;,&#x27;检索&#x27;),(&#x27;T&#x27;,&#x27;生成&#x27;,&#x27;网关&#x27;))</pre></details><pre>((&#x27;T&#x27;, &#x27;生成&#x27;, &#x27;检索&#x27;), (&#x27;T&#x27;, &#x27;生成&#x27;, &#x27;网关&#x27;))</pre><p><strong>核对要点</strong>　接收方新建跨度，记录上游父号</p></section>
+<section><h3><b>04</b>缺父段就能怪网络吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">rows = [(&#x27;甲&#x27;,&#x27;网&#x27;,None),(&#x27;甲&#x27;,&#x27;生&#x27;,&#x27;检&#x27;),(&#x27;乙&#x27;,&#x27;检&#x27;,None)]
+seen = {(t,s) for t,s,p in rows}
+out = []
+for t,s,p in rows:
+    if p and (t,p) not in seen:
+        out.append(s)
+print(out)
+assert out == [&#x27;生&#x27;]</pre></details><pre>[&#x27;生&#x27;]</pre><p><strong>核对要点</strong>　检查同一追踪内的父键</p></section>
+<section><h3><b>05</b>同一秒的报错都属于九号吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">rows = [(&#x27;甲&#x27;,&#x27;网&#x27;,&#x27;接收&#x27;),(&#x27;乙&#x27;,&#x27;检&#x27;,&#x27;失败&#x27;),(&#x27;甲&#x27;,&#x27;检&#x27;,&#x27;超时&#x27;)]
+a = [r for r in rows if r[0]==&#x27;甲&#x27;]
+hits = [e for t,s,e in a if s==&#x27;检&#x27;]
+out = len(rows),len(a),hits
+print(out)
+assert out == (3,2,[&#x27;超时&#x27;])</pre></details><pre>(3, 2, [&#x27;超时&#x27;])</pre><p><strong>核对要点</strong>　追踪号加跨度号精确筛选</p></section>
+</article>
+<article id="lesson-510"><div class="eyebrow">第 510 课　关键路径</div><h2>各段耗时相加怎么比整单还长</h2><p>用九号票的模拟起止时刻找出重叠区间，按依赖重算最早交付时间，检验哪一段提速真正有用。</p><a href="../classrooms/510/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-510-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>三张工作单能相加吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">root = (0,820)
+rows = [(40,340),(40,240),(340,820)]
+assert all(root[0]&lt;=a&lt;=b&lt;=root[1] for a,b in rows)
+cost = [b-a for a,b in rows]
+out = cost,sum(cost),root[1]-root[0]
+print(out)
+assert out == ([300,200,480],980,820)</pre></details><pre>([300, 200, 480], 980, 820)</pre><p><strong>核对要点</strong>　根跨度已经包括内部等待</p></section>
+<section><h3><b>02</b>多出来的一百六十去哪儿了？</h3><details><summary>查看第 2 格代码</summary><pre class="code">s = set(range(40,340))
+m = set(range(40,240))
+g = set(range(340,820))
+covered = s.union(m,g)
+assert g.isdisjoint(s.union(m))
+missing = set(range(820))-covered
+assert missing==set(range(40))
+out = len(s &amp; m),len(covered),len(missing),980-820
+print(out)
+assert out == (200,780,40,160)</pre></details><pre>(200, 780, 40, 160)</pre><p><strong>核对要点</strong>　重复两百毫秒，开头漏算四十</p></section>
+<section><h3><b>03</b>时长最短的查询也能拖住后面吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def replay(start):
+    map_end = start+200
+    ready = max(340,map_end)
+    return ready,ready+480
+out = [replay(t) for t in (40,140,180)]
+print(out)
+assert out == [(340,820),(340,820),(380,860)]</pre></details><pre>[(340, 820), (340, 820), (380, 860)]</pre><p><strong>核对要点</strong>　看必须完成的最晚时刻</p></section>
+<section><h3><b>04</b>省一百五十，观众也少等这么久吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def finish(search,chart):
+    a = 40+search+480
+    b = 40+chart+480
+    return max(a,b)
+base = finish(300,200)
+assert base==820
+out = [base-finish(300-d,200) for d in (50,100,150)]
+out.append(base-finish(300,100))
+print(out)
+assert out == [50,100,100,0]</pre></details><pre>[50, 100, 100, 0]</pre><p><strong>核对要点</strong>　提速后关键路径可能换到另一边</p></section>
+<section><h3><b>05</b>总时长吻合就算定位了吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def inspect(start):
+    ready = max(340,240)
+    if start&lt;ready:
+        return None
+    return start-ready,820-start
+out = [inspect(x) for x in (340,400,330)]
+print(out)
+assert out == [(0,480),(60,420),None]</pre></details><pre>[(0, 480), (60, 420), None]</pre><p><strong>核对要点</strong>　给查询结束与生成开始之间另记间隔</p></section>
+</article>
+<article id="lesson-511"><div class="eyebrow">第 511 课　采样偏差</div><h2>只留下慢请求还能算全站成功率吗</h2><p>比较相同十票上的头部和尾部选择，穷举等概率五票样本，区分回包成功率与合格交付率。</p><a href="../classrooms/511/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-511-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>成功和合格各有多少票？</h3><details><summary>查看第 1 格代码</summary><pre class="code">ms = [180,200,240,300,340,400,480,500,820,120]
+status = [200]*9+[500]
+rows = list(enumerate(zip(ms,status),1))
+ok = {i for i,(t,s) in rows if s==200}
+fast = {i for i,(t,s) in rows if i in ok and t&lt;=500}
+good = fast-{8}
+assert good==set(range(1,8))
+out = [len(group)/len(rows) for group in (ok,fast,good)]
+print(out)
+assert out == [0.9,0.8,0.7]</pre></details><pre>[0.9, 0.8, 0.7]</pre><p><strong>核对要点</strong>　先用完整入口清单固定分母</p></section>
+<section><h3><b>02</b>接单时能保证留下报错吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">draw = [0,8,1,6,3,9,4,7,2,5]
+def choose(limit):
+    return [i for i,x in enumerate(draw,1) if x&lt;limit]
+limits = (3,5,6)
+out = [choose(k) for k in limits]
+print(out)
+assert out == [[1,3,9],[1,3,5,7,9],[1,3,5,7,9,10]]</pre></details><pre>[[1, 3, 9], [1, 3, 5, 7, 9], [1, 3, 5, 7, 9, 10]]</pre><p><strong>核对要点</strong>　用追踪标识做与结果无关的筛选</p></section>
+<section><h3><b>03</b>每张机会相同就能次次抽准吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from itertools import combinations
+from collections import Counter
+pool = range(1,11)
+groups = combinations(pool,5)
+wins = [sum(i!=10 for i in group) for group in groups]
+counts = Counter(wins)
+avg = sum(wins)/(5*len(wins))
+out = len(wins),counts[4],counts[5],avg
+print(out)
+assert out == (252,126,126,0.9)</pre></details><pre>(252, 126, 126, 0.9)</pre><p><strong>核对要点</strong>　区分抽样波动和系统性偏差</p></section>
+<section><h3><b>04</b>专挑慢单会把成功率推到哪边？</h3><details><summary>查看第 4 格代码</summary><pre class="code">ms = [180,200,240,300,340,400,480,500,820,120]
+bad = {10}
+slow = {i for i,t in enumerate(ms,1) if t&gt;500}
+both = slow.union(bad)
+def summary(ids):
+    return sorted(ids),len(ids-bad)/len(ids) if ids else None
+cases = (slow,bad,both)
+out = [summary(s) for s in cases]
+print(out)
+assert out == [([9],1),([10],0),([9,10],0.5)]</pre></details><pre>[([9], 1.0), ([10], 0.0), ([9, 10], 0.5)]</pre><p><strong>核对要点</strong>　结果相关的采样会改变样本组成</p></section>
+<section><h3><b>05</b>尾部还能找回入口没留的票吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">all_ids = set(range(1,11))
+odd = set(range(1,11,2))
+wanted = {9,10}
+sources = [all_ids,odd,all_ids-odd]
+seen = [sorted(s &amp; wanted) for s in sources]
+status = [200]*9+[500]
+assert len(status)==len(all_ids)
+out = seen,status.count(200)/len(status)
+print(out)
+assert out == ([[9,10],[9],[10]],0.9)</pre></details><pre>([[9, 10], [9], [10]], 0.9)</pre><p><strong>核对要点</strong>　尾部只看得到真正送来的跨度</p></section>
+</article>
+<article id="lesson-512"><div class="eyebrow">第 512 课　流式时延</div><h2>第一字慢和后面卡顿怎样分开看</h2><p>在网关的模拟输出记录里分开首词等待、相邻回包间隔与每请求平均词元耗时，再检查合包和单词元的影响。</p><a href="../classrooms/512/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-512-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>收到心跳就算开始回答了吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">start, generation = 0, 340
+events = [(40,0),(340,0),(420,1),(460,1),(760,1),(820,1)]
+sent = [t for t,n in events if n&gt;0]
+first = sent[0]
+ttft = first-start
+out = ttft,first-generation
+print(out)
+assert out == (420,80)</pre></details><pre>(420, 80)</pre><p><strong>核对要点</strong>　从网关接单算到首次送出答案词元</p></section>
+<section><h3><b>02</b>哪两个词元之间最让人着急？</h3><details><summary>查看第 2 格代码</summary><pre class="code">sent = [420,460,760,820]
+pairs = zip(sent,sent[1:])
+gaps = [b-a for a,b in pairs]
+k = gaps.index(max(gaps))+1
+out = gaps,(k,k+1)
+print(out)
+assert out == ([40,300,60],(2,3))</pre></details><pre>([40, 300, 60], (2, 3))</pre><p><strong>核对要点</strong>　相邻输出做差，首词等待单列</p></section>
+<section><h3><b>03</b>总时长相同，节奏就相同吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">total, count = 820, 4
+firsts = [420,220,700]
+def tpot(first):
+    assert count&gt;1 and first&lt;=total
+    return round((total-first)/(count-1),2)
+out = [tpot(f) for f in firsts]
+print(out)
+assert out == [133.33,200,40]</pre></details><pre>[133.33, 200.0, 40.0]</pre><p><strong>核对要点</strong>　首词后时长除以后续词元数</p></section>
+<section><h3><b>04</b>一包两个词元，间隔怎么算？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def check(events):
+    times = [t for t,n in events]
+    count = sum(n for t,n in events)
+    gaps = [b-a for a,b in zip(times,times[1:])]
+    avg = sum(gaps)/len(gaps)
+    tpot = (times[-1]-times[0])/(count-1)
+    return gaps,round(avg,2),round(tpot,2)
+one = [(420,1),(460,1),(760,1),(820,1)]
+two = [(420,1),(760,2),(820,1)]
+out = check(one),check(two)
+print(out)
+assert out == (([40,300,60],133.33,133.33),([340,60],200,133.33))</pre></details><pre>(([40, 300, 60], 133.33, 133.33), ([340, 60], 200.0, 133.33))</pre><p><strong>核对要点</strong>　内容事件数和输出词元数分开记</p></section>
+<section><h3><b>05</b>看板和压测为何报出不同均值？</h3><details><summary>查看第 5 格代码</summary><pre class="code">rows = [[180],[100,200],[420,460,760,820]]
+from statistics import mean
+gaps, per = [], []
+for times in rows:
+    diff = [b-a for a,b in zip(times,times[1:])]
+    gaps.extend(diff)
+    if len(times)&gt;1:
+        per.append((times[-1]-times[0])/(len(times)-1))
+singles = len(rows)-len(per)
+filled = per+[0]*singles
+assert (len(gaps),len(per),singles)==(4,2,1)
+out = [round(mean(sample),2) for sample in (gaps,per,filled)]
+print(out)
+assert out == [125,116.67,77.78]</pre></details><pre>[125, 116.67, 77.78]</pre><p><strong>核对要点</strong>　区分按事件、按请求和单词元规则</p></section>
+</article>
+<article id="lesson-513"><div class="eyebrow">第 513 课　排队定位</div><h2>显卡没有跑满为什么还排长队</h2><p>按守恒关系核对等待队列，用三票回放拆出前处理与显卡等待，再用固定输入验证瓶颈。</p><a href="../classrooms/513/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-513-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>接了十张就该多等十张吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">start, arrivals, begun = 2, 10, 7
+def waiting(cancel):
+    return start + arrivals - begun - cancel
+out = [waiting(k) for k in (0, 1, 2)]
+print(out)
+assert out == [5,4,3]</pre></details><pre>[5, 4, 3]</pre><p><strong>核对要点</strong>　期末等于期初加进入减离开</p></section>
+<section><h3><b>02</b>收尾时没人等就没排过队吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">times = [0, 210, 420]
+depth = [2, 1, 0]
+area = sum(q*(b-a) for a,b,q in zip(times,times[1:],depth))
+waits = [t-0 for t in times]
+out = area, sum(waits), area/times[-1], depth[-1]
+print(out)
+assert out == (630,630,1.5,0)</pre></details><pre>(630, 630, 1.5, 0)</pre><p><strong>核对要点</strong>　每段队长乘持续时间，再相加</p></section>
+<section><h3><b>03</b>九号真在等显卡吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">arrive, start, ready = 0, 420, 630
+gpu, end, sent = 630, 710, 820
+parts = [start-arrive, ready-start, gpu-ready, end-gpu, sent-end]
+out = parts, sum(parts), sent-arrive
+print(out)
+assert out == ([420,210,0,80,110],820,820)</pre></details><pre>([420, 210, 0, 80, 110], 820, 820)</pre><p><strong>核对要点</strong>　分别量进入、开工与结束</p></section>
+<section><h3><b>04</b>显卡空着多久？</h3><details><summary>查看第 4 格代码</summary><pre class="code">starts = [210, 420, 630]
+jobs = [(t, t+80) for t in starts]
+assert all(x[1]&lt;=y[0] for x,y in zip(jobs,jobs[1:]))
+busy = sum(b-a for a,b in jobs)
+windows = [(0,820),(0,710),(210,710)]
+out = busy, [round(100*busy/(b-a)) for a,b in windows]
+print(out)
+assert out == (240,[29,34,48])</pre></details><pre>(240, [29, 34, 48])</pre><p><strong>核对要点</strong>　整批忙时除以整批观察时长</p></section>
+<section><h3><b>05</b>怎样验证谁在拖慢九号？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def replay(pre, gpu):
+    end = 0
+    for i in (1, 2, 3):
+        ready = i*pre
+        end = max(ready,end) + gpu
+    return end + 110
+out = [replay(a,b) for a,b in [(210,80),(210,40),(100,80)]]
+print(out)
+assert out == [820,780,490]</pre></details><pre>[820, 780, 490]</pre><p><strong>核对要点</strong>　固定三票到达，逐项改变处理时间</p></section>
+</article>
+<article id="lesson-514"><div class="eyebrow">第 514 课　错误预算</div><h2>一笔慢又答错的请求扣几次</h2><p>用业务票号合并坏事件，按请求数核算百分之九十九的交付目标，验算小样本与滚动窗口边界。</p><a href="../classrooms/514/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-514-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>给九号多贴红签要再扣吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def audit(extra):
+    wrong = {8}.union(extra)
+    groups = [{10}, {9}, wrong]
+    bad = set().union(*groups)
+    return sum(map(len,groups)), sorted(bad)
+out = [audit(g) for g in (set(), {9}, {7})]
+print(out)
+assert out == [(3,[8,9,10]),(4,[8,9,10]),(4,[7,8,9,10])]</pre></details><pre>[(3, [8, 9, 10]), (4, [8, 9, 10]), (4, [7, 8, 9, 10])]</pre><p><strong>核对要点</strong>　同一目标按受影响的票号去重</p></section>
+<section><h3><b>02</b>百分之九十九允许坏几张？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from fractions import Fraction
+target = Fraction(99, 100)
+budget = 1000*(1-target)
+def result(bad):
+    return 1000-bad, budget-bad, budget&gt;=bad
+out = [result(x) for x in (7,10,12)]
+print(out)
+assert out == [(993,3,True),(990,0,True),(988,-2,False)]</pre></details><pre>[(993, Fraction(3, 1), True), (990, Fraction(0, 1), True), (988, Fraction(-2, 1), False)]</pre><p><strong>核对要点</strong>　一千张有效票最多十张不合格</p></section>
+<section><h3><b>03</b>零点一张预算能放过一张吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def passes(total, bad):
+    assert 0 &lt;= bad &lt;= total and total&gt;0
+    return 100*bad &lt;= total
+out = [(n, n//100, passes(n,1)) for n in (10,99,100)]
+print(out)
+assert out == [(10,0,False),(99,0,False),(100,1,True)]</pre></details><pre>[(10, 0, False), (99, 0, False), (100, 1, True)]</pre><p><strong>核对要点</strong>　用整数交叉相乘判断是否达标</p></section>
+<section><h3><b>04</b>两班的合格率能直接平均吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from fractions import Fraction as F
+rows = [(3,10), (7,990)]
+bad, total = map(sum,zip(*rows))
+pooled = F(bad,total)
+naive = sum(F(b,n) for b,n in rows)/len(rows)
+out = bad, total, pooled, round(float(100*naive),2)
+print(out)
+assert out == (10,1000,F(1,100),15.35)</pre></details><pre>(10, 1000, Fraction(1, 100), 15.35)</pre><p><strong>核对要点</strong>　用有效票数给两个班次加权</p></section>
+<section><h3><b>05</b>没修旧错，余额怎么涨了？</h3><details><summary>查看第 5 格代码</summary><pre class="code">old = [1]*4 + [0]*96
+kept = [1]*6 + [0]*894
+assert len(old+kept)==1000 and sum(old+kept)==10
+def roll(b):
+    new = [1]*b + [0]*(100-b)
+    now = kept+new
+    return sum(now), len(now)//100-sum(now)
+out = [roll(b) for b in (1,4,6)]
+print(out)
+assert out == [(7,3),(10,0),(12,-2)]</pre></details><pre>[(7, 3), (10, 0), (12, -2)]</pre><p><strong>核对要点</strong>　过期与新增都要按窗口重算</p></section>
+</article>
+<article id="lesson-515"><div class="eyebrow">第 515 课　燃烧告警</div><h2>短时抖动值得叫醒值班员吗</h2><p>从请求坏票率计算预算燃烧倍数，用长短窗口同时确认持续影响，并分开处理低流量、零流量和缺数。</p><a href="../classrooms/515/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-515-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>坏了百分之三是几倍？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from fractions import Fraction as F
+def burn(n, bad):
+    return F(bad,n) / F(1,100)
+out = [burn(1000,b) for b in (5,10,30)] + [burn(100,3)]
+print(out)
+assert out == [F(1,2),1,3,3]</pre></details><pre>[Fraction(1, 2), Fraction(1, 1), Fraction(3, 1), Fraction(3, 1)]</pre><p><strong>核对要点</strong>　实际坏票率除以允许坏票率</p></section>
+<section><h3><b>02</b>十四点四倍是怎么算的？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from fractions import Fraction as F
+hours = 30*24
+limit = hours * F(2,100)
+def high(b):
+    return F(b,1000)/F(1,100) &gt; limit
+out = limit, [high(b) for b in (143,144,145)]
+print(out)
+assert out == (F(72,5),[False,False,True])</pre></details><pre>(Fraction(72, 5), [False, False, True])</pre><p><strong>核对要点</strong>　按三十天均匀流量推导示例阈值</p></section>
+<section><h3><b>03</b>只有短窗口变红就触发吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def check(early, recent):
+    long = (early + recent)/10
+    short = recent
+    return min(long,short)&gt;14.4
+out = [check(a,b) for a,b in [(0,20),(159,1),(140,20)]]
+print(out)
+assert out == [False,False,True]</pre></details><pre>[False, False, True]</pre><p><strong>核对要点</strong>　同一时刻结束，两窗都要越线</p></section>
+<section><h3><b>04</b>没有读数等于没有坏票吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def inspect(row):
+    if row is None:
+        return &#x27;缺数&#x27;
+    n, bad = row
+    assert 0 &lt;= bad &lt;= n
+    if not n:
+        return &#x27;无流量&#x27;
+    return 100*bad/n
+out = [inspect(x) for x in (None,(0,0),(5,1),(100,0))]
+print(out)
+assert out == [&#x27;缺数&#x27;,&#x27;无流量&#x27;,20,0]</pre></details><pre>[&#x27;缺数&#x27;, &#x27;无流量&#x27;, 20.0, 0.0]</pre><p><strong>核对要点</strong>　区分缺数、零流量和低流量</p></section>
+<section><h3><b>05</b>两窗都高就一定要打电话吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def route(hour, short):
+    if hour is None or short is None:
+        return &#x27;查采集&#x27;
+    n, bad = hour
+    m, recent = short
+    assert 0 &lt;= recent &lt;= m &lt;= n and 0 &lt;= bad-recent &lt;= n-m
+    if not n or not m:
+        return &#x27;无流量待查&#x27;
+    if n &lt; 500 or m &lt; 50:
+        return &#x27;复核&#x27;
+    high = 1000*bad &gt; 144*n and 1000*recent &gt; 144*m
+    return &#x27;快告警&#x27; if high else &#x27;未触发&#x27;
+samples = [(5,1),(100,20),None,(50,8),(0,0),(100,1)]
+out = [route((1000,160),s) for s in samples]
+print(out)
+assert out == [&#x27;复核&#x27;,&#x27;快告警&#x27;,&#x27;查采集&#x27;,&#x27;快告警&#x27;,&#x27;无流量待查&#x27;,&#x27;未触发&#x27;]</pre></details><pre>[&#x27;复核&#x27;, &#x27;快告警&#x27;, &#x27;查采集&#x27;, &#x27;快告警&#x27;, &#x27;无流量待查&#x27;, &#x27;未触发&#x27;]</pre><p><strong>核对要点</strong>　加教学流量门槛，保留独立检查</p></section>
+</article>
+<article id="lesson-516"><div class="eyebrow">第 516 课　通知收敛</div><h2>同一次故障为何收到十条通知</h2><p>回放告警从等待到触发的时间线，核对十个实例的分组、补发和同馆抑制边界。</p><a href="../classrooms/516/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-516-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>两次异常就等了两分钟吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">bad = [1,1,0,1,1,1]
+start = None
+out = []
+for minute, hit in enumerate(bad):
+    if not hit:
+        start = None
+        out.append(&quot;正常&quot;)
+        continue
+    if start is None:
+        start = minute
+    age = minute - start
+    out.append(&quot;触发&quot; if age &gt;= 2 else &quot;等待&quot;)
+print(out)
+assert out == [&quot;等待&quot;,&quot;等待&quot;,&quot;正常&quot;,&quot;等待&quot;,&quot;等待&quot;,&quot;触发&quot;]</pre></details><pre>[&#x27;等待&#x27;, &#x27;等待&#x27;, &#x27;正常&#x27;, &#x27;等待&#x27;, &#x27;等待&#x27;, &#x27;触发&#x27;]</pre><p><strong>核对要点</strong>　看首次异常到当前评估的时间差</p></section>
+<section><h3><b>02</b>十个实例一定要发十条吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from collections import Counter
+rows = [(&quot;东&quot;,&quot;断线&quot;,i) for i in range(10)] + [(&quot;西&quot;,&quot;断线&quot;,10)]
+by_unit = Counter(rows)
+by_kind=Counter(r[1] for r in rows)
+by_hall = Counter(r[:2] for r in rows)
+out = len(by_unit),len(by_kind),len(by_hall),sorted(by_hall.values())
+print(out)
+assert out == (11,1,2,[1,10])</pre></details><pre>(11, 1, 2, [1, 10])</pre><p><strong>核对要点</strong>　保留终端身份，按共同标签分组</p></section>
+<section><h3><b>03</b>晚到的那台多久能报出来？</h3><details><summary>查看第 3 格代码</summary><pre class="code">arrivals = [0]*8 + [20,40]
+out = []
+last = set()
+for t in (30,90,150):
+    now = {i for i,a in enumerate(arrivals) if a &lt;= t}
+    if now - last:
+        out.append((t,len(now)))
+        last = now
+print(out)
+assert out == [(30,9),(90,10)]</pre></details><pre>[(30, 9), (90, 10)]</pre><p><strong>核对要点</strong>　新增成员在下次检查时随组通知</p></section>
+<section><h3><b>04</b>东馆线路断了，西馆也静音吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">units = [&quot;东&quot;]*10 + [&quot;西&quot;]
+def targets(lines):
+    return sum(h not in lines for h in units)
+cases = [set(),{&quot;东&quot;},{&quot;东&quot;,&quot;西&quot;}]
+out = [targets(s) for s in cases],len(units)
+print(out)
+assert out == ([11,1,0],11)</pre></details><pre>([11, 1, 0], 11)</pre><p><strong>核对要点</strong>　用相等标签限制抑制范围</p></section>
+<section><h3><b>05</b>线路修好，谁还该被看见？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def groups(line, offline):
+    if line:
+        return [&quot;线路&quot;]
+    return [&quot;终端&quot;] if offline else []
+states = [(1,10),(0,1),(0,0)]
+out = [groups(*s) for s in states]
+print(out)
+assert out == [[&quot;线路&quot;],[&quot;终端&quot;],[]]</pre></details><pre>[[&#x27;线路&#x27;], [&#x27;终端&#x27;], []]</pre><p><strong>核对要点</strong>　上游恢复后重查仍活跃的终端</p></section>
+</article>
+<article id="lesson-517"><div class="eyebrow">第 517 课　资源账单</div><h2>空闲的时候显卡还要算钱吗</h2><p>把显卡数量按时间分段累加，用精确分数核对忙闲费用、舍入差额和每次合格成本。</p><a href="../classrooms/517/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-517-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一小时怎么会用八十分钟？</h3><details><summary>查看第 1 格代码</summary><pre class="code">spans = [(0,40,1),(40,60,2)]
+assert spans[0][1] == spans[1][0]
+area = [(b-a)*n for a,b,n in spans]
+out = area,sum(area),60+20
+print(out)
+assert out == ([40,40],80,80)</pre></details><pre>([40, 40], 80, 80)</pre><p><strong>核对要点</strong>　每段卡数乘时长再求和</p></section>
+<section><h3><b>02</b>四百五十分该乘八十吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from fractions import Fraction
+hours = Fraction(80,60)
+rates = [300,450,600]
+costs = [hours*r for r in rates]
+assert all(c.denominator == 1 for c in costs)
+out = [c.numerator for c in costs],80*8-costs[1].numerator
+print(out)
+assert out == ([400,600,800],40)</pre></details><pre>([400, 600, 800], 40)</pre><p><strong>核对要点</strong>　小时单价要先对齐卡分钟</p></section>
+<section><h3><b>03</b>只给干活时间付钱差多少？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from fractions import Fraction
+cards = [(60,44),(20,12)]
+assert all(0 &lt;= busy &lt;= rent for rent,busy in cards)
+idle = [rent-busy for rent,busy in cards]
+rate = Fraction(450,60)
+active = sum(busy for rent,busy in cards)*rate
+unused = sum(idle)*rate
+assert active.denominator == unused.denominator == 1
+out = idle,active.numerator,unused.numerator,(active+unused).numerator
+print(out)
+assert out == ([16,8],420,180,600)</pre></details><pre>([16, 8], 420, 180, 600)</pre><p><strong>核对要点</strong>　本例按开通计费，空闲费已在总额内</p></section>
+<section><h3><b>04</b>同一张卡拆成两行会贵吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def cents(minutes):
+    halves = 15*minutes
+    return (halves+1)//2
+def compare(parts):
+    return sum(cents(t) for t in parts),cents(sum(parts))
+out = [compare(p) for p in [[20],[1,19],[2,18]]]
+print(out)
+assert out == [(150,150),(151,150),(150,150)]</pre></details><pre>[(150, 150), (151, 150), (150, 150)]</pre><p><strong>核对要点</strong>　先核对合同约定的舍入层级</p></section>
+<section><h3><b>05</b>新班次每张合格票花多少？</h3><details><summary>查看第 5 格代码</summary><pre class="code">calc = [600,180,3*20]
+bill = [600,180,4*20]
+diff = [b-c for b,c in zip(bill,calc)]
+total = sum(calc)
+assert total % 10 == total % 7 == 700 % 7 == 0
+out = diff,total,total//10,total//7,(total-700)//7
+print(out)
+assert out == ([0,0,20],840,84,120,20)</pre></details><pre>([0, 0, 20], 840, 84, 120, 20)</pre><p><strong>核对要点</strong>　显卡租金加主机费和按量费用</p></section>
+</article>
+<article id="lesson-518"><div class="eyebrow">第 518 课　共享分摊</div><h2>两支队伍合用一张卡怎样分账</h2><p>从资源清单分出直接费与共享费，比较两种分摊口径，处理尾差和零用量后对回总账。</p><a href="../classrooms/518/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-518-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一张卡有哪些钱要分？</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows = [(&#x27;card&#x27;, 60*10), (&#x27;svc&#x27;, 100), (&#x27;svc&#x27;, 100)]
+book = {}
+for key, cents in rows:
+    if key in book and book[key] != cents:
+        raise ValueError(key)
+    book[key] = cents
+out = sum(v for k,v in rows), sum(book.values())
+print(out)
+assert out == (800,700)</pre></details><pre>(800, 700)</pre><p><strong>核对要点</strong>　先核对资产与额外公共开销</p></section>
+<section><h3><b>02</b>十五分钟没人用归谁？</h3><details><summary>查看第 2 格代码</summary><pre class="code">spans = [(0,30),(30,45),(45,60)]
+rate = 10
+mins = [i for a,b in spans for i in range(a,b)]
+assert mins == list(range(60))
+east,west,idle = [(b-a)*rate for a,b in spans]
+out = east,west,idle,east+west,idle+100
+print(out)
+assert out == (300,150,150,450,250)</pre></details><pre>(300, 150, 150, 450, 250)</pre><p><strong>核对要点</strong>　只把可直接认领的费用划给队伍</p></section>
+<section><h3><b>03</b>均摊和按使用量分有何区别？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from fractions import Fraction as F
+pool = 250
+east = F(30,45)*pool
+shares = [(0,0,pool),(125,125,0),(east,pool-east,0)]
+bills = [(300+x,150+y,z) for x,y,z in shares]
+assert all(sum(row)==700 for row in bills)
+out = bills[1], str(east), str(pool-east)
+print(out)
+assert out == ((425,275,0),&#x27;500/3&#x27;,&#x27;250/3&#x27;)</pre></details><pre>((425, 275, 0), &#x27;500/3&#x27;, &#x27;250/3&#x27;)</pre><p><strong>核对要点</strong>　分配规则能改变队账，不能改变总账</p></section>
+<section><h3><b>04</b>两边都向下取整会怎样？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def split(a,b):
+    n = a+b
+    x,r = divmod(250*a,n)
+    y,s = divmod(250*b,n)
+    if x+y &lt; 250:
+        x,y = x+(r&gt;=s), y+(s&gt;r)
+    return x,y
+pieces = [split(*w) for w in [(2,1),(1,2),(1,1)]]
+x,y = pieces[0]
+out = pieces, (300+x,150+y)
+print(out)
+assert out == ([(167,83),(83,167),(125,125)],(467,233))</pre></details><pre>([(167, 83), (83, 167), (125, 125)], (467, 233))</pre><p><strong>核对要点</strong>　按余数分配尾差，并列按固定顺序</p></section>
+<section><h3><b>05</b>权重为零还要硬分吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from fractions import Fraction
+def book(a,b):
+    if None in (a,b):
+        return &#x27;missing&#x27;,300,150,250
+    if a+b==0:
+        return &#x27;zero&#x27;,300,150,250
+    x = Fraction(250*a,a+b)
+    return &#x27;ok&#x27;,300+x,400-x,0
+out = [book(*k) for k in [(1,0),(0,0),(1,None)]]
+assert all(sum(row[1:])==700 for row in out)
+print(out)
+assert out == [(&#x27;ok&#x27;,550,150,0),(&#x27;zero&#x27;,300,150,250),(&#x27;missing&#x27;,300,150,250)]</pre></details><pre>[(&#x27;ok&#x27;, Fraction(550, 1), Fraction(150, 1), 0), (&#x27;zero&#x27;, 300, 150, 250), (&#x27;missing&#x27;, 300, 150, 250)]</pre><p><strong>核对要点</strong>　保留未分配项，逐笔核对守恒</p></section>
+</article>
+<article id="lesson-519"><div class="eyebrow">第 519 课　优化对照</div><h2>账单涨了为什么每次交付更便宜</h2><p>逐票配对同一批输入，核对修复和退步，用合格交付作分母，算出扩容方案的打平线。</p><a href="../classrooms/519/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-519-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>两边各十行就能比了吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">base = [(i, &#x27;Q&#x27;+str(i)) for i in range(1,11)]
+def paired(rows):
+    keys = [k for k,q in rows]
+    unique = len(set(keys))
+    return unique == len(rows) and dict(rows) == dict(base)
+cases = [base[::-1], base[:-1]+base[:1], base[:-1]+[(10,&#x27;P&#x27;)]]
+out = [paired(rows) for rows in cases]
+print(out)
+assert out == [True,False,False]</pre></details><pre>[True, False, False]</pre><p><strong>核对要点</strong>　按唯一编号和问题内容配对</p></section>
+<section><h3><b>02</b>九号快了，八号也好了吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">times = [180,200,240,300,340,400,480]
+old = {i:(200,t,True) for i,t in enumerate(times,1)}
+old.update({8:(200,500,False),9:(200,820,True),10:(500,510,False)})
+new = {**old,9:(200,470,True),10:(200,490,True)}
+def good(rows):
+    assert set(rows) == set(range(1,11))
+    ids = set()
+    for i,(status,ms,hit) in rows.items():
+        if status == 200 and 0 &lt;= ms &lt;= 500 and hit:
+            ids.add(i)
+    return ids
+a,b = good(old),good(new)
+assert [len(good({**new,9:(200,t,True)})) for t in (470,500,501)] == [9,9,8]
+out = len(a),len(b),sorted(set(range(1,11))-b)
+print(out)
+assert out == (7,9,[8])</pre></details><pre>(7, 9, [8])</pre><p><strong>核对要点</strong>　回包正常、完整准时、路线正确</p></section>
+<section><h3><b>03</b>净增两张能掩盖什么？</h3><details><summary>查看第 3 格代码</summary><pre class="code">old = set(range(1,8))
+all_ids = set(range(1,11))
+def compare(new):
+    return sorted(new-old), sorted(old-new)
+out = [compare(all_ids-{i}) for i in (8,3)]
+assert all(len(fixed)-len(lost)==2 for fixed,lost in out)
+print(out)
+assert out == [([9,10],[]),([8,9,10],[3])]</pre></details><pre>[([9, 10], []), ([8, 9, 10], [3])]</pre><p><strong>核对要点</strong>　把新增与丢失的编号分别列出</p></section>
+<section><h3><b>04</b>多花一百一十分值得吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from fractions import Fraction as F
+cost = [450+50+200,530+80+200]
+passed = [7,9]
+per_request = [F(c,10) for c in cost]
+unit = [F(c,n) for c,n in zip(cost,passed)]
+def extra(n):
+    delta = n - passed[0]
+    added = cost[1] - cost[0]
+    return F(added,delta) if delta&gt;0 else None
+out = per_request,unit,extra(9),extra(7)
+assert extra(6) is None and cost == [700,810]
+print(out)
+assert out == ([70,81],[100,90],55,None)</pre></details><pre>([Fraction(70, 1), Fraction(81, 1)], [Fraction(100, 1), Fraction(90, 1)], Fraction(55, 1), None)</pre><p><strong>核对要点</strong>　平均合格成本与每新增一票成本分列</p></section>
+<section><h3><b>05</b>单价下降就够了吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def price(fee, n):
+    assert type(fee) is int and fee &gt;= 0 and type(n) is int and 0 &lt;= n &lt;= 10
+    if n == 0:
+        return None
+    new = fee * 7
+    old = 700 * n
+    target = 10 * new &lt;= 9 * old
+    trend = &#x27;持平&#x27; if new == old else &#x27;下降&#x27; if new &lt; old else &#x27;上升&#x27;
+    return trend, target
+out = [price(fee,9) for fee in (810,811,855,900,901)] + [price(810,0)]
+print(out)
+assert out == [(&#x27;下降&#x27;,True),(&#x27;下降&#x27;,False),(&#x27;下降&#x27;,False),(&#x27;持平&#x27;,False),(&#x27;上升&#x27;,False),None]</pre></details><pre>[(&#x27;下降&#x27;, True), (&#x27;下降&#x27;, False), (&#x27;下降&#x27;, False), (&#x27;持平&#x27;, False), (&#x27;上升&#x27;, False), None]</pre><p><strong>核对要点</strong>　先算打平线，再算节省一成的上限</p></section>
+</article>
+<article id="lesson-520"><div class="eyebrow">第 520 课　第二十六季综合实战</div><h2>这次扩容值得保留吗</h2><p>把球馆的十张问路票、九号的追踪记录、两张资源单和独立值班演练放进同一份复盘。</p><a href="../classrooms/520/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-520-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>十次成功为何只算九票？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import ceil
+head=[180,200,240,300,340,400,480,500]
+def final(ts):
+    ok=sorted(t for t in ts if t is not None)
+    good=[i for i,t in enumerate(ts,1)
+          if i!=8 and t is not None and t&lt;=500]
+    rank=ceil(95*len(ok)/100)
+    return good,ok[rank-1]
+a,p=final(head+[820,None])
+b,q=final(head+[470,490])
+out=(len(a),len(b),p,q,sorted(set(b)-set(a)),sorted(set(a)-set(b)))
+print(out)
+assert out == (7,9,820,500,[9,10],[])</pre></details><pre>(7, 9, 820, 500, [9, 10], [])</pre><p><strong>核对要点</strong>　终态去重后逐票判定</p></section>
+<section><h3><b>02</b>少掉的时间在哪一段？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def timing(wait):
+    path=max(80+100,140)
+    end=wait+path+290
+    return end,end&lt;=500
+out=[timing(w) for w in (350,0,30,31)]
+print(out)
+assert out == [(820,False),(470,True),(500,True),(501,False)]</pre></details><pre>[(820, False), (470, True), (500, True), (501, False)]</pre><p><strong>核对要点</strong>　并行取较长分支，串行再相加</p></section>
+<section><h3><b>03</b>哪一分钟第一次提醒？</h3><details><summary>查看第 3 格代码</summary><pre class="code">bad=[0]*6+[10]*4
+above=[]
+for m in range(6,11):
+    short=sum(bad[m-2:m])
+    long=sum(bad[m-6:m])
+    if short&gt;=8 and long&gt;=24:
+        above.append(m)
+first=next((m for m in above if m-1 in above),None)
+out=above,first
+print(out)
+assert out == ([9,10],10)</pre></details><pre>([9, 10], 10)</pre><p><strong>核对要点</strong>　双窗同时达线再等满一分钟</p></section>
+<section><h3><b>04</b>尾差的一分归谁？</h3><details><summary>查看第 4 格代码</summary><pre class="code">fee=500+110+200
+direct=[350,180]
+pool=fee-sum(direct)
+parts=[divmod(pool*d,sum(direct)) for d in direct]
+bills=[d+q for d,(q,r) in zip(direct,parts)]
+i=max(range(2),key=lambda k:parts[k][1])
+bills[i]+=fee-sum(bills)
+out=pool,parts,bills,sum(bills)
+print(out)
+assert out == (280,[(184,480),(95,50)],[535,275],810)</pre></details><pre>(280, [(184, 480), (95, 50)], [535, 275], 810)</pre><p><strong>核对要点</strong>　直接费先记，共享费按余数补齐</p></section>
+<section><h3><b>05</b>没超预算也会被拦下吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def gate(fee,good=9,p95=500,lost=0,left=0):
+    saving=good&gt;0 and fee&lt;=90*good
+    checks=(good&gt;=9,p95&lt;=500,fee&lt;=820,saving,lost==0,left==0)
+    return [i for i,ok in enumerate(checks,1) if not ok]
+out=[gate(x) for x in (810,811,821)]
+print(out)
+assert out == [[],[4],[3,4]]</pre></details><pre>[[], [4], [3, 4]]</pre><p><strong>核对要点</strong>　六条同时通过才保留候选</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>

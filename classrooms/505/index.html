@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>机器重启后流量怎么成了负数 · AI Infra 第二十六季 第 505 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-26" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十六季 · 第 505 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-26"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../504/index.html">← 第 504 课</a><a href="../506/index.html">第 506 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二十六季　/　第 505 课</div>
+    <h1>计数器重置<span class="teal">：机器重启后流量怎么成了负数</span></h1>
+    <p>重放一次被总量掩盖的重启，对照按实例求速率和先合并读数两条路径。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s26-bili="505" href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=5" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 505 课，机器重启后流量怎么成了负数">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:41</h2>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=5&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=5&amp;t=30" target="_blank" rel="noopener noreferrer"><span>00:30</span>确定时间分母</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=5&amp;t=90" target="_blank" rel="noopener noreferrer"><span>01:30</span>辨认重置缺口</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=5&amp;t=152" target="_blank" rel="noopener noreferrer"><span>02:32</span>拆开实例求和</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=5&amp;t=213" target="_blank" rel="noopener noreferrer"><span>03:33</span>观察边缘外推</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=5&amp;t=274" target="_blank" rel="noopener noreferrer"><span>04:34</span>检查样本数量</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=5" target="_blank" rel="noopener noreferrer">第 505 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-505.srt" download="AI-Infra-505.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/505.md">图文教程</a>
+  <a href="../../season26/实验输出对照.html#lesson-505">实验输出对照</a>
+  <a href="../../season26/index.html">第二十六季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-505-Colab.ipynb" download="AI-Infra-505-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-505-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>甲机从九十跌到三，乙机从十涨到一百，合起来只涨三次？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 减少有效样本</h2>
+<p style="margin-top:8px">同一序列按时间排好，每次间隔十秒。 依次试试「一个点」、「两点持平」、「两点递增」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>一个点 → 缺速率　没有前值。</li><li>两点持平 → 零速率　看见持平。</li><li>两点递增 → 正速率　有可见新增。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">找一段包含重启的监控数据，同时保留每个实例的原始计数和聚合速率。对照部署事件和重置次数，记录哪个区间存在看不到的增量。本课使用普通浮点计数样本，未覆盖原生直方图与全部查询执行细节。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://prometheus.io/docs/prometheus/latest/querying/functions/">Prometheus 查询函数 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/prometheus/prometheus/blob/v3.5.0/promql/functions.go">Prometheus 源码 extrapolatedRate ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://prometheus.io/docs/practices/instrumentation/">Prometheus 埋点建议 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season26/extras/README.md">第二十六季拓展实验 · AI Infra 可观测性与成本优化 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-26"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../504/index.html">← 第 504 课</a><a href="../506/index.html">第 506 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十六季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 505, "starts": [0.0, 29.868, 89.624, 152.164, 213.408, 273.74], "duration": 340.548, "chaps": ["今天的任务", "确定时间分母", "辨认重置缺口", "拆开实例求和", "观察边缘外推", "检查样本数量"], "pauses": [82.743, 144.011, 203.789, 265.233, 323.777], "steps": [{"name": "确定时间分母", "title": "每分钟六十次有多快？", "note": "用样本时间差换算每秒速率", "lab": ["移动采样点", "没有发生重置，两端读数相差六十。", [["十秒", "每秒六次", "增量除十。"], ["三十秒", "每秒两次", "增量除三十。"], ["六十秒", "每秒一次", "增量除六十。"]]], "quiz": ["六十次增量用去三十秒，单位速率是多少？", ["每秒六十次", "每秒两次", "每秒三十次"], 1, "把区间总量六十除以实际经过的三十秒即可。"], "code": "change = 100-40\nstart = 1000\nout = [change/(t-start) for t in (1010,1030,1060)]\nprint(out)\nassert out == [6,2,1]", "text": "两个样本时刻要先排序并检查间隔为正。无重置时，可以用读数差除以真实时间差。间隔从十秒改到三十秒，分子仍是六十，平均速率从六变成二。这个算法只求采样段的均值，不能直接当作任意 PromQL 窗口的精确结果。把区间总量六十除以实际经过的三十秒即可。"}, {"name": "辨认重置缺口", "title": "九十跌到三如何计数？", "note": "下降按归零处理，只计可见增量", "lab": ["试三条轨迹", "取相邻点，假定下降代表归零。", [["九十到九十五", "增五", "正常相减。"], ["九十到三", "增三", "从零算起。"], ["三到三", "增零", "看不见变化。"]]], "quiz": ["重启前漏采五笔，九十到三能直接观察到几笔新增？", ["三笔", "八笔", "九十三笔"], 0, "三是新进程读数，旧进程最后五笔只能靠其他凭据补证。"], "code": "def inc(x,y):\n    if y \u003c x: return y\n    return y-x\nout = [inc(x,y) for x,y in [(90,95),(90,3),(3,3)]]\nprint(out)\nassert out == [5,3,0]", "text": "给函数传入相邻两次采到的累计值。先试九十到九十五，再试九十到三和三到三，核对递增、下降、持平三条路径。下降时假设计数器归零，读数差负八十七加回旧值九十，得到三。再画出另一条轨迹，旧进程先从九十走到九十五才重启，新进程仍走到三。两端读数完全相同，实际新增量却不同。"}, {"name": "拆开实例求和", "title": "两个读数相加会藏住什么？", "note": "三加九十，合计九十三次", "lab": ["加快乙机", "甲从九十归零到三，观察总表差。", [["乙增八十", "总差负七", "看见下降。"], ["乙增八十七", "总差为零", "刚好抵消。"], ["乙增九十", "总差为三", "看似正常。"]]], "quiz": ["本例可见增量合计多少？", ["三次", "一百零三次", "九十三次"], 2, "甲重置后贡献三，乙从十到一百贡献九十，先处理下降才保得住两项。"], "code": "pairs = [(90,3),(10,100)]\ndef inc(x,y):\n    return y if y\u003cx else y-x\ntotal = sum(inc(*p) for p in pairs)\nout = total,sum(y-x for x,y in pairs),total/10\nprint(out)\nassert out == (93,3,9.3)", "text": "PromQL 示例为 sum(rate(venue_requests_total[5m]))。先让每个实例独立识别下降，再把速率相加。用两端对齐的十秒简例验算，九十三除十是每秒九点三次，总表直接取差只会得到每秒零点三次。两种做法在没有重启时可能碰巧一致。"}, {"name": "观察边缘外推", "title": "为什么增量会有小数？", "note": "邻近边界时可按斜率补齐", "lab": ["拉长右边缘", "首点在第二秒，末点在第八秒，增加五次。", [["止于八秒", "约六点六七", "只补左边。"], ["止于九秒", "七点五", "补两端。"], ["止于十秒", "约八点三三", "多补一秒。"]]], "quiz": ["七点五次该怎样解释？", ["半张实体票", "整窗估计", "采集坏了"], 1, "把观察段速率延伸到邻近窗口边界后，估计值不要求是整数。"], "code": "from fractions import Fraction\nrate = Fraction(105-100,8-2)\nout = [rate*t for t in (8,9,10)]\nprint(out)\nassert out == [Fraction(20,3),Fraction(15,2),Fraction(25,3)]", "text": "读源码里的 extrapolatedRate，经典样本的平均间隔在这里是六秒，左右缺口二秒和一秒都短于间隔的一点一倍。初值足够大，向左延伸不会先撞到零。因此整窗估计增量为五乘九除六。边缘更远时会触发别的处理，本格没有实现通用查询器。把观察段速率延伸到邻近窗口边界后，估计值不要求是整数。"}, {"name": "检查样本数量", "title": "只抓到一点能算吗？", "note": "至少两个点才有斜率", "lab": ["减少有效样本", "同一序列按时间排好，每次间隔十秒。", [["一个点", "缺速率", "没有前值。"], ["两点持平", "零速率", "看见持平。"], ["两点递增", "正速率", "有可见新增。"]]], "quiz": ["只有一次读数四十，十秒平均速率能确定吗？", ["不能确定", "每秒四次", "零次"], 0, "没有第二个样本时无法同时得到观察时长内的变化量。"], "code": "def slope(a):\n    if len(a)\u003c2: return None\n    return (a[-1]-a[-2])/10\nout = [slope(a) for a in [[40],[40,40],[40,50]]]\nprint(out)\nassert out == [None,0,1]", "text": "把空序列、一个点和两点相同分开测试。课堂函数针对等间隔且不下降的样本，只计算末两点的斜率。实际 rate 会处理窗口内更多样本并考虑重置和外推。短窗口遇到漏抓取时可能没有结果，核对采集记录后再选择新的窗口宽度。没有第二个样本时无法同时得到观察时长内的变化量。"}], "outputs": ["[6.0, 2.0, 1.0]", "[5, 3, 0]", "(93, 3, 9.3)", "[Fraction(20, 3), Fraction(15, 2), Fraction(25, 3)]", "[None, 0.0, 1.0]"]};
+const key='aiinfra26-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/505.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator("看见被遮住的重置","甲从九十重置到滑杆读数，乙从十增加若干次。按十秒内可见增量计算，条形上限一百二十次。",[["甲末值", 0, 20, 3], ["乙新增", 0, 100, 90]],(a,b)=>{let g=a+b;return [g+' 次','直接减总数只得 '+(g-90)+' 次，按实例合计每秒 '+(g/10)+' 次。',g/120]})
+</script></body></html>

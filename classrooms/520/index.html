@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>这次扩容值得保留吗 · AI Infra 第二十六季 第 520 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-26" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十六季 · 第 520 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-26"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../519/index.html">← 第 519 课</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二十六季　/　第 520 课</div>
+    <h1>第二十六季综合实战<span class="teal">：这次扩容值得保留吗</span></h1>
+    <p>把球馆的十张问路票、九号的追踪记录、两张资源单和独立值班演练放进同一份复盘。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s26-bili="520" href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=20" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 520 课，这次扩容值得保留吗">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:36</h2>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=20&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=20&amp;t=29" target="_blank" rel="noopener noreferrer"><span>00:29</span>从入口重算</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=20&amp;t=86" target="_blank" rel="noopener noreferrer"><span>01:26</span>追到九号票</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=20&amp;t=146" target="_blank" rel="noopener noreferrer"><span>02:26</span>重放值班表</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=20&amp;t=207" target="_blank" rel="noopener noreferrer"><span>03:27</span>让账单闭合</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=20&amp;t=265" target="_blank" rel="noopener noreferrer"><span>04:25</span>多加一分试试</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=20" target="_blank" rel="noopener noreferrer">第 520 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-520.srt" download="AI-Infra-520.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/520.md">图文教程</a>
+  <a href="../../season26/实验输出对照.html#lesson-520">实验输出对照</a>
+  <a href="../../season26/index.html">第二十六季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-520-Colab.ipynb" download="AI-Infra-520-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-520-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>只多花一分钱，明明没超预算，扩容方案为什么没过？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 检验总费用</h2>
+<p style="margin-top:8px">合格九张，其他条件不变，固定费用作微调。 依次试试「八百一十分」、「八百一十一分」、「八百二十一分」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>八百一十分 → 保留复测　刚好省一成。</li><li>八百一十一分 → 暂停　节省不足。</li><li>八百二十一分 → 暂停　总额也超限。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">进入配套实战工程，先运行默认演示，再给验收命令加上预算故障。把两张报告里从通过变为失败的条件圈出来。这里用合成记录验收一个候选版本，保留只表示值得再验证。十张问路票不足以证明真实服务的长期表现。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://sre.google/workbook/alerting-on-slos/">Google SRE 燃烧率与低流量 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://opentelemetry.io/docs/concepts/signals/traces/">OpenTelemetry 跨度和追踪 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://www.finops.org/framework/capabilities/unit-economics/">FinOps 单位经济性 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://www.finops.org/framework/capabilities/allocation/">FinOps 成本分摊 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://docs.python.org/3/library/fractions.html">Python 有理数 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season26/extras/README.md">第二十六季拓展实验 · AI Infra 可观测性与成本优化 ↗</a></p></details></section>
+<p class="report-link"><a href="../../season26/结课验收台.html">打开结课验收台 →</a></p>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-26"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../519/index.html">← 第 519 课</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十六季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 520, "starts": [0.0, 29.46, 86.24, 146.476, 206.712, 265.172], "duration": 335.844, "chaps": ["今天的任务", "从入口重算", "追到九号票", "重放值班表", "让账单闭合", "多加一分试试"], "pauses": [80.61, 138.115, 199.326, 258.799, 317.422], "steps": [{"name": "从入口重算", "title": "十次成功为何只算九票？", "note": "终态去重后逐票判定", "lab": ["复查后三票", "门槛为五百毫秒，既要准时又要答对。", [["八号", "西馆", "答错了方向。"], ["九号", "四百七十毫秒", "改善为合格。"], ["十号", "四百九十毫秒", "终于成功。"]]], "quiz": ["扩容后仍然不合格的是哪张票？", ["九号", "八号", "十号"], 1, "八号虽准时，方向仍然错误。"], "code": "from math import ceil\nhead=[180,200,240,300,340,400,480,500]\ndef final(ts):\n    ok=sorted(t for t in ts if t is not None)\n    good=[i for i,t in enumerate(ts,1)\n          if i!=8 and t is not None and t\u003c=500]\n    rank=ceil(95*len(ok)/100)\n    return good,ok[rank-1]\na,p=final(head+[820,None])\nb,q=final(head+[470,490])\nout=(len(a),len(b),p,q,sorted(set(b)-set(a)),sorted(set(a)-set(b)))\nprint(out)\nassert out == (7,9,820,500,[9,10],[])", "text": "表中按票号排好去重后的最终耗时，失败用空值表示。先筛出成功票，再同时检查路线和五百毫秒时限。八号是故意留下的反例，它能进入成功耗时分布，却不能进入合格名单。最近秩从一开始计数，九个与十个成功样本的九十五分位都取最后一项。比较两张名单还能看出有没有牺牲旧版已经合格的观众。"}, {"name": "追到九号票", "title": "少掉的时间在哪一段？", "note": "并行取较长分支，串行再相加", "lab": ["把等待放回来", "只改排队时间，看九号能否按时交卷。", [["排队零", "末字四百七十", "合格。"], ["排三十", "末字五百", "恰好合格。"], ["排三十一", "末字五百零一", "迟到一毫秒。"]]], "quiz": ["九号最多还能排多少毫秒？", ["三十毫秒", "三十一毫秒", "一百四十毫秒"], 0, "先扣去合流前的一百八十和生成的两百九十，余量为三十。"], "code": "def timing(wait):\n    path=max(80+100,140)\n    end=wait+path+290\n    return end,end\u003c=500\nout=[timing(w) for w in (350,0,30,31)]\nprint(out)\nassert out == [(820,False),(470,True),(500,True),(501,False)]", "text": "为九号建立一个只有两个并行分支的依赖图。检索与重试串行，检查可以和它们同时开始，生成依赖两边完成。写成函数后只改排队一个变量，就能测试临界值。用附加的一毫秒验证时限是否包含等号。这个推断依赖完整的同钟轨迹，十号没有给出同样的分段证据，不能据此认定十号也只改了排队。"}, {"name": "重放值班表", "title": "哪一分钟第一次提醒？", "note": "双窗同时达线再等满一分钟", "lab": ["观察两张表", "每分钟一百张，七到十分钟各坏十张。", [["第七分钟", "只有短窗高", "继续观察。"], ["第九分钟", "双窗都高", "开始等待。"], ["第十分钟", "满足持续条件", "首次提醒。"]]], "quiz": ["第九分钟双窗都高，为何没有立刻提醒？", ["长窗未满", "短窗只有一倍", "还要持续一分钟"], 2, "第九分钟刚进入等待，第十分钟持续成立才触发。"], "code": "bad=[0]*6+[10]*4\nabove=[]\nfor m in range(6,11):\n    short=sum(bad[m-2:m])\n    long=sum(bad[m-6:m])\n    if short>=8 and long>=24:\n        above.append(m)\nfirst=next((m for m in above if m-1 in above),None)\nout=above,first\nprint(out)\nassert out == ([9,10],10)", "text": "截取前十个完整分钟，每分钟一百张入口票。服务目标是百分之九十九，四倍燃烧率等价于坏票占比达到百分之四。两分钟窗至少八张坏票，六分钟窗至少二十四张坏票。每分钟末求一次两个窗口的合取，首次连续两次为真才提醒。这里每个窗口都满足最低样本量，缺失、过期与低流量请在工程中分别演练。"}, {"name": "让账单闭合", "title": "尾差的一分归谁？", "note": "直接费先记，共享费按余数补齐", "lab": ["对照两队", "扩容账单按整分结算，权重为两队直接费。", [["共享部分", "二百八十分", "固定费加空闲。"], ["东队", "五百三十五分", "余数较大。"], ["西队", "二百七十五分", "两队合计八百一十。"]]], "quiz": ["共享费拆成整数后，剩下的一分记到哪队？", ["西队", "东队", "两队各记一分"], 1, "东队对应的余数更大，且总共只差一分。"], "code": "fee=500+110+200\ndirect=[350,180]\npool=fee-sum(direct)\nparts=[divmod(pool*d,sum(direct)) for d in direct]\nbills=[d+q for d,(q,r) in zip(direct,parts)]\ni=max(range(2),key=lambda k:parts[k][1])\nbills[i]+=fee-sum(bills)\nout=pool,parts,bills,sum(bills)\nprint(out)\nassert out == (280,[(184,480),(95,50)],[535,275],810)", "text": "账单覆盖五百秒，第二张卡只开其中一百一十秒。用两卡开通费用加固定费得到总额。直接费用按忙时归属，未归属部分再分。用整数商与余数得到东队一百八十四余四百八十、西队九十五余五十，分母同为五百三十。还差一分，按较大余数归东队。这里两队都有权重，若权重合计为零应先标为未分配。"}, {"name": "多加一分试试", "title": "没超预算也会被拦下吗？", "note": "六条同时通过才保留候选", "lab": ["检验总费用", "合格九张，其他条件不变，固定费用作微调。", [["八百一十分", "保留复测", "刚好省一成。"], ["八百一十一分", "暂停", "节省不足。"], ["八百二十一分", "暂停", "总额也超限。"]]], "quiz": ["八百一十一分仍在预算内，哪条没有通过？", ["单位成本节省", "成功耗时", "合格票数"], 0, "九张最多花八百一十分才能保证每张至少省一成。"], "code": "def gate(fee,good=9,p95=500,lost=0,left=0):\n    saving=good>0 and fee\u003c=90*good\n    checks=(good>=9,p95\u003c=500,fee\u003c=820,saving,lost==0,left==0)\n    return [i for i,ok in enumerate(checks,1) if not ok]\nout=[gate(x) for x in (810,811,821)]\nprint(out)\nassert out == [[],[4],[3,4]]", "text": "在工程的默认数据上先核对六条规则。用整数比较总额与合格数乘以九十，避免把每票单价四舍五入后才判定。另造一个固定费多一分、已重新分摊的反例，保持其余观测不变。输出按顺序列出未通过的规则编号，空列表代表全过。八百一十一分只违反节省要求，八百二十一分还会超过预算。两者都是课堂反例，工程的预算故障有自己的账单。全部通过也只代表保留复测。"}], "outputs": ["(7, 9, 820, 500, [9, 10], [])", "[(820, False), (470, True), (500, True), (501, False)]", "([9, 10], 10)", "(280, [(184, 480), (95, 50)], [535, 275], 810)", "[[], [4], [3, 4]]"]};
+const key='aiinfra26-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/520.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator("扩容多花一分还能通过吗","十张入口票。假设成功耗时、无退步和分摊检查已过。要求至少九张合格，总费最多八百二十分，每张至多九十分。色条为合格率。",[["扩容总费分", 780, 850, 810], ["合格票数", 7, 10, 9]],(a,b)=>{let ok=b>=9&&a<=820&&a<=90*b;return [ok?'保留复测':'暂停复查','每张 '+(a/b).toFixed(2)+' 分。'+(b<9?'合格不足九张，降价也不能通过。':'总费上限 '+Math.min(820,90*b)+' 分。'),b/10]})
+</script></body></html>

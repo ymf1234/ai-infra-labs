@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一笔慢又答错的请求扣几次 · AI Infra 第二十六季 第 514 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-26" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十六季 · 第 514 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-26"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../513/index.html">← 第 513 课</a><a href="../515/index.html">第 515 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二十六季　/　第 514 课</div>
+    <h1>错误预算<span class="teal">：一笔慢又答错的请求扣几次</span></h1>
+    <p>用业务票号合并坏事件，按请求数核算百分之九十九的交付目标，验算小样本与滚动窗口边界。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s26-bili="514" href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=14" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 514 课，一笔慢又答错的请求扣几次">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:07</h2>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=14&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=14&amp;t=32" target="_blank" rel="noopener noreferrer"><span>00:32</span>合并故障原因</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=14&amp;t=99" target="_blank" rel="noopener noreferrer"><span>01:39</span>换成千票账本</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=14&amp;t=165" target="_blank" rel="noopener noreferrer"><span>02:45</span>别给小样本凑整</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=14&amp;t=227" target="_blank" rel="noopener noreferrer"><span>03:47</span>先合票再算比例</a>
+    <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=14&amp;t=291" target="_blank" rel="noopener noreferrer"><span>04:51</span>滚动窗口换票</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1QgSxzNEDf/?p=14" target="_blank" rel="noopener noreferrer">第 514 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-514.srt" download="AI-Infra-514.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/514.md">图文教程</a>
+  <a href="../../season26/实验输出对照.html#lesson-514">实验输出对照</a>
+  <a href="../../season26/index.html">第二十六季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-514-Colab.ipynb" download="AI-Infra-514-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-514-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>九号既慢又答错，算两条故障线索，错误预算也该扣两笔吗？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 移动一次窗口</h2>
+<p style="margin-top:8px">原先一千张坏十张，最旧一百张中有四张坏票，等量补入一百张新票。 依次试试「新坏一张」、「新坏四张」、「新坏六张」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>新坏一张 → 余额三张　先退四再扣一。</li><li>新坏四张 → 余额为零　进出相抵。</li><li>新坏六张 → 超支两张　坏票净增二。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">给每份服务等级目标写清窗口、有效事件、合格条件和质量判定完成时间。按同一编号合并多种原因，逐段相加前检查事件互不重复。百分之九十九是球馆的教学目标。使用真实流量时，别把一千张票的固定额度搬到每一个小窗口。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://sre.google/workbook/implementing-slos/">Google SRE 服务目标 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://sre.google/workbook/alerting-on-slos/">Google SRE 燃烧率与低流量 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://docs.python.org/3/library/fractions.html">Python 有理数 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season26/extras/README.md">第二十六季拓展实验 · AI Infra 可观测性与成本优化 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-26"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../513/index.html">← 第 513 课</a><a href="../515/index.html">第 515 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十六季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 514, "starts": [0.0, 31.932, 98.504, 165.244, 227.328, 290.852], "duration": 366.996, "chaps": ["今天的任务", "合并故障原因", "换成千票账本", "别给小样本凑整", "先合票再算比例", "滚动窗口换票"], "pauses": [90.482, 158.066, 220.431, 281.953, 348.427], "steps": [{"name": "合并故障原因", "title": "给九号多贴红签要再扣吗？", "note": "同一目标按受影响的票号去重", "lab": ["挪一张错误标记", "原始八号错、九号慢、十号失败。在副本里追加一条答错标记。", [["不追加", "三张坏票", "三条原因。"], ["再标九号", "仍三张坏票", "慢与错同票。"], ["再标七号", "四张坏票", "七号原本合格。"]]], "quiz": ["九号在同一个交付目标下既慢又错，对它扣几张票？", ["两张", "一张", "不扣"], 1, "服务目标按有效请求计数，同一票号可以有多个失败原因。"], "code": "def audit(extra):\n    wrong = {8}.union(extra)\n    groups = [{10}, {9}, wrong]\n    bad = set().union(*groups)\n    return sum(map(len,groups)), sorted(bad)\nout = [audit(g) for g in (set(), {9}, {7})]\nprint(out)\nassert out == [(3,[8,9,10]),(4,[8,9,10]),(4,[7,8,9,10])]", "text": "服务目标要求正常返回、五百毫秒内完成并且路线正确，任一条件不满足就记一张坏票。基准记录中失败集合是十号，迟到集合是九号，错答集合是八号。追加九号错答只增加原因数，追加七号才增加受影响票数。代码在三个副本上分别验算。若另设独立的时延和质量目标，各自仍需单独记账。"}, {"name": "换成千票账本", "title": "百分之九十九允许坏几张？", "note": "一千张有效票最多十张不合格", "lab": ["核对三个收班结果", "切到另一份完整教学样本，一千张有效票，目标至少百分之九十九合格。", [["坏七张", "剩三张", "已用七成。"], ["坏十张", "刚好达标", "余额为零。"], ["坏十二张", "超出两张", "只剩九百八十八张好票。"]]], "quiz": ["千票中已有十张坏票，目标至少百分之九十九，当前状态如何？", ["恰好达标但预算用完", "已经超支一张", "还有十张余额"], 0, "九百九十张合格正好达到目标，剩余预算是零。"], "code": "from fractions import Fraction\ntarget = Fraction(99, 100)\nbudget = 1000*(1-target)\ndef result(bad):\n    return 1000-bad, budget-bad, budget>=bad\nout = [result(x) for x in (7,10,12)]\nprint(out)\nassert out == [(993,3,True),(990,0,True),(988,-2,False)]", "text": "服务等级目标规定在同一统计窗口内，合格票数除以有效票数至少为百分之九十九。其补数百分之一就是允许的坏票比例。用一千乘百分之一得到十张预算，再减实际坏票数，保留有符号的余额。这里用有理数精确表示比例，判断是否达标时包含等号。预算为零和预算为负需要在报表上分开显示。"}, {"name": "别给小样本凑整", "title": "零点一张预算能放过一张吗？", "note": "用整数交叉相乘判断是否达标", "lab": ["只坏一张票", "把同一个目标用于三个不同规模的完整窗口，先猜哪一档能过。", [["十张", "超预算", "仅九成合格。"], ["九十九张", "仍超预算", "一张超过百分之一。"], ["一百张", "正好达标", "坏票正好百分之一。"]]], "quiz": ["九十九张有效票里坏一张，是否达标？", ["刚好达到", "样本存在却无法计算", "没有达标"], 2, "一乘一百大于九十九，坏票率超过百分之一。"], "code": "def passes(total, bad):\n    assert 0 \u003c= bad \u003c= total and total>0\n    return 100*bad \u003c= total\nout = [(n, n//100, passes(n,1)) for n in (10,99,100)]\nprint(out)\nassert out == [(10,0,False),(99,0,False),(100,1,True)]", "text": "当分母为正时，坏票数除以有效票数不超过百分之一，等价于坏票数乘一百不超过有效票数。十张有效票对应零点一张的比例额度，实际能容忍的整数坏票上限为零。九十九张里坏一张时，合格率约为百分之九十八点九九，用整数百分数展示容易看成百分之九十九，因此判断应先于格式化。"}, {"name": "先合票再算比例", "title": "两班的合格率能直接平均吗？", "note": "用有效票数给两个班次加权", "lab": ["拼一份千票报告", "把球馆原始十票当第一班，另一个班次有九百九十张，两个班次互不重叠。", [["首班", "十中坏三", "坏票率三成。"], ["次班", "九百九十中坏七", "不到百分之一。"], ["合计", "千中坏十", "恰好用完预算。"]]], "quiz": ["两班票量不相等，哪种计算符合逐请求目标？", ["算两班坏票率的简单平均", "合并坏票数除以合并总票数", "只取票多的一班"], 1, "每个有效请求权重相同，不能让两个不同规模的班次拥有相同权重。"], "code": "from fractions import Fraction as F\nrows = [(3,10), (7,990)]\nbad, total = map(sum,zip(*rows))\npooled = F(bad,total)\nnaive = sum(F(b,n) for b,n in rows)/len(rows)\nout = bad, total, pooled, round(float(100*naive),2)\nprint(out)\nassert out == (10,1000,F(1,100),15.35)", "text": "这里按请求统计服务质量，每张有效票的权重相同。两个班次的规模相差九十九倍，直接平均会让十张票和九百九十张票各占一半。代码用分数比较两种算法，合并计数得到百分之一，直接平均约为百分之十五点三五。若两班包含同一业务请求的重试，应先按稳定业务键去重，才能汇总。"}, {"name": "滚动窗口换票", "title": "没修旧错，余额怎么涨了？", "note": "过期与新增都要按窗口重算", "lab": ["移动一次窗口", "原先一千张坏十张，最旧一百张中有四张坏票，等量补入一百张新票。", [["新坏一张", "余额三张", "先退四再扣一。"], ["新坏四张", "余额为零", "进出相抵。"], ["新坏六张", "超支两张", "坏票净增二。"]]], "quiz": ["旧窗口十张坏票，移出四张又进来一张，千票预算还剩多少？", ["三张", "一张", "五张"], 0, "还在窗口内的坏票是十减四加一共七张，十张预算减去七张剩三张。"], "code": "old = [1]*4 + [0]*96\nkept = [1]*6 + [0]*894\nassert len(old+kept)==1000 and sum(old+kept)==10\ndef roll(b):\n    new = [1]*b + [0]*(100-b)\n    now = kept+new\n    return sum(now), len(now)//100-sum(now)\nout = [roll(b) for b in (1,4,6)]\nprint(out)\nassert out == [(7,3),(10,0),(12,-2)]", "text": "用固定票数的滚动窗口练习更新顺序，先删除过期的一百张，再加入新的一百张。以起始十张坏票为基础，剩余旧坏票共六张，分别加一、四、六，就能复算当前余额。若目标改为固定天数，应同时更新总票数与坏票数，不能把前一窗口的余额直接结转。历史投诉仍保留在原始台账中。"}], "outputs": ["[(3, [8, 9, 10]), (4, [8, 9, 10]), (4, [7, 8, 9, 10])]", "[(993, Fraction(3, 1), True), (990, Fraction(0, 1), True), (988, Fraction(-2, 1), False)]", "[(10, 0, False), (99, 0, False), (100, 1, True)]", "(10, 1000, Fraction(1, 100), 15.35)", "[(7, 3), (10, 0), (12, -2)]"]};
+const key='aiinfra26-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/514.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator("预算为什么没再扣","假设一千张票里已有八张迟到、一张另外的失败票。再标记迟到票中的一部分答错，以及此前合格的票答错。色条表示预算已用比例，超支时封顶。",[["迟到中答错数", 0, 8, 2], ["新增独立错票", 0, 12, 1]],(a,b)=>{let bad=9+b,rest=10-bad;return [bad+' 张坏票，'+(rest<0?'超支 '+(-rest):'剩余 '+rest)+' 张','共有 '+(9+a+b)+' 条原因，合并后用了 '+(bad*10)+'% 的预算。',Math.min(1,bad/10)]})
+</script></body></html>

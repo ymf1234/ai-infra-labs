@@ -1,0 +1,95 @@
+rule_files:
+  - venue.rules.yml
+evaluation_interval: 15s
+tests:
+  - name: 同时越线需满一分钟且不能跨实例拼接
+    interval: 15s
+    input_series:
+      - series: 'up{job="venue26",instance="a"}'
+        values: '1x8'
+      - series: 'venue_observation_gap{job="venue26",instance="a"}'
+        values: '0x8'
+      - series: 'venue_window_ready{job="venue26",instance="a"}'
+        values: '1x8'
+      - series: 'venue_slo_burn_ratio{job="venue26",instance="a",window="short"}'
+        values: '5x7 2'
+      - series: 'venue_slo_burn_ratio{job="venue26",instance="a",window="long"}'
+        values: '1 1 4x6'
+      - series: 'up{job="venue26",instance="b"}'
+        values: '1x8'
+      - series: 'venue_observation_gap{job="venue26",instance="b"}'
+        values: '0x8'
+      - series: 'venue_window_ready{job="venue26",instance="b"}'
+        values: '1x8'
+      - series: 'venue_slo_burn_ratio{job="venue26",instance="b",window="long"}'
+        values: '10x8'
+    alert_rule_test:
+      - eval_time: 1m15s
+        alertname: VenueFastBurn
+        exp_alerts: []
+      - eval_time: 1m30s
+        alertname: VenueFastBurn
+        exp_alerts:
+          - exp_labels:
+              job: venue26
+              instance: a
+              severity: page
+              window: short
+            exp_annotations:
+              summary: 两窗同时超限，核对坏票与队列
+      - eval_time: 2m
+        alertname: VenueFastBurn
+        exp_alerts: []
+      - eval_time: 2m
+        alertname: VenueObservationGap
+        exp_alerts: []
+  - name: 小样本屏蔽业务报警，失联与内部缺数另报
+    interval: 15s
+    input_series:
+      - series: 'up{job="venue26",instance="a"}'
+        values: '1x7 0x3'
+      - series: 'venue_observation_gap{job="venue26",instance="a"}'
+        values: '0x4 1x2 0x3'
+      - series: 'venue_window_ready{job="venue26",instance="a"}'
+        values: '0x7 1x3'
+      - series: 'venue_slo_burn_ratio{job="venue26",instance="a",window="short"}'
+        values: '50x11'
+      - series: 'venue_slo_burn_ratio{job="venue26",instance="a",window="long"}'
+        values: '50x11'
+    alert_rule_test:
+      - eval_time: 1m30s
+        alertname: VenueObservationGap
+        exp_alerts: []
+      - eval_time: 1m45s
+        alertname: VenueObservationGap
+        exp_alerts:
+          - exp_labels:
+              job: venue26
+              instance: a
+              severity: warning
+            exp_annotations:
+              summary: 样本不完整，核查目标和最近采集时间
+      - eval_time: 2m45s
+        alertname: VenueObservationGap
+        exp_alerts:
+          - exp_labels:
+              job: venue26
+              instance: a
+              severity: warning
+            exp_annotations:
+              summary: 样本不完整，核查目标和最近采集时间
+      - eval_time: 2m45s
+        alertname: VenueFastBurn
+        exp_alerts: []
+  - name: 目标列表为空
+    interval: 15s
+    input_series: []
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: VenueObservationGap
+        exp_alerts:
+          - exp_labels:
+              job: venue26
+              severity: warning
+            exp_annotations:
+              summary: 样本不完整，核查目标和最近采集时间

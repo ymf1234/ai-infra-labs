@@ -1,0 +1,26 @@
+groups:
+  - name: venue26
+    rules:
+      # 每个实例独立触发。两个窗口均使用已封账的分钟数据。
+      - alert: VenueFastBurn
+        expr: |
+          (venue_slo_burn_ratio{job="venue26",window="short"} >= 4)
+          and on(job,instance) (venue_slo_burn_ratio{job="venue26",window="long"} >= 4)
+          and on(job,instance) (venue_window_ready{job="venue26"} == 1)
+          and on(job,instance) (up{job="venue26"} == 1)
+        for: 1m
+        labels:
+          severity: page
+        annotations:
+          summary: 两窗同时超限，核对坏票与队列
+      - alert: VenueObservationGap
+        expr: |
+          (up{job="venue26"} == 0)
+          or (venue_observation_gap{job="venue26"} == 1)
+          or ((up{job="venue26"} == 1) unless on(job,instance) venue_observation_gap{job="venue26"})
+          or absent(up{job="venue26"})
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: 样本不完整，核查目标和最近采集时间
