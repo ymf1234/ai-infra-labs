@@ -1,0 +1,1172 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第二十七季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第二十七季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。不同设备和版本可能产生数值差异，优先检查形状、趋势和断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-521">第 521 课　平台交付单</option><option value="lesson-522">第 522 课　租户工作区</option><option value="lesson-523">第 523 课　分级服务</option><option value="lesson-524">第 524 课　模型登记簿</option><option value="lesson-525">第 525 课　队列公平性</option><option value="lesson-526">第 526 课　批量拼单</option><option value="lesson-527">第 527 课　工单领取</option><option value="lesson-528">第 528 课　租约和接管</option><option value="lesson-529">第 529 课　库存预测器</option><option value="lesson-530">第 530 课　模型热切换</option><option value="lesson-531">第 531 课　资源预订</option><option value="lesson-532">第 532 课　缓存边界</option><option value="lesson-533">第 533 课　结果交付</option><option value="lesson-534">第 534 课　成本分摊</option><option value="lesson-535">第 535 课　租户看板</option><option value="lesson-536">第 536 课　租户迁移</option><option value="lesson-537">第 537 课　备份复原</option><option value="lesson-538">第 538 课　限域发布</option><option value="lesson-539">第 539 课　故障演练</option><option value="lesson-540">第 540 课　第二十七季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-521"><div class="eyebrow">第 521 课　平台交付单</div><h2>两个租户共用一个平台，各自要验什么</h2><p>给两店列出服务目录，核对同号工单、备货量和费用，再用错投回执检验签收条件。</p><a href="../classrooms/521/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-521-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>两家各要看见什么？</h3><details><summary>查看第 1 格代码</summary><pre class="code">shops = (&quot;东店&quot;, &quot;西店&quot;)
+actions = (&quot;提交&quot;, &quot;查账&quot;)
+required = {(s, a) for s in shops for a in actions}
+tested = {(&quot;东店&quot;, &quot;提交&quot;), (&quot;东店&quot;, &quot;查账&quot;), (&quot;西店&quot;, &quot;提交&quot;)}
+missing = required - tested
+print(len(required), sorted(missing))
+assert len(required) == 4 and missing == {(&quot;西店&quot;, &quot;查账&quot;)}</pre></details><pre>4 [(&#x27;西店&#x27;, &#x27;查账&#x27;)]</pre><p><strong>核对要点</strong>　把每项承诺分到具体门店</p></section>
+<section><h3><b>02</b>单号相同就该合并吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from collections import Counter
+east = (&quot;东店&quot;, &quot;一号&quot;)
+west = (&quot;西店&quot;, &quot;一号&quot;)
+need = Counter([east, west])
+got = Counter([east, east])
+print(dict(need-got), dict(got-need))
+assert sum(need.values()) == sum(got.values()) == 2
+assert need-got == {west: 1} and got-need == {east: 1}</pre></details><pre>{(&#x27;西店&#x27;, &#x27;一号&#x27;): 1} {(&#x27;东店&#x27;, &#x27;一号&#x27;): 1}</pre><p><strong>核对要点</strong>　每个门店和单号组合只收一份</p></section>
+<section><h3><b>03</b>同样十一份预约要备几瓶？</h3><details><summary>查看第 3 格代码</summary><pre class="code">rates = {&quot;东店&quot;: 8, &quot;西店&quot;: 6}
+def bottles(q, n):
+    return (q*n + 9) // 10
+stock = {s: bottles(11, n) for s, n in rates.items()}
+print(stock, sum(stock.values()))
+assert stock == {&quot;东店&quot;: 9, &quot;西店&quot;: 7}
+assert bottles(10, 8) == 8 and bottles(0, 6) == 0</pre></details><pre>{&#x27;东店&#x27;: 9, &#x27;西店&#x27;: 7} 16</pre><p><strong>核对要点</strong>　分店计算，最后向上取整</p></section>
+<section><h3><b>04</b>两家合付二十就能过账吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">units = [9, 7]
+due = [n + 2 for n in units]
+paid = [9, 11]
+diff = [p-d for p, d in zip(paid, due)]
+print(due, sum(paid), diff)
+assert sum(due) == sum(paid) == 20 and diff == [-2, 2]</pre></details><pre>[11, 9] 20 [-2, 2]</pre><p><strong>核对要点</strong>　每单基础费加本单备货量</p></section>
+<section><h3><b>05</b>整张小票送反会露馅吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from collections import Counter
+a = (&quot;东店&quot;, &quot;一号&quot;, &quot;v1&quot;, 9, 11)
+b = (&quot;西店&quot;, &quot;一号&quot;, &quot;v1&quot;, 7, 9)
+expected = Counter([a, b])
+def accept(rows):
+    return Counter(rows) == expected
+swapped = [a[:2]+b[2:], b[:2]+a[2:]]
+out = [accept(rows) for rows in [[b, a], swapped, [a, b, a]]]
+print(out)
+assert all(row[-1] == row[-2]+2 for row in swapped)
+assert out == [True, False, False]</pre></details><pre>[True, False, False]</pre><p><strong>核对要点</strong>　独立预期逐店逐单对照</p></section>
+</article>
+<article id="lesson-522"><div class="eyebrow">第 522 课　租户工作区</div><h2>两家店都叫一号库会读到谁的货</h2><p>在内存数据库建双店工作区，用同名库、重复键和跨店关联试出复合键的保护范围。</p><a href="../classrooms/522/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-522-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>两次写入只剩一格？</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows = [(&quot;东店&quot;, &quot;一号库&quot;, 9), (&quot;西店&quot;, &quot;一号库&quot;, 7)]
+def wrong(cards):
+    table = {}
+    for shop, depot, qty in cards:
+        table[depot] = qty
+    return table
+a, b = wrong(rows), wrong(rows[::-1])
+print(a, b)
+assert a == {&quot;一号库&quot;: 7} and b == {&quot;一号库&quot;: 9}</pre></details><pre>{&#x27;一号库&#x27;: 7} {&#x27;一号库&#x27;: 9}</pre><p><strong>核对要点</strong>　缺店号时后写覆盖前写</p></section>
+<section><h3><b>02</b>把两块招牌粘起来就行吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">table = {(&quot;东店&quot;, &quot;一号库&quot;): 9, (&quot;西店&quot;, &quot;一号库&quot;): 7}
+pairs = [(&quot;1&quot;, &quot;23&quot;), (&quot;12&quot;, &quot;3&quot;)]
+merged = {a+b for a, b in pairs}
+values = [table[(s, &quot;一号库&quot;)] for s in (&quot;东店&quot;, &quot;西店&quot;)]
+print(values, len(merged), len(set(pairs)))
+assert values == [9, 7] and len(merged) == 1 and len(set(pairs)) == 2</pre></details><pre>[9, 7] 1 2</pre><p><strong>核对要点</strong>　元组保留每个字段边界</p></section>
+<section><h3><b>03</b>谁能守住两列唯一？</h3><details><summary>查看第 3 格代码</summary><pre class="code">import sqlite3
+from contextlib import closing
+db = sqlite3.connect(&quot;:memory:&quot;)
+with closing(db):
+    db.execute(&quot;CREATE TABLE stock(shop TEXT NOT NULL, depot TEXT NOT NULL, qty INTEGER, PRIMARY KEY(shop,depot))&quot;)
+    sql = &quot;INSERT INTO stock VALUES(?,?,?)&quot;
+    db.executemany(sql, [(&quot;东店&quot;,&quot;一号库&quot;,9), (&quot;西店&quot;,&quot;一号库&quot;,7)])
+    blocked = False
+    try:
+        db.execute(sql, (&quot;东店&quot;,&quot;一号库&quot;,12))
+    except sqlite3.IntegrityError:
+        blocked = True
+    saved = db.execute(&quot;SELECT shop,qty FROM stock ORDER BY shop&quot;).fetchall()
+print(blocked, saved)
+assert blocked and saved == [(&quot;东店&quot;,9), (&quot;西店&quot;,7)]</pre></details><pre>True [(&#x27;东店&#x27;, 9), (&#x27;西店&#x27;, 7)]</pre><p><strong>核对要点</strong>　两列非空，共同组成主键</p></section>
+<section><h3><b>04</b>两张表各两行怎么查出四行？</h3><details><summary>查看第 4 格代码</summary><pre class="code">import sqlite3
+from contextlib import closing
+with closing(sqlite3.connect(&quot;:memory:&quot;)) as db:
+    db.execute(&quot;CREATE TABLE stock(shop,depot,qty)&quot;)
+    db.execute(&quot;CREATE TABLE checkers(shop,depot,person)&quot;)
+    db.executemany(&quot;INSERT INTO stock VALUES(?,?,?)&quot;, [(&quot;东店&quot;,1,9), (&quot;西店&quot;,1,7)])
+    db.executemany(&quot;INSERT INTO checkers VALUES(?,?,?)&quot;, [(&quot;东店&quot;,1,&quot;甲&quot;), (&quot;西店&quot;,1,&quot;乙&quot;)])
+    prefix = &quot;SELECT c.person,s.qty FROM checkers c JOIN stock s ON &quot;
+    weak = &quot;c.depot=s.depot&quot;
+    both = &quot; AND c.shop=s.shop&quot;
+    full = weak + both
+    bad = db.execute(prefix + weak).fetchall()
+    good = db.execute(prefix + full + &quot; ORDER BY c.shop&quot;).fetchall()
+print(len(bad), good)
+assert len(bad) == 4 and good == [(&quot;甲&quot;,9), (&quot;乙&quot;,7)]</pre></details><pre>4 [(&#x27;甲&#x27;, 9), (&#x27;乙&#x27;, 7)]</pre><p><strong>核对要点</strong>　关联条件也要包含店号</p></section>
+<section><h3><b>05</b>东店的二号库能替西店作证吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">import sqlite3
+from contextlib import closing
+with closing(sqlite3.connect(&quot;:memory:&quot;)) as db:
+    db.execute(&quot;PRAGMA foreign_keys=ON&quot;)
+    db.execute(&quot;CREATE TABLE stock(s TEXT NOT NULL,d INTEGER NOT NULL,PRIMARY KEY(s,d))&quot;)
+    db.execute(&quot;CREATE TABLE ship(s TEXT NOT NULL,d INTEGER NOT NULL,FOREIGN KEY(s,d) REFERENCES stock(s,d))&quot;)
+    db.executemany(&quot;INSERT INTO stock VALUES(?,?)&quot;, [(&quot;东店&quot;,2),(&quot;西店&quot;,1)])
+    rows = [(&quot;西店&quot;,2),(&quot;东店&quot;,2)]
+    for row in rows:
+        try:
+            db.execute(&quot;INSERT INTO ship VALUES(?,?)&quot;, row)
+        except sqlite3.IntegrityError:
+            print(&quot;拒绝&quot;, row)
+    out = db.execute(&quot;SELECT s,d FROM ship&quot;).fetchall()
+print(out)
+assert out == [(&quot;东店&quot;,2)]</pre></details><pre>拒绝 (&#x27;西店&#x27;, 2)
+[(&#x27;东店&#x27;, 2)]</pre><p><strong>核对要点</strong>　复合外键验证所属组合存在</p></section>
+</article>
+<article id="lesson-523"><div class="eyebrow">第 523 课　分级服务</div><h2>基础版和加急版怎样共享一套模型</h2><p>用同一个预测函数服务两档工单，分别核算未完成名额，验证满额重发和新单的处理顺序。</p><a href="../classrooms/523/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-523-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>换个等级会多预测几瓶吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">plans = {&quot;基础&quot;: (2,1), &quot;加急&quot;: (4,2)}
+def predict(q):
+    return (q*8+9)//10
+rows = [(tier, limit, weight, predict(11)) for tier, (limit,weight) in plans.items()]
+print(rows)
+assert rows == [(&quot;基础&quot;,2,1,9), (&quot;加急&quot;,4,2,9)]</pre></details><pre>[(&#x27;基础&#x27;, 2, 1, 9), (&#x27;加急&#x27;, 4, 2, 9)]</pre><p><strong>核对要点</strong>　准入设置与预测参数分开</p></section>
+<section><h3><b>02</b>领走了就算腾出位置吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">results = [None, None, 0]
+busy = sum(x is None for x in results)
+wrong = sum(not x for x in results)
+free = 2 - busy
+print(busy, free, wrong)
+assert (busy, free, wrong) == (2, 0, 3)</pre></details><pre>2 0 3</pre><p><strong>核对要点</strong>　排队和执行都占未完成名额</p></section>
+<section><h3><b>03</b>为什么队列还能放，柜台却拒收？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from queue import Queue, Full
+tray = Queue(maxsize=2)
+def offer(item):
+    try:
+        tray.put_nowait(item)
+        return True
+    except Full:
+        return False
+tray.put_nowait(&quot;甲&quot;)
+tray.put_nowait(&quot;乙&quot;)
+first = offer(&quot;丙&quot;)
+active = tray.get_nowait()
+second = offer(&quot;丙&quot;)
+print(first, active, second, tray.qsize())
+assert (first,active,second,tray.qsize()) == (False,&quot;甲&quot;,True,2)</pre></details><pre>False 甲 True 2</pre><p><strong>核对要点</strong>　队列容量只数还在等的项</p></section>
+<section><h3><b>04</b>名额为零怎么还能接到答复？</h3><details><summary>查看第 4 格代码</summary><pre class="code">jobs = {&quot;一号&quot;: (11,&quot;v1&quot;), &quot;二号&quot;: (5,&quot;v1&quot;)}
+def check(key, q):
+    if key in jobs:
+        old, version = jobs[key]
+        return version if q == old else &quot;冲突&quot;
+    return &quot;满额&quot; if len(jobs) &gt;= 2 else &quot;可收&quot;
+out = [check(&quot;一号&quot;,11), check(&quot;一号&quot;,12), check(&quot;三号&quot;,11)]
+print(out, len(jobs))
+assert out == [&quot;v1&quot;,&quot;冲突&quot;,&quot;满额&quot;] and len(jobs) == 2</pre></details><pre>[&#x27;v1&#x27;, &#x27;冲突&#x27;, &#x27;满额&#x27;] 2</pre><p><strong>核对要点</strong>　先辨旧单，再检查新单额度</p></section>
+<section><h3><b>05</b>东店还有位置能借给西店吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def admit(limit, busy, asks):
+    left = limit - busy
+    take = min(left, asks)
+    return take, asks-take
+west = admit(2,1,3)
+east = admit(4,2,3)
+total = west[0] + east[0]
+print(west, east, total)
+assert (west,east,total) == ((1,2),(2,1),3)
+assert admit(4,2,0) == (0,0) and admit(2,1,3) == (1,2)</pre></details><pre>(1, 2) (2, 1) 3</pre><p><strong>核对要点</strong>　本例逐店检查，额度不互借</p></section>
+</article>
+<article id="lesson-524"><div class="eyebrow">第 524 课　模型登记簿</div><h2>同名模型升级会改动旧订单吗</h2><p>建立分店模型登记簿，拒绝同店重复登记和跨店借版，切换默认版本后仍能重算旧单。</p><a href="../classrooms/524/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-524-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>旧单只写当前行不行？</h3><details><summary>查看第 1 格代码</summary><pre class="code">models = {&quot;v1&quot;:(4,5),&quot;base&quot;:(1,1)}
+def count(version):
+    n,d = models[version]
+    return (10*n+d-1)//d
+current = &quot;v1&quot;
+saved = current
+first = count(saved)
+current = &quot;base&quot;
+out = [first,count(current),count(saved)]
+print(out)
+assert out == [8,10,8]</pre></details><pre>[8, 10, 8]</pre><p><strong>核对要点</strong>　别名指向可变，工单要留固定版本</p></section>
+<section><h3><b>02</b>西店也能叫第一版吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">import sqlite3
+from contextlib import closing
+with closing(sqlite3.connect(&quot;:memory:&quot;)) as db:
+    db.execute(&quot;CREATE TABLE models(shop TEXT NOT NULL, ver TEXT NOT NULL, n, d, PRIMARY KEY(shop,ver))&quot;)
+    sql = &quot;INSERT INTO models VALUES(?,?,?,?)&quot;
+    db.execute(sql,(&quot;东&quot;,&quot;v1&quot;,4,5))
+    db.execute(sql,(&quot;西&quot;,&quot;v1&quot;,3,5))
+    db.commit()
+    conflict = False
+    try:
+        db.execute(sql,(&quot;东&quot;,&quot;v1&quot;,1,1))
+    except sqlite3.IntegrityError:
+        db.rollback()
+        conflict = True
+    saved = list(db.execute(&quot;SELECT * FROM models ORDER BY shop&quot;))
+    print(saved,conflict)
+    assert conflict and saved == [(&quot;东&quot;,&quot;v1&quot;,4,5),(&quot;西&quot;,&quot;v1&quot;,3,5)]</pre></details><pre>[(&#x27;东&#x27;, &#x27;v1&#x27;, 4, 5), (&#x27;西&#x27;, &#x27;v1&#x27;, 3, 5)] True</pre><p><strong>核对要点</strong>　同一店号和版本只能登记一次</p></section>
+<section><h3><b>03</b>八比十和四比五是一版吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from math import gcd
+def canonical(n,d):
+    if n &lt; 0 or d &lt;= 0:
+        raise ValueError(&quot;参数越界&quot;)
+    g = gcd(n,d)
+    return n//g,d//g
+rows = [(8,10),(4,5),(6,10)]
+pairs = [canonical(*r) for r in rows]
+print(pairs)
+assert pairs == [(4,5),(4,5),(3,5)]
+assert canonical(0,5) == (0,1)</pre></details><pre>[(4, 5), (4, 5), (3, 5)]</pre><p><strong>核对要点</strong>　比例相等不代表训练记录相同</p></section>
+<section><h3><b>04</b>能把西店指向东店的版本吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">models = {(&quot;东&quot;,&quot;base&quot;),(&quot;东&quot;,&quot;v1&quot;),(&quot;西&quot;,&quot;base&quot;)}
+active = {&quot;东&quot;:&quot;v1&quot;,&quot;西&quot;:&quot;base&quot;}
+def deploy(shop,v):
+    if (shop,v) not in models:
+        return False
+    active[shop] = v
+    return True
+changes = [deploy(&quot;西&quot;,&quot;v1&quot;),deploy(&quot;东&quot;,&quot;base&quot;)]
+print(changes,active,len(models))
+assert changes == [False,True] and active == {&quot;东&quot;:&quot;base&quot;,&quot;西&quot;:&quot;base&quot;}
+assert len(models) == 3</pre></details><pre>[False, True] {&#x27;东&#x27;: &#x27;base&#x27;, &#x27;西&#x27;: &#x27;base&#x27;} 3</pre><p><strong>核对要点</strong>　先核本店登记，再换在用值</p></section>
+<section><h3><b>05</b>旧版不再默认就能删吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">import sqlite3
+from contextlib import closing
+with closing(sqlite3.connect(&quot;:memory:&quot;)) as db:
+    db.execute(&quot;PRAGMA foreign_keys=ON&quot;)
+    db.execute(&quot;CREATE TABLE m(shop NOT NULL, v NOT NULL, n, d, PRIMARY KEY(shop,v))&quot;)
+    db.execute(&quot;CREATE TABLE j(shop NOT NULL, job NOT NULL, v NOT NULL, qty, FOREIGN KEY(shop,v) REFERENCES m(shop,v))&quot;)
+    db.execute(&quot;INSERT INTO m VALUES(&#x27;东&#x27;,&#x27;v1&#x27;,4,5), (&#x27;东&#x27;,&#x27;base&#x27;,1,1)&quot;)
+    current = &quot;v1&quot;
+    db.execute(&quot;INSERT INTO j VALUES(&#x27;东&#x27;,1,?,10)&quot;, (current,))
+    db.commit()
+    blocked = False
+    try:
+        db.execute(&quot;DELETE FROM m WHERE shop=&#x27;东&#x27; AND v=&#x27;v1&#x27;&quot;)
+    except sqlite3.IntegrityError:
+        db.rollback()
+        blocked = True
+    current = &quot;base&quot;
+    q,n,d = db.execute(&quot;SELECT qty,n,d FROM j JOIN m USING(shop,v) WHERE job=1&quot;).fetchone()
+    bottles = (q*n+d-1)//d
+    print(blocked,current,bottles)
+    assert blocked and bottles == 8</pre></details><pre>True base 8</pre><p><strong>核对要点</strong>　工单仍引用的模型必须能找到</p></section>
+</article>
+<article id="lesson-525"><div class="eyebrow">第 525 课　队列公平性</div><h2>大客户一次交来百张单，小店要等多久</h2><p>手排两店的加权领取顺序，量出西店首单等待，再用欠额轮转处理耗时不等的任务。</p><a href="../classrooms/525/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-525-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>第一百零一位要等多久</h3><details><summary>查看第 1 格代码</summary><pre class="code">line = [&#x27;东&#x27;]*100+[&#x27;西&#x27;]
+begin = line.index(&#x27;西&#x27;)
+print(begin,begin+1)
+assert (begin,begin+1)==(100,101)</pre></details><pre>100 101</pre><p><strong>核对要点</strong>　开始时间和完成时间不同</p></section>
+<section><h3><b>02</b>二比一怎样变成领取顺序</h3><details><summary>查看第 2 格代码</summary><pre class="code">from collections import deque
+ring = deque(&#x27;东东西&#x27;)
+order = []
+for _ in range(6):
+    order.append(ring[0])
+    ring.rotate(-1)
+print(&#x27;&#x27;.join(order),order.count(&#x27;西&#x27;))
+assert order==list(&#x27;东东西东东西&#x27;) and order.index(&#x27;西&#x27;)==2</pre></details><pre>东东西东东西 2</pre><p><strong>核对要点</strong>　把游标移到下一个席位</p></section>
+<section><h3><b>03</b>轮到没人排的店要闲等吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">slots = [&#x27;东&#x27;,&#x27;东&#x27;,&#x27;西&#x27;]
+ready = {&#x27;东&#x27;:0,&#x27;西&#x27;:2}
+def choose(pos):
+    for i in range(len(slots)):
+        j = (pos+i)%len(slots)
+        if ready[slots[j]]:
+            return slots[j],(j+1)%len(slots)
+pick = choose(0)
+print(pick)
+assert pick==(&#x27;西&#x27;,0)</pre></details><pre>(&#x27;西&#x27;, 0)</pre><p><strong>核对要点</strong>　找出有资格的下一单</p></section>
+<section><h3><b>04</b>两张大单能占掉多少时间</h3><details><summary>查看第 4 格代码</summary><pre class="code">from collections import Counter
+jobs = [(&#x27;东&#x27;,5),(&#x27;东&#x27;,5),(&#x27;西&#x27;,1)]
+counts = Counter(s for s,c in jobs)
+spent = Counter()
+for s,c in jobs:
+    spent[s] += c
+print(dict(counts),dict(spent))
+assert counts[&#x27;东&#x27;]==2 and spent=={&#x27;东&#x27;:10,&#x27;西&#x27;:1}</pre></details><pre>{&#x27;东&#x27;: 2, &#x27;西&#x27;: 1} {&#x27;东&#x27;: 10, &#x27;西&#x27;: 1}</pre><p><strong>核对要点</strong>　数张数与数耗时结论不同</p></section>
+<section><h3><b>05</b>大单怎样攒到五个点</h3><details><summary>查看第 5 格代码</summary><pre class="code">queues = {&#x27;东&#x27;:[5,1],&#x27;西&#x27;:[1,1,1]}
+budget = {&#x27;东&#x27;:0,&#x27;西&#x27;:0}
+served = []
+for turn in range(1,4):
+    for s,gain in [(&#x27;东&#x27;,2),(&#x27;西&#x27;,1)]:
+        q = queues[s]
+        budget[s] += gain
+        while q and budget[s]&gt;=q[0]:
+            budget[s] -= q.pop(0)
+            served.append((s,turn))
+        if not q:
+            budget[s]=0
+print(served)
+assert served==[(&#x27;西&#x27;,1),(&#x27;西&#x27;,2),(&#x27;东&#x27;,3),(&#x27;东&#x27;,3),(&#x27;西&#x27;,3)]</pre></details><pre>[(&#x27;西&#x27;, 1), (&#x27;西&#x27;, 2), (&#x27;东&#x27;, 3), (&#x27;东&#x27;, 3), (&#x27;西&#x27;, 3)]</pre><p><strong>核对要点</strong>　活跃队列保留未花额度</p></section>
+</article>
+<article id="lesson-526"><div class="eyebrow">第 526 课　批量拼单</div><h2>同一批里能放两家店的任务吗</h2><p>按许可范围、模型制品和输入宽度拼单，算出尾批占位，再把乱序结果逐张交还给原来的店。</p><a href="../classrooms/526/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-526-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>同名版本用的参数一样吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">models = {(&quot;东&quot;,&quot;v1&quot;):(4,5), (&quot;西&quot;,&quot;v1&quot;):(3,5)}
+def bottles(shop, qty):
+    n,d = models[shop,&quot;v1&quot;]
+    return (qty*n+d-1)//d
+east = bottles(&quot;东&quot;,11)
+west = bottles(&quot;西&quot;,11)
+print(east, west, east-west)
+assert (east,west,east-west) == (9,7,2)</pre></details><pre>9 7 2</pre><p><strong>核对要点</strong>　租户和版本共同确定模型</p></section>
+<section><h3><b>02</b>哪些条件要写进兼容键？</h3><details><summary>查看第 2 格代码</summary><pre class="code"># 范围与制品由平台查表生成，不能直接采信请求中的共享声明。
+jobs = [(&quot;东甲&quot;,&quot;共用&quot;,&quot;基础&quot;,1),(&quot;西甲&quot;,&quot;共用&quot;,&quot;基础&quot;,1),
+        (&quot;东乙&quot;,&quot;东店&quot;,&quot;东一&quot;,1),(&quot;西乙&quot;,&quot;西店&quot;,&quot;西一&quot;,1),(&quot;西丙&quot;,&quot;共用&quot;,&quot;基础&quot;,2)]
+groups = {}
+for name,scope,artifact,width in jobs:
+    key = scope,artifact,width
+    groups.setdefault(key,[])
+    groups[key].append(name)
+baskets = list(groups.values())
+print(baskets)
+assert baskets == [[&quot;东甲&quot;,&quot;西甲&quot;],[&quot;东乙&quot;],[&quot;西乙&quot;],[&quot;西丙&quot;]]</pre></details><pre>[[&#x27;东甲&#x27;, &#x27;西甲&#x27;], [&#x27;东乙&#x27;], [&#x27;西乙&#x27;], [&#x27;西丙&#x27;]]</pre><p><strong>核对要点</strong>　先核共用许可，再比制品与宽度</p></section>
+<section><h3><b>03</b>七单按三单一批怎么切？</h3><details><summary>查看第 3 格代码</summary><pre class="code">jobs = list(range(1,8))
+cap = 3
+batches = [jobs[i:i+cap]
+    for i in range(0,len(jobs),cap)]
+empty = len(batches)*cap-len(jobs)
+print(batches, empty)
+assert [len(b) for b in batches] == [3,3,1] and empty == 2
+assert [j for b in batches for j in b] == jobs</pre></details><pre>[[1, 2, 3], [4, 5, 6], [7]] 2</pre><p><strong>核对要点</strong>　不足一批的尾单仍要保留</p></section>
+<section><h3><b>04</b>为什么第二张单拿到了十二瓶？</h3><details><summary>查看第 4 格代码</summary><pre class="code"># 两组内各自保序，位置从零开始。
+groups = [([0,2],[9,12]), ([1],[7])]
+def restore(parts):
+    out = [None]*3
+    for pos, values in parts:
+        for i,n in zip(pos,values,strict=True):
+            out[i] = n
+    return out
+flat = [x for _,values in groups for x in values]
+print(flat, restore(groups))
+assert flat == [9,12,7] and restore(groups) == [9,7,12]
+assert restore(groups[::-1]) == [9,7,12]</pre></details><pre>[9, 12, 7] [9, 7, 12]</pre><p><strong>核对要点</strong>　保留原位置，逐项回填结果</p></section>
+<section><h3><b>05</b>编号都齐了还要验什么？</h3><details><summary>查看第 5 格代码</summary><pre class="code">e,w = (&quot;东&quot;,1),(&quot;西&quot;,1)
+expected = {e:9,w:7}
+def accept(replies):
+    got = dict(replies)
+    if len(got) != len(replies):
+        return False
+    if set(got) != set(expected):
+        return False
+    return all(got[k] == v for k,v in expected.items())
+cases = [[(w,7),(e,9)],[(e,9),(e,9)],[(e,9)],
+         [(e,9),(w,7),((&quot;西&quot;,2),4)],[(e,7),(w,9)]]
+out = [accept(c) for c in cases]
+print(out)
+assert out == [True, False, False, False, False]</pre></details><pre>[True, False, False, False, False]</pre><p><strong>核对要点</strong>　先查重缺，再对照逐单答案</p></section>
+</article>
+<article id="lesson-527"><div class="eyebrow">第 527 课　工单领取</div><h2>两名工人同时取单会重复执行吗</h2><p>复现两次读空的交错，用受影响条数和双连接写事务核对领取权，再把轮转位置一起提交。</p><a href="../classrooms/527/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-527-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一张单怎么发出两声成功？</h3><details><summary>查看第 1 格代码</summary><pre class="code">owner = None
+snap = {&quot;甲&quot;:owner,&quot;乙&quot;:owner}
+sent = []
+for worker,seen in snap.items():
+    if seen is None:
+        owner = worker
+        sent.append(worker)
+print(owner, sent)
+assert owner == &quot;乙&quot; and sent == [&quot;甲&quot;,&quot;乙&quot;]</pre></details><pre>乙 [&#x27;甲&#x27;, &#x27;乙&#x27;]</pre><p><strong>核对要点</strong>　两次读取都早于第一次写入</p></section>
+<section><h3><b>02</b>谁真正改动了一条记录？</h3><details><summary>查看第 2 格代码</summary><pre class="code">import sqlite3
+from contextlib import closing
+with closing(sqlite3.connect(&quot;:memory:&quot;)) as db:
+    db.execute(&quot;CREATE TABLE q(shop, job, owner, PRIMARY KEY(shop,job))&quot;)
+    db.execute(&quot;INSERT INTO q VALUES(&#x27;东&#x27;,1,NULL),(&#x27;西&#x27;,1,NULL)&quot;)
+    sql = &quot;UPDATE q SET owner=? WHERE shop=&#x27;东&#x27; AND job=1 AND owner IS NULL&quot;
+    counts = []
+    for who in (&quot;甲&quot;,&quot;乙&quot;):
+        cur = db.execute(sql,(who,))
+        counts.append(cur.rowcount)
+    db.commit()
+    table = dict(db.execute(&quot;SELECT shop,owner FROM q ORDER BY shop&quot;))
+    print(counts, table)
+    assert counts == [1,0] and table == {&quot;东&quot;:&quot;甲&quot;,&quot;西&quot;:None}</pre></details><pre>[1, 0] {&#x27;东&#x27;: &#x27;甲&#x27;, &#x27;西&#x27;: None}</pre><p><strong>核对要点</strong>　店号、单号和空闲条件一起检查</p></section>
+<section><h3><b>03</b>数据库忙等于已经被领吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">import sqlite3
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from contextlib import closing
+def open_db(path):
+    return closing(sqlite3.connect(path, timeout=0, isolation_level=None))
+with TemporaryDirectory() as tmp:
+    path = Path(tmp)/&quot;queue.db&quot;
+    with open_db(path) as a, open_db(path) as b:
+        a.execute(&quot;CREATE TABLE q(owner)&quot;)
+        a.execute(&quot;INSERT INTO q VALUES(NULL)&quot;)
+        begin = &quot;BEGIN IMMEDIATE&quot;
+        a.execute(begin)
+        a.execute(&quot;UPDATE q SET owner=&#x27;甲&#x27;&quot;)
+        busy = False
+        try:
+            b.execute(begin)
+        except sqlite3.OperationalError as exc:
+            busy = &quot;locked&quot; in str(exc)
+        assert busy
+        a.commit()
+        b.execute(begin)
+        owner = b.execute(&quot;SELECT owner FROM q&quot;).fetchone()[0]
+        b.commit()
+        print(&quot;遇忙&quot; if busy else &quot;未遇忙&quot;, owner)
+        assert owner == &quot;甲&quot;</pre></details><pre>遇忙 甲</pre><p><strong>核对要点</strong>　先取写资格，再看最新工单</p></section>
+<section><h3><b>04</b>为什么零瓶的单不能再领？</h3><details><summary>查看第 4 格代码</summary><pre class="code"># 序号、结果、到期拍。未领单的到期拍初值为零。
+rows = [(1,None,6),(2,0,0),(3,None,5),(4,None,0)]
+def pick(jobs, now):
+    ready = [k for k,r,end in jobs
+        if r is None and end &lt;= now]
+    return min(ready,default=None)
+out = [pick(rows,t) for t in (4,5,6)] + [pick([(2,0,0)],5)]
+print(out)
+assert out == [4,3,1,None]</pre></details><pre>[4, 3, 1, None]</pre><p><strong>核对要点</strong>　结果为空和数值为零必须分开</p></section>
+<section><h3><b>05</b>领单途中发生异常会轮到谁？</h3><details><summary>查看第 5 格代码</summary><pre class="code">import sqlite3
+from contextlib import closing
+with closing(sqlite3.connect(&quot;:memory:&quot;,isolation_level=None)) as db:
+    db.executescript(&quot;CREATE TABLE job(taken); INSERT INTO job VALUES(0);&quot;
+                     &quot;CREATE TABLE turn(pos); INSERT INTO turn VALUES(0);&quot;)
+    begin = &quot;BEGIN IMMEDIATE&quot;
+    def claim(fail):
+        db.execute(begin)
+        try:
+            changed = db.execute(&quot;UPDATE job SET taken=1 WHERE taken=0&quot;).rowcount
+            if changed:
+                if fail:
+                    raise RuntimeError(&quot;中断&quot;)
+                db.execute(&quot;UPDATE turn SET pos=1-pos&quot;)
+            db.commit()
+            return changed
+        except BaseException:
+            db.rollback()
+            raise
+    trace = []
+    for fault in (True,False,False):
+        try:
+            status = claim(fault)
+        except RuntimeError:
+            status = -1
+        state = db.execute(&quot;SELECT taken,pos FROM job,turn&quot;).fetchone()
+        trace.append((status,state))
+    print(trace)
+    assert trace == [(-1,(0,0)), (1,(1,1)), (0,(1,1))]</pre></details><pre>[(-1, (0, 0)), (1, (1, 1)), (0, (1, 1))]</pre><p><strong>核对要点</strong>　两处状态同进同退，提交后再开工</p></section>
+</article>
+<article id="lesson-528"><div class="eyebrow">第 528 课　租约和接管</div><h2>旧工人晚回来还能改掉新答案吗</h2><p>画出五拍租约的边界，复现只看新到期点的错误，再让数据库拒绝旧票并只接受一次新票。</p><a href="../classrooms/528/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-528-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>到期点上谁能动笔？</h3><details><summary>查看第 1 格代码</summary><pre class="code">start, ttl = 0,5
+end = start + ttl
+ticks = [4,5,6]
+checks = [(t &lt; end,t &gt;= end) for t in ticks]
+print(checks)
+assert checks == [(True,False),(False,True),(False,True)]
+assert all(a != b for a,b in checks)</pre></details><pre>[(True, False), (False, True), (False, True)]</pre><p><strong>核对要点</strong>　旧票到期即停，未完才可重领</p></section>
+<section><h3><b>02</b>抢早了一拍能领新票吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">epoch,end = 0,0
+issued = []
+for now in (0,4,5):
+    if now &gt;= end:
+        epoch,end = epoch+1,now+5
+        issued.append((epoch,end))
+    else:
+        issued.append(None)
+print(issued)
+assert issued == [(1,5),None,(2,10)]</pre></details><pre>[(1, 5), None, (2, 10)]</pre><p><strong>核对要点</strong>　只有认领成功才递增代次</p></section>
+<section><h3><b>03</b>看见还剩四拍就能交吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def check(ticket, current, end, now):
+    live = now &lt; end
+    same = ticket == current
+    return live,same,live and same
+rows = [check(1,2,10,6),check(2,2,10,6),check(1,1,5,6)]
+print(rows)
+assert rows == [(True,False,False),(True,True,True),(False,True,False)]</pre></details><pre>[(True, False, False), (True, True, True), (False, True, False)]</pre><p><strong>核对要点</strong>　到期点属于当前代次</p></section>
+<section><h3><b>04</b>新票连续交两次怎么办？</h3><details><summary>查看第 4 格代码</summary><pre class="code">import sqlite3
+from contextlib import closing
+with closing(sqlite3.connect(&quot;:memory:&quot;)) as db:
+    db.execute(&quot;CREATE TABLE j(shop,job,epoch,lease_end,result, PRIMARY KEY(shop,job))&quot;)
+    db.execute(&quot;INSERT INTO j VALUES(&#x27;东&#x27;,1,2,10,NULL)&quot;)
+    sql = (&quot;UPDATE j SET result=? WHERE shop=&#x27;东&#x27; AND job=1 &quot;
+           &quot;AND epoch=? AND lease_end&gt;? AND result IS NULL&quot;)
+    attempts = [(99,1),(9,2),(9,2)]
+    counts = []
+    for qty,gen in attempts:
+        counts.append(db.execute(sql,(qty,gen,6)).rowcount)
+    db.commit()
+    result = db.execute(&quot;SELECT result FROM j&quot;).fetchone()[0]
+    print(counts, result)
+    assert counts == [0,1,0] and result == 9</pre></details><pre>[0, 1, 0] 9</pre><p><strong>核对要点</strong>　一条更新同时守住代次和空结果</p></section>
+<section><h3><b>05</b>同一代还可能拿错哪张票？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from collections import namedtuple
+Ticket = namedtuple(&quot;Ticket&quot;,&quot;shop job epoch version qty num den&quot;)
+cur = Ticket(&quot;东&quot;,1,2,&quot;v1&quot;,11,4,5)
+def finish(ticket, now=6, done=False):
+    if done or now &gt;= 10 or ticket != cur:
+        return None
+    top = cur.qty*cur.num
+    d = cur.den
+    return (top+d-1)//d
+out = [finish(cur), finish(cur._replace(shop=&quot;西&quot;)), finish(cur._replace(qty=12)),
+       finish(cur._replace(num=3)), finish(cur,done=True)]
+print(out)
+assert out == [9,None,None,None,None]</pre></details><pre>[9, None, None, None, None]</pre><p><strong>核对要点</strong>　复核当前快照并按库中参数重算</p></section>
+</article>
+<article id="lesson-529"><div class="eyebrow">第 529 课　库存预测器</div><h2>两家店的饮料要一起备货吗</h2><p>分别拟合两家店的备货比例，手算十一份预约的整瓶需求，并区分零需求和没有可用训练量。</p><a href="../classrooms/529/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-529-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>预约一样，需求一样吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">data = [(&quot;东&quot;,10,8),(&quot;西&quot;,10,6),(&quot;东&quot;,20,16),(&quot;西&quot;,20,12)]
+by_shop = {&quot;东&quot;:[],&quot;西&quot;:[]}
+for shop,x,y in data:
+    by_shop[shop].append((x,y))
+totals = {s:(sum(x for x,y in rows),sum(y for x,y in rows)) for s,rows in by_shop.items()}
+for name,(x,y) in totals.items():
+    print(name,x,&quot;份&quot;,y,&quot;瓶&quot;)
+assert totals == {&quot;东&quot;:(30,24),&quot;西&quot;:(30,18)}</pre></details><pre>东 30 份 24 瓶
+西 30 份 18 瓶</pre><p><strong>核对要点</strong>　输入按份，目标按瓶</p></section>
+<section><h3><b>02</b>为什么分母要把预约量平方？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from fractions import Fraction
+rows = [(10,8),(20,16)]
+xy = sum(x*y for x,y in rows)
+xx = sum(x*x for x,y in rows)
+w = Fraction(xy,xx)
+print(xy,xx,str(w))
+assert (xy,xx,w) == (400,500,Fraction(4,5))
+assert sum((x*w-y)**2 for x,y in rows) == 0</pre></details><pre>400 500 4/5</pre><p><strong>核对要点</strong>　过原点直线用乘积和除平方和</p></section>
+<section><h3><b>03</b>统一斜率把偏差藏在哪儿？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from fractions import Fraction
+east,west = [(10,8),(20,16)],[(10,6),(20,12)]
+def fit(rows):
+    return Fraction(sum(x*y for x,y in rows),sum(x*x for x,y in rows))
+both = east + west
+shared = fit(both)
+diff = [x*shared-y for x,y in both]
+loss = sum(d*d for d in diff)
+split = sum((x*fit(r)-y)**2 for r in (east,west) for x,y in r)
+print(str(fit(west)), str(shared), list(map(str,diff)), str(split), str(loss))
+assert diff == [-1,-2,1,2] and split == 0 and loss == 10</pre></details><pre>3/5 7/10 [&#x27;-1&#x27;, &#x27;-2&#x27;, &#x27;1&#x27;, &#x27;2&#x27;] 0 10</pre><p><strong>核对要点</strong>　合并统计量后再计算平方误差</p></section>
+<section><h3><b>04</b>合计十六就能平均分吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def need(q,n,d):
+    return (q*n+d-1)//d
+separate = [need(11,k,5) for k in (4,3)]
+pooled = [need(11,7,10) for _ in range(2)]
+print(separate,pooled,sum(separate),sum(pooled))
+assert separate == [9,7] and pooled == [8,8]
+assert sum(separate) == sum(pooled) == 16
+assert need(0,4,5) == 0 and need(10,4,5) == 8</pre></details><pre>[9, 7] [8, 8] 16 16</pre><p><strong>核对要点</strong>　每店独立向上取整，再合计</p></section>
+<section><h3><b>05</b>没有训练量就把比例写成零吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from fractions import Fraction
+def choose(rows):
+    xx = sum(x*x for x,y in rows)
+    if not xx:
+        return &quot;基础版&quot;, Fraction(1)
+    return &quot;拟合&quot;,Fraction(sum(x*y for x,y in rows),xx)
+tests = [[],[(0,0),(0,3)],[(10,0)]]
+result = [choose(rows) for rows in tests]
+print([(label,str(w)) for label,w in result])
+assert result == [(&quot;基础版&quot;,1),(&quot;基础版&quot;,1),(&quot;拟合&quot;,0)]</pre></details><pre>[(&#x27;基础版&#x27;, &#x27;1&#x27;), (&#x27;基础版&#x27;, &#x27;1&#x27;), (&#x27;拟合&#x27;, &#x27;0&#x27;)]</pre><p><strong>核对要点</strong>　分母为零时保留已验证版本</p></section>
+</article>
+<article id="lesson-530"><div class="eyebrow">第 530 课　模型热切换</div><h2>长任务做到一半换模型会算出哪一版</h2><p>把模型版本固定到受理时刻，验证重试和接管都不会串版，再数清旧版还要服务几张在途工单。</p><a href="../classrooms/530/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-530-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>入队和出队差了几瓶？</h3><details><summary>查看第 1 格代码</summary><pre class="code">models = {&quot;v1&quot;:(4,5),&quot;base&quot;:(1,1)}
+active = &quot;v1&quot;
+job = (11,active)
+active = &quot;base&quot;
+def predict(q, version):
+    n,d = models[version]
+    return (q*n+d-1)//d
+pinned = predict(*job)
+late = predict(job[0],active)
+print(pinned,late,late-pinned)
+assert (pinned,late) == (9,11)</pre></details><pre>9 11 2</pre><p><strong>核对要点</strong>　受理时解析，执行时按单取值</p></section>
+<section><h3><b>02</b>登记成功就能直接切换吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">cases = [0,5,11]
+def switch(n,d):
+    got = [(x*n+d-1)//d for x in cases]
+    chosen = &quot;base&quot; if got == cases else &quot;v1&quot;
+    return got,chosen
+bad,good = switch(4,5),switch(1,1)
+print(bad,good)
+assert bad == ([0,4,9],&quot;v1&quot;) and good == ([0,5,11],&quot;base&quot;)</pre></details><pre>([0, 4, 9], &#x27;v1&#x27;) ([0, 5, 11], &#x27;base&#x27;)</pre><p><strong>核对要点</strong>　核对候选自身的标准答案</p></section>
+<section><h3><b>03</b>同号重试该找哪一版？</h3><details><summary>查看第 3 格代码</summary><pre class="code">active = {&quot;东&quot;:&quot;base&quot;,&quot;西&quot;:&quot;v1&quot;}
+models = {(&quot;东&quot;,&quot;base&quot;):(1,1),(&quot;东&quot;,&quot;v1&quot;):(4,5),(&quot;西&quot;,&quot;v1&quot;):(3,5)}
+jobs = {(&quot;东&quot;,1):(11,&quot;v1&quot;),(&quot;西&quot;,1):(11,&quot;v1&quot;)}
+def submit(shop,key,q):
+    k = (shop,key)
+    if k not in jobs:
+        jobs[k] = (q,active[shop])
+    qty,version = jobs[k]
+    if q != qty:
+        return &quot;冲突&quot;
+    n,d = models[shop,version]
+    return version,(qty*n+d-1)//d
+out = [submit(&quot;东&quot;,1,11),submit(&quot;东&quot;,2,11),submit(&quot;西&quot;,1,11),submit(&quot;东&quot;,1,12)]
+print(out)
+assert out == [(&quot;v1&quot;,9),(&quot;base&quot;,11),(&quot;v1&quot;,7),&quot;冲突&quot;]</pre></details><pre>[(&#x27;v1&#x27;, 9), (&#x27;base&#x27;, 11), (&#x27;v1&#x27;, 7), &#x27;冲突&#x27;]</pre><p><strong>核对要点</strong>　先找已有单，再看当前默认版</p></section>
+<section><h3><b>04</b>没在算就能卸掉旧版吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">jobs = {(&quot;东&quot;,1,&quot;v1&quot;):&quot;运行&quot;,(&quot;东&quot;,2,&quot;base&quot;):&quot;运行&quot;,
+        (&quot;东&quot;,3,&quot;v1&quot;):&quot;排队&quot;,(&quot;西&quot;,1,&quot;v1&quot;):&quot;运行&quot;}
+def pending():
+    return sum(s==&quot;东&quot; and v==&quot;v1&quot; and state!=&quot;完成&quot;
+               for (s,k,v),state in jobs.items())
+counts = [pending()]
+for k in (1,3):
+    jobs[&quot;东&quot;,k,&quot;v1&quot;] = &quot;完成&quot;
+    counts.append(pending())
+print(counts)
+assert counts == [2,1,0]</pre></details><pre>[2, 1, 0]</pre><p><strong>核对要点</strong>　排队也占用旧版引用</p></section>
+<section><h3><b>05</b>第二代工人要用第二版吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">models = {&quot;v1&quot;:(4,5),&quot;base&quot;:(1,1)}
+active = &quot;v1&quot;
+job = (11,active)
+first = (1,job)
+active = &quot;base&quot;
+second = (2,job)
+current,end = second,10
+def predict(snapshot):
+    q,v = snapshot
+    n,d = models[v]
+    return (q*n+d-1)//d
+def deliver(ticket,now):
+    if ticket == current and now &lt; end:
+        return predict(ticket[1])
+answers = [deliver(first,6),deliver(second,6),predict((11,active))]
+print(answers)
+assert answers == [None,9,11] and first[1] == second[1]</pre></details><pre>[None, 9, 11]</pre><p><strong>核对要点</strong>　代次管写权，版本管算法</p></section>
+</article>
+<article id="lesson-531"><div class="eyebrow">第 531 课　资源预订</div><h2>大型活动占满机器，小店怎么留位置</h2><p>算出两店保底和可借份额，在轮次交界归还借位，再用一百二十一组需求检查分配边界。</p><a href="../classrooms/531/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-531-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>两份保底都能兑现吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">capacity = 8
+def shortfall(east, west):
+    total = east + west
+    return max(0, total - capacity)
+missing = [shortfall(6, 2), shortfall(6, 3)]
+print(missing)
+assert missing == [0, 1] and shortfall(5, 2) == 0</pre></details><pre>[0, 1]</pre><p><strong>核对要点</strong>　承诺总和不能超过本轮容量</p></section>
+<section><h3><b>02</b>东店等三单，为何还空一位？</h3><details><summary>查看第 2 格代码</summary><pre class="code">east = min(9, 6)
+west = min(1, 2)
+idle = 8 - east - west
+wait = (9 - east, 1 - west)
+print(east, west, wait, idle)
+assert (east, west, wait, idle) == (6, 1, (3, 0), 1)</pre></details><pre>6 1 (3, 0) 1</pre><p><strong>核对要点</strong>　先看不互借的对照</p></section>
+<section><h3><b>03</b>排着三单就能借三位吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">east, west = 9, 1
+gap = max(0, east - 6)
+spare = max(0, 2 - west)
+borrow = min(gap, spare, 2)
+run = min(east, 6) + borrow, min(west, 2)
+print(borrow, run, east - run[0])
+assert borrow == 1 and run == (7, 1) and east - run[0] == 2</pre></details><pre>1 (7, 1) 2</pre><p><strong>核对要点</strong>　缺口、空余、上限取最小</p></section>
+<section><h3><b>04</b>上轮拿到八位就永远有八位吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">east_runs = []
+for west in (0, 2, 1):
+    loan = min(2, max(0, 2-west))
+    east_runs.append(6 + loan)
+wrong = east_runs[0] + 2
+print(east_runs, wrong)
+assert east_runs == [8, 6, 7] and wrong == 10 &gt; 8</pre></details><pre>[8, 6, 7] 10</pre><p><strong>核对要点</strong>　轮末结束，下轮重新计算</p></section>
+<section><h3><b>05</b>为什么留着一格也不再借？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from itertools import product
+def run(e, w):
+    extra = min(max(e-6, 0), max(2-w, 0), 1)
+    return min(e, 6) + extra, min(w, 2)
+cases = range(11)
+count = 0
+for e, w in product(cases, repeat=2):
+    x, y = run(e, w)
+    assert x + y &lt;= 8
+    assert 0 &lt;= y == min(w, 2) and min(e, 6) &lt;= x &lt;= min(e, 7)
+    assert x == min(e, 7, 8-y)
+    count += 1
+print(count, run(10, 0))
+assert count == 121 and run(10, 0) == (7, 0)</pre></details><pre>121 (7, 0)</pre><p><strong>核对要点</strong>　容量和保底都要逐组核对</p></section>
+</article>
+<article id="lesson-532"><div class="eyebrow">第 532 课　缓存边界</div><h2>两个店问同一句话能共用回复吗</h2><p>做出一次跨店误命中，按店号、固定版本和输入重建缓存键，并重放切版后的迟到写入。</p><a href="../classrooms/532/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-532-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>命中率高就能放心用吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">n = 11
+east = (8*n + 9) // 10
+west = (6*n + 9) // 10
+cache = {n: east}
+got = cache[n]
+print(got, west, got-west)
+assert (got, west, got-west) == (9, 7, 2)</pre></details><pre>9 7 2</pre><p><strong>核对要点</strong>　每次命中也要对照本店基准</p></section>
+<section><h3><b>02</b>两店都叫第一版也要分开吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">east = (&quot;东店&quot;, &quot;v1&quot;, 11)
+west = (&quot;西店&quot;, &quot;v1&quot;, 11)
+cache = {east: 9, west: 7}
+changed = (&quot;东店&quot;, &quot;v1&quot;, 12)
+values = [cache.get(k) for k in (east, west, changed)]
+print(len(cache), values)
+assert len(cache) == 2 and values == [9, 7, None]</pre></details><pre>2 [9, 7, None]</pre><p><strong>核对要点</strong>　键包含店号、固定版本和输入</p></section>
+<section><h3><b>03</b>一号和二号为何拿到不同数量？</h3><details><summary>查看第 3 格代码</summary><pre class="code">saved = &quot;v1&quot;
+rates = {&quot;v1&quot;: 8, &quot;base&quot;: 10}
+cache = {}
+def lookup(version):
+    key = (&quot;东店&quot;, version, 11)
+    if key not in cache:
+        k = rates[version]
+        cache[key] = (11*k+9)//10
+    return cache[key]
+
+first = lookup(saved)
+default = &quot;base&quot;
+new = default
+before = lookup(saved), lookup(new)
+expected = {(&quot;东店&quot;, &quot;v1&quot;, 11): 9, (&quot;东店&quot;, &quot;base&quot;, 11): 11}
+assert first == 9 and before == (9, 11) and cache == expected
+cache.clear()
+assert not cache
+out = lookup(saved), lookup(new)
+print(before, out, len(cache))
+assert out == (9, 11) and cache == expected</pre></details><pre>(9, 11) (9, 11) 2</pre><p><strong>核对要点</strong>　先确定工单版本，再查询缓存</p></section>
+<section><h3><b>04</b>迟到的一号会盖住二号吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">name = (&quot;东店&quot;, 11)
+single, fixed = {name: 9}, {}
+single.clear()
+for version, value in [(&quot;base&quot;, 11), (&quot;v1&quot;, 9)]:
+    single[name] = value
+    fixed[name, version] = value
+pair = single[name], fixed[name, &quot;base&quot;]
+print(pair, fixed[name, &quot;v1&quot;])
+assert pair == (9, 11) and fixed[name, &quot;v1&quot;] == 9</pre></details><pre>(9, 11) 9</pre><p><strong>核对要点</strong>　读取与回写都使用固定版本</p></section>
+<section><h3><b>05</b>四次预测真的只算三回吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from functools import lru_cache
+factors = {(&quot;东店&quot;, &quot;v1&quot;): 8, (&quot;西店&quot;, &quot;v1&quot;): 6, (&quot;东店&quot;, &quot;base&quot;): 10}
+def predict(shop, version, qty):
+    return (qty * factors[shop, version] + 9) // 10
+cached = lru_cache(4)(predict)
+keys = [(&quot;东店&quot;, &quot;v1&quot;), (&quot;西店&quot;, &quot;v1&quot;), (&quot;东店&quot;, &quot;v1&quot;), (&quot;东店&quot;, &quot;base&quot;)]
+got = [cached(*k, 11) for k in keys]
+info = cached.cache_info()
+print(got, info.hits, info.misses)
+assert got == [predict(*k, 11) for k in keys] == [9, 7, 9, 11]
+assert (info.hits, info.misses, info.currsize) == (1, 3, 3)</pre></details><pre>[9, 7, 9, 11] 1 3</pre><p><strong>核对要点</strong>　命中次数和结果正确性一起查</p></section>
+</article>
+<article id="lesson-533"><div class="eyebrow">第 533 课　结果交付</div><h2>回执没送达一定要再算一遍吗</h2><p>用内存数据库复现分开写入的缺口，把结果和待发消息一起提交，再验证丢失确认后不会重复计费。</p><a href="../classrooms/533/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-533-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>工单写完就能等着收件吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import sqlite3
+db = sqlite3.connect(&quot;:memory:&quot;, isolation_level=None)
+db.executescript(&quot;CREATE TABLE jobs(result INT); INSERT INTO jobs VALUES(NULL); CREATE TABLE outbox(result INT);&quot;)
+db.execute(&quot;UPDATE jobs SET result=7&quot;)
+# 第二次写入还没发生。分别观察三种记录数。
+def count(q):
+    row = db.execute(q).fetchone()
+    return row[0]
+done = count(&quot;SELECT count(result) FROM jobs&quot;)
+mail = count(&quot;SELECT count(*) FROM outbox&quot;)
+todo = count(&quot;SELECT count(*) FROM jobs WHERE result IS NULL&quot;)
+db.close()
+print(done, mail, todo)
+assert (done, mail, todo) == (1, 0, 0)</pre></details><pre>1 0 0</pre><p><strong>核对要点</strong>　分开提交可能漏掉待发记录</p></section>
+<section><h3><b>02</b>写完结果后突然出错呢？</h3><details><summary>查看第 2 格代码</summary><pre class="code">import sqlite3
+db = sqlite3.connect(&quot;:memory:&quot;, isolation_level=None)
+db.executescript(&quot;CREATE TABLE jobs(result INT); INSERT INTO jobs VALUES(NULL); CREATE TABLE outbox(result INT,fee INT);&quot;)
+def store(fail):
+    db.execute(&quot;BEGIN&quot;)
+    try:
+        db.execute(&quot;UPDATE jobs SET result=7&quot;)
+        if fail:
+            raise RuntimeError(&quot;模拟中断&quot;)
+        db.execute(&quot;INSERT INTO outbox VALUES(7,?)&quot;, (2+7,))
+        db.execute(&quot;COMMIT&quot;)
+    except RuntimeError:
+        db.execute(&quot;ROLLBACK&quot;)
+    value = db.execute(&quot;SELECT result FROM jobs&quot;).fetchone()[0]
+    return value, db.execute(&quot;SELECT * FROM outbox&quot;).fetchall()
+before, after = store(True), store(False)
+db.close()
+print(before, after)
+assert before == (None, []) and after == (7, [(7, 9)])</pre></details><pre>(None, []) (7, [(7, 9)])</pre><p><strong>核对要点</strong>　结果与发件记录同成同败</p></section>
+<section><h3><b>03</b>两家的一号单要合成一份吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">import sqlite3
+db = sqlite3.connect(&quot;:memory:&quot;, isolation_level=None)
+db.execute(&quot;CREATE TABLE receipts(shop TEXT,job TEXT,n INT,fee INT,PRIMARY KEY(shop,job))&quot;)
+def receive(letter):
+    cur = db.execute(&quot;INSERT INTO receipts VALUES(?,?,?,?) ON CONFLICT(shop,job) DO NOTHING&quot;, letter)
+    row = db.execute(&quot;SELECT n,fee FROM receipts WHERE shop=? AND job=?&quot;, letter[:2]).fetchone()
+    if row != letter[2:]:
+        return &quot;冲突&quot;
+    if cur.rowcount:
+        return &quot;新增&quot;
+    return &quot;重复&quot;
+west = (&quot;西店&quot;, &quot;一号&quot;, 7, 9)
+status = [receive(x) for x in (west, west, (&quot;西店&quot;, &quot;一号&quot;, 6, 8), (&quot;东店&quot;, &quot;一号&quot;, 9, 11))]
+total = db.execute(&quot;SELECT count(*),sum(fee) FROM receipts&quot;).fetchone()
+db.close()
+print(status, total)
+assert status == [&quot;新增&quot;, &quot;重复&quot;, &quot;冲突&quot;, &quot;新增&quot;] and total == (2, 20)</pre></details><pre>[&#x27;新增&#x27;, &#x27;重复&#x27;, &#x27;冲突&#x27;, &#x27;新增&#x27;] (2, 20)</pre><p><strong>核对要点</strong>　先按双字段去重，再核对内容</p></section>
+<section><h3><b>04</b>到底收了几次钱？</h3><details><summary>查看第 4 格代码</summary><pre class="code">import sqlite3
+db = sqlite3.connect(&quot;:memory:&quot;, isolation_level=None)
+db.executescript(&#x27;&#x27;&#x27;
+CREATE TABLE outbox(shop TEXT, job TEXT, sent INT, fee INT);
+INSERT INTO outbox VALUES(&#x27;西店&#x27;,&#x27;一号&#x27;,0,9);
+CREATE TABLE inbox(shop TEXT, job TEXT, fee INT, PRIMARY KEY(shop,job));
+&#x27;&#x27;&#x27;)
+history = []
+for lost in (True, False):
+    row = db.execute(&quot;SELECT shop,job,fee FROM outbox WHERE sent=0&quot;).fetchone()
+    key = row[:2]
+    sql = &quot;INSERT INTO inbox VALUES(?,?,?) ON CONFLICT(shop,job) DO NOTHING&quot;
+    inserted = db.execute(sql, row).rowcount
+    check = db.execute(&quot;SELECT fee FROM inbox WHERE shop=? AND job=?&quot;, key)
+    assert check.fetchone() == (row[2],)
+    if not lost:
+        db.execute(&quot;UPDATE outbox SET sent=1 WHERE shop=? AND job=?&quot;, key)
+    sent = db.execute(&quot;SELECT sent FROM outbox&quot;).fetchone()[0]
+    history.append((inserted, sent))
+total = db.execute(&quot;SELECT sum(fee) FROM inbox&quot;).fetchone()[0]
+db.close()
+print(history, total)
+assert history == [(1, 0), (0, 1)] and total == 9</pre></details><pre>[(1, 0), (0, 1)] 9</pre><p><strong>核对要点</strong>　发送尝试数与入账行数分开</p></section>
+<section><h3><b>05</b>三笔三十三就全送好了吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">east, west, second = (&quot;东店&quot;, 1), (&quot;西店&quot;, 1), (&quot;东店&quot;, 2)
+jobs = {east: 9, west: 7, second: 11}
+inbox = {east: (9, 11), west: (7, 9), second: (11, 13)}
+sent = {east, second}
+def missing():
+    return [k for k,n in jobs.items() if inbox.get(k) != (n, 2+n) or k not in sent]
+before = missing()
+sent.add(west)
+after = missing()
+total = sum(fee for n,fee in inbox.values())
+print(len(inbox), total, before, after)
+assert len(inbox) == 3 and total == 33 and before == [west] and after == []</pre></details><pre>3 33 [(&#x27;西店&#x27;, 1)] []</pre><p><strong>核对要点</strong>　逐单核对结果、费用和确认</p></section>
+</article>
+<article id="lesson-534"><div class="eyebrow">第 534 课　成本分摊</div><h2>空闲机器的钱应该由谁承担</h2><p>分清业务计费和平台支出，用整数商和余数分摊共享成本，并核对同余数与零权重的边界。</p><a href="../classrooms/534/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-534-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>十个单位能直接加到回执吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from collections import Counter
+rows = [(&quot;东店&quot;, 11), (&quot;西店&quot;, 9), (&quot;东店&quot;, 13)]
+fees = Counter()
+for shop, value in rows:
+    fees[shop] += value
+shared = 10
+print(dict(fees), sum(fees.values()), shared)
+assert fees == {&quot;东店&quot;: 24, &quot;西店&quot;: 9}
+assert sum(fees.values()) == 33 and shared == 10</pre></details><pre>{&#x27;东店&#x27;: 24, &#x27;西店&#x27;: 9} 33 10</pre><p><strong>核对要点</strong>　对外计费与内部分摊分开记录</p></section>
+<section><h3><b>02</b>按店数还是按完成单数？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from fractions import Fraction
+from collections import Counter
+mail = [(&quot;东店&quot;, 1), (&quot;西店&quot;, 1), (&quot;西店&quot;, 1), (&quot;东店&quot;, 2)]
+keys = set(mail)
+w = Counter(shop for shop, job in keys)
+d = sum(w.values())
+equal = Fraction(10, 2)
+parts = [Fraction(10*w[k], d) for k in (&quot;东店&quot;, &quot;西店&quot;)]
+print(equal, [str(v) for v in parts])
+assert w == {&quot;东店&quot;: 2, &quot;西店&quot;: 1} and equal == 5
+assert parts == [Fraction(20, 3), Fraction(10, 3)] and sum(parts) == 10</pre></details><pre>5 [&#x27;20/3&#x27;, &#x27;10/3&#x27;]</pre><p><strong>核对要点</strong>　规则先定，暂时保留分数</p></section>
+<section><h3><b>03</b>先分完为什么少了一个？</h3><details><summary>查看第 3 格代码</summary><pre class="code">east = divmod(10*2, 3)
+west = divmod(10*1, 3)
+left = 10 - east[0] - west[0]
+print(east, west, left)
+assert east == (6, 2) and west == (3, 1) and left == 1
+assert east[0]*3 + east[1] == 20 and west[0]*3 + west[1] == 10</pre></details><pre>(6, 2) (3, 1) 1</pre><p><strong>核对要点</strong>　保留余数用于第二轮</p></section>
+<section><h3><b>04</b>两家余数一样大怎么办？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def allocate(total, weights):
+    d = sum(weights.values())
+    pairs = {k: divmod(total*w, d) for k,w in weights.items()}
+    base = {k: v[0] for k,v in pairs.items()}
+    left = total-sum(base.values())
+    def order(k):
+        return (-pairs[k][1], k)
+    for k in sorted(weights, key=order)[:left]:
+        base[k] += 1
+    return base
+a = allocate(10, {&quot;东店&quot;: 2, &quot;西店&quot;: 1})
+b = allocate(5, {&quot;东店&quot;: 1, &quot;西店&quot;: 1})
+c = allocate(5, {&quot;西店&quot;: 1, &quot;东店&quot;: 1})
+print(a, b, b == c)
+assert a == {&quot;东店&quot;: 7, &quot;西店&quot;: 3} and b == c == {&quot;东店&quot;: 3, &quot;西店&quot;: 2}</pre></details><pre>{&#x27;东店&#x27;: 7, &#x27;西店&#x27;: 3} {&#x27;东店&#x27;: 3, &#x27;西店&#x27;: 2} True</pre><p><strong>核对要点</strong>　先按余数降序，再按店号升序</p></section>
+<section><h3><b>05</b>没人下单也能按单数分吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from fractions import Fraction
+from itertools import product
+def split(total, x, y):
+    d = x + y
+    if not d:
+        raise ValueError(&quot;缺少分摊依据&quot;)
+    e, re = divmod(total*x, d)
+    w, rw = divmod(total*y, d)
+    if e + w &lt; total:
+        if re &gt;= rw:
+            e += 1
+        else:
+            w += 1
+    return e, w
+try:
+    split(10, 0, 0)
+except ValueError as exc:
+    print(str(exc))
+else:
+    raise AssertionError(&quot;未拒绝空权重&quot;)
+count = 0
+for total,x,y in product(range(11), range(4), range(4)):
+    if x+y == 0:
+        continue
+    a,b = split(total, x, y)
+    assert a+b == total
+    for value, weight in [(a,x), (b,y)]:
+        assert abs(value-Fraction(total*weight,x+y)) &lt; 1
+        assert weight &gt; 0 or value == 0
+    count += 1
+print(count, split(10, 0, 2))
+assert count == 165 and split(10, 0, 2) == (0, 10)</pre></details><pre>缺少分摊依据
+165 (0, 10)</pre><p><strong>核对要点</strong>　先查依据，再验总额与误差</p></section>
+</article>
+<article id="lesson-535"><div class="eyebrow">第 535 课　租户看板</div><h2>平台整体达标就能给每家店交差吗</h2><p>按到期工单计算双店准时交付率，对比全局与门店平均，找到最差分组并单独处理缺样本的窗口。</p><a href="../classrooms/535/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-535-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>没收到的也要进分母吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code"># 记录提交时刻，以及每次收到正确结果的时刻。
+rows = {1: (0, [3, 4]), 2: (1, []), 3: (9, [])}
+now, limit = 10, 5
+eligible = {}
+for job, (start, ok_times) in rows.items():
+    end = start + limit
+    if end &lt;= now:
+        eligible[job] = bool(ok_times) and min(ok_times) &lt;= end
+print(eligible, sum(eligible.values()), len(eligible))
+assert eligible == {1: True, 2: False}</pre></details><pre>{1: True, 2: False} 1 2</pre><p><strong>核对要点</strong>　按已到期的独立工单统计</p></section>
+<section><h3><b>02</b>五张到期单中有几张及时？</h3><details><summary>查看第 2 格代码</summary><pre class="code">east = [4]*98 + [7, 8]
+west = [2, 3, 4, 9, None]
+def score(times):
+    good = sum(t is not None and t &lt;= 5 for t in times)
+    return good, len(times)
+counts = score(east), score(west)
+print(counts)
+assert counts == ((98, 100), (3, 5))
+assert score([5, 6, None]) == (1, 3)</pre></details><pre>((98, 100), (3, 5))</pre><p><strong>核对要点</strong>　未收件有分母，没有好单分</p></section>
+<section><h3><b>03</b>九十六和七十九都算对了？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from fractions import Fraction
+east = Fraction(98, 100)
+west = Fraction(3, 5)
+pooled = Fraction(98+3, 100+5)
+macro = (east + west) / 2
+print(f&quot;{float(pooled):.2%}&quot;, f&quot;{float(macro):.2%}&quot;)
+assert pooled == Fraction(101, 105) and macro == Fraction(79, 100)
+assert pooled &gt;= Fraction(95, 100) &gt; macro</pre></details><pre>96.19% 79.00%</pre><p><strong>核对要点</strong>　工单等权和店铺等权不同</p></section>
+<section><h3><b>04</b>绿灯背后哪家还在等？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from fractions import Fraction
+def assess(counts):
+    # 本格只接收分母为正的门店。
+    failed = [s for s,(g,n) in counts.items() if 100*g &lt; 95*n]
+    rate = {s: Fraction(g,n) for s,(g,n) in counts.items()}
+    low = min(rate.values())
+    worst = [(s, counts[s]) for s in rate if rate[s] == low]
+    return failed, worst
+rows = {&quot;东店&quot;:(98,100), &quot;西店&quot;:(3,5)}
+print(assess(rows))
+assert assess(rows) == ([&quot;西店&quot;], [(&quot;西店&quot;, (3, 5))])
+assert assess({&quot;东店&quot;: (98, 100), &quot;西店&quot;: (19, 20)})[0] == []
+assert len(assess({&quot;东店&quot;: (94, 100), &quot;西店&quot;: (47, 50)})[1]) == 2</pre></details><pre>([&#x27;西店&#x27;], [(&#x27;西店&#x27;, (3, 5))])</pre><p><strong>核对要点</strong>　原始计数判定，最差组保留并列</p></section>
+<section><h3><b>05</b>西店零单该挂哪种牌？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def card(good, total):
+    assert 0 &lt;= good &lt;= total
+    if total == 0:
+        state = &quot;暂无样本&quot;
+    elif total &lt; 5:
+        state = &quot;样本少&quot;
+    else:
+        state = &quot;达标&quot; if 100*good &gt;= 95*total else &quot;未达标&quot;
+    return good, total, state
+cards = [card(0,0), card(1,1), card(3,5)]
+print(cards)
+assert [x[-1] for x in cards] == [&quot;暂无样本&quot;, &quot;样本少&quot;, &quot;未达标&quot;]
+assert card(5,5)[-1] == &quot;达标&quot;</pre></details><pre>[(0, 0, &#x27;暂无样本&#x27;), (1, 1, &#x27;样本少&#x27;), (3, 5, &#x27;未达标&#x27;)]</pre><p><strong>核对要点</strong>　无样本与样本少都保留原数</p></section>
+</article>
+<article id="lesson-536"><div class="eyebrow">第 536 课　租户迁移</div><h2>搬库期间收到的新工单怎么补上</h2><p>从同一时刻的底稿和序号起步，补齐连续变更、核对两店边界，再决定能否切换。</p><a href="../classrooms/536/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-536-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>抄订单和记页码必须对上</h3><details><summary>查看第 1 格代码</summary><pre class="code">old = {(&#x27;东&#x27;,&#x27;一&#x27;):11,(&#x27;西&#x27;,&#x27;一&#x27;):8}
+mark = 40
+base = {k:v for k,v in old.items() if k[0]==&#x27;东&#x27;}
+old[&#x27;东&#x27;,&#x27;二&#x27;] = 7
+print(mark,base)
+assert mark==40 and base=={(&#x27;东&#x27;,&#x27;一&#x27;):11} and len(old)==3</pre></details><pre>40 {(&#x27;东&#x27;, &#x27;一&#x27;): 11}</pre><p><strong>核对要点</strong>　先定同一时刻的底稿与位置</p></section>
+<section><h3><b>02</b>路过西店那条也要看页码吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows = [(41,&#x27;东&#x27;,&#x27;二&#x27;,7),(42,&#x27;西&#x27;,&#x27;二&#x27;,3),(43,&#x27;东&#x27;,&#x27;三&#x27;,5),(44,&#x27;西&#x27;,&#x27;三&#x27;,1)]
+mark, delta = 40, {}
+for seq,shop,key,qty in rows:
+    assert seq == mark+1
+    if shop == &#x27;东&#x27;:
+        delta[key] = qty
+    mark = seq
+print(delta,mark)
+assert delta=={&#x27;二&#x27;:7,&#x27;三&#x27;:5} and sum(delta.values())==12 and mark==44</pre></details><pre>{&#x27;二&#x27;: 7, &#x27;三&#x27;: 5} 44</pre><p><strong>核对要点</strong>　全局扫描位置与写入数分开</p></section>
+<section><h3><b>03</b>看见四十四就能写四十四吗</h3><details><summary>查看第 3 格代码</summary><pre class="code">rows = [(41,7),(41,7),(43,5),(44,1)]
+seen, mark = {}, 40
+for seq,value in rows:
+    if seq in seen:
+        if seen[seq] != value:
+            raise ValueError(&#x27;同号不同文&#x27;)
+        continue
+    if seq != mark+1:
+        break
+    seen[seq], mark = value, seq
+print(mark,max(s for s,_ in rows))
+assert mark==41 and seen=={41:7}</pre></details><pre>41 44</pre><p><strong>核对要点</strong>　只推进连续核实过的前缀</p></section>
+<section><h3><b>04</b>五条吞吐为什么只少三条</h3><details><summary>查看第 4 格代码</summary><pre class="code">pending = [12]
+for _ in range(4):
+    left = pending[-1]+2-5
+    pending.append(max(0,left))
+print(pending)
+assert pending==[12,9,6,3,0]</pre></details><pre>[12, 9, 6, 3, 0]</pre><p><strong>核对要点</strong>　复制速度减掉新增速度</p></section>
+<section><h3><b>05</b>数量一样也可能抄错一件</h3><details><summary>查看第 5 格代码</summary><pre class="code">src = {&#x27;一&#x27;:11,&#x27;二&#x27;:7,&#x27;三&#x27;:5}
+def ready(stop,mark,dst):
+    return stop and mark==44 and src==dst
+bad = dict(src,二=6)
+out = [ready(False,44,src),ready(True,43,src),ready(True,44,bad),ready(True,44,src.copy())]
+print(out)
+assert out == [False,False,False,True]</pre></details><pre>[False, False, False, True]</pre><p><strong>核对要点</strong>　旧端停写后核对位置和内容</p></section>
+</article>
+<article id="lesson-537"><div class="eyebrow">第 537 课　备份复原</div><h2>从昨晚的备份恢复后会少几单</h2><p>真正复制一份 SQLite 数据库，在副本上补齐尾部事件，再独立核对每张工单和费用。</p><a href="../classrooms/537/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-537-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>备份之后还有几笔提交</h3><details><summary>查看第 1 格代码</summary><pre class="code">need = set(range(13,16))
+have = {13,14}
+missing = sorted(need-have)
+print(sorted(need),missing)
+assert missing == [15]</pre></details><pre>[13, 14, 15] [15]</pre><p><strong>核对要点</strong>　从提交边界算缺口</p></section>
+<section><h3><b>02</b>在副本上还能看到后来那张单吗</h3><details><summary>查看第 2 格代码</summary><pre class="code">import sqlite3
+src = sqlite3.connect(&#x27;:memory:&#x27;)
+dst = sqlite3.connect(&#x27;:memory:&#x27;)
+src.execute(&#x27;CREATE TABLE jobs(shop,k,q,PRIMARY KEY(shop,k))&#x27;)
+src.executemany(&#x27;INSERT INTO jobs VALUES(?,?,?)&#x27;,[(&#x27;东&#x27;,1,11),(&#x27;西&#x27;,1,11)])
+src.commit()
+src.backup(dst)
+src.execute(&quot;INSERT INTO jobs VALUES(&#x27;东&#x27;,2,11)&quot;)
+src.commit()
+counts = [db.execute(&#x27;SELECT count(*) FROM jobs&#x27;).fetchone()[0] for db in (src,dst)]
+src.close()
+dst.close()
+print(counts)
+assert counts==[3,2]</pre></details><pre>[3, 2]</pre><p><strong>核对要点</strong>　两条连接代表两个独立数据库</p></section>
+<section><h3><b>03</b>两张尾单其实是同一件事</h3><details><summary>查看第 3 格代码</summary><pre class="code">book = {(&#x27;东&#x27;,1):(11,&#x27;v1&#x27;),(&#x27;西&#x27;,1):(11,&#x27;v1&#x27;)}
+key = (&#x27;东&#x27;,2)
+actions = []
+for item in [(11,&#x27;base&#x27;),(11,&#x27;base&#x27;),(12,&#x27;base&#x27;)]:
+    if key not in book:
+        book[key] = item
+        actions.append(&#x27;新增&#x27;)
+    else:
+        actions.append(&#x27;重复&#x27; if item==book[key] else &#x27;冲突&#x27;)
+print(actions,len(book))
+assert actions==[&#x27;新增&#x27;,&#x27;重复&#x27;,&#x27;冲突&#x27;] and len(book)==3 and book[key]==(11,&#x27;base&#x27;)</pre></details><pre>[&#x27;新增&#x27;, &#x27;重复&#x27;, &#x27;冲突&#x27;] 3</pre><p><strong>核对要点</strong>　键相同还要比较内容</p></section>
+<section><h3><b>04</b>补算时用昨晚还是今天的模型</h3><details><summary>查看第 4 格代码</summary><pre class="code">models = {&#x27;v1&#x27;:(4,5),&#x27;base&#x27;:(1,1)}
+q,bound = 11,&#x27;v1&#x27;
+def predict(ver):
+    n,d = models[ver]
+    return (q*n+d-1)//d
+values = [predict(bound),predict(&#x27;base&#x27;)]
+print(values)
+assert values==[9,11]</pre></details><pre>[9, 11]</pre><p><strong>核对要点</strong>　按接单时的版本取系数</p></section>
+<section><h3><b>05</b>原库和恢复库各交几笔账</h3><details><summary>查看第 5 格代码</summary><pre class="code">origin = {&#x27;东一&#x27;:11,&#x27;东二&#x27;:13,&#x27;西一&#x27;:9}
+copy = dict(reversed(list(origin.items())))
+wrong = dict(copy,东一=9,西一=11)
+checks=[origin==copy,origin==wrong]
+print(checks,sum(copy.values()),sum(wrong.values()))
+assert checks==[True,False] and sum(copy.values())==sum(wrong.values())==33</pre></details><pre>[True, False] 33 33</pre><p><strong>核对要点</strong>　逐单核对后再分别汇总</p></section>
+</article>
+<article id="lesson-538"><div class="eyebrow">第 538 课　限域发布</div><h2>新版有问题，能只让一家店回退吗</h2><p>按租户选择候选版本，用固定回放样例判定风险，再验证局部回退不改变在途工单。</p><a href="../classrooms/538/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-538-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>同名版本也要带上店号</h3><details><summary>查看第 1 格代码</summary><pre class="code">models = {(&#x27;东&#x27;,&#x27;v1&#x27;):(4,5),(&#x27;西&#x27;,&#x27;v1&#x27;):(3,5)}
+live = {&#x27;东&#x27;:&#x27;v1&#x27;,&#x27;西&#x27;:&#x27;v1&#x27;}
+out = {}
+for shop,v in live.items():
+    n,d = models[shop,v]
+    out[shop] = (11*n+d-1)//d
+print(out)
+assert out=={&#x27;东&#x27;:9,&#x27;西&#x27;:7}</pre></details><pre>{&#x27;东&#x27;: 9, &#x27;西&#x27;: 7}</pre><p><strong>核对要点</strong>　模型登记按店分开</p></section>
+<section><h3><b>02</b>这次变更究竟碰了谁</h3><details><summary>查看第 2 格代码</summary><pre class="code">before = {&#x27;东&#x27;:&#x27;v1&#x27;,&#x27;西&#x27;:&#x27;v1&#x27;}
+known = {(&#x27;东&#x27;,&#x27;v1&#x27;),(&#x27;西&#x27;,&#x27;v1&#x27;),(&#x27;东&#x27;,&#x27;trial&#x27;)}
+after = before.copy()
+if (&#x27;东&#x27;,&#x27;trial&#x27;) in known:
+    after[&#x27;东&#x27;] = &#x27;trial&#x27;
+changed = sorted(s for s in before if before[s]!=after[s])
+print(changed,after)
+assert changed==[&#x27;东&#x27;] and after[&#x27;西&#x27;]==&#x27;v1&#x27;</pre></details><pre>[&#x27;东&#x27;] {&#x27;东&#x27;: &#x27;trial&#x27;, &#x27;西&#x27;: &#x27;v1&#x27;}</pre><p><strong>核对要点</strong>　先比较变更前后的指向</p></section>
+<section><h3><b>03</b>均值会藏起哪一笔大偏差</h3><details><summary>查看第 3 格代码</summary><pre class="code">cases = [(11,9),(20,16)]
+def errors(n,d):
+    return [abs((x*n+d-1)//d-y) for x,y in cases]
+old,trial = errors(4,5),errors(1,1)
+print(old,trial,sum(trial)/len(trial))
+assert old==[0,0] and trial==[2,4] and max(trial)==4</pre></details><pre>[0, 0] [2, 4] 3.0</pre><p><strong>核对要点</strong>　同样本同口径对照</p></section>
+<section><h3><b>04</b>刚好碰线也要回退吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">live = {&#x27;东&#x27;:&#x27;trial&#x27;,&#x27;西&#x27;:&#x27;stable&#x27;}
+if max([2,4]) &gt; 2:
+    live[&#x27;东&#x27;] = &#x27;v1&#x27;
+print(live)
+assert live=={&#x27;东&#x27;:&#x27;v1&#x27;,&#x27;西&#x27;:&#x27;stable&#x27;}</pre></details><pre>{&#x27;东&#x27;: &#x27;v1&#x27;, &#x27;西&#x27;: &#x27;stable&#x27;}</pre><p><strong>核对要点</strong>　最坏偏差超过两件才触发</p></section>
+<section><h3><b>05</b>退回之后重试算哪个版本</h3><details><summary>查看第 5 格代码</summary><pre class="code">jobs = {&#x27;一&#x27;:(11,&#x27;trial&#x27;)}
+live = &#x27;v1&#x27;
+def submit(key,q):
+    saved,v = jobs.setdefault(key,(q,live))
+    if saved!=q:
+        raise ValueError(&#x27;同号改参&#x27;)
+    return v, q if v==&#x27;trial&#x27; else (4*q+4)//5
+out = [submit(k,11) for k in (&#x27;一&#x27;,&#x27;二&#x27;)]
+print(out)
+assert out==[(&#x27;trial&#x27;,11),(&#x27;v1&#x27;,9)]</pre></details><pre>[(&#x27;trial&#x27;, 11), (&#x27;v1&#x27;, 9)]</pre><p><strong>核对要点</strong>　已受理工单保留原版</p></section>
+</article>
+<article id="lesson-539"><div class="eyebrow">第 539 课　故障演练</div><h2>交班时突然停机，哪张单最容易丢</h2><p>枚举四个中断位置，分别检查结果、发件箱和回执，再用实际事务回滚验证最危险的间隙。</p><a href="../classrooms/539/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-539-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>同样停机，留下的证据一样吗</h3><details><summary>查看第 1 格代码</summary><pre class="code">states = []
+for stop in range(4):
+    bits = tuple(int(stop&gt;=k) for k in (1,2,3))
+    states.append(bits)
+print(states)
+assert states==[(0,0,0),(1,0,0),(1,1,0),(1,1,1)]</pre></details><pre>[(0, 0, 0), (1, 0, 0), (1, 1, 0), (1, 1, 1)]</pre><p><strong>核对要点</strong>　每次只在一处按暂停</p></section>
+<section><h3><b>02</b>先存结果再排消息会漏哪一张</h3><details><summary>查看第 2 格代码</summary><pre class="code">results = {(&#x27;东&#x27;,1):9}
+def gap(box):
+    return sorted(results.keys()-box.keys())
+empty = gap({})
+other = gap({(&#x27;西&#x27;,1):7})
+print(empty,other)
+assert empty==other==[(&#x27;东&#x27;,1)] and not gap(results)</pre></details><pre>[(&#x27;东&#x27;, 1)] [(&#x27;东&#x27;, 1)]</pre><p><strong>核对要点</strong>　拆开提交就有中间态</p></section>
+<section><h3><b>03</b>写完结果就报错，两张表怎样变</h3><details><summary>查看第 3 格代码</summary><pre class="code">import sqlite3
+db = sqlite3.connect(&#x27;:memory:&#x27;)
+db.executescript(&#x27;CREATE TABLE result(n); CREATE TABLE box(n);&#x27;)
+counts = []
+for fail in (True,False):
+    try:
+        with db:
+            db.execute(&#x27;INSERT INTO result VALUES(9)&#x27;)
+            if fail:
+                raise RuntimeError(&#x27;故障点&#x27;)
+            db.execute(&#x27;INSERT INTO box VALUES(9)&#x27;)
+    except RuntimeError:
+        pass
+    counts.append(tuple(db.execute(&#x27;SELECT count(*) FROM &#x27;+table).fetchone()[0] for table in (&#x27;result&#x27;,&#x27;box&#x27;)))
+db.close()
+print(counts)
+assert counts==[(0,0),(1,1)]</pre></details><pre>[(0, 0), (1, 1)]</pre><p><strong>核对要点</strong>　异常离开事务才能触发回滚</p></section>
+<section><h3><b>04</b>收件人为什么只记了一次费用</h3><details><summary>查看第 4 格代码</summary><pre class="code">received = {}
+key = (&#x27;东&#x27;,1)
+for tries,lost in enumerate([True,False],1):
+    msg = (9,11)
+    if received.setdefault(key,msg) != msg:
+        raise ValueError(&#x27;同键不同文&#x27;)
+    if not lost:
+        break
+fee = sum(v[1] for v in received.values())
+print(tries,len(received),fee)
+assert (tries,len(received),fee)==(2,1,11)</pre></details><pre>2 1 11</pre><p><strong>核对要点</strong>　重投必须核对同一个业务键</p></section>
+<section><h3><b>05</b>四个断点各自该从哪里恢复</h3><details><summary>查看第 5 格代码</summary><pre class="code">from itertools import product
+routes = {(0,0,0):&#x27;再领&#x27;,(1,0,0):&#x27;发送&#x27;,(1,1,0):&#x27;重投&#x27;,(1,1,1):&#x27;结束&#x27;}
+all_bits = product([0,1],repeat=3)
+out = [routes.get(x,&#x27;核查&#x27;)
+       for x in all_bits]
+print(out)
+assert out.count(&#x27;核查&#x27;)==4 and out[5]==&#x27;核查&#x27; and out[-1]==&#x27;结束&#x27;</pre></details><pre>[&#x27;再领&#x27;, &#x27;核查&#x27;, &#x27;核查&#x27;, &#x27;核查&#x27;, &#x27;发送&#x27;, &#x27;核查&#x27;, &#x27;重投&#x27;, &#x27;结束&#x27;]</pre><p><strong>核对要点</strong>　缺证、待送、已收分开处理</p></section>
+</article>
+<article id="lesson-540"><div class="eyebrow">第 540 课　第二十七季综合实战</div><h2>双店同时开业，这套平台能签收吗</h2><p>用两家店的真实计算结果验收版本、接班、投递和分摊，再在独立副本中核对三张工单。</p><a href="../classrooms/540/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-540-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>十一份预约该备多少瓶</h3><details><summary>查看第 1 格代码</summary><pre class="code">from fractions import Fraction
+from math import ceil
+pred = {}
+for shop,y in [(&#x27;东店&#x27;,8),(&#x27;西店&#x27;,6)]:
+    rows = [(10,y),(20,2*y)]
+    xx = sum(x*x for x,_ in rows)
+    xy = sum(x*z for x,z in rows)
+    slope = Fraction(xy,xx)
+    pred[shop] = ceil(11*slope)
+print(pred)
+assert pred=={&#x27;东店&#x27;:9,&#x27;西店&#x27;:7}</pre></details><pre>{&#x27;东店&#x27;: 9, &#x27;西店&#x27;: 7}</pre><p><strong>核对要点</strong>　分店训练，按整瓶向上取整</p></section>
+<section><h3><b>02</b>换牌和换人发生在同一班</h3><details><summary>查看第 2 格代码</summary><pre class="code">bound,live = &#x27;v1&#x27;,&#x27;base&#x27;
+gen,now,end = 2,6,10
+can = [g==gen and 5&lt;=now&lt;end for g in (1,2)]
+versions = {&#x27;东一&#x27;:bound,&#x27;东二&#x27;:live}
+print(can,versions)
+assert can==[False,True] and versions=={&#x27;东一&#x27;:&#x27;v1&#x27;,&#x27;东二&#x27;:&#x27;base&#x27;}</pre></details><pre>[False, True] {&#x27;东一&#x27;: &#x27;v1&#x27;, &#x27;东二&#x27;: &#x27;base&#x27;}</pre><p><strong>核对要点</strong>　版本跟单，代次跟领取</p></section>
+<section><h3><b>03</b>第一张回执到底归谁</h3><details><summary>查看第 3 格代码</summary><pre class="code">west = (&#x27;西店&#x27;,&#x27;一号&#x27;)
+east = (&#x27;东店&#x27;,&#x27;一号&#x27;)
+attempts = [(west,7),(west,7),(east,9)]
+inbox = {}
+for key,n in attempts:
+    msg = (n,n+2)
+    old = inbox.setdefault(key,msg)
+    assert old == msg
+fee = sum(f for _,f in inbox.values())
+print(len(attempts),len(inbox),fee)
+assert (len(attempts),len(inbox),fee)==(3,2,20)</pre></details><pre>3 2 20</pre><p><strong>核对要点</strong>　按完成次序送达，确认可补</p></section>
+<section><h3><b>04</b>两本账都能补完最后一单吗</h3><details><summary>查看第 4 格代码</summary><pre class="code">import sqlite3
+a,b = [sqlite3.connect(&#x27;:memory:&#x27;) for _ in range(2)]
+a.execute(&#x27;CREATE TABLE bill(shop,k,v,n,f, PRIMARY KEY(shop,k))&#x27;)
+sql = &#x27;INSERT INTO bill VALUES(?,?,?,?,?)&#x27;
+a.executemany(sql,[(&#x27;东店&#x27;,1,&#x27;v1&#x27;,9,11),(&#x27;西店&#x27;,1,&#x27;v1&#x27;,7,9)])
+a.commit()
+a.backup(b)
+reports = []
+for db in (a,b):
+    db.execute(sql,(&#x27;东店&#x27;,2,&#x27;base&#x27;,11,13))
+    db.commit()
+    reports.append(db.execute(&#x27;SELECT * FROM bill ORDER BY shop,k&#x27;).fetchall())
+    db.close()
+expect = [(&#x27;东店&#x27;,1,&#x27;v1&#x27;,9,11),(&#x27;东店&#x27;,2,&#x27;base&#x27;,11,13),(&#x27;西店&#x27;,1,&#x27;v1&#x27;,7,9)]
+totals = [sum(r[-1] for r in book) for book in reports]
+print(reports[0],totals)
+assert reports==[expect,expect] and totals==[33,33]</pre></details><pre>[(&#x27;东店&#x27;, 1, &#x27;v1&#x27;, 9, 11), (&#x27;东店&#x27;, 2, &#x27;base&#x27;, 11, 13), (&#x27;西店&#x27;, 1, &#x27;v1&#x27;, 7, 9)] [33, 33]</pre><p><strong>核对要点</strong>　按业务键比较每个版本与费用</p></section>
+<section><h3><b>05</b>共享成本能再加进收费吗</h3><details><summary>查看第 5 格代码</summary><pre class="code">weights = {&#x27;东店&#x27;:2,&#x27;西店&#x27;:1}
+total = 10
+den = sum(weights.values())
+shares = {k:total*w//den for k,w in weights.items()}
+order = sorted(weights,key=lambda k:(-(total*weights[k]%den),k))
+for k in order[:total-sum(shares.values())]:
+    shares[k] += 1
+print(shares,sum(shares.values()))
+assert shares=={&#x27;东店&#x27;:7,&#x27;西店&#x27;:3} and sum(shares.values())==total</pre></details><pre>{&#x27;东店&#x27;: 7, &#x27;西店&#x27;: 3} 10</pre><p><strong>核对要点</strong>　分摊守恒与业务计费各验一次</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>

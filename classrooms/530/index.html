@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>长任务做到一半换模型会算出哪一版 · AI Infra 第二十七季 第 530 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-27" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十七季 · 第 530 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-27"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../529/index.html">← 第 529 课</a><a href="../531/index.html">第 531 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二十七季　/　第 530 课</div>
+    <h1>模型热切换<span class="teal">：长任务做到一半换模型会算出哪一版</span></h1>
+    <p>把模型版本固定到受理时刻，验证重试和接管都不会串版，再数清旧版还要服务几张在途工单。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s27-bili="530" href="https://www.bilibili.com/video/BV18FSbzzEc7/?p=10" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 530 课，长任务做到一半换模型会算出哪一版">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:20</h2>
+    <a href="https://www.bilibili.com/video/BV18FSbzzEc7/?p=10&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV18FSbzzEc7/?p=10&amp;t=32" target="_blank" rel="noopener noreferrer"><span>00:32</span>版本何时落笔</a>
+    <a href="https://www.bilibili.com/video/BV18FSbzzEc7/?p=10&amp;t=101" target="_blank" rel="noopener noreferrer"><span>01:41</span>候选先试算</a>
+    <a href="https://www.bilibili.com/video/BV18FSbzzEc7/?p=10&amp;t=169" target="_blank" rel="noopener noreferrer"><span>02:49</span>新旧单并行</a>
+    <a href="https://www.bilibili.com/video/BV18FSbzzEc7/?p=10&amp;t=236" target="_blank" rel="noopener noreferrer"><span>03:56</span>清点在途单</a>
+    <a href="https://www.bilibili.com/video/BV18FSbzzEc7/?p=10&amp;t=304" target="_blank" rel="noopener noreferrer"><span>05:04</span>接班不换版</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV18FSbzzEc7/?p=10" target="_blank" rel="noopener noreferrer">第 530 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-530.srt" download="AI-Infra-530.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/530.md">图文教程</a>
+  <a href="../../season27/实验输出对照.html#lesson-530">实验输出对照</a>
+  <a href="../../season27/index.html">第二十七季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-530-Colab.ipynb" download="AI-Infra-530-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-530-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>东店的长单已经进了队，柜台换了默认模型，它要多备两瓶吗？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 拆开两种编号</h2>
+<p style="margin-top:8px">东店默认已回到基础版，原有第一版工单由第二代接手。 依次试试「第一代提交」、「第二代提交一号」、「新建二号」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>第一代提交 → 拒绝　已被第二代取代。</li><li>第二代提交一号 → 九瓶　代次通过，沿用一号的第一版。</li><li>新建二号 → 十一瓶　新工单从当前默认值取得版本。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">演练切换时，留一张排队单和一张正在运行的单，再补一张切换后提交的新单。把三张回执按工单固定版本逐一复算，还要让接班流程走一遍。工程只切换本地表中的版本引用，候选试算和驻留实例排空属于课堂扩展，未测量硬件加载时间或在线无损切换能力。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://mlflow.org/docs/latest/ml/model-registry/">MLflow · 模型别名与固定版本 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://www.tensorflow.org/tfx/serving/architecture">TensorFlow Serving · 版本装载与卸载策略 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://raw.githubusercontent.com/tensorflow/serving/2.18.0/tensorflow_serving/core/basic_manager.cc">TensorFlow Serving 2.18 · BasicManager 卸载实现 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season27/extras/README.md">第二十七季拓展实验 · 企业级 AI Infra 综合实战 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-27"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../529/index.html">← 第 529 课</a><a href="../531/index.html">第 531 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十七季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 530, "starts": [0.0, 32.388, 100.784, 169.204, 235.992, 303.692], "duration": 380.388, "chaps": ["今天的任务", "版本何时落笔", "候选先试算", "新旧单并行", "清点在途单", "接班不换版"], "pauses": [92.401, 160.371, 228.504, 295.867, 362.292], "steps": [{"name": "版本何时落笔", "title": "入队和出队差了几瓶？", "note": "受理时解析，执行时按单取值", "lab": ["挪动切换时刻", "十一份预约只受理一次，平台在受理时固定版本。", [["受理前切回基础", "十一瓶", "接单时已是基础版。"], ["排队中切换", "九瓶", "旧版已经记在工单上。"], ["交付后切换", "仍为九瓶", "已经形成的回执不会被改写。"]]], "quiz": ["东店一号在第一版时受理，基础版时才执行，应该准备多少？", ["十一瓶", "九瓶", "七瓶"], 1, "受理时已固定东店第一版，十一乘四除以五向上取整为九。"], "code": "models = {\"v1\":(4,5),\"base\":(1,1)}\nactive = \"v1\"\njob = (11,active)\nactive = \"base\"\ndef predict(q, version):\n    n,d = models[version]\n    return (q*n+d-1)//d\npinned = predict(*job)\nlate = predict(job[0],active)\nprint(pinned,late,late-pinned)\nassert (pinned,late) == (9,11)", "text": "把工单的受理时刻和真正执行预测的时刻分开。东店第一版使用五分之四，基础版按一比一。十一份预约在第一版生效时入队，排队期间默认版本切回基础版。若出队时才解析当前版本，会得到十一瓶。若入队已经记录了第一版，出队按记录取参数，结果仍为九瓶。两种算法的差异只在确定版本的时间点。"}, {"name": "候选先试算", "title": "登记成功就能直接切换吗？", "note": "核对候选自身的标准答案", "lab": ["换组预约量试算", "候选误配为五分之四，目标是一比一，另取零份、一份和五份试算。", [["只测零份", "没发现", "输出都为零。"], ["只测一份", "也没发现", "零点八向上取整仍是一。"], ["加入五份", "发现差错", "四瓶与目标五瓶不符。"]]], "quiz": ["只测零份预约，能区分基础版和五分之四吗？", ["不能，两版都给零", "能，基础版给一", "能，旧版给四"], 0, "两版都不带截距，零输入的输出相同，必须增加能区分它们的样本。"], "code": "cases = [0,5,11]\ndef switch(n,d):\n    got = [(x*n+d-1)//d for x in cases]\n    chosen = \"base\" if got == cases else \"v1\"\n    return got,chosen\nbad,good = switch(4,5),switch(1,1)\nprint(bad,good)\nassert bad == ([0,4,9],\"v1\") and good == ([0,5,11],\"base\")", "text": "切换前先在候选版本上运行一组固定输入。基础版接到零、五、十一份预约时，应分别返回零、五、十一瓶。另放一个故意配成五分之四的候选，后两条会失败，现行指针应当保持不变。通过检查才切换是本课的扩展策略，结课工程的 deploy 只检查目标店铺已登记此版本，不包含自动试算或真实模型加载。"}, {"name": "新旧单并行", "title": "同号重试该找哪一版？", "note": "先找已有单，再看当前默认版", "lab": ["给柜台递三种单", "东店一号已保存十一份和第一版，当前默认是基础版。", [["原号原量", "沿用第一版", "旧记录先于默认指针命中。"], ["新号原量", "使用基础版", "新意图需要重新固定版本。"], ["原号改量", "输入冲突", "同一工单不得暗改原预约量。"]]], "quiz": ["切换后东店一号原样重试，同时交来二号，两张各算几瓶？", ["十一和十一", "九和九", "九和十一"], 2, "重试沿用原来固定的第一版，新工单才按基础版计。"], "code": "active = {\"东\":\"base\",\"西\":\"v1\"}\nmodels = {(\"东\",\"base\"):(1,1),(\"东\",\"v1\"):(4,5),(\"西\",\"v1\"):(3,5)}\njobs = {(\"东\",1):(11,\"v1\"),(\"西\",1):(11,\"v1\")}\ndef submit(shop,key,q):\n    k = (shop,key)\n    if k not in jobs:\n        jobs[k] = (q,active[shop])\n    qty,version = jobs[k]\n    if q != qty:\n        return \"冲突\"\n    n,d = models[shop,version]\n    return version,(qty*n+d-1)//d\nout = [submit(\"东\",1,11),submit(\"东\",2,11),submit(\"西\",1,11),submit(\"东\",1,12)]\nprint(out)\nassert out == [(\"v1\",9),(\"base\",11),(\"v1\",7),\"冲突\"]", "text": "给东店一号和西店一号各固定第一版。暂停东店的旧任务，把东店默认值切回基础版，重送相同预约量的一号请求，再提交新的二号请求。重送的一号仍按第一版备九瓶，二号按基础版备十一瓶，西店一号仍为七瓶。查不到旧工单才允许读取默认版本。原单重试如果改变预约量，要报冲突，不能默默重新预测。"}, {"name": "清点在途单", "title": "没在算就能卸掉旧版吗？", "note": "排队也占用旧版引用", "lab": ["清点东店第一版", "假定没有新增旧版请求，基础版和西店记录不变。", [["一号运行三号排队", "两张", "两种未结束状态都保留。"], ["一号完成三号排队", "一张", "只剩未领票的三号。"], ["两张都完成", "零张", "无其他引用时可考虑释放实例。"]]], "quiz": ["东店第一版只剩一张排队单，旧实例引用数应是多少？", ["零", "一", "所有店的单数"], 1, "排队任务已固定版本，实际计算前仍然需要找到旧版。"], "code": "jobs = {(\"东\",1,\"v1\"):\"运行\",(\"东\",2,\"base\"):\"运行\",\n        (\"东\",3,\"v1\"):\"排队\",(\"西\",1,\"v1\"):\"运行\"}\ndef pending():\n    return sum(s==\"东\" and v==\"v1\" and state!=\"完成\"\n               for (s,k,v),state in jobs.items())\ncounts = [pending()]\nfor k in (1,3):\n    jobs[\"东\",k,\"v1\"] = \"完成\"\n    counts.append(pending())\nprint(counts)\nassert counts == [2,1,0]", "text": "只统计东店第一版尚未结清的任务。运行中的一号和排队中的三号都依赖它，基础版二号和西店第一版则不占这份计数。依次完成旧版两单，引用数从二降到一再到零。在没有新增旧版引用的假设下，最后才可考虑释放驻留资源。版本登记、工单和回执可能仍需审计，不能跟随推理实例一起删除。"}, {"name": "接班不换版", "title": "第二代工人要用第二版吗？", "note": "代次管写权，版本管算法", "lab": ["拆开两种编号", "东店默认已回到基础版，原有第一版工单由第二代接手。", [["第一代提交", "拒绝", "已被第二代取代。"], ["第二代提交一号", "九瓶", "代次通过，沿用一号的第一版。"], ["新建二号", "十一瓶", "新工单从当前默认值取得版本。"]]], "quiz": ["第一个工人掉线，第二个工人接班时应该改哪一项？", ["把旧单改用默认模型", "重新填写预约数量", "增加领取代次"], 2, "接管更新代次和期限，已受理工单的模型版本与输入均保持原值。"], "code": "models = {\"v1\":(4,5),\"base\":(1,1)}\nactive = \"v1\"\njob = (11,active)\nfirst = (1,job)\nactive = \"base\"\nsecond = (2,job)\ncurrent,end = second,10\ndef predict(snapshot):\n    q,v = snapshot\n    n,d = models[v]\n    return (q*n+d-1)//d\ndef deliver(ticket,now):\n    if ticket == current and now \u003c end:\n        return predict(ticket[1])\nanswers = [deliver(first,6),deliver(second,6),predict((11,active))]\nprint(answers)\nassert answers == [None,9,11] and first[1] == second[1]", "text": "沿结课工程的时序重放，东店一号第零拍领取，默认版本换成基础版后到第五拍才接管。领取代次从一增至二，工单保存的版本和预约量保持不变。第六拍第一代被拒，新一代按第一版交付九瓶。此后提交的东店二号得到十一瓶。把版本与代次分开核验，可以同时发现旧票误写和接班时悄悄升级两类错误。"}], "outputs": ["9 11 2", "([0, 4, 9], 'v1') ([0, 5, 11], 'base')", "[('v1', 9), ('base', 11), ('v1', 7), '冲突']", "[2, 1, 0]", "[None, 9, 11]"]};
+const key='aiinfra27-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/530.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('旧版还有几张工单没结清？','切换后不再给旧版派新单，切换时另有两张旧单在运行。每拍完成一张旧单，清空即止，色条显示旧任务剩余比例。',[['切换时旧版排队单',0,10,3],['已完成的处理拍数',0,15,4]],(a,b)=>{let all=a+2,left=Math.max(0,all-b);return [left?'还有 '+left+' 单':'旧单已清','起初 '+all+' 单，已完成 '+(all-left)+' 单。',left/all]})
+</script></body></html>
