@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同样八位为何能表示不同的数 · AI Infra 第二十季 第 395 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-20" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十季 · 第 395 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-20"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../394/index.html">← 第 394 课</a><a href="../396/index.html">第 396 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二十季　/　第 395 课</div>
+    <h1>八位浮点<span class="teal">：同样八位为何能表示不同的数</span></h1>
+    <p>拆解两种八位浮点布局，算出最大有限值、最小正值和一附近的间隔，再穷举所有位串。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s20-bili="395" href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=15" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 395 课，同样八位为何能表示不同的数">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:17</h2>
+    <a href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=15&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=15&amp;t=34" target="_blank" rel="noopener noreferrer"><span>00:34</span>拆开同一字节</a>
+    <a href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=15&amp;t=88" target="_blank" rel="noopener noreferrer"><span>01:28</span>比较一的邻居</a>
+    <a href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=15&amp;t=142" target="_blank" rel="noopener noreferrer"><span>02:22</span>读到最大有限值</a>
+    <a href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=15&amp;t=200" target="_blank" rel="noopener noreferrer"><span>03:20</span>走到零的旁边</a>
+    <a href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=15&amp;t=253" target="_blank" rel="noopener noreferrer"><span>04:13</span>遍历所有位串</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=15" target="_blank" rel="noopener noreferrer">第 395 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-395.srt" download="AI-Infra-395.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/395.md">图文教程</a>
+  <a href="../../season20/实验输出对照.html#lesson-395">实验输出对照</a>
+  <a href="../../season20/index.html">第二十季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-395-Colab.ipynb" download="AI-Infra-395-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-395-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>两个文件都声称一个数字只占一个字节，为什么一个能写五万多，另一个四百多就到头？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 统计特殊位串</h2>
+<p style="margin-top:8px">E5M2 的指数字段为三十一，考虑正负两种符号。 依次试试「小数等于零」、「小数非零」、「合起来」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>小数等于零 → 两个无穷　正负各一个。</li><li>小数非零 → 六个非数　两种符号乘三。</li><li>合起来 → 八个特殊码　均不计入有限值。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">接收八位浮点文件时要求给出完整类型名、缩放规则和溢出策略。这里采用 ONNX 文档的 E4M3FN 和 E5M2，两者都保留有符号零。部分带有其他后缀的变体会更换指数偏置与特殊值编码。所有结果都来自位级计算，没有测量任何显卡指令的速度。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/2209.05433">FP8 格式论文 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://onnx.ai/onnx/technical/float8.html">ONNX · 八位浮点 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/NVIDIA/TransformerEngine/blob/6e3364409b95ac088ab838091e18575ce94a8fe5/transformer_engine/common/recipe/__init__.py#L29">TransformerEngine · Format ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season20/extras/README.md">第二十季拓展实验 · 大模型量化实战 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-20"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../394/index.html">← 第 394 课</a><a href="../396/index.html">第 396 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 395, "starts": [0.0, 33.588, 87.944, 141.844, 200.448, 253.46], "duration": 317.052, "chaps": ["今天的任务", "拆开同一字节", "比较一的邻居", "读到最大有限值", "走到零的旁边", "遍历所有位串"], "pauses": [81.188, 135.556, 192.094, 246.723, 300.972], "steps": [{"name": "拆开同一字节", "title": "七个位置怎样分？", "note": "一位符号，其余给指数和小数", "lab": ["移动分界线", "固定字节为二进制零一一一一一零零。", [["读最高位", "零", "正号。"], ["四位指数", "十五", "余下三位为一零零。"], ["五位指数", "三十一", "余下两位为零零。"]]], "quiz": ["五位指数的八位浮点还有几位显式小数？", ["三位", "一位", "两位"], 2, "扣掉一位符号和五位指数，只剩两个位置。"], "code": "byte = 124\ndef fields(m):\n    return byte>>7, (byte & 127)>>m, byte % (2**m)\nprint(f\"{byte:08b}\", fields(3),fields(2))\nassert fields(3)==(0,15,4) and fields(2)==(0,31,0)", "text": "本课使用 E4M3FN 与 E5M2。两种格式都将最高位视为符号，E 后的数字表示指数字段宽度，M 后的数字表示显式小数位数。对正规有限值，还要计入未写入字段的前导一。先拆字段再处理特例，能避免把全一指数无条件解释成同一类特殊值。"}, {"name": "比较一的邻居", "title": "哪种格式在一旁边更细？", "note": "三位小数间隔为八分之一", "lab": ["对照邻近刻度", "格式采用三位显式小数，取给定左端点的下一个较大数。", [["从一开始", "1.125", "步长八分之一。"], ["从二开始", "2.25", "步长四分之一。"], ["从四开始", "4.5", "步长半个单位。"]]], "quiz": ["三位小数在二的右边，下一格比二大多少？", ["四分之一", "八分之一", "二分之一"], 0, "从一到二的间距翻倍后变为四分之一。"], "code": "def grid(e,m):\n    return [(1+f/(2**m))*2**e for f in range(2**m)]\nprint(grid(0,3)[:2],grid(0,2)[:2])\nassert grid(0,3)[1]==1.125 and grid(1,3)[1]==2.25\nassert grid(0,2)[1]==1.25", "text": "正规浮点数在一个固定二进制指数区间内等距。若实际指数为 e，小数有 m 位，该区间内的间隔就是二的 e−m 次方。E4M3FN 在一附近比 E5M2 多一个小数位，因此相邻正数更密。在二的整数次幂处左右间距可能不同，本格明确比较右侧邻居。"}, {"name": "读到最大有限值", "title": "指数全一都代表无穷吗？", "note": "最大有限值四百四十八和五万七千三百四十四", "lab": ["解释最高一批编码", "使用 E4M3FN 的正数半区，原始编号按十进制列出。", [["一百二十四", "384", "有效小数为一点五。"], ["一百二十六", "448", "最大有限值。"], ["一百二十七", "非数", "指数字段和小数字段全一。"]]], "quiz": ["同一字节一百二十四在五位指数格式里是什么？", ["三百八十四", "正无穷", "非数"], 1, "符号为零，指数三十一，小数为零，正好是正无穷的编码。"], "code": "a = (1+6/8)*2**(15-7)\nb = (1+3/4)*2**(30-15)\nprint(a,b)\nassert a==448 and b==57344", "text": "E4M3FN 不编码无穷，指数字段和小数字段同时为全一时表示非数。E5M2 采用全一指数配零小数表示无穷，配非零小数表示非数。对第一格的字节 124，前者得到 1.5 乘 256，即 384。后者得到正无穷。转换策略还需决定数值越界是否饱和到有限端点。"}, {"name": "走到零的旁边", "title": "最小正值还带隐含一吗？", "note": "次正规数不带隐含的前导一", "lab": ["检查低端边界", "E4M3FN 只看正号，按原始字节编号读值。", [["编号零", "0", "指数和小数都为零。"], ["编号一", "1/512", "最小正次正规值。"], ["编号八", "1/64", "最小正正规值。"]]], "quiz": ["四位指数格式最小正值等于多少？", ["二的负九次方", "二的负六次方", "二的负七次方"], 0, "指数取一减七，再乘最小小数八分之一。"], "code": "from fractions import Fraction as F\ndef tiny(bias,m):\n    return F(2)**(1-bias-m)\nprint(tiny(7,3),tiny(15,2))\nassert tiny(7,3)==F(1,512) and tiny(15,2)==F(1,65536)", "text": "次正规值可以写成小数字段乘二的 1−偏置−小数位数 次方。这样在靠近零时保持相邻值的绝对间距，逐步减少有效精度。两种格式的最小正规正值分别是二的负六次方和负十四次方。最小正规值与最小正值必须分开记录，否则会高估下溢风险。"}, {"name": "遍历所有位串", "title": "有多少编码落在有限值上？", "note": "正负零按两个编码计数", "lab": ["统计特殊位串", "E5M2 的指数字段为三十一，考虑正负两种符号。", [["小数等于零", "两个无穷", "正负各一个。"], ["小数非零", "六个非数", "两种符号乘三。"], ["合起来", "八个特殊码", "均不计入有限值。"]]], "quiz": ["五位指数格式有几个非数编码？", ["八个", "六个", "两个"], 1, "两个符号各配三种非零小数字段，共六种。"], "code": "codes = range(256)\na = sum((x&127)\u003c127 for x in codes)\nb = sum((x&127)\u003c124 for x in codes)\nprint(a,b,256-a,256-b)\nassert (a,b)==(254,248)", "text": "对 E4M3FN，去掉符号位后等于 127 的编码不属于有限值。对 E5M2，去掉符号位后大于等于 124 的编码都不是有限值。穷举的是位型数量，并未对数值去重。若把正负零合并，两种格式对应的不同有限数值数目都会再少一个。也可以把这张表作为软件解码器的边界测试。"}], "outputs": ["01111100 (0, 15, 4) (0, 31, 0)", "[1.0, 1.125] [1.0, 1.25]", "448.0 57344.0", "1/512 1/65536", "254 248 2 8"]};
+const key='aiinfra20-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/395.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('同一个字节会被读成什么？','选择字节及指数位数，四位对应 E4M3FN，五位对应 E5M2。条形表示小数字段占用。',[['无符号字节',0,255,124],['指数位数',4,5,4]],(v,e)=>{let m=7-e,b=2**(e-1)-1,p=(v>>m)&(2**e-1),f=v%(2**m),s=v>=128?'-':'',x=p?(1+f/2**m)*2**(p-b):f*2**(1-b-m);let name=e===4&&p===15&&f===7?'非数':e===5&&p===31?(f?'非数':s+'无穷大'):s+x;return ['读作 '+name,'指数字段 '+p+'，小数字段 '+f+'。',f/(2**m-1)]})
+</script></body></html>

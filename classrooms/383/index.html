@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>为什么零也要分配一个编号 · AI Infra 第二十季 第 383 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-20" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十季 · 第 383 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-20"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../382/index.html">← 第 382 课</a><a href="../384/index.html">第 384 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二十季　/　第 383 课</div>
+    <h1>仿射零点<span class="teal">：为什么零也要分配一个编号</span></h1>
+    <p>用十六个无符号编号装下负三到十二，检查零填充、平局舍入和端点漂移。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s20-bili="383" href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=3" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 383 课，为什么零也要分配一个编号">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:00</h2>
+    <a href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=3&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=3&amp;t=29" target="_blank" rel="noopener noreferrer"><span>00:29</span>找出间隔数</a>
+    <a href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=3&amp;t=83" target="_blank" rel="noopener noreferrer"><span>01:23</span>移动零刻度</a>
+    <a href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=3&amp;t=135" target="_blank" rel="noopener noreferrer"><span>02:15</span>给尾端补静音</a>
+    <a href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=3&amp;t=187" target="_blank" rel="noopener noreferrer"><span>03:07</span>核对运算顺序</a>
+    <a href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=3&amp;t=238" target="_blank" rel="noopener noreferrer"><span>03:58</span>检查端点漂移</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV12fSWz9EnA/?p=3" target="_blank" rel="noopener noreferrer">第 383 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-383.srt" download="AI-Infra-383.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/383.md">图文教程</a>
+  <a href="../../season20/实验输出对照.html#lesson-383">实验输出对照</a>
+  <a href="../../season20/index.html">第二十季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-383-Colab.ipynb" download="AI-Infra-383-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-383-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>一串非负编号里，为什么编号三反而代表原来的零？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 读回三个锚点</h2>
+<p style="margin-top:8px">现在步长是三分之二，零点二。 依次试试「编号零」、「编号二」、「编号十五」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>编号零 → -4/3　精确值为负三分之四。</li><li>编号二 → 零　先减去自身。</li><li>编号十五 → 三分之二十六　十三个间隔乘以步长。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">为仿射量化器留好三个基准样本，分别检查负端、数值零和正端。导入模型时同时检查尺度、零点、整数类型和分组轴。若两个端点都差一点，先计算真实可还原区间。若静音填充也出现了信号，优先查填充值写的是整数零还是该通道的零点编号。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/1712.05877">整数推理中的仿射变换 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://onnx.ai/onnx/operators/onnx__QuantizeLinear.html">ONNX · QuantizeLinear ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/onnx/onnx/blob/ad0329d27a20c8f2f6b27087f708e58653dd4483/onnx/reference/ops/op_quantize_linear.py#L49">onnx · _CommonQuantizeLinear ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season20/extras/README.md">第二十季拓展实验 · 大模型量化实战 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-20"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../382/index.html">← 第 382 课</a><a href="../384/index.html">第 384 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 383, "starts": [0.0, 29.076, 82.712, 134.548, 187.464, 237.812], "duration": 300.3, "chaps": ["今天的任务", "找出间隔数", "移动零刻度", "给尾端补静音", "核对运算顺序", "检查端点漂移"], "pauses": [74.551, 127.887, 181.673, 231.414, 284.637], "steps": [{"name": "找出间隔数", "title": "十六个编号之间有几段？", "note": "区间总长十五恰好分十五段", "lab": ["改变总跨度", "编号仍从零到十五，比较每个间隔对应的真实长度。", [["跨度十五", "1", "每格一个单位。"], ["跨度三十", "2", "每格两个单位。"], ["跨度七点五", "0.5", "每格半个单位。"]]], "quiz": ["编号从零到十五，计算尺度该除以几？", ["十六", "十四", "十五"], 2, "两端都占一个编号，间隔数等于最大编号减去最小编号。"], "code": "lo, hi = -3, 12\nstep = (hi - lo) / (15 - 0)\nprint(step, [lo + i * step for i in (0, 15)])\nassert step == 1 and lo + 15 * step == hi", "text": "对无符号四位码，最小编号为 0，最大编号为 15。以输入区间的长度除以编号差，得到初始步长。若校准数据完全在零的一侧，通常先把零并入范围，保证可以为填充找到合适的编号。下面给出的区间已经跨过零，两个端点不同，计算过程无需处理常量向量。"}, {"name": "移动零刻度", "title": "编号三为什么能代表零？", "note": "从负三向右走三格正好到零", "lab": ["把增益写入设备", "步长一，零点三，输入都在范围内。", [["增益负一", "编号 2", "从原点向左走一格。"], ["增益零", "编号 3", "不改变增益。"], ["增益正五", "编号 8", "从原点向右走五格。"]]], "quiz": ["增益为五时，该写入哪个整数？", ["八", "五", "二"], 0, "步长一，五步再加三号偏移，得到八号。"], "code": "s = 1\nz = round((0 - (-3)) / s)\nids = [round(x / s) + z for x in (-3, 0, 12)]\nprint(z, ids)\nassert z == 3 and ids == [0, 3, 15]", "text": "仿射编码通常写为 q 等于原值除以步长后取整、加上整数零点并限幅。给定步长和最小输入，可先估算零点为最小编号减去最小输入与步长的比值，再取整并约束到合法编号内。这里零点恰为整数，端点也精确可达。读回时要先减零点才能得到带符号的步数。"}, {"name": "给尾端补静音", "title": "尾部补两个零会发生什么？", "note": "补零点编号才能还原数值零", "lab": ["补齐一段静音", "选择写入的编号，观察单个填充值读回后的增益。", [["填编号零", "负三", "读成了左端值。"], ["填编号三", "零", "对齐原点。"], ["填编号四", "正一", "比原点高一格。"]]], "quiz": ["零点为三，整数零对应的增益是多少？", ["零", "负三", "三"], 1, "先用编号零减三，再乘步长一。"], "code": "def read(pad):\n    ids = [4, 5, pad, pad]\n    return [(q - 3) * 1 for q in ids]\nprint(read(0), read(3))\nassert read(0) == [1, 2, -3, -3] and read(3) == [1, 2, 0, 0]", "text": "数值零在量化域的编码由零点决定。对已经编码的张量补齐长度时，填充值需要和相应量化参数一致。若先在浮点域补齐，再对整个数组编码，原有零会自然映射到当前零点。还要区分尾部元素与仅用于补齐字节的无效位，后者由有效长度剔除，无需参与解码和计算。"}, {"name": "核对运算顺序", "title": "加三和取整能调换吗？", "note": "奇数平移会改变半格的取偶方向", "lab": ["试换整数偏移", "输入半格，比较先取整和先平移两种顺序。", [["偏移二", "同为 2", "二点五取偶也得到二。"], ["偏移三", "3 和 4", "平局方向发生改变。"], ["偏移四", "同为 4", "四点五仍取四。"]]], "quiz": ["先给半格取偶再加三，得到什么？", ["三", "四", "零"], 0, "零点五先取到零，再加上整数偏移三。"], "code": "def pair(z):\n    a = round(0.5) + z\n    return a, round(0.5 + z)\nresult = [pair(z) for z in (2, 3, 4)]\nprint(result)\nassert result == [(2, 2), (3, 4), (4, 4)]", "text": "舍入到最近偶数的平局规则依赖整数的奇偶性。给输入增加一个奇数偏移会交换两侧编号的奇偶，因此两种运算次序不能随意互换。本课跟随 ONNX 参考实现的整数分支，先完成除法和舍入，再加零点。测试时选择恰好可表示的半格输入，以便将算法差异与浮点表示误差分开。"}, {"name": "检查端点漂移", "title": "精确的零要付出什么代价？", "note": "两端会随整数零点一起平移", "lab": ["读回三个锚点", "现在步长是三分之二，零点二。", [["编号零", "-4/3", "精确值为负三分之四。"], ["编号二", "零", "先减去自身。"], ["编号十五", "三分之二十六", "十三个间隔乘以步长。"]]], "quiz": ["端点平移以后，整个可还原区间有多长？", ["十五", "十", "九"], 1, "编号差仍为十五，乘以三分之二等于十。"], "code": "from fractions import Fraction\ns = Fraction(10, 15)\nz = round(1 / s)\nlo, hi = -z*s, (15-z)*s\nprint(z, lo, hi, hi-lo)\nassert z == 2 and hi-lo == 10 and 9-hi == Fraction(1, 3)", "text": "将区间设为负一到九，可以构造一个零点需要舍入的例子。固定步长为三分之二后，零点从一点五变为二。所有编号能够表示的实数整体向左移动半个步长，零仍然能够准确还原。此时把原始最大值九送进编码器，超出的编号会被截到十五，解码后出现三分之一的绝对偏差。"}], "outputs": ["1.0 [-3.0, 12.0]", "3 [0, 3, 15]", "[1, 2, -3, -3] [1, 2, 0, 0]", "[(2, 2), (3, 4), (4, 4)]", "2 -4/3 26/3 10"]};
+const key='aiinfra20-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/383.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('零增益该存几号？','输入区间从负的左侧长度到右侧长度，均分十五段。零点就近取偶，读出实际覆盖范围。',[['左侧长度',0,30,3],['右侧长度',1,30,12]],(l,r)=>{let a=l+r,u=l*15,f=Math.floor(u/a),t=2*(u%a),z=t<a?f:t>a?f+1:f%2?f+1:f;return ['零点 '+z,'可还原 '+(-z*a/15).toFixed(2)+' 到 '+((15-z)*a/15).toFixed(2)+'。',z/15]})
+</script></body></html>
