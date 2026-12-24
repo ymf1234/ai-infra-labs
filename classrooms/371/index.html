@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>缓存命中最多的请求总能排第一吗 · AI Infra 第十九季 第 371 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-19" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十九季 · 第 371 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-19"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../370/index.html">← 第 370 课</a><a href="../372/index.html">第 372 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第十九季　/　第 371 课</div>
+    <h1>缓存优先<span class="teal">：缓存命中最多的请求总能排第一吗</span></h1>
+    <p>从策略选择到临时后移逐层排查，在三十二和一百二十八这两个边界各做一次反例。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s19-bili="371" href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=11" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 371 课，缓存命中最多的请求总能排第一吗">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:24</h2>
+    <a href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=11&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=11&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>查配置与实效</a>
+    <a href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=11&amp;t=88" target="_blank" rel="noopener noreferrer"><span>01:28</span>核实队长边界</a>
+    <a href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=11&amp;t=141" target="_blank" rel="noopener noreferrer"><span>02:21</span>分辨两次查树</a>
+    <a href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=11&amp;t=201" target="_blank" rel="noopener noreferrer"><span>03:21</span>检查临时后移</a>
+    <a href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=11&amp;t=259" target="_blank" rel="noopener noreferrer"><span>04:19</span>复原最终次序</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=11" target="_blank" rel="noopener noreferrer">第 371 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-371.srt" download="AI-Infra-371.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/371.md">图文教程</a>
+  <a href="../../season19/实验输出对照.html#lesson-371">实验输出对照</a>
+  <a href="../../season19/index.html">第十九季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-371-Colab.ipynb" download="AI-Infra-371-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-371-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>明明设置了最长前缀优先，第一名为什么还是最早来的短工单？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 复原最终次序</h2>
+<p style="margin-top:8px">到达顺序为甲乙丙，三者匹配长度分别为六、九、六，传入暂缓名单。 依次试试「暂无后移」、「只后移乙」、「后移甲乙」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>暂无后移 → 乙甲丙　没有人需要暂缓，九枚的乙排在最前，六枚的甲和丙继续按原有次序排列。</li><li>只后移乙 → 甲丙乙　给乙贴上暂缓标记，即使它的匹配长度最大，也要排到两张普通工单之后。</li><li>后移甲乙 → 丙甲乙　再把甲也列入名单，丙成为唯一的普通项，后面两张按甲先乙后的顺序等待。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">把队列长度固定在一百二十八，改变缓存开关和队内相似度，再增加一张单据重复实验。记录配置策略、当轮实际策略、是否临时后移和最终位置。这里的常量来自固定源码版本和示例配置，升级时要重新核对。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/sgl-project/sglang/blob/7ae368efde14f0b2abe769a5fbb99b8154b2a9b7/python/sglang/srt/managers/schedule_policy.py#L145-L161">SGLang v0.5.6 · schedule_policy.py · SchedulePolicy._validate_and_adjust_policy ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/sgl-project/sglang/blob/7ae368efde14f0b2abe769a5fbb99b8154b2a9b7/python/sglang/srt/managers/schedule_policy.py#L139-L143">SGLang v0.5.6 · schedule_policy.py · SchedulePolicy._determine_active_policy ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/sgl-project/sglang/blob/7ae368efde14f0b2abe769a5fbb99b8154b2a9b7/python/sglang/srt/managers/schedule_policy.py#L163-L217">SGLang v0.5.6 · schedule_policy.py · SchedulePolicy._compute_prefix_matches ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/sgl-project/sglang/blob/7ae368efde14f0b2abe769a5fbb99b8154b2a9b7/python/sglang/srt/managers/schedule_policy.py#L220-L230">SGLang v0.5.6 · schedule_policy.py · SchedulePolicy._sort_by_longest_prefix ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season19/extras/README.md">第十九季拓展实验 · SGLang 源码与性能优化 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-19"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../370/index.html">← 第 370 课</a><a href="../372/index.html">第 372 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第十九季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 371, "starts": [0.0, 31.116, 88.304, 141.172, 200.928, 258.788], "duration": 323.916, "chaps": ["今天的任务", "查配置与实效", "核实队长边界", "分辨两次查树", "检查临时后移", "复原最终次序"], "pauses": [81.266, 134.454, 193.147, 250.29, 307.75], "steps": [{"name": "查配置与实效", "title": "写了最长优先就一定生效吗？", "note": "树不可用时回退到先来先服务", "lab": ["查配置与实效", "分别选择按缓存排序和直接先到先服务，观察树关闭的影响。", [["按前缀且开树", "前缀", "打开缓存树再选择最长前缀，本次创建的策略能够保留原先填写的名字。"], ["按前缀但关树", "先到", "只把树关掉，调度器在创建策略时便会回退，尚未走到计算匹配长度的地方。"], ["按先后且关树", "先到", "如果一开始就按收到的先后顺序服务，关掉树也不会改变这一项选择。"]]], "quiz": ["关树后配置最长前缀优先，实际得到什么？", ["按输出长短", "先来先服务", "随机顺序"], 1, "该版本对依赖缓存的排法使用先来先服务兜底。"], "code": "def choose(pair):\n    policy, enabled = pair\n    if policy == \"前缀\" and not enabled:\n        return \"先到\"\n    return policy\n\ncases = [('前缀', True), ('前缀', False), ('先到', False)]\nresults = [choose(x) for x in cases]\nprint(results)\nassert results == ['前缀', '先到', '先到']", "text": "_validate_and_adjust_policy 对缓存相关策略检查树的禁用状态。这里展示最长前缀优先和先来先服务两种输入，暂时不处理优先级扩展。关树后先来先服务仍然可用，原先的最长前缀策略则会在创建时就回退。"}, {"name": "核实队长边界", "title": "第一百二十九张带来什么变化？", "note": "超过一百二十八时本轮回退", "lab": ["核实队长边界", "已启用最长前缀策略，其他开关不变，只调等待队列长度。", [["一百二十七", "前缀", "队里一百二十七张时，仍然允许计算各张工单和旧记录之间的共同前缀。"], ["一百二十八", "前缀", "再添一张到达一百二十八，等号没有触发回退，原来的排法还能继续用。"], ["一百二十九", "先到", "直到第一百二十九张也在等待，本轮才跳过昂贵的比较，保留收到时的次序。"]]], "quiz": ["等待队列恰好一百二十八条时选哪种？", ["最长前缀优先", "先到先服务", "直接拒绝"], 0, "只有严格大于一百二十八才触发这一条回退。"], "code": "def active(size):\n    if size > 128:\n        return \"先到\"\n    return \"前缀\"\n\ncases = [127, 128, 129]\nresults = [active(x) for x in cases]\nprint(results)\nassert results == ['前缀', '前缀', '先到']", "text": "在 _determine_active_policy 里，最长前缀优先遇到长度严格大于一百二十八的等待队列会退回先来先服务，以减少匹配和排序开销。这个判断针对这一种策略，不能直接搬到按子树权重排序的分支。"}, {"name": "分辨两次查树", "title": "排序用的长度等于实际复用吗？", "note": "排队查询和执行前查询用途不同", "lab": ["分辨两次查树", "普通八枚输入，页长一，不回查概率，树中已有不同长度的公共记录。", [["树上零枚", "排0用0", "压根没有旧记录时，两次查树都空手而回，暂时看不出查询范围有何不同。"], ["树上六枚", "排6用6", "只找到前六枚时，较短的执行查询也足够容纳这六枚，所以两张表数值一致。"], ["树上八枚", "排8用7", "原来的八枚全在树上，排队查询看见八枚，到了普通执行前却只能使用七枚。"]]], "quiz": ["八枚全部在树上，排队估计与执行匹配各多少？", ["八和八", "七和八", "八和七"], 2, "排序先用完整键查询，普通执行要给末位留出位置。"], "code": "def lengths(saved):\n    rank = min(8, saved)\n    run = min(7, saved)\n    return f\"排{rank}用{run}\"\n\ncases = [0, 6, 8]\nresults = [lengths(x) for x in cases]\nprint(results)\nassert results == ['排0用0', '排6用6', '排8用7']", "text": "比较 _compute_prefix_matches 的排序键和前面读过的 init_next_round_input。以下固定八枚输入、树内容不变，分别计算排序匹配和执行前可复用量。只有完整命中时，末位限制才会在本例中产生一枚差距。"}, {"name": "检查临时后移", "title": "同批有相似邻居会怎样？", "note": "分别检查已有匹配与队内匹配", "lab": ["检查临时后移", "两个环境阈值都采用本版默认三十二，数字依次为已有树命中和队内临时树命中。", [["队内少一枚", "正常", "已有记录命中三十二枚，队内只找到三十一枚，离要求的相似程度还差一枚。"], ["两边都三十二", "后移", "把队内匹配增加到三十二，两道判断都允许取等，工单进入临时后移集合。"], ["旧树多一枚", "正常", "旧缓存自己就能借到三十三枚时，第一道条件已经不成立，不继续检查队内邻居。"]]], "quiz": ["旧树三十二、临时树三十二，会不会暂时后移？", ["不会", "会", "直接取消"], 1, "第一项允许小于等于，第二项要求大于等于，两处都允许等号。"], "code": "def hold(matches):\n    saved, nearby = matches\n    if saved \u003c= 32 and nearby >= 32:\n        return \"后移\"\n    return \"正常\"\n\ncases = [(32, 31), (32, 32), (33, 40)]\nresults = [hold(x) for x in cases]\nprint(results)\nassert results == ['正常', '后移', '正常']", "text": "默认阈值均为三十二，判断方向不同。已有缓存命中不超过三十二才查临时树，队内匹配达到三十二才会加入暂缓集合。实验将两次查询的长度直接作为输入。若第一关未通过，第二个数只是用于对照的假设值。"}, {"name": "复原最终次序", "title": "最长命中也可能排最后吗？", "note": "暂缓项用特殊排序键放在末尾", "lab": ["复原最终次序", "到达顺序为甲乙丙，三者匹配长度分别为六、九、六，传入暂缓名单。", [["暂无后移", "乙甲丙", "没有人需要暂缓，九枚的乙排在最前，六枚的甲和丙继续按原有次序排列。"], ["只后移乙", "甲丙乙", "给乙贴上暂缓标记，即使它的匹配长度最大，也要排到两张普通工单之后。"], ["后移甲乙", "丙甲乙", "再把甲也列入名单，丙成为唯一的普通项，后面两张按甲先乙后的顺序等待。"]]], "quiz": ["若只有甲暂缓，最终次序是哪个？", ["乙丙甲", "丙乙甲", "甲乙丙"], 0, "乙最长先走，丙仍属普通项，最后才轮到甲。"], "code": "def ranked(held):\n    lens = {\"甲\":6,\"乙\":9,\"丙\":6}\n    def key(name):\n        if name in held:\n            return float(\"inf\")\n        return -lens[name]\n    return \"\".join(sorted(lens,key=key))\n\ncases = ['', '乙', '甲乙']\nresults = [ranked(x) for x in cases]\nprint(results)\nassert results == ['乙甲丙', '甲丙乙', '丙甲乙']", "text": "_sort_by_longest_prefix 以负匹配长度作为升序键，暂缓项统一给正无穷。下方直接提供暂缓集合，单独检验排序函数。甲和丙长度相同，乙原本最长。让乙进入暂缓集合后，它就要同时让出甲和丙的位置。"}], "outputs": ["['前缀', '先到', '先到']", "['前缀', '前缀', '先到']", "['排0用0', '排6用6', '排8用7']", "['正常', '后移', '正常']", "['乙甲丙', '甲丙乙', '丙甲乙']"]};
+const key='aiinfra19-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/371.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('还会走最长前缀优先吗？','配置最长前缀优先。开关一为启用基数树，零为关闭。色条为队列占一百二十八条的比例，最高显示满格。',[['队列长度',1,180,128],['树开关',0,1,1]],(n,on)=>[on&&n<=128?'按前缀排':'先来先服务',!on?'建策略时已回退。':n>128?'本轮队列超过阈值。':'还要检查同批相似请求。',Math.min(1,n/128)])
+</script></body></html>

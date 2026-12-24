@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>短问题全命中为何报告仍很低 · AI Infra 第十九季 第 378 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-19" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十九季 · 第 378 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-19"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../377/index.html">← 第 377 课</a><a href="../379/index.html">第 379 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第十九季　/　第 378 课</div>
+    <h1>缓存计量<span class="teal">：短问题全命中为何报告仍很低</span></h1>
+    <p>从单次请求的返回字段到累计计数器逐层核对，比较逐单平均和按词元加权的差别。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s19-bili="378" href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=18" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 378 课，短问题全命中为何报告仍很低">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:37</h2>
+    <a href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=18&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=18&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>定位回执字段</a>
+    <a href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=18&amp;t=90" target="_blank" rel="noopener noreferrer"><span>01:30</span>避免分块重记</a>
+    <a href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=18&amp;t=149" target="_blank" rel="noopener noreferrer"><span>02:29</span>逐单还是逐词</a>
+    <a href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=18&amp;t=208" target="_blank" rel="noopener noreferrer"><span>03:28</span>对累计值做差</a>
+    <a href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=18&amp;t=268" target="_blank" rel="noopener noreferrer"><span>04:28</span>拒绝无效窗口</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1xwSszQE1J/?p=18" target="_blank" rel="noopener noreferrer">第 378 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-378.srt" download="AI-Infra-378.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/378.md">图文教程</a>
+  <a href="../../season19/实验输出对照.html#lesson-378">实验输出对照</a>
+  <a href="../../season19/index.html">第十九季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-378-Colab.ipynb" download="AI-Infra-378-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-378-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>短工单可借的部分都借到了，报表里的命中率为什么还不到一成？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 拒绝无效窗口</h2>
+<p style="margin-top:8px">起点输入一千、缓存六百。保守检查负增量、空窗口和超出输入的增量。 依次试试「读数回退」、「完全没有变化」、「分子增长过多」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>读数回退 → 计数回退　一千变成四十，六百变成十，这两份读数可能跨过重启，先暂停本次比较。</li><li>完全没有变化 → 无样本　两项读数都和起点完全一样，窗口里没有新的输入词元，分母仍然为零。</li><li>分子增长过多 → 口径异常　若只增加十枚输入，却记了二十枚缓存，需要先核对两份统计的标签与时间范围。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">取两次同一实例、相同标签的计数快照，分别算本窗口总量和命中量。把结果和逐单回执对照，再模拟一次进程重启。这里计算的是缓存词元占输入词元的比例，想知道实际节时还要单独测量。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/sgl-project/sglang/blob/7ae368efde14f0b2abe769a5fbb99b8154b2a9b7/python/sglang/srt/managers/tokenizer_manager.py#L1566-L1689">SGLang v0.5.6 · tokenizer_manager.py · TokenizerManager._handle_batch_output ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/sgl-project/sglang/blob/7ae368efde14f0b2abe769a5fbb99b8154b2a9b7/python/sglang/srt/managers/schedule_batch.py#L1303-L1500">SGLang v0.5.6 · schedule_batch.py · ScheduleBatch.prepare_for_extend ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/sgl-project/sglang/blob/7ae368efde14f0b2abe769a5fbb99b8154b2a9b7/python/sglang/srt/metrics/collector.py#L954-L977">SGLang v0.5.6 · collector.py · TokenizerMetricsCollector.observe_one_finished_request ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/sgl-project/sglang/blob/7ae368efde14f0b2abe769a5fbb99b8154b2a9b7/python/sglang/srt/metrics/collector.py#L728-L952">SGLang v0.5.6 · collector.py · TokenizerMetricsCollector.__init__ ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season19/extras/README.md">第十九季拓展实验 · SGLang 源码与性能优化 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-19"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../377/index.html">← 第 377 课</a><a href="../379/index.html">第 379 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第十九季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 378, "starts": [0.0, 31.044, 89.672, 148.612, 208.176, 268.028], "duration": 336.54, "chaps": ["今天的任务", "定位回执字段", "避免分块重记", "逐单还是逐词", "对累计值做差", "拒绝无效窗口"], "pauses": [82.231, 141.01, 200.812, 259.626, 318.853], "steps": [{"name": "定位回执字段", "title": "生成的内容也要放进分母吗？", "note": "本例只按输入词元计量", "lab": ["定位回执字段", "输入十枚，缓存四枚，改变本次生成的长度，百分比保留整数。", [["生成一枚", "40%", "若只写一个词元就结束，原先十枚输入用了四枚缓存，比例是百分之四十。"], ["生成十枚", "40%", "把答复延长到十枚后，生成量已经和输入量一样多，但这次仍然只拿输入做分母。"], ["生成五十枚", "40%", "即使答复足足用去五十枚，缓存输入的比例也保持不变，解码成本应另算。"]]], "quiz": ["输入十枚、生成十枚、缓存四枚，本例占比多少？", ["百分之四十", "百分之十", "百分之二十"], 0, "分母只取输入十枚，四除以十得到百分之四十。"], "code": "def fraction(generated):\n    meta = {\"prompt_tokens\":10, \"cached_tokens\":4,\n            \"completion_tokens\":generated}\n    hit = meta[\"cached_tokens\"]\n    total = meta[\"prompt_tokens\"]\n    return f\"{hit/total:.0%}\"\n\ncases = [1, 10, 50]\nresults = [fraction(x) for x in cases]\nprint(results)\nassert results == ['40%', '40%', '40%']", "text": "对照 meta_info 中的 prompt_tokens、completion_tokens 和 cached_tokens。本格用前者作分母、最后一项作分子，特意把生成长度作为干扰变量。该比例只描述输入复用，不能拿来直接表示节省了多少端到端时间。"}, {"name": "避免分块重记", "title": "上一轮算的内容算新增命中吗？", "note": "本轮前缀先扣已处理部分", "lab": ["避免分块重记", "未回撤时比较前缀长和已经处理的长度，另测一次历史回撤标记。", [["初次前缀四枚", "新增4枚", "第一轮已经能借到四枚前缀，此前还没在这张工单上做过计算，四枚都可以登记。"], ["八枚早已算过", "新增0枚", "下一轮前缀上写着八枚，刚好等于此前处理过的长度，本次没有额外命中。"], ["带回撤历史", "新增0枚", "模拟曾经回撤过的请求，即便再次查到了八枚，这里的累计分支也不会再给它加八。"]]], "quiz": ["前缀十二枚，已处理八枚，无回撤历史，本次新增几枚？", ["十二枚", "八枚", "四枚"], 2, "本轮前缀长度扣去先前已经处理的八枚，增量为四。"], "code": "def increase(row):\n    prefix, done, retracted = row\n    add = 0 if retracted else prefix-done\n    return f\"新增{add}枚\"\n\ncases = [(4, 0, False), (8, 8, False), (8, 0, True)]\nresults = [increase(x) for x in cases]\nprint(results)\nassert results == ['新增4枚', '新增0枚', '新增0枚']", "text": "查看 prepare_for_extend 中对 cached_tokens 的累加和 already_computed 的更新。本格只返回当次增量，第三项表示是否留有回撤历史，未回撤样本满足前缀不短于已处理长度。跳过增量不代表抹去历史记录。"}, {"name": "逐单还是逐词", "title": "平均八成为何变成八个点？", "note": "先汇总分子分母再相除", "lab": ["逐单还是逐词", "两张短单均为五枚中四，另一张长单没有命中，调整长单输入。", [["长单十枚", "40%", "第三张只带十枚新内容，三张单合计二十枚，命中八枚还能占到百分之四十。"], ["长单三十枚", "20%", "把新内容加到三十枚，整批输入已经翻倍，原来借到的八枚只占百分之二十。"], ["长单九十枚", "8%", "最后一张带上九十枚新词元，总数刚好一百，八枚命中只剩百分之八的份额。"]]], "quiz": ["两张五枚中四加一张九十枚零中，整批按词元占比多少？", ["百分之五十三", "百分之八", "百分之八十"], 1, "共一百枚输入、八枚命中，汇总比例是百分之八。"], "code": "def pooled(long):\n    rows = [(5,4),(5,4),(long,0)]\n    seen = sum(n for n,h in rows)\n    hits = sum(h for n,h in rows)\n    return f\"{hits/seen:.0%}\"\n\ncases = [10, 30, 90]\nresults = [pooled(x) for x in cases]\nprint(results)\nassert results == ['40%', '20%', '8%']", "text": "每次完成时分别累计提示量和缓存量。三张单逐单算比例再平均，始终约为百分之五十三点三，而按输入长度加权会随长单增加而下降。两张短单已经借到普通生成可借的四枚，仍无法抵消九十枚全新输入的权重。"}, {"name": "对累计值做差", "title": "仪表上的大数字就是本小时吗？", "note": "对同标签的两次快照分别做差", "lab": ["对累计值做差", "起点总输入一千、缓存六百，三组终点属于同一实例且未重置。", [["增一百中八十", "80%", "第一组总输入多了一百，缓存多了八十，这一小段时间的占比达到百分之八十。"], ["增二百中八十", "40%", "下一组终点有相同的缓存读数，可总输入多了二百，算出的比例自然减半。"], ["增一百中零", "0%", "如果缓存总数一直停在六百，尽管它本身很大，本次窗口内也没有新增命中。"]]], "quiz": ["起点一千和六百，终点一千二百和六百四十，窗口比例多少？", ["百分之二十", "百分之四十", "百分之六十"], 0, "缓存增加四十，输入增加二百，四十除以二百为百分之二十。"], "code": "def window(end):\n    inputs, hits = end\n    di, dh = inputs-1000, hits-600\n    return f\"{dh/di:.0%}\"\n\ncases = [(1100, 680), (1200, 680), (1100, 600)]\nresults = [window(x) for x in cases]\nprint(results)\nassert results == ['80%', '40%', '0%']", "text": "observe_one_finished_request 把完成请求的数量加到相应计数器。实验假定两次读取属于同一实例和相同标签集合，窗口内没有重置。累计缓存从六百增加到六百八十，对应的是八十枚新增，不能拿终点六百八十去除新增输入。"}, {"name": "拒绝无效窗口", "title": "没有新请求能写零命中吗？", "note": "无样本与计数回退要单独标记", "lab": ["拒绝无效窗口", "起点输入一千、缓存六百。保守检查负增量、空窗口和超出输入的增量。", [["读数回退", "计数回退", "一千变成四十，六百变成十，这两份读数可能跨过重启，先暂停本次比较。"], ["完全没有变化", "无样本", "两项读数都和起点完全一样，窗口里没有新的输入词元，分母仍然为零。"], ["分子增长过多", "口径异常", "若只增加十枚输入，却记了二十枚缓存，需要先核对两份统计的标签与时间范围。"]]], "quiz": ["窗口内没有新输入也没有新缓存，应记什么？", ["全命中率", "无样本", "零命中率"], 1, "分母为零时无法定义本窗口比例，空闲也不同于全部未命中。"], "code": "def status(end):\n    n, h = end[0]-1000, end[1]-600\n    if n \u003c 0 or h \u003c 0:\n        return \"计数回退\"\n    if h > n:\n        return \"口径异常\"\n    return \"无样本\" if n == 0 else \"可计算\"\n\ncases = [(40, 10), (1000, 600), (1010, 620)]\nresults = [status(x) for x in cases]\nprint(results)\nassert results == ['计数回退', '无样本', '口径异常']", "text": "本格给计数器加一层独立验收。倒退可能来自重启、换实例或标签错配，没有流量则无法定义占比。若缓存增量超过输入增量也要求复核。只有两个端点还不能发现窗口内所有重启，真实观测还要保留时间序列和实例身份。"}], "outputs": ["['40%', '40%', '40%']", "['新增4枚', '新增0枚', '新增0枚']", "['40%', '20%', '8%']", "['80%', '40%', '0%']", "['计数回退', '无样本', '口径异常']"]};
+const key='aiinfra19-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/378.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('长单把占比拉低多少？','每张短单五枚中四枚，另有一张长单零命中。色条为整批词元命中占比。',[['短单数',1,24,2],['长单枚数',1,200,90]],(a,b)=>{let r=4*a/(5*a+b);return [(100*r).toFixed(1)+'%','总输入 '+(5*a+b)+' 枚，其中缓存 '+4*a+' 枚。',r]})
+</script></body></html>
