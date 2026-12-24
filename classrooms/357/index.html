@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>看一眼累计数能知道这分钟忙不忙吗 · AI Infra 第十八季 第 357 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-18" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第十八季 · 第 357 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-18"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../356/index.html">← 第 356 课</a><a href="../358/index.html">第 358 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第十八季　/　第 357 课</div>
+    <h1>指标采集<span class="teal">：看一眼累计数能知道这分钟忙不忙吗</span></h1>
+    <p>读懂三种监控记录，先匹配标签和时间窗，再用两次采样还原吞吐、排队与首词时间分布。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s18-bili="357" href="https://www.bilibili.com/video/BV1biSszbEmU/?p=17" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 357 课，看一眼累计数能知道这分钟忙不忙吗">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:19</h2>
+    <a href="https://www.bilibili.com/video/BV1biSszbEmU/?p=17&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1biSszbEmU/?p=17&amp;t=33" target="_blank" rel="noopener noreferrer"><span>00:33</span>识别类型</a>
+    <a href="https://www.bilibili.com/video/BV1biSszbEmU/?p=17&amp;t=93" target="_blank" rel="noopener noreferrer"><span>01:33</span>匹配标签</a>
+    <a href="https://www.bilibili.com/video/BV1biSszbEmU/?p=17&amp;t=147" target="_blank" rel="noopener noreferrer"><span>02:27</span>判断重置</a>
+    <a href="https://www.bilibili.com/video/BV1biSszbEmU/?p=17&amp;t=205" target="_blank" rel="noopener noreferrer"><span>03:25</span>读等待人数</a>
+    <a href="https://www.bilibili.com/video/BV1biSszbEmU/?p=17&amp;t=257" target="_blank" rel="noopener noreferrer"><span>04:17</span>拆开累计桶</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1biSszbEmU/?p=17" target="_blank" rel="noopener noreferrer">第 357 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-357.srt" download="AI-Infra-357.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/357.md">图文教程</a>
+  <a href="../../season18/实验输出对照.html#lesson-357">实验输出对照</a>
+  <a href="../../season18/index.html">第十八季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-357-Colab.ipynb" download="AI-Infra-357-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-357-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>十秒前累计一千个词元，现在累计一千二百个，面板该显示每秒多少？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 十次样本分到三个互斥区间</h2>
+<p style="margin-top:8px">累计值依次为六、九、十。 依次试试「不超过一百」、「中间段」、「超过二百五十」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>不超过一百 → 六次　取第一列。</li><li>中间段 → 三次　九减六。</li><li>超过二百五十 → 一次　十减九。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">使用实际指标前，先查部署版本在 /metrics 输出的类型、标签、单位和采样周期。这里用简化快照手算，遇到重启直接标记缺失。正式查询还要考虑多个副本、抓取间隔与重置补偿。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/vllm-project/vllm/blob/2a69949bdadf0e8942b7a1619b229cb475beef20/vllm/entrypoints/serve/instrumentator/metrics.py#L19">vLLM v0.19.0 · attach_router ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/vllm-project/vllm/blob/2a69949bdadf0e8942b7a1619b229cb475beef20/vllm/v1/metrics/loggers.py#L447">vLLM v0.19.0 · 等待请求数 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/vllm-project/vllm/blob/2a69949bdadf0e8942b7a1619b229cb475beef20/vllm/v1/metrics/loggers.py#L636">vLLM v0.19.0 · 生成词元计数器 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/vllm-project/vllm/blob/2a69949bdadf0e8942b7a1619b229cb475beef20/vllm/v1/metrics/loggers.py#L728">vLLM v0.19.0 · 首词时间桶 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://prometheus.io/docs/concepts/metric_types/">Prometheus 指标类型 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season18/extras/README.md">第十八季拓展实验 · vLLM 源码与部署实战 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-18"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../356/index.html">← 第 356 课</a><a href="../358/index.html">第 358 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第十八季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 357, "starts": [0.0, 33.012, 93.296, 147.484, 204.72, 256.556], "duration": 318.804, "chaps": ["今天的任务", "识别类型", "匹配标签", "判断重置", "读等待人数", "拆开累计桶"], "pauses": [85.162, 141.971, 197.884, 251.795, 302.719], "steps": [{"name": "识别类型", "title": "面板上的数字都能相减吗？", "note": "先读指标注册类型", "lab": ["选择指标用途", "先按用途决定读法。", [["当前等待", "仪表", "读取当前值。"], ["区间产量", "计数器", "先算新增。"], ["耗时分布", "直方图", "核对每个桶。"]]], "quiz": ["想知道这一刻有多少请求在等，先查哪种值？", ["等待仪表", "历史累计词元", "启动次数"], 0, "等待数可随请求进入和离开增减，直接描述采样时刻。"], "code": "types = {\"vllm:num_requests_waiting\":\"仪表\", \"vllm:generation_tokens\":\"计数器\",\n         \"vllm:time_to_first_token_seconds\":\"直方图\"}\nfor k,v in types.items():\n    print(k, v)\nassert set(types.values()) == {\"仪表\",\"计数器\",\"直方图\"}", "text": "沿 attach_router 定位指标端点，再对照 PrometheusStatLogger 的定义。示例保留源码中注册使用的名称，实际导出的计数序列可能带 _total 等后缀。检查采集文本里的 TYPE 与标签后再选查询方式。"}, {"name": "匹配标签", "title": "前后两张图是同一台吗？", "note": "只对齐完整标签相同的序列", "lab": ["新增固定二百个词元", "只改采样时间窗。", [["五秒", "每秒四十", "二百除五。"], ["十秒", "每秒二十", "二百除十。"], ["二十秒", "每秒十", "二百除二十。"]]], "quiz": ["十秒新增二百，平均每秒多少？", ["一百二十", "二十", "二百"], 1, "总增量除以十秒得到二十。"], "code": "a = {(\"甲\",0):1000, (\"乙\",0):8500}\nb = {(\"乙\",0):9000, (\"甲\",0):1200}\nk = (\"甲\",0)\ndelta = b[k] - a[k]\nrate = delta / 10\nprint(delta, rate)\nassert (delta,rate) == (200,20)", "text": "用模型与引擎构造教学序列键。字典的迭代次序可以变化，选定键后再做差才不依赖展示顺序。每秒新增量等于计数器增量除以经过秒数。这里假定同一实例持续运行，中间没有计数器重置。"}, {"name": "判断重置", "title": "计数下降是负吞吐吗？", "note": "异常时间窗先标为不可比", "lab": ["选择相邻采样", "同一对象起点一千。", [["终点一千间隔十秒", "零", "没有新增。"], ["终点十二间隔十秒", "缺失", "计数下降。"], ["终点一千二间隔零", "缺失", "无有效间隔。"]]], "quiz": ["一千降到十二，这个简化函数返回什么？", ["负吞吐", "零", "缺失"], 2, "读数回退，本例缺少还原完整增量的依据。"], "code": "def rate(a,b,t):\n    if b \u003c a or t \u003c= 0:\n        return None\n    return (b-a)/t\nr = [rate(1000,b,t) for b,t in [(1200,10),(12,10),(1200,0)]]\nprint(r)\nassert r == [20,None,None] and rate(1000,1000,10) == 0", "text": "只有两个累计读数时，下降提示发生重置、对象错配或其他采样问题。当前函数拒绝给出无法还原的速率。生产环境的 rate 查询可处理可见的计数器重置，但仍需要正确的时间序列与足够的采样点。"}, {"name": "读等待人数", "title": "少三人等于处理了三人吗？", "note": "变化量还受流入影响", "lab": ["队首五人，终点两人", "改变期间新进入等待队列的人数。", [["新增零", "离队三", "净少三。"], ["新增四", "离队七", "净少三。"], ["新增十", "离队十三", "净少三。"]]], "quiz": ["起点五，新增四，终点二，共离队几人？", ["七", "三", "九"], 0, "五加四减二得到七。"], "code": "before, after = 5, 2\nleft = [before+n-after for n in (0,4)]\nprint(left)\nassert left == [3,7]\nassert all(before+x-y == after for x,y in zip([0,4],left))", "text": "按守恒关系，起点人数加流入减流出等于终点人数。同样的净变化对应多组流入和流出。等待队列只是服务流程的一段，离开它可能进入计算阶段，也可能因取消而结束，不能直接替代成功请求数。"}, {"name": "拆开累计桶", "title": "三个桶能直接相加吗？", "note": "先做时间差，再做相邻桶差", "lab": ["十次样本分到三个互斥区间", "累计值依次为六、九、十。", [["不超过一百", "六次", "取第一列。"], ["中间段", "三次", "九减六。"], ["超过二百五十", "一次", "十减九。"]]], "quiz": ["高于一百且不超过二百五十毫秒的有几次？", ["九", "三", "六"], 1, "第二个累计值九减去第一个累计值六，得到三。"], "code": "before, after = [10,20,22], [16,29,32]\nc = [b-a for a,b in zip(before,after)]\nbins = [c[0], c[1]-c[0], c[2]-c[1]]\nprint(c, bins)\nassert bins == [6,3,1] and sum(bins) == c[-1]", "text": "经典直方图的 le 为包含端点的累计上界。源代码以秒注册阈值，0.1 和 0.25 分别对应一百与二百五十毫秒。课堂仅取两个有限上界和正无穷列，在同一无重置时间窗内先求列增量，再还原互斥区间。"}], "outputs": ["vllm:num_requests_waiting 仪表\nvllm:generation_tokens 计数器\nvllm:time_to_first_token_seconds 直方图", "200 20.0", "[20.0, None, None]", "[3, 7]", "[6, 9, 10] [6, 3, 1]"]};
+const key='aiinfra18-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/357.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('这段时间每秒生成多少词元？','起点为一千，假设同一实例和标签，期间没有重置。进度条以每秒五百个为满格。',[['终点累计数',1000,1500,1200],['间隔秒数',1,60,10]],(a,b)=>[( (a-1000)/b ).toFixed(2)+' 个每秒','区间新增 '+(a-1000)+' 个词元。',(a-1000)/b/500])
+</script></body></html>
