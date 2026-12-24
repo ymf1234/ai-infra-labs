@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>算法带宽为什么能和总线带宽不同 · AI Infra 第二十二季 第 435 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-22" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十二季 · 第 435 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-22"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../434/index.html">← 第 434 课</a><a href="../436/index.html">第 436 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二十二季　/　第 435 课</div>
+    <h1>通信测速<span class="teal">：算法带宽为什么能和总线带宽不同</span></h1>
+    <p>从元素数和计时样本复算两种带宽，检查校验列，再判断两份报告能不能公平比较。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s22-bili="435" href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=15" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 435 课，算法带宽为什么能和总线带宽不同">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:55</h2>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=15&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=15&amp;t=32" target="_blank" rel="noopener noreferrer"><span>00:32</span>认准一份数据</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=15&amp;t=97" target="_blank" rel="noopener noreferrer"><span>01:37</span>分开预热轮次</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=15&amp;t=157" target="_blank" rel="noopener noreferrer"><span>02:37</span>换成每秒字节</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=15&amp;t=220" target="_blank" rel="noopener noreferrer"><span>03:40</span>读懂折算系数</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=15&amp;t=284" target="_blank" rel="noopener noreferrer"><span>04:44</span>先把错项筛掉</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=15" target="_blank" rel="noopener noreferrer">第 435 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-435.srt" download="AI-Infra-435.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/435.md">图文教程</a>
+  <a href="../../season22/实验输出对照.html#lesson-435">实验输出对照</a>
+  <a href="../../season22/index.html">第二十二季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-435-Colab.ipynb" download="AI-Infra-435-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-435-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>同一张全归约成绩单，一栏写二十，另一栏写三十，哪栏算错了？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 保留最快的合格项</h2>
+<p style="margin-top:8px">甲五百、乙六百、丙四百微秒。乙始终通过，其余条件相同。 依次试试「甲有错，丙缺记录」、「甲修正通过，丙缺记录」、「三组都通过」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>甲有错，丙缺记录 → 乙胜出　只有乙完成且通过校验。</li><li>甲修正通过，丙缺记录 → 甲胜出　甲比乙快一百微秒。</li><li>三组都通过 → 丙胜出　丙耗时最少。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">给通信实验留一张能复算的原始表，写明集合操作、参与数、每份字节数、预热、计时方法和校验结果。比较同一工作负载时先看正确性和耗时，再利用带宽列分析规模变化。本课使用手填样本，没有运行显卡基准，折算带宽也不能代替物理端口计数。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/NVIDIA/nccl-tests/blob/master/README.md">NVIDIA NCCL Tests · 测试参数与预热 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md">NVIDIA NCCL Tests · 各集合操作的带宽口径 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/NVIDIA/nccl-tests/blob/master/src/all_reduce.cu">NVIDIA NCCL Tests · AllReduceGetBw 源码 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/NVIDIA/nccl-tests/blob/master/src/common.cu">NVIDIA NCCL Tests · CheckData 源码 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season22/extras/README.md">第二十二季拓展实验 · 高性能网络与通信 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-22"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../434/index.html">← 第 434 课</a><a href="../436/index.html">第 436 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十二季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 435, "starts": [0.0, 32.076, 96.848, 156.772, 220.128, 283.724], "duration": 354.636, "chaps": ["今天的任务", "认准一份数据", "分开预热轮次", "换成每秒字节", "读懂折算系数", "先把错项筛掉"], "pauses": [88.463, 148.885, 211.597, 275.128, 336.599], "steps": [{"name": "认准一份数据", "title": "四人参加就要乘四吗？", "note": "全归约先看每个参与者的输入", "lab": ["改一改元素宽度", "每份始终三百万个元素，十进制一兆字节为一百万字节。", [["每个两字节", "六兆字节", "三百万乘二。"], ["每个四字节", "十二兆字节", "与练习表相同。"], ["每个八字节", "二十四兆字节", "每份输入比四字节时翻倍。"]]], "quiz": ["全归约每位队员有三百万个四字节元素，算法带宽用哪个字节数？", ["三百万", "一千二百万", "四千八百万"], 1, "单份输入字节数等于元素个数乘元素宽度，不再乘参与者数。"], "code": "import struct\ncount = 3_000_000\nwidth = struct.calcsize(\"\u003cf\")\nsize = count * width\nprint(width, size, size * 4)\nassert (width, size, size * 4) == (4, 12_000_000, 48_000_000)", "text": "对照源码 AllReduceGetBw 的前两个参数，count 数元素，typesize 数每个元素的字节。用标准格式 \u003cf 算出宽度四，乘三百万得到 12,000,000 字节。再乘四得到所有输入合计 48,000,000 字节。两项都能核对，但前者才用于本题的算法带宽。"}, {"name": "分开预热轮次", "title": "第一次慢一倍该丢掉吗？", "note": "按事先约定的阶段取样", "lab": ["给慢轮换标签", "其余三轮为五百八十、六百、六百二十微秒，算正式均值。", [["一千二百为预热", "六百微秒", "只统计三次。"], ["一千二百也为正式", "七百五十微秒", "三千除以四。"], ["加一轮正式一千八百", "九百微秒", "原三轮加这轮共三千六百微秒。"]]], "quiz": ["按预先约定，六百二十微秒那轮算不算？", ["算，属于正式轮", "不算，只留最快轮", "不算，超过均值"], 0, "筛选依据是测量阶段，超过均值仍是有效正式样本。"], "code": "from statistics import mean\nrows = [(\"warm\",1200), (\"run\",580), (\"run\",600), (\"run\",620)]\ntimed = [v for k,v in rows\n         if k == \"run\"]\nus = mean(timed)\nmixed = mean(v for k,v in rows)\nprint(sum(timed), us, mixed)\nassert (len(timed), us, mixed) == (3, 600, 750)", "text": "练习记录用 warm 和 run 区分阶段，对应测试工具把预热排除在计时之外的思路。保留三次正式轮，合计 1,800 微秒，平均 600 微秒。把预热混入则平均 750 微秒。这里手算一份模拟的单次均值，实测还要记下迭代次数、聚合方式及不同进程耗时的汇总规则。"}, {"name": "换成每秒字节", "title": "六百微秒怎么换算速度？", "note": "时间换秒，字节换十亿", "lab": ["同一份数据换耗时", "每份固定十二兆字节，只改一次全归约的时间。", [["三百微秒", "40 GB/s", "十二兆字节除以零点零零零三秒即四百亿字节每秒。"], ["六百微秒", "20 GB/s", "时间变为两倍，速度减半。"], ["一千二百微秒", "10 GB/s", "十二兆字节除以零点零零一二秒。"]]], "quiz": ["直接用字节除以微秒，要再除几才能得到十进制 GB/s？", ["一百万", "八", "一千"], 2, "每微秒一字节相当于每秒一百万字节，距离十亿还差一千倍。"], "code": "from fractions import Fraction\nsize, us = 12_000_000, 600\nsec = Fraction(us, 10**6)\nrate = size / sec\nalg = rate / 10**9\nprint(float(sec), int(rate), float(alg))\nassert alg == Fraction(size, us * 1000) == 20", "text": "algbw 的单位按十进制 GB/s 计算。用 Fraction 表示 600 微秒对应的秒数，先得到每秒 20,000,000,000 字节，再除以十亿。另一条路径从每微秒 20,000 字节出发，除以一千得到同样的 20。两条路径计算的是等效工作速率，不能拿它当作网卡端口实测。"}, {"name": "读懂折算系数", "title": "二十怎么又变成三十？", "note": "总线带宽由集合类型和人数折算", "lab": ["给工作换类型", "四人组且算法带宽都假设为二十，按各自测试定义折算。", [["全归约", "30 GB/s", "系数为二乘四分之三。"], ["全收集", "15 GB/s", "系数为四分之三。"], ["归约分散", "15 GB/s", "只用全归约系数的一半。"]]], "quiz": ["四人全归约算法带宽二十，折算后是多少？", ["三十", "八十", "十五"], 0, "全归约系数为二乘三除以四，等于一点五，乘二十得到三十。"], "code": "def bus(n, alg):\n    factor = 2 * (n - 1) / n\n    return alg * factor\nvalues = [bus(n, 20) for n in (2,4,8)]\nprint(values)\nassert values == [20, 30, 35]", "text": "busbw 在全归约测试里用 algbw 乘以 2*(n-1)/n。固定算法带宽为 20 GB/s，组规模依次为二、四、八，结果为 20、30、35 GB/s。可对照源码函数中 factor 的赋值。这里控制的是换算条件，真实扩卡时消息大小、算法选择和耗时都可能变化。"}, {"name": "先把错项筛掉", "title": "最快那组可以直接获胜吗？", "note": "校验通过再比较相同条件的用时", "lab": ["保留最快的合格项", "甲五百、乙六百、丙四百微秒。乙始终通过，其余条件相同。", [["甲有错，丙缺记录", "乙胜出", "只有乙完成且通过校验。"], ["甲修正通过，丙缺记录", "甲胜出", "甲比乙快一百微秒。"], ["三组都通过", "丙胜出", "丙耗时最少。"]]], "quiz": ["丙组没有错误数记录，该怎么处理？", ["视作零错误", "补做校验再比", "直接算成一个错误"], 1, "缺少校验无法支持正确性结论，也没有证据说具体错了几个元素。"], "code": "rows = [(\"甲\",500,1), (\"乙\",600,0), (\"丙\",400,None)]\nvalid = [(us,k) for k,us,w in rows\n         if w == 0]\nbest = min(valid) if valid else None\nprint(valid, best)\nassert best == (600, \"乙\") and len(valid) == 1", "text": "用 None 记录未校验，用零表示已经按约定检查且错误数为零。筛选时显式判断 wrong == 0，避免把空值也当成通过。三组假设采用相同输入、归约操作和缓冲方式。检查输出只剩乙，再把丙改为零重试。真实测试应保留检查轮数和误差判据，零错误也仅指本次覆盖的样本。"}], "outputs": ["4 12000000 48000000", "1800 600 750", "0.0006 20000000000 20.0", "[20.0, 30.0, 35.0]", "[(600, '乙')] (600, '乙')"]};
+const key='aiinfra22-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/435.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('同一次全归约，两列差多少？','假设每个参与者处理一千二百万字节。固定时间改变人数只是在换算口径，并非预测真实扩卡性能。',[['参与者数',2,16,4],['单次耗时（微秒）',300,1500,600]],(n,t)=>{let a=12000/t,f=2*(n-1)/n;return ['算法带宽 '+a.toFixed(2)+' GB/s','系数 '+f.toFixed(3)+'，折算总线带宽 '+(a*f).toFixed(2)+' GB/s。',a*f/80]})
+</script></body></html>

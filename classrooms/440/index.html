@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>不用显卡能验证多进程通信吗 · AI Infra 第二十二季 第 440 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-22" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十二季 · 第 440 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-22"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../439/index.html">← 第 439 课</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二十二季　/　第 440 课</div>
+    <h1>第二十二季综合实战<span class="teal">：不用显卡能验证多进程通信吗</span></h1>
+    <p>真的启动四个本地子进程，逐列归约两种镜头数量。再放进缺席、次序颠倒和异常退出，检验错误能否被准确识别。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s22-bili="440" href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=20" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 440 课，不用显卡能验证多进程通信吗">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:05</h2>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=20&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=20&amp;t=35" target="_blank" rel="noopener noreferrer"><span>00:35</span>写下双列基准</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=20&amp;t=97" target="_blank" rel="noopener noreferrer"><span>01:37</span>启动四个进程</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=20&amp;t=160" target="_blank" rel="noopener noreferrer"><span>02:40</span>核查两轮顺序</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=20&amp;t=225" target="_blank" rel="noopener noreferrer"><span>03:45</span>检查每张回执</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=20&amp;t=289" target="_blank" rel="noopener noreferrer"><span>04:49</span>让错误真的发生</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=20" target="_blank" rel="noopener noreferrer">第 440 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-440.srt" download="AI-Infra-440.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/440.md">图文教程</a>
+  <a href="../../season22/实验输出对照.html#lesson-440">实验输出对照</a>
+  <a href="../../season22/index.html">第二十二季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-440-Colab.ipynb" download="AI-Infra-440-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-440-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>球馆四个机位凑齐了二十二段录像，为什么导演还不给这次同步签字？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 同时对照两类证据</h2>
+<p style="margin-top:8px">要求退出状态为零且回执完整，观察三个子进程样本。 依次试试「正常且有数字」、「正常但没有数字」、「有数字却异常」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>正常且有数字 → 通过　两个条件同时满足。</li><li>正常但没有数字 → 缺项　只有退出凭据。</li><li>有数字却异常 → 异常　退出状态七需要继续排查。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">把课堂的五格都跑通以后，到实战拓展里启动四个持续工作的本地进程。先看正常回执，再分别制造漏单、次序错误和异常退出。教学程序只验证整数语义和本机通信协议。真实显卡的集合通信、跨机器链路、缓冲区可见性与带宽仍需在对应设备上实测。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://docs.python.org/3/library/subprocess.html#subprocess.run">Python 标准库 · 子进程、超时与退出状态 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://docs.python.org/3/library/multiprocessing.html#pipes-and-queues">Python 标准库 · 进程与管道 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/usage/collectives.html">NVIDIA NCCL · 归约与全归约结果 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/usage/groups.html">NVIDIA NCCL · 集合操作顺序 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season22/extras/README.md">第二十二季拓展实验 · 高性能网络与通信 ↗</a></p></details></section>
+<p class="report-link"><a href="../../season22/结课验收台.html">打开结课验收台 →</a></p>
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-22"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../439/index.html">← 第 439 课</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十二季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 440, "starts": [0.0, 34.812, 96.512, 160.084, 225.336, 289.028], "duration": 364.716, "chaps": ["今天的任务", "写下双列基准", "启动四个进程", "核查两轮顺序", "检查每张回执", "让错误真的发生"], "pauses": [87.537, 150.212, 214.784, 278.798, 344.553], "steps": [{"name": "写下双列基准", "title": "二十二段全对就够了吗？", "note": "先按清晰和待复核两列分别求和", "lab": ["改一台机位的填法", "四台的正确两列合计十和十二，分别观察只改某一行的结果。", [["保持原样", "十和十二", "清晰列与待复核列都正确。"], ["一号两列互换", "十三和九", "把二和五交换让首列多三段。"], ["二号两列互换", "九和十三", "把三和二交换让首列少一段。"]]], "quiz": ["一号的两列对调以后，靠什么发现错误？", ["只查镜头总数", "分别核对两列", "只数机位数量"], 1, "十三加九仍为二十二，按列检查才知道两项都偏离了十和十二。"], "code": "rows = [(1,1), (2,5), (3,2), (4,4)]\ndef totals(rows):\n    clear = sum(a for a,b in rows)\n    check = sum(b for a,b in rows)\n    return clear, check\n\ndef swap(i):\n    changed = rows.copy()\n    changed[i] = changed[i][::-1]\n    return totals(changed)\n\nclean, one, two = totals(rows), swap(1), swap(2)\nprint(clean, one, two)\nassert (clean, one, two) == ((10,12), (13,9), (9,13))\nassert sum(clean) == sum(one) == sum(two) == 22", "text": "先约定每台的上报顺序是清晰在前、待复核在后，两类互斥，每段只登记一次。用 totals 分别沿两列相加。单次交换列的位置不会改变总段数，却会改变两项各自的结果。要发现这种错误，基准必须来自独立核对过的原始标注，不能拿同一份已经写反的上报表再算一遍。"}, {"name": "启动四个进程", "title": "谁在数每台拍到的片段？", "note": "子进程做局部计数父进程逐列归约", "lab": ["给机位换三串标记", "每个字符代表一段录像，一为清晰，零为待复核。", [["一零", "一和一", "两类各有一段。"], ["一一零零零零零", "二和五", "一号共有七段。"], ["一一一零零", "三和二", "二号共有五段。"]]], "quiz": ["子进程收到一一零零零，应该报出哪一对数量？", ["二和三", "三和二", "五和零"], 0, "两个一代表两段清晰，三个零代表三段待复核，列的顺序事先已经约定。"], "code": "import subprocess, sys\nfrom concurrent.futures import ThreadPoolExecutor\nflags = [\"10\", \"1100000\", \"11100\", \"11110000\"]\nworker = \"\"\"import sys\nrank, bits = sys.argv[1:]\nprint(rank, bits.count(\"1\"), bits.count(\"0\"))\n\"\"\"\ndef local(rank):\n    args = [sys.executable, \"-IB\"]\n    p = subprocess.run(args + [\"-c\", worker, str(rank), flags[rank]],\n                       capture_output=True, check=True, timeout=10, text=True)\n    return tuple(map(int, p.stdout.split()))\n\nwith ThreadPoolExecutor(max_workers=4) as pool:\n    reports = list(pool.map(local, range(4)))\nassert sorted(i for i,a,b in reports) == [0,1,2,3]\ntotal = tuple(sum(row[i] for row in reports) for i in (1,2))\nprint(reports, total)\nassert total == (10,12)", "text": "每个子进程从命令参数读取机位号和一串标注，把局部计数写入标准输出。subprocess.run 等待该进程结束并检查退出状态，四个调用由线程池并发管理。主程序收齐四份编号后逐列相加。这一格实际运行的是集中归约，合计暂时只存在父进程里，尚未传回四个成员。"}, {"name": "核查两轮顺序", "title": "消息相同就能换个次序吗？", "note": "允许不同成员交错但每位先报再签", "lab": ["找出二号的第一处偏差", "其他三台都按先报后签完成，检查二号的消息列表。", [["先报后签", "本地次序通过", "两条消息符合计划。"], ["只有上报", "缺少签收", "完成条件尚不满足。"], ["先签后报", "顺序错误", "两种消息都在但位置反了。"]]], "quiz": ["不同机位的上报互换到达位置要拒绝吗？", ["任何交换都拒绝", "应该只检查最后一张", "本例允许各机位交错"], 2, "按机位分别跟踪上报和签收，成员之间可以交错，到达顺序不等于组内的操作计划。"], "code": "from collections import Counter\ndef audit(trace):\n    plan = [\"报\", \"签\"]\n    groups = [[] for _ in range(4)]\n    for i, phase in trace:\n        if i not in range(4):\n            return \"编号\"\n        groups[i].append(phase)\n    needed = Counter(plan)\n    for row in groups:\n        if Counter(row) != needed:\n            return \"缺项或重复\"\n        if row != plan:\n            return \"顺序\"\n    return \"通过\"\n\nbase = [(i,p) for p in \"报签\" for i in (3,1,2,0)]\nmissing = base[:6] + base[7:]\nduplicate = missing + [(2,\"报\")]\nwrong = base.copy()\nwrong[2], wrong[6] = wrong[6], wrong[2]\nobserved = [audit(t) for t in [base, missing, duplicate, wrong]]\nprint(observed)\nassert observed == [\"通过\",\"缺项或重复\",\"缺项或重复\",\"顺序\"]", "text": "本格输入是预先写好的事件轨迹，专门隔离顺序问题。把每个机位看到的事件按原次序追加到自己的列表，用 Counter 检查消息和重数，再检查顺序。若先按操作名排序，先签后报的证据就会消失。这个判据只保证单个成员按约定行动，完整的两阶段隔离留给配套多进程工程。"}, {"name": "检查每张回执", "title": "父进程算对就算全员拿到吗？", "note": "每台独立确认完整的双列结果", "lab": ["检查二号回读内容", "四张回执编号已经全部对齐，二号应收到十和十二两列。", [["十和十二", "完整", "两项都正确。"], ["只有十", "缺少一列", "不能因有回执就通过。"], ["十二和十", "列次序错", "同样二十二段却含义相反。"]]], "quiz": ["仅有父进程拿到合计，能证明全员都收到吗？", ["可以直接证明", "还要逐台确认", "只查最后一个机位"], 1, "集中归约只说明汇总点拿到结果，四名成员是否取得相同副本需要各自回读。"], "code": "def wrong_ranks(rank_two):\n    expected = (10,12)\n    received = [expected]*4\n    received[2] = rank_two\n    return [i for i,v in enumerate(\n        received) if v != expected]\n\ncases = [(10,12), (10,), (12,10)]\nbad = [wrong_ranks(x) for x in cases]\nprint(bad)\nassert bad == [[], [2], [2]]", "text": "用 wrong_ranks 从四张模拟回执中筛出内容不一致的成员。元组逐项比较既能发现长度不合，也能发现顺序错误。父进程汇总再逐台回传可以演示整数全归约的结果约定，但它采用中心汇集的拓扑，不能据此认定真实通信库也采用这条路线，更不能从本例推导设备端的吞吐率。"}, {"name": "让错误真的发生", "title": "留下一行正确数字还能失败吗？", "note": "同时检查退出状态与回执内容", "lab": ["同时对照两类证据", "要求退出状态为零且回执完整，观察三个子进程样本。", [["正常且有数字", "通过", "两个条件同时满足。"], ["正常但没有数字", "缺项", "只有退出凭据。"], ["有数字却异常", "异常", "退出状态七需要继续排查。"]]], "quiz": ["标准输出正确但退出状态是七，本次怎么办？", ["按异常处理", "有数字就通过", "把状态改成零"], 0, "非零状态由子程序明确报告，正确的部分输出不能替代正常退出检查。"], "code": "import subprocess, sys\nchild = \"\"\"import sys\nmode = sys.argv[1]\nif mode != \"empty\":\n    print(10, 12, flush=True)\nsys.exit(7 if mode == \"fail\" else 0)\n\"\"\"\ndef inspect(mode):\n    p = subprocess.run([sys.executable, \"-IB\", \"-c\", child, mode],\n                       timeout=10, capture_output=True, text=True)\n    if p.returncode != 0:\n        return \"异常\"\n    if not p.stdout.strip():\n        return \"缺项\"\n    return \"通过\" if p.stdout.split() == [\"10\",\"12\"] else \"错值\"\n\nresults = [inspect(x) for x in (\"ok\",\"empty\",\"fail\")]\nprint(results)\nassert results == [\"通过\",\"缺项\",\"异常\"]", "text": "subprocess.run 返回的退出状态与标准输出是两份独立证据。这里真的启动三次固定的 Python 程序，模拟正常交付、没有输出、先打印正确答案再以非零状态退出。最后一种情况特意保留正确数字来检验优先级。还可以在实战拓展中加入迟到、错序和一张重复回执，复核整组是否会拒绝错误结果。"}], "outputs": ["(10, 12) (13, 9) (9, 13)", "[(0, 1, 1), (1, 2, 5), (2, 3, 2), (3, 4, 4)] (10, 12)", "['通过', '缺项或重复', '缺项或重复', '顺序']", "[[], [2], [2]]", "['通过', '缺项', '异常']"]};
+const key='aiinfra22-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/440.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('清晰和待复核各有多少段？','固定零到二号机位共六段清晰、八段待复核。分别调节三号的两列。色条表示全部镜头里清晰的占比。',[['三号清晰段数',0,20,4],['三号待复核段数',0,20,4]],(a,b)=>{let x=6+a,y=8+b;return ['清晰 '+x+' 段，待复核 '+y+' 段','共 '+(x+y)+' 段。四份回执都应包含同一对结果。',x/(x+y)]})
+</script></body></html>

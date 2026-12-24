@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一次发送为何拆成了好几次读取 · AI Infra 第二十二季 第 423 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-22" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十二季 · 第 423 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-22"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../422/index.html">← 第 422 课</a><a href="../424/index.html">第 424 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二十二季　/　第 423 课</div>
+    <h1>字节流分帧<span class="teal">：一次发送为何拆成了好几次读取</span></h1>
+    <p>设计两字节长度前缀，在不同切分位置恢复两条消息，识别半截记录并通过本机套接字复核。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s22-bili="423" href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=3" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 423 课，一次发送为何拆成了好几次读取">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:08</h2>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=3&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=3&amp;t=33" target="_blank" rel="noopener noreferrer"><span>00:33</span>藏起来的纸边</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=3&amp;t=98" target="_blank" rel="noopener noreferrer"><span>01:38</span>头部装什么</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=3&amp;t=163" target="_blank" rel="noopener noreferrer"><span>02:43</span>在半条处停手</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=3&amp;t=225" target="_blank" rel="noopener noreferrer"><span>03:45</span>让切点到处跑</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=3&amp;t=291" target="_blank" rel="noopener noreferrer"><span>04:51</span>真的收一次尾包</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=3" target="_blank" rel="noopener noreferrer">第 423 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-423.srt" download="AI-Infra-423.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/423.md">图文教程</a>
+  <a href="../../season22/实验输出对照.html#lesson-423">实验输出对照</a>
+  <a href="../../season22/index.html">第二十二季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-423-Colab.ipynb" download="AI-Infra-423-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-423-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>发了两次比分，接收端只捧回一串数字，它怎么知道该从哪里切开？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 一次连接只交一条</h2>
+<p style="margin-top:8px">正文最多八字节，流已结束，先预测检查结论。 依次试试「仅一字节头」、「声称正文九字节」、「声称两字节实收两字节」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>仅一字节头 → 记录截断　头部尚不完整。</li><li>声称正文九字节 → 长度超限　超过约定的八。</li><li>声称两字节实收两字节 → 完整　长度与实收一致。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">检查自己的协议时，除了写下头部格式，还要规定长度单位、最大值和读到半条就断开的处理方式。先用固定字节序列穷举切点，再拿本机连接验证完整路径。本课的套接字对不经过外部网络，不能据此判断真实网络怎样分段或有多快。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://www.rfc-editor.org/rfc/rfc9293.html">RFC 9293 · TCP 字节流服务 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://docs.python.org/3/howto/sockets.html">Python · Socket 编程指南 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://docs.python.org/3/library/struct.html">Python · struct 的网络字节序 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://docs.python.org/3/library/socket.html">Python · socketpair 本地连接 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season22/extras/README.md">第二十二季拓展实验 · 高性能网络与通信 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-22"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../422/index.html">← 第 422 课</a><a href="../424/index.html">第 424 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十二季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 423, "starts": [0.0, 32.988, 98.288, 162.916, 225.144, 290.996], "duration": 367.644, "chaps": ["今天的任务", "藏起来的纸边", "头部装什么", "在半条处停手", "让切点到处跑", "真的收一次尾包"], "pauses": [90.376, 155.138, 218.203, 282.531, 350.608], "steps": [{"name": "藏起来的纸边", "title": "数字一二三能拆出几种答案？", "note": "有序字节不携带发送边界", "lab": ["只看合并结果", "假设没有任何分隔规则，先预测两次发送拼成的字节。", [["十二接三", "一二三", "第一段有两位。"], ["一接二十三", "一二三", "第二段有两位。"], ["三接十二", "三一二", "顺序仍然保留。"]]], "quiz": ["只拿到一二三三个数字，能确定两条消息的分界吗？", ["在一之后", "在二之后", "不能确定"], 2, "两组不同输入拼接后完全一样，原始分界没有编码进去。"], "code": "a = [b\"12\", b\"3\"]\nb = [b\"1\", b\"23\"]\nstream = b\"\".join(a)\nprint(a, b, stream)\nassert a != b and stream == b\"\".join(b) == b\"123\"", "text": "比较两组不同的字节数组，用空字节串执行 join。两组输入不同却得到同一个结果，证明拼接操作丢失了边界。TCP 为应用提供有序字节流，不能假设每次发送对应一次读取。这个例子只在内存里复现歧义，真实应用还可以选择固定长度、转义分隔符或长度前缀来明确边界。"}, {"name": "头部装什么", "title": "一个球字究竟占几个位置？", "note": "先编码正文，再按字节计长", "lab": ["把尺子换成字节", "两个头字节另算，先估每个字符串的正文长度。", [["数字十二", "两字节", "两个数字字符各占一。"], ["一个球字", "三字节", "该字按约定编码占三。"], ["球字接数字三", "四字节", "三加一得到四。"]]], "quiz": ["本例规定头部只记正文，球字要填几？", ["三", "一", "五"], 0, "球字用 UTF-8 编成三个字节，另有两字节头部。"], "code": "import struct\nbody = \"球\".encode(\"utf-8\")\nhead = struct.pack(\"!H\", len(body))\nframe = head + body\nn, = struct.unpack(\"!H\", frame[:2])\nprint(len(\"球\"), head.hex(), n, len(frame))\nassert (head.hex(), n, len(frame)) == (\"0003\", 3, 5)\nassert frame[2:2+n].decode(\"utf-8\") == \"球\"", "text": "先把字符串按 UTF-8 编码。字符数是一，正文长度是三，整帧长度是五。用 struct 的 !H 写一个按网络字节序排列的无符号短整数，头部应为十六进制 0003。解包结果是元组，取首项作为长度，随后核对切出的字节数与解码文本，避免把字符数误当成字节数。"}, {"name": "在半条处停手", "title": "读到五个字节能交几条？", "note": "缓冲区保留未消费的后缀", "lab": ["改变首次读取量", "十二号帧四字节，三号帧三字节，按顺序相接。", [["首次三字节", "不交付", "第一条正文还缺一个字节。"], ["首次六字节", "交一留二", "第二条只有头部。"], ["首次七字节", "交两条", "两条正文都完整。"]]], "quiz": ["第一批五个字节处理后还应留下多少？", ["零", "一个字节", "两个字节"], 1, "完整的十二号占四个字节，第五个属于下一帧。"], "code": "def take(buf):\n    out = []\n    while len(buf) >= 2:\n        n = int.from_bytes(buf[:2], \"big\")\n        if len(buf) \u003c n + 2:\n            break\n        out.append(buf[2:2+n])\n        buf = buf[2+n:]\n    return out, buf\nwire = bytes.fromhex(\"0002 3132 0001 33\")\na, rest = take(wire[:5])\nb, last = take(rest + wire[5:])\nprint(a, rest.hex(), b, last)\nassert (a, rest, b, last) == ([b\"12\"], b\"\\0\", [b\"3\"], b\"\")", "text": "两条记录编码后共七个字节。循环开始前先检查缓存是否够两字节头部，再读出正文长度。只有整帧齐备时才切走头和正文，否则原封不动保留剩余内容。把首次切点放在第五格，核对首轮尾巴的十六进制为 00，次轮还原三号。若改成第三格，首次应保留全部三个字节。"}, {"name": "让切点到处跑", "title": "怎么验证每种拼接都能读对？", "note": "七个字节之间有六处可切", "lab": ["数出所有切法", "连续字节不允许换序或加入空段，先数内部间隙。", [["一个字节", "一种", "没有可切间隙。"], ["三个字节", "四种", "两个间隙各有两种选择。"], ["五个字节", "十六种", "四个间隙独立选择。"]]], "quiz": ["改为四个字节且各段非空，一共多少种切法？", ["四种", "十六种", "八种"], 2, "有三个内部间隙，每处独立选择是否切开，二的三次方为八。"], "code": "from itertools import product\nwire = bytes.fromhex(\"0002 3132 0001 33\")\nchoices = product([0, 1], repeat=6)\npassed = 0\nfor flags in choices:\n    stops = [i for i, flag in enumerate(flags, 1) if flag] + [7]\n    start, buf, out = 0, b\"\", []\n    for end in stops:\n        buf += wire[start:end]\n        start = end\n        while len(buf) >= 2:\n            size = 2 + int.from_bytes(buf[:2], \"big\")\n            if len(buf) \u003c size:\n                break\n            out.append(buf[2:size])\n            buf = buf[size:]\n    assert out == [b\"12\", b\"3\"] and not buf\n    passed += 1\nprint(passed)\nassert passed == 64", "text": "用 product 枚举六个布尔选择，把为真的间隙作为切点，并始终添加末尾位置。逐段向缓存追加，完整帧可以连续取出，半帧等待下一段。每一轮都检查有序结果和空尾巴这两个条件。六十四组全部成功说明这条短样本不受读取切分影响，不能替代对错误长度和截断输入的检查。"}, {"name": "真的收一次尾包", "title": "对端关了，半条消息还等吗？", "note": "区分正常结束、截断与越界", "lab": ["一次连接只交一条", "正文最多八字节，流已结束，先预测检查结论。", [["仅一字节头", "记录截断", "头部尚不完整。"], ["声称正文九字节", "长度超限", "超过约定的八。"], ["声称两字节实收两字节", "完整", "长度与实收一致。"]]], "quiz": ["头部说正文两字节，收到一字节后确认流已结束，怎么办？", ["报告记录截断", "补一个数字零", "继续等下一条"], 0, "对端已经结束写入，缺失的正文无法靠继续读取补齐。"], "code": "import socket\ndef trial(sample):\n    a, b = socket.socketpair()\n    with a, b:\n        a.settimeout(5)\n        b.settimeout(5)\n        a.sendall(sample)\n        a.shutdown(socket.SHUT_WR)\n        buf = b\"\"\n        while True:\n            part = b.recv(2)\n            if not part:\n                break\n            buf += part\n    if len(buf) \u003c 2:\n        return \"截断\"\n    n = int.from_bytes(buf[:2], \"big\")\n    if n > 8:\n        return \"超限\"\n    if len(buf) > n + 2:\n        return \"多余\"\n    return \"完整\" if len(buf) == n + 2 else \"截断\"\ncases = [\"00023132\", \"000231\", \"0009\"]\nstatus = [trial(bytes.fromhex(s)) for s in cases]\nprint(status)\nassert status == [\"完整\", \"截断\", \"超限\"]", "text": "用 socketpair 创建只供本机使用的连接。写端发送短样本后关闭写方向，读端循环接收，直至本次非零长度读取返回空字节串。检查头部是否完整、声明长度是否超过八以及正文数量是否相符。三组样本分别检验正常交付、提前结束和非法长度，套接字对只用来核实流式读写语义。"}], "outputs": ["[b'12', b'3'] [b'1', b'23'] b'123'", "1 0003 3 5", "[b'12'] 00 [b'3'] b''", "64", "['完整', '截断', '超限']"]};
+const key='aiinfra22-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/423.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('这段缓存能交几条消息？','每条都有两字节长度头，正文等长。从完整帧的开头开始读。',[['缓存字节',0,80,7],['每条正文字节',1,18,3]],(n,b)=>{let size=b+2,k=Math.floor(n/size),r=n%size;return ['完整 '+k+' 条','剩 '+r+' 字节，'+(r===0?'正好位于边界。':r===1?'长度头还差一字节。':'还差 '+(size-r)+' 个正文字节。'),n?k*size/n:0]})
+</script></body></html>

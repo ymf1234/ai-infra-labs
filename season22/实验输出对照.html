@@ -1,0 +1,994 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第二十二季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第二十二季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。不同设备和版本可能产生数值差异，优先检查形状、趋势和断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-421">第 421 课　通信账本</option><option value="lesson-422">第 422 课　延迟与带宽</option><option value="lesson-423">第 423 课　字节流分帧</option><option value="lesson-424">第 424 课　在途窗口</option><option value="lesson-425">第 425 课　远程内存</option><option value="lesson-426">第 426 课　收发队列</option><option value="lesson-427">第 427 课　远程读写</option><option value="lesson-428">第 428 课　完成队列</option><option value="lesson-429">第 429 课　设备直通</option><option value="lesson-430">第 430 课　通信组契约</option><option value="lesson-431">第 431 课　广播与归约</option><option value="lesson-432">第 432 课　分块归约</option><option value="lesson-433">第 433 课　环形通信</option><option value="lesson-434">第 434 课　按目的地交换</option><option value="lesson-435">第 435 课　通信测速</option><option value="lesson-436">第 436 课　分层通信</option><option value="lesson-437">第 437 课　梯度分桶</option><option value="lesson-438">第 438 课　计算通信重叠</option><option value="lesson-439">第 439 课　慢进程排查</option><option value="lesson-440">第 440 课　第二十二季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-421"><div class="eyebrow">第 421 课　通信账本</div><h2>千兆链路传一张照片到底要多久</h2><p>分别按链路比特率和应用交付字节计算传输下界与有效吞吐，用一组重传记录核对差额。</p><a href="../classrooms/421/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-421-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>千兆能搬多少字节？</h3><details><summary>查看第 1 格代码</summary><pre class="code">bps = 1_000_000_000
+size = 5_000_000
+byte_rate = bps // 8
+bits = size * 8
+print(byte_rate, bits, bps // bits)
+assert byte_rate == 125_000_000 and bits == 40_000_000
+assert bps // bits == byte_rate // size == 25</pre></details><pre>125000000 40000000 25</pre><p><strong>核对要点</strong>　比特率除以八再和文件比较</p></section>
+<section><h3><b>02</b>五十毫秒够发送吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from fractions import Fraction
+bits = 5_000_000 * 8
+sec = Fraction(bits, 10**9)
+ms = sec * 1000
+print(sec, ms, 50 - ms)
+assert ms == 40 and 30 &lt; ms &lt; 50</pre></details><pre>1/25 40 10</pre><p><strong>核对要点</strong>　先按载荷计算理想串行化时间</p></section>
+<section><h3><b>03</b>二进制前缀多出多少？</h3><details><summary>查看第 3 格代码</summary><pre class="code">decimal = 5 * 10**6
+binary = 5 * 2**20
+gap = binary - decimal
+extra_ms = gap * 1000 / 125_000_000
+print(decimal, binary, gap, round(extra_ms, 3))
+assert gap == 242_880 and round(extra_ms, 3) == 1.943</pre></details><pre>5000000 5242880 242880 1.943</pre><p><strong>核对要点</strong>　用原始字节数消除歧义</p></section>
+<section><h3><b>04</b>发了六块，只交付几块？</h3><details><summary>查看第 4 格代码</summary><pre class="code">sent = [1, 2, 3, 3, 4, 5]
+seen = set(sent)
+block = 10**6
+traffic = len(sent) * block
+unique = len(seen) * block
+print(traffic, unique, traffic - unique)
+assert seen == set(range(1, 6)) and traffic == 6_000_000 and unique == 5_000_000</pre></details><pre>6000000 5000000 1000000</pre><p><strong>核对要点</strong>　同一位置的重复内容只算一次</p></section>
+<section><h3><b>05</b>链路很忙就能准时吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from fractions import Fraction
+elapsed = Fraction(60, 1000)
+offered = 6 / elapsed
+good = 5 / elapsed
+target = 5 / Fraction(50, 1000)
+print(offered, round(float(good), 2), target)
+assert good &lt; target == offered == 100
+assert good == Fraction(250, 3)</pre></details><pre>100 83.33 100</pre><p><strong>核对要点</strong>　统一计时区间再算有效吞吐</p></section>
+</article>
+<article id="lesson-422"><div class="eyebrow">第 422 课　延迟与带宽</div><h2>小消息慢，换更快的线管用吗</h2><p>用两条合成记录反推固定开销与单位传输时间，再用第三条记录检查模型在哪个区间失效。</p><a href="../classrooms/422/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-422-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>多发四千字节多等多久？</h3><details><summary>查看第 1 格代码</summary><pre class="code">small = (1000, 11)
+large = (5000, 15)
+db = large[0] - small[0]
+dt = large[1] - small[1]
+rate = db / dt
+print(db, dt, rate)
+assert (db, dt, rate) == (4000, 4, 1000)</pre></details><pre>4000 4 1000.0</pre><p><strong>核对要点</strong>　用耗时差消去相同的固定项</p></section>
+<section><h3><b>02</b>没有载荷也要付出什么？</h3><details><summary>查看第 2 格代码</summary><pre class="code">speed = 1000
+rows = [(1000, 11), (5000, 15)]
+fixed = [t - n / speed for n, t in rows]
+mid = fixed[0] + 3000 / speed
+print(fixed, mid)
+assert fixed == [10, 10] and mid == 13</pre></details><pre>[10.0, 10.0] 13.0</pre><p><strong>核对要点</strong>　用总时长减去按量传输的部分</p></section>
+<section><h3><b>03</b>该先减启动还是加带宽？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def quote(n):
+    a = 5 + n / 1000
+    b = 10 + n / 2000
+    return a, b
+results = [quote(n) for n in (1000, 10000, 100000)]
+print(results)
+assert results == [(6, 10.5), (15, 15), (105, 60)]</pre></details><pre>[(6.0, 10.5), (15.0, 15.0), (105.0, 60.0)]</pre><p><strong>核对要点</strong>　把两种方案的节省量直接相减</p></section>
+<section><h3><b>04</b>两点都对就能大胆外推吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">predict = 10 + 20000 / 1000
+observed = [42, 27]
+delta = [t - predict for t in observed]
+ok = [abs(d) &lt;= 3 for d in delta]
+print(predict, delta, ok)
+assert delta == [12, -3] and ok == [False, True]</pre></details><pre>30.0 [12.0, -3.0] [False, True]</pre><p><strong>核对要点</strong>　留出新长度检验模型误差</p></section>
+<section><h3><b>05</b>为什么还要单看往返时间？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from fractions import Fraction
+bps = 8_000_000_000
+rtt = Fraction(2, 1000)
+volume = bps * rtt / 8
+print(volume, volume / 500_000)
+assert volume == 2_000_000 and volume / 500_000 == 4</pre></details><pre>2000000 4</pre><p><strong>核对要点</strong>　带宽时延积给出在途量参照</p></section>
+</article>
+<article id="lesson-423"><div class="eyebrow">第 423 课　字节流分帧</div><h2>一次发送为何拆成了好几次读取</h2><p>设计两字节长度前缀，在不同切分位置恢复两条消息，识别半截记录并通过本机套接字复核。</p><a href="../classrooms/423/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-423-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>数字一二三能拆出几种答案？</h3><details><summary>查看第 1 格代码</summary><pre class="code">a = [b&quot;12&quot;, b&quot;3&quot;]
+b = [b&quot;1&quot;, b&quot;23&quot;]
+stream = b&quot;&quot;.join(a)
+print(a, b, stream)
+assert a != b and stream == b&quot;&quot;.join(b) == b&quot;123&quot;</pre></details><pre>[b&#x27;12&#x27;, b&#x27;3&#x27;] [b&#x27;1&#x27;, b&#x27;23&#x27;] b&#x27;123&#x27;</pre><p><strong>核对要点</strong>　有序字节不携带发送边界</p></section>
+<section><h3><b>02</b>一个球字究竟占几个位置？</h3><details><summary>查看第 2 格代码</summary><pre class="code">import struct
+body = &quot;球&quot;.encode(&quot;utf-8&quot;)
+head = struct.pack(&quot;!H&quot;, len(body))
+frame = head + body
+n, = struct.unpack(&quot;!H&quot;, frame[:2])
+print(len(&quot;球&quot;), head.hex(), n, len(frame))
+assert (head.hex(), n, len(frame)) == (&quot;0003&quot;, 3, 5)
+assert frame[2:2+n].decode(&quot;utf-8&quot;) == &quot;球&quot;</pre></details><pre>1 0003 3 5</pre><p><strong>核对要点</strong>　先编码正文，再按字节计长</p></section>
+<section><h3><b>03</b>读到五个字节能交几条？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def take(buf):
+    out = []
+    while len(buf) &gt;= 2:
+        n = int.from_bytes(buf[:2], &quot;big&quot;)
+        if len(buf) &lt; n + 2:
+            break
+        out.append(buf[2:2+n])
+        buf = buf[2+n:]
+    return out, buf
+wire = bytes.fromhex(&quot;0002 3132 0001 33&quot;)
+a, rest = take(wire[:5])
+b, last = take(rest + wire[5:])
+print(a, rest.hex(), b, last)
+assert (a, rest, b, last) == ([b&quot;12&quot;], b&quot;\0&quot;, [b&quot;3&quot;], b&quot;&quot;)</pre></details><pre>[b&#x27;12&#x27;] 00 [b&#x27;3&#x27;] b&#x27;&#x27;</pre><p><strong>核对要点</strong>　缓冲区保留未消费的后缀</p></section>
+<section><h3><b>04</b>怎么验证每种拼接都能读对？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from itertools import product
+wire = bytes.fromhex(&quot;0002 3132 0001 33&quot;)
+choices = product([0, 1], repeat=6)
+passed = 0
+for flags in choices:
+    stops = [i for i, flag in enumerate(flags, 1) if flag] + [7]
+    start, buf, out = 0, b&quot;&quot;, []
+    for end in stops:
+        buf += wire[start:end]
+        start = end
+        while len(buf) &gt;= 2:
+            size = 2 + int.from_bytes(buf[:2], &quot;big&quot;)
+            if len(buf) &lt; size:
+                break
+            out.append(buf[2:size])
+            buf = buf[size:]
+    assert out == [b&quot;12&quot;, b&quot;3&quot;] and not buf
+    passed += 1
+print(passed)
+assert passed == 64</pre></details><pre>64</pre><p><strong>核对要点</strong>　七个字节之间有六处可切</p></section>
+<section><h3><b>05</b>对端关了，半条消息还等吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">import socket
+def trial(sample):
+    a, b = socket.socketpair()
+    with a, b:
+        a.settimeout(5)
+        b.settimeout(5)
+        a.sendall(sample)
+        a.shutdown(socket.SHUT_WR)
+        buf = b&quot;&quot;
+        while True:
+            part = b.recv(2)
+            if not part:
+                break
+            buf += part
+    if len(buf) &lt; 2:
+        return &quot;截断&quot;
+    n = int.from_bytes(buf[:2], &quot;big&quot;)
+    if n &gt; 8:
+        return &quot;超限&quot;
+    if len(buf) &gt; n + 2:
+        return &quot;多余&quot;
+    return &quot;完整&quot; if len(buf) == n + 2 else &quot;截断&quot;
+cases = [&quot;00023132&quot;, &quot;000231&quot;, &quot;0009&quot;]
+status = [trial(bytes.fromhex(s)) for s in cases]
+print(status)
+assert status == [&quot;完整&quot;, &quot;截断&quot;, &quot;超限&quot;]</pre></details><pre>[&#x27;完整&#x27;, &#x27;截断&#x27;, &#x27;超限&#x27;]</pre><p><strong>核对要点</strong>　区分正常结束、截断与越界</p></section>
+</article>
+<article id="lesson-424"><div class="eyebrow">第 424 课　在途窗口</div><h2>发完一批再等回执会浪费多少时间</h2><p>画出固定回执延迟下的发送时间线，比较不同在途上限，再给慢消费者加一道有容量限制的队列。</p><a href="../classrooms/424/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-424-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>只发一块时三毫秒去哪了？</h3><details><summary>查看第 1 格代码</summary><pre class="code">start = 0
+finish = start + 1
+ack = start + 4
+again = max(finish, ack)
+print(finish, ack, again - finish)
+assert (finish, ack, again - finish) == (1, 4, 3)</pre></details><pre>1 4 3</pre><p><strong>核对要点</strong>　回执延迟从开始发送计起</p></section>
+<section><h3><b>02</b>八块慢在哪七个空档？</h3><details><summary>查看第 2 格代码</summary><pre class="code">starts = [4*i for i in range(8)]
+sent = starts[-1] + 1
+done = starts[-1] + 4
+idle = sum(b-a-1 for a,b in zip(starts, starts[1:]))
+print(starts, sent, done, idle, 8/done)
+assert (sent, done, idle) == (29, 32, 21)
+assert idle + 8 + 3 == done</pre></details><pre>[0, 4, 8, 12, 16, 20, 24, 28] 29 32 21 0.25</pre><p><strong>核对要点</strong>　最后一张回执单独结算</p></section>
+<section><h3><b>03</b>第三块最早何时动身？</h3><details><summary>查看第 3 格代码</summary><pre class="code">starts = []
+for i in range(8):
+    free = starts[-1]+1 if i else 0
+    slot = starts[i-2]+4 if i &gt;= 2 else 0
+    starts.append(max(free, slot))
+sent, done = starts[-1]+1, starts[-1]+4
+print(starts, sent, done, 32-done)
+assert starts == [0,1,4,5,8,9,12,13]
+assert (sent, done, 32-done) == (14, 17, 15)</pre></details><pre>[0, 1, 4, 5, 8, 9, 12, 13] 14 17 15</pre><p><strong>核对要点</strong>　设备空闲和在途名额同时满足</p></section>
+<section><h3><b>04</b>再加一枚还能更快吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def finish(w):
+    starts = []
+    for i in range(8):
+        ready = starts[-1]+1 if i else 0
+        slot = starts[i-w]+4 if i &gt;= w else 0
+        starts.append(max(ready, slot))
+    return starts[-1]+4
+times = [finish(w) for w in
+         range(1,9)]
+best = times.index(min(times))+1
+print(times, best)
+assert times == [32,17,13,11,11,11,11,11]
+assert best == 4 and min(times) == 7+4</pre></details><pre>[32, 17, 13, 11, 11, 11, 11, 11] 4</pre><p><strong>核对要点</strong>　四个名额首次达到十一毫秒</p></section>
+<section><h3><b>05</b>队列满了，谁留着下一块？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from collections import deque
+queue = deque()
+processed, blocked = [], []
+incoming = 1
+for tick in range(1,9):
+    if tick % 2 == 0 and queue:
+        processed.append(queue.popleft())
+    if len(queue) == 2:
+        blocked.append(tick)
+    else:
+        queue.append(incoming)
+        incoming += 1
+    assert incoming-1 == len(processed)+len(queue)
+accepted = incoming-1
+print(blocked, accepted, len(processed), list(queue))
+assert blocked == [5,7] and accepted == 6
+assert processed == [1,2,3,4] and list(queue) == [5,6]</pre></details><pre>[5, 7] 6 4 [5, 6]</pre><p><strong>核对要点</strong>　收六块，处理四块，队中剩两块</p></section>
+</article>
+<article id="lesson-425"><div class="eyebrow">第 425 课　远程内存</div><h2>远端写入前要先约定哪些边界</h2><p>画出一段注册内存的有效区间，核对键的角色与访问标志，用越界和过期记录验证提交前检查。</p><a href="../classrooms/425/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-425-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>六十四字节到哪儿结束？</h3><details><summary>查看第 1 格代码</summary><pre class="code">mr={&quot;pd&quot;:&quot;camera&quot;,&quot;base&quot;:4096,&quot;size&quot;:64}
+start=mr[&quot;base&quot;]
+stop=start+mr[&quot;size&quot;]
+region=range(start,stop)
+print(mr[&quot;pd&quot;],region[0],region[-1],len(region))
+assert (region[0],region[-1],len(region))==(4096,4159,64)
+assert stop not in region</pre></details><pre>camera 4096 4159 64</pre><p><strong>核对要点</strong>　末端地址本身不在范围内</p></section>
+<section><h3><b>02</b>从偏移五十六能写十二字节吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def fits(offset,length):
+    size=64
+    if not 0&lt;=offset&lt;size:
+        return False
+    return 0&lt;length&lt;=size-offset
+cases=[(56,12),(56,8),(52,12)]
+result=[fits(*x) for x in cases]
+print(result,56+12-64)
+assert result==[False,True,True]
+assert not fits(-1,4) and not fits(64,1)</pre></details><pre>[False, True, True] 4</pre><p><strong>核对要点</strong>　偏移和长度必须一起检查</p></section>
+<section><h3><b>03</b>本地登记号该填给谁？</h3><details><summary>查看第 3 格代码</summary><pre class="code">src={&quot;lkey&quot;:&quot;A-L&quot;,&quot;rkey&quot;:&quot;A-R&quot;}
+dst={&quot;lkey&quot;:&quot;B-L&quot;,&quot;rkey&quot;:&quot;B-R&quot;}
+pair=(src[&quot;lkey&quot;],dst[&quot;rkey&quot;])
+other=(src[&quot;lkey&quot;],src[&quot;rkey&quot;])
+print(pair,other)
+assert pair==(&quot;A-L&quot;,&quot;B-R&quot;) and other!=pair</pre></details><pre>(&#x27;A-L&#x27;, &#x27;B-R&#x27;) (&#x27;A-L&#x27;, &#x27;A-R&#x27;)</pre><p><strong>核对要点</strong>　本地缓冲描述与远端目标分开</p></section>
+<section><h3><b>04</b>打勾允许远端写就行了吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def flags(s):
+    can_write=&quot;W&quot; in s
+    valid=not can_write or &quot;L&quot; in s
+    return valid,valid and can_write
+out=[flags(set(v)) for v in (&quot;L&quot;,&quot;W&quot;,&quot;LW&quot;)]
+print(out)
+assert out==[(True,False),(False,False),(True,True)]
+assert flags(set(&quot;LR&quot;))==(True,False)</pre></details><pre>[(True, False), (False, False), (True, True)]</pre><p><strong>核对要点</strong>　远端可写还要求本地可写</p></section>
+<section><h3><b>05</b>同一个地址能沿用昨天的单吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def retire(pending,stopped):
+    return pending==0 and stopped
+rows=[(2,True),(0,False),(0,True)]
+ok=[retire(*r) for r in rows]
+ticket,current=7,8
+accept=ticket==current
+print(ok,accept)
+assert ok==[False,False,True] and not accept</pre></details><pre>[False, False, True] False</pre><p><strong>核对要点</strong>　回收前先核对使用状态与代次</p></section>
+</article>
+<article id="lesson-426"><div class="eyebrow">第 426 课　收发队列</div><h2>接收方没备好空位会怎样</h2><p>模拟可靠连接上的双边收发，用两份接收请求接三条比分，区分长度不足、接收未就绪和补充时机。</p><a href="../classrooms/426/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-426-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>发送队列对着谁？</h3><details><summary>查看第 1 格代码</summary><pre class="code">desk={&quot;sq&quot;:[],&quot;rq&quot;:[]}
+tv={&quot;sq&quot;:[],&quot;rq&quot;:[]}
+desk[&quot;sq&quot;].extend([&quot;1:0&quot;,&quot;1:1&quot;,&quot;2:1&quot;])
+tv[&quot;rq&quot;].extend([11,12])
+print(desk,tv)
+assert (len(desk[&quot;sq&quot;]),len(tv[&quot;rq&quot;]))==(3,2)
+assert not desk[&quot;rq&quot;] and not tv[&quot;sq&quot;]</pre></details><pre>{&#x27;sq&#x27;: [&#x27;1:0&#x27;, &#x27;1:1&#x27;, &#x27;2:1&#x27;], &#x27;rq&#x27;: []} {&#x27;sq&#x27;: [], &#x27;rq&#x27;: [11, 12]}</pre><p><strong>核对要点</strong>　对端接收队列先备好缓冲</p></section>
+<section><h3><b>02</b>两只大信封能收几条？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from collections import deque
+rq=deque([(11,8),(12,8)])
+done=[]
+for msg in [b&quot;1:0&quot;,b&quot;1:1&quot;]:
+    tag,cap=rq.popleft()
+    assert len(msg)&lt;=cap
+    done.append((tag,len(msg),cap-len(msg)))
+unused=sum(x[2] for x in done)
+print(done,unused,len(rq))
+assert (unused,len(rq))==(10,0)</pre></details><pre>[(11, 3, 5), (12, 3, 5)] 10 0</pre><p><strong>核对要点</strong>　短消息也消耗一份接收请求</p></section>
+<section><h3><b>03</b>没有空位等于丢消息吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def burst(slots):
+    for i in range(1,4):
+        if slots==0:
+            return i-1,i
+        slots-=1
+    return 3,None
+print([burst(k) for k in (0,2,3)])
+assert burst(2)==(2,3) and burst(0)==(0,1)
+assert burst(3)==(3,None)</pre></details><pre>[(0, 1), (2, 3), (3, None)]</pre><p><strong>核对要点</strong>　接收未就绪与最终失败分开</p></section>
+<section><h3><b>04</b>有一份接收单就够吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def precheck(queue):
+    if not queue:
+        return &quot;empty&quot;
+    size=sum(queue[0])
+    return &quot;short&quot; if size&lt;8 else &quot;fit&quot;
+cases=[[],[[3,4],[8]],[[4,4]]]
+result=[precheck(q) for q in cases]
+print(result)
+assert result==[&quot;empty&quot;,&quot;short&quot;,&quot;fit&quot;]</pre></details><pre>[&#x27;empty&#x27;, &#x27;short&#x27;, &#x27;fit&#x27;]</pre><p><strong>核对要点</strong>　同时检查请求数量和缓冲总长</p></section>
+<section><h3><b>05</b>何时补回用过的信封？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from collections import deque
+def replay(consumed):
+    free=deque([11,12])
+    done=[free.popleft()]
+    successful=True
+    if successful and consumed:
+        free.append(13)
+    for _ in range(2):
+        if free:
+            done.append(free.popleft())
+    return done
+print(replay(False),replay(True))
+assert replay(False)==[11,12]
+assert replay(True)==[11,12,13]</pre></details><pre>[11, 12] [11, 12, 13]</pre><p><strong>核对要点</strong>　取到成功完成且处理完再投递</p></section>
+</article>
+<article id="lesson-427"><div class="eyebrow">第 427 课　远程读写</div><h2>写入完成，远端程序就看过了吗</h2><p>用字节数组区分远程读、普通写和带立即数的写，再按批号判断接收程序是否消费完毕。</p><a href="../classrooms/427/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-427-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>谁发起，数据就往哪儿走吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">desk=b&quot;1:02:1&quot;
+local=bytearray(3)
+local[:]=desk[3:6]
+print(bytes(local),desk)
+assert local==b&quot;2:1&quot; and desk==b&quot;1:02:1&quot;
+assert desk[2:4]==b&quot;02&quot;</pre></details><pre>b&#x27;2:1&#x27; b&#x27;1:02:1&#x27;</pre><p><strong>核对要点</strong>　远程读从对方取到本地</p></section>
+<section><h3><b>02</b>普通写会叫醒回放台吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">target=bytearray(b&quot;1:01:1&quot;)
+old=bytes(target)
+notices=[]
+target[3:6]=b&quot;2:1&quot;
+print(old,bytes(target),notices)
+assert target[:3]==old[:3] and target[3:]==b&quot;2:1&quot;
+assert notices==[]</pre></details><pre>b&#x27;1:01:1&#x27; b&#x27;1:02:1&#x27; []</pre><p><strong>核对要点</strong>　改变目标数据与通知是两件事</p></section>
+<section><h3><b>03</b>四字节批号会挤掉比分吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">payload=b&quot;2:1&quot;
+imm=(258).to_bytes(4,&quot;big&quot;)
+pending=[11]
+event=(pending.pop(),imm)
+value=int.from_bytes(event[1],&quot;big&quot;)
+print(list(imm),value,len(payload))
+assert (list(imm),value)==([0,0,1,2],258)
+assert not pending and len(payload)==3</pre></details><pre>[0, 0, 1, 2] 258 3</pre><p><strong>核对要点</strong>　立即数出现在接收完成信息中</p></section>
+<section><h3><b>04</b>看到写完成就能覆盖吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def release(done,ack):
+    source=done
+    target=done and ack
+    return source,target
+timeline=[(False,False),(True,False),(True,True)]
+states=[release(*s) for s in timeline]
+print(states)
+assert states==[(False,False),(True,False),(True,True)]</pre></details><pre>[(False, False), (True, False), (True, True)]</pre><p><strong>核对要点</strong>　源缓冲和目标槽分开归还</p></section>
+<section><h3><b>05</b>旧批号怎么还会来敲门？</h3><details><summary>查看第 5 格代码</summary><pre class="code">busy={2:9}
+answers=[]
+for slot,batch in [(2,8),(2,9),(2,9)]:
+    ok=busy.get(slot)==batch
+    if ok:
+        del busy[slot]
+    answers.append(ok)
+print(answers,busy)
+assert answers==[False,True,False] and busy=={}</pre></details><pre>[False, True, False] {}</pre><p><strong>核对要点</strong>　按位置和批号核销一次</p></section>
+</article>
+<article id="lesson-428"><div class="eyebrow">第 428 课　完成队列</div><h2>少收几张回执就能省事吗</h2><p>按发送标志算出成功记录数，区分完成记录与通知事件，找出队列溢出风险和复用条件。</p><a href="../classrooms/428/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-428-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>十笔全成功为什么只报三笔？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def markers(n,group):
+    kept=[]
+    for i in range(1,n+1):
+        if i%group==0 or i==n:
+            kept.append(i)
+    return kept
+print(markers(10,4),markers(8,4))
+assert markers(10,4)==[4,8,10] and markers(8,4)==[4,8]</pre></details><pre>[4, 8, 10] [4, 8]</pre><p><strong>核对要点</strong>　区分发送次数与成功记录数</p></section>
+<section><h3><b>02</b>一次最多取两条会看到几次？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from collections import deque
+cq=deque([4,8,10])
+def poll(k):
+    count=min(k,len(cq))
+    return [cq.popleft() for _ in range(count)]
+rows=[poll(2) for _ in range(3)]
+print(rows,list(map(len,rows)))
+assert rows==[[4,8],[10],[]] and not cq</pre></details><pre>[[4, 8], [10], []] [2, 1, 0]</pre><p><strong>核对要点</strong>　轮询会移除已取出的完成记录</p></section>
+<section><h3><b>03</b>拿到记录就能读取长度吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">rows=[(11,&quot;ok&quot;,3),(12,&quot;error&quot;,99)]
+total=0
+errors=[]
+for tag,status,size in rows:
+    if status==&quot;ok&quot;:
+        total+=size
+    else:
+        errors.append((tag,status))
+print(total,errors,sum(r[2] for r in rows))
+assert total==3 and errors==[(12,&quot;error&quot;)]</pre></details><pre>3 [(12, &#x27;error&#x27;)] 102</pre><p><strong>核对要点</strong>　错误记录只有部分字段有效</p></section>
+<section><h3><b>04</b>收到一次事件会有几条记录？</h3><details><summary>查看第 4 格代码</summary><pre class="code">armed=True
+events=0
+cq=[]
+for tag in [4,8,10]:
+    cq.append(tag)
+    if armed:
+        events+=1
+        armed=False
+acks=events
+armed=True
+polled=cq[:]
+cq.clear()
+print(events,acks,polled)
+assert events==acks==1 and len(polled)==3 and not cq and armed</pre></details><pre>1 1 [4, 8, 10]</pre><p><strong>核对要点</strong>　事件通知与完成记录分开计数</p></section>
+<section><h3><b>05</b>省了成功记录就能马上改数据吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">capacity=8
+incoming=3+6
+short=max(0,incoming-capacity)
+def reusable(inline,polled_success):
+    return inline or polled_success
+flags=[reusable(*v) for v in [(True,False),(False,False),(False,True)]]
+print(short,flags)
+assert short==1 and flags==[True,False,True]</pre></details><pre>1 [True, False, True]</pre><p><strong>核对要点</strong>　容量与缓冲区寿命分别检查</p></section>
+</article>
+<article id="lesson-429"><div class="eyebrow">第 429 课　设备直通</div><h2>数据能绕开主机内存吗</h2><p>画出主机中转和设备直通两条路径，核对平台条件、注册复用与写后可见性，再手算成本交点。</p><a href="../classrooms/429/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-429-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>擦掉中转框省了哪一步？</h3><details><summary>查看第 1 格代码</summary><pre class="code">via=[&quot;nic&quot;,&quot;host&quot;,&quot;gpu&quot;]
+direct=[&quot;nic&quot;,&quot;gpu&quot;]
+def moved(path):
+    return (len(path)-1)*4000
+print(moved(via),moved(direct))
+assert (moved(via),moved(direct))==(8000,4000)</pre></details><pre>8000 4000</pre><p><strong>核对要点</strong>　按接收端有效载荷计算</p></section>
+<section><h3><b>02</b>有网卡和显卡就能走吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">keys=[&quot;root&quot;,&quot;stack&quot;,&quot;lib&quot;]
+rows={&quot;A&quot;:[0,1,1],&quot;B&quot;:[1,1,0],&quot;C&quot;:[1,1,1]}
+def missing(v):
+    return [k for k,ok in zip(keys,v) if not ok]
+report={k:missing(v) for k,v in rows.items()}
+ready=[k for k in report
+       if not report[k]]
+print(report,ready)
+assert report=={&quot;A&quot;:[&quot;root&quot;],&quot;B&quot;:[&quot;lib&quot;],&quot;C&quot;:[]} and ready==[&quot;C&quot;]</pre></details><pre>{&#x27;A&#x27;: [&#x27;root&#x27;], &#x27;B&#x27;: [&#x27;lib&#x27;], &#x27;C&#x27;: []} [&#x27;C&#x27;]</pre><p><strong>核对要点</strong>　先筛拓扑，再核对软件支持</p></section>
+<section><h3><b>03</b>地址没变，还能复用登记吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">cache=None
+log=[]
+for item in [(&quot;A&quot;,40),(&quot;A&quot;,40),(&quot;A&quot;,41)]:
+    same=cache is not None and cache[0]==item[0]
+    log.append((same,cache==item))
+    cache=item
+print(log)
+assert log==[(False,False),(True,True),(True,False)]</pre></details><pre>[(False, False), (True, True), (True, False)]</pre><p><strong>核对要点</strong>　同一地址可能已经重新分配</p></section>
+<section><h3><b>04</b>网卡写完就能放心读吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def ordered(trace):
+    w=trace.index(&quot;W&quot;)
+    s=trace.index(&quot;S&quot;)
+    return w&lt;s&lt;trace.index(&quot;R&quot;)
+checks=[ordered(t) for t in (&quot;WSR&quot;,&quot;SWR&quot;,&quot;RWS&quot;)]
+print(checks)
+assert checks==[True,False,False]</pre></details><pre>[True, False, False]</pre><p><strong>核对要点</strong>　显式建立写与后续读取的顺序</p></section>
+<section><h3><b>05</b>三帧和三十帧选同一条路吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def cost(n):
+    via=10*n
+    direct=30+4*n
+    return via,direct
+rows=[cost(n) for n in (3,5,30)]
+first=next(n for n in range(1,31) if cost(n)[0]&gt;cost(n)[1])
+print(rows,first)
+assert rows==[(30,42),(50,50),(300,150)] and first==6</pre></details><pre>[(30, 42), (50, 50), (300, 150)] 6</pre><p><strong>核对要点</strong>　固定准备开销需要足够次数摊薄</p></section>
+</article>
+<article id="lesson-430"><div class="eyebrow">第 430 课　通信组契约</div><h2>四张卡各自都对，为何合起来却卡住</h2><p>抄出通信组的成员表和调用清单，找出漏席、错序及同规格张量串位，并用修正后的记录复查。</p><a href="../classrooms/430/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-430-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>设备二一定坐二号位吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">devices = [2, 0, 3, 1]
+seats = list(enumerate(devices))
+reverse = {dev: seat for seat, dev in seats}
+print(seats, devices[3], reverse[2])
+assert len(reverse) == len(seats) == 4
+assert (devices[3], reverse[2]) == (1, 0)</pre></details><pre>[(0, 2), (1, 0), (2, 3), (3, 1)] 1 0</pre><p><strong>核对要点</strong>　先把组内编号映射到设备</p></section>
+<section><h3><b>02</b>收到四行记录就算到齐吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from collections import Counter
+rows = [0, 1, 1, 3]
+seen = Counter(rows)
+expected = set(range(4))
+missing = sorted(expected.difference(seen))
+dup = sorted(k for k, v in seen.items() if v &gt; 1)
+print(missing, dup, len(rows))
+assert (missing, dup, len(rows)) == ([2], [1], 4)</pre></details><pre>[2] [1] 4</pre><p><strong>核对要点</strong>　同时检查行数、缺号与重号</p></section>
+<section><h3><b>03</b>字节数相同就能一起求和吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">width = {&quot;f32&quot;:4, &quot;f16&quot;:2, &quot;i32&quot;:4}
+a, b = (4, &quot;f32&quot;), (8, &quot;f16&quot;)
+c = (4, &quot;i32&quot;)
+def size(x):
+    return x[0] * width[x[1]]
+print(size(a), size(b), size(a)==size(b), a==b)
+assert size(a)==size(b)==size(c)==16
+assert a!=b and a!=c</pre></details><pre>16 16 True False</pre><p><strong>核对要点</strong>　元素数量和类型要分别比对</p></section>
+<section><h3><b>04</b>两次求和一样大，顺序重要吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">rows = [(i, i*10) for i in range(1,5)]
+def sums(table):
+    return [sum(col) for col in zip(*table)]
+right = sums(rows)
+rows[2] = rows[2][::-1]
+wrong = sums(rows)
+print(right, wrong, sum(wrong))
+assert right==[10,100] and wrong==[37,73]
+assert sum(right)==sum(wrong)</pre></details><pre>[10, 100] [37, 73] 110</pre><p><strong>核对要点</strong>　给同规格操作附上业务用途</p></section>
+<section><h3><b>05</b>日志短了一截也能发现吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from itertools import zip_longest
+plan = (&quot;B&quot;, &quot;L&quot;, &quot;R&quot;)
+rows = [plan, plan, (&quot;B&quot;,&quot;R&quot;,&quot;L&quot;), (&quot;B&quot;,&quot;L&quot;)]
+def audit(log):
+    out = {}
+    for seat, seq in enumerate(log):
+        pairs = zip_longest(plan, seq)
+        for k,(a,b) in enumerate(pairs,1):
+            if a != b:
+                out[seat] = k
+                break
+    return out
+print(audit(rows), audit([plan]*4))
+assert audit(rows)=={2:2,3:3} and not audit([plan]*4)</pre></details><pre>{2: 2, 3: 3} {}</pre><p><strong>核对要点</strong>　以预定次序为准逐位比较</p></section>
+</article>
+<article id="lesson-431"><div class="eyebrow">第 431 课　广播与归约</div><h2>一份参数怎样送到每张卡上</h2><p>给广播、单根归约和全归约各做一次整数推演，用接收位置与逐项结果验证两种全员汇总方案。</p><a href="../classrooms/431/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-431-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>谁手上的参数才算数？</h3><details><summary>查看第 1 格代码</summary><pre class="code">crew = [(&quot;东&quot;,2),(&quot;北&quot;,0),(&quot;西&quot;,1)]
+root = next(i for i,(name,dev) in enumerate(crew) if name==&quot;北&quot;)
+device = crew[root][1]
+print(root,crew[root],crew[device])
+assert root==1 and crew[device][0]==&quot;东&quot;</pre></details><pre>1 (&#x27;北&#x27;, 0) (&#x27;东&#x27;, 2)</pre><p><strong>核对要点</strong>　根用通信组内的编号表示</p></section>
+<section><h3><b>02</b>旧参数会被加进来吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">source = [[9,9],[7,3],[1,5]]
+root = 1
+base = source[root]
+out = [base[:] for _ in source]
+print(out)
+assert out==[[7,3],[7,3],[7,3]]
+out[0][0] = 8
+print(out)
+assert out[1:]==[[7,3],[7,3]] and source[1]==[7,3]</pre></details><pre>[[7, 3], [7, 3], [7, 3]]
+[[8, 3], [7, 3], [7, 3]]</pre><p><strong>核对要点</strong>　只从根的发送区复制</p></section>
+<section><h3><b>03</b>两列数字应该怎样相加？</h3><details><summary>查看第 3 格代码</summary><pre class="code">rows = [(4,1),(5,3),(6,2)]
+totals = tuple(sum(c) for c in zip(*rows))
+out = [None]*len(rows)
+out[1] = totals
+print(out)
+assert out==[None,(15,6),None]</pre></details><pre>[None, (15, 6), None]</pre><p><strong>核对要点</strong>　按位置归约，结果交给指定根</p></section>
+<section><h3><b>04</b>全归约会把段数再乘三吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">rows = [(4,1),(5,3),(6,2)]
+pair = tuple(map(sum,zip(*rows)))
+received = [pair]*len(rows)
+once = sum(received[0])
+again = sum(map(sum,received))
+print(received,once,again)
+assert received==[(15,6)]*3
+assert once==sum(map(sum,rows))==21 and again==63</pre></details><pre>[(15, 6), (15, 6), (15, 6)] 21 63</pre><p><strong>核对要点</strong>　每人收到相同的逐项归约值</p></section>
+<section><h3><b>05</b>先收后发能得到同一张表吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">rows = [(4,1),(5,3),(6,2)]
+root = 1
+reduced = {root: tuple(map(sum,zip(*rows)))}
+good = [reduced[root]]*3
+bad = [rows[0]]*3
+ref = [tuple(sum(row[j] for row in rows) for j in range(2))]*3
+print(good,bad,ref)
+assert good==ref and len(set(bad))==1 and bad!=ref</pre></details><pre>[(15, 6), (15, 6), (15, 6)] [(4, 1), (4, 1), (4, 1)] [(15, 6), (15, 6), (15, 6)]</pre><p><strong>核对要点</strong>　只比较结果语义，不推定耗时</p></section>
+</article>
+<article id="lesson-432"><div class="eyebrow">第 432 课　分块归约</div><h2>只留各自的一段，怎样拼回完整结果</h2><p>用三份分时计数推演分块归约与全收集，按组内编号复原六格结果，并验证尾部补齐的处理。</p><a href="../classrooms/432/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-432-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>六格表的哪一段归一号座？</h3><details><summary>查看第 1 格代码</summary><pre class="code">periods = list(range(1,7))
+n = 3
+assert len(periods)%n==0
+b = len(periods)//n
+parts = [periods[i*b:(i+1)*b] for i in range(n)]
+print(parts)
+assert parts[1]==[3,4] and sum(parts,[])==periods</pre></details><pre>[[1, 2], [3, 4], [5, 6]]</pre><p><strong>核对要点</strong>　用座号乘块长定位起点</p></section>
+<section><h3><b>02</b>一号座应该收到多少段录像？</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows = [[1,2,3,4,5,6],[6,5,4,3,2,1],[0,1,2,3,4,5]]
+b = 2
+assert all(len(row)==b*len(rows) for row in rows)
+def block(i):
+    start = i*b
+    cols = range(start,start+b)
+    return [sum(row[j] for row in rows) for j in cols]
+parts = [block(i) for i in range(len(rows))]
+print(parts)
+assert parts==[[7,8],[9,10],[11,12]]</pre></details><pre>[[7, 8], [9, 10], [11, 12]]</pre><p><strong>核对要点</strong>　每人交六项，只接收两项</p></section>
+<section><h3><b>03</b>最先交卷就排第一吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">arrivals = [(2,[11,12]),(0,[7,8]),(1,[9,10])]
+b = 2
+full = [None]*6
+wrong = []
+for seat,chunk in arrivals:
+    wrong.extend(chunk)
+    pos = seat*b
+    full[pos:pos+b] = chunk
+received = [full[:] for _ in arrivals]
+print(wrong,received)
+assert wrong!=full and received==[list(range(7,13))]*3</pre></details><pre>[11, 12, 7, 8, 9, 10] [[7, 8, 9, 10, 11, 12], [7, 8, 9, 10, 11, 12], [7, 8, 9, 10, 11, 12]]</pre><p><strong>核对要点</strong>　全收集按成员编号放置</p></section>
+<section><h3><b>04</b>分两次做能还原全归约吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">rows = [[1,2,3,4,5,6],[6,5,4,3,2,1],[0,1,2,3,4,5]]
+ref = list(map(sum,zip(*rows)))
+parts = [[sum(row[2*i+k] for row in rows) for k in range(2)] for i in range(3)]
+whole = sum(parts,[])
+out = [whole[:] for _ in rows]
+bad = parts[0]+parts[2]+parts[1]
+print(ref,out,bad)
+assert out==[ref]*3 and bad!=ref
+assert sum(bad)==sum(ref)==57</pre></details><pre>[7, 8, 9, 10, 11, 12] [[7, 8, 9, 10, 11, 12], [7, 8, 9, 10, 11, 12], [7, 8, 9, 10, 11, 12]] [7, 8, 11, 12, 9, 10]</pre><p><strong>核对要点</strong>　逐位置逐成员比较</p></section>
+<section><h3><b>05</b>七格不能平分怎么办？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from math import ceil
+rows = [[0,2,3,4,5,6,1],[0,5,4,3,2,1,2],[0,1,2,3,4,5,3]]
+m,n = len(rows[0]),len(rows)
+b = ceil(m/n)
+pad = b*n-m
+filled = [r+[0]*pad for r in rows]
+chunks = [[sum(r[i*b+j] for r in filled) for j in range(b)] for i in range(n)]
+answer = sum(chunks,[])[:m]
+print(pad,chunks,answer)
+assert chunks[-1]==[6,0,0] and answer==[0,8,9,10,11,12,6]
+assert answer==list(map(sum,zip(*rows)))</pre></details><pre>2 [[0, 8, 9], [10, 11, 12], [6, 0, 0]] [0, 8, 9, 10, 11, 12, 6]</pre><p><strong>核对要点</strong>　求和可补零，拼回后裁掉尾部</p></section>
+</article>
+<article id="lesson-433"><div class="eyebrow">第 433 课　环形通信</div><h2>四个伙伴绕环传几轮才够</h2><p>亲手回放一个四成员环的两段通信，追踪一块数据的经过位置，再分清每人发送量和全组流量。</p><a href="../classrooms/433/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-433-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>零号桌先把哪一条递出去？</h3><details><summary>查看第 1 格代码</summary><pre class="code">n = 4
+route = []
+for r in range(n):
+    dst = (r+1)%n
+    block = (r-1)%n
+    route.append((r,dst,block))
+print(route)
+assert route==[(0,1,3),(1,2,0),(2,3,1),(3,0,2)]</pre></details><pre>[(0, 1, 3), (1, 2, 0), (2, 3, 1), (3, 0, 2)]</pre><p><strong>核对要点</strong>　沿环前进，块号向前错一位</p></section>
+<section><h3><b>02</b>一张纸怎样凑齐四份计数？</h3><details><summary>查看第 2 格代码</summary><pre class="code">values = [1,2,3,4]
+r = 1
+total = values[r]
+history = [(r,total)]
+for _ in range(3):
+    r = (r+1)%4
+    total += values[r]
+    history.append((r,total))
+print(history)
+assert history==[(1,2),(2,5),(3,9),(0,10)]
+assert sorted(r for r,t in history)==list(range(4))</pre></details><pre>[(1, 2), (2, 5), (3, 9), (0, 10)]</pre><p><strong>核对要点</strong>　已有一份，只需再合三份</p></section>
+<section><h3><b>03</b>三轮后每张桌会拿到什么？</h3><details><summary>查看第 3 格代码</summary><pre class="code">n = 4
+a = [[(r+1)*(j+1) for j in range(n)] for r in range(n)]
+msgs = {r:((r-1)%n,a[r][(r-1)%n]) for r in range(n)}
+for _ in range(n-1):
+    nxt = {}
+    for src,(k,v) in msgs.items():
+        d = (src+1)%n
+        nxt[d] = (k,v+a[d][k])
+    msgs = nxt
+    print([msgs[r] for r in range(n)])
+ref = list(map(sum,zip(*a)))
+assert msgs=={r:(r,ref[r]) for r in range(n)}
+assert ref==[10,20,30,40]</pre></details><pre>[(2, 15), (3, 12), (0, 5), (1, 14)]
+[(1, 16), (2, 21), (3, 24), (0, 9)]
+[(0, 10), (1, 20), (2, 30), (3, 40)]</pre><p><strong>核对要点</strong>　按轮保存消息，避免提前转发</p></section>
+<section><h3><b>04</b>怎样让四桌都拿到四块？</h3><details><summary>查看第 4 格代码</summary><pre class="code">values = [10,20,30,40]
+n = len(values)
+book = [{i:v} for i,v in enumerate(values)]
+send = list(enumerate(values))
+for _ in range(n-1):
+    send = [send[(r-1)%n] for r in range(n)]
+    for r,(k,v) in enumerate(send):
+        assert k not in book[r]
+        book[r][k] = v
+out = [[b[i] for i in range(n)] for b in book]
+print(list(book[0]),out)
+assert list(book[0])==[0,3,2,1] and out==[values]*n</pre></details><pre>[0, 3, 2, 1] [[10, 20, 30, 40], [10, 20, 30, 40], [10, 20, 30, 40], [10, 20, 30, 40]]</pre><p><strong>核对要点</strong>　只复制已归约的块，不重复求和</p></section>
+<section><h3><b>05</b>十六字节输入要发多少字节？</h3><details><summary>查看第 5 格代码</summary><pre class="code">n, block = 4, 4
+size = n*block
+rounds = 2*(n-1)
+sent = rounds*block
+group = n*sent
+print(size,rounds,sent,sent*2,group)
+assert sent==size*2*(n-1)//n==24 and group==96</pre></details><pre>16 6 24 48 96</pre><p><strong>核对要点</strong>　按发件人计，每次传递只算一次</p></section>
+</article>
+<article id="lesson-434"><div class="eyebrow">第 434 课　按目的地交换</div><h2>各人发出的块为何落错了位置</h2><p>用三个工作台演算等长全交换，核对来源与目标的下标，找出不等长收发中的错配和分组遗漏。</p><a href="../classrooms/434/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-434-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>每桌六段，接口里应该填几？</h3><details><summary>查看第 1 格代码</summary><pre class="code">send = list(range(10,16))
+n,b = 3,2
+assert len(send)==n*b
+boxes = [send[j*b:(j+1)*b] for j in range(n)]
+print(boxes)
+assert boxes==[[10,11],[12,13],[14,15]]</pre></details><pre>[[10, 11], [12, 13], [14, 15]]</pre><p><strong>核对要点</strong>　等长全交换按每个目的地计数</p></section>
+<section><h3><b>02</b>慢放桌的第二包来自谁？</h3><details><summary>查看第 2 格代码</summary><pre class="code">n,b = 3,2
+send = [list(range(k,k+n*b)) for k in (10,20,30)]
+recv = [[None]*(n*b) for _ in range(n)]
+for i in range(n):
+    for j in range(n):
+        x,y = j*b,i*b
+        chunk = send[i][x:x+b]
+        recv[j][y:y+b] = chunk
+print(recv)
+assert all(None not in row for row in recv)
+assert recv[1]==[12,13,22,23,32,33] and recv[0][-2:]==[30,31]</pre></details><pre>[[10, 11, 20, 21, 30, 31], [12, 13, 22, 23, 32, 33], [14, 15, 24, 25, 34, 35]]</pre><p><strong>核对要点</strong>　发按目标排，收按来源排</p></section>
+<section><h3><b>03</b>十八段都还在，哪两包走错了？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from copy import deepcopy
+n,b = 3,2
+ref = [[[(i,j,k) for k in range(b)] for i in range(n)] for j in range(n)]
+got = deepcopy(ref)
+a,c = got[0],got[1]
+a[1],c[1] = c[1],a[1]
+def inventory(table):
+    return sorted(x for row in table for chunk in row for x in chunk)
+bad = [(j,i) for j in range(n) for i in range(n) if got[j][i]!=ref[j][i]]
+print(len(inventory(got)),bad,len(bad)*b)
+assert inventory(ref)==inventory(got) and len(inventory(got))==18
+assert bad==[(0,1),(1,1)] and len(bad)*b==4</pre></details><pre>18 [(0, 1), (1, 1)] 4</pre><p><strong>核对要点</strong>　检查每个块的地址和包内序号</p></section>
+<section><h3><b>04</b>总数对得上为何还会卡住？</h3><details><summary>查看第 4 格代码</summary><pre class="code">sent = {(0,1):(2,&quot;i32&quot;),(0,2):(4,&quot;i32&quot;)}
+recv = {(0,1):(3,&quot;i32&quot;),(0,2):(3,&quot;i32&quot;)}
+def mismatch(a,b):
+    keys = set(a).union(b)
+    return sorted(k for k in keys if a.get(k)!=b.get(k))
+fixed = sent.copy()
+other = fixed.copy()
+other[0,2] = (4,&quot;f32&quot;)
+print(mismatch(sent,recv),mismatch(sent,fixed),mismatch(sent,other))
+assert sum(n for n,t in sent.values())==sum(n for n,t in recv.values())==6
+assert mismatch(sent,recv)==[(0,1),(0,2)]
+assert not mismatch(sent,fixed) and mismatch(sent,other)==[(0,2)]</pre></details><pre>[(0, 1), (0, 2)] [] [(0, 2)]</pre><p><strong>核对要点</strong>　逐对核对数量与元素类型</p></section>
+<section><h3><b>05</b>两边都先发再等，会怎样？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from collections import Counter
+send = [(0,1,2),(1,0,4)]
+recv = [(0,1,2),(1,0,4)]
+def pairs(posted):
+    matched = Counter(send) &amp; Counter(posted)
+    return sum(matched.values())
+counts = [pairs(recv[:i]) for i in range(3)]
+print(counts)
+assert counts==[0,1,2] and pairs([(0,1,3),(1,0,4)])==1</pre></details><pre>[0, 1, 2]</pre><p><strong>核对要点</strong>　把需共同推进的收发放入同组</p></section>
+</article>
+<article id="lesson-435"><div class="eyebrow">第 435 课　通信测速</div><h2>算法带宽为什么能和总线带宽不同</h2><p>从元素数和计时样本复算两种带宽，检查校验列，再判断两份报告能不能公平比较。</p><a href="../classrooms/435/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-435-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>四人参加就要乘四吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">import struct
+count = 3_000_000
+width = struct.calcsize(&quot;&lt;f&quot;)
+size = count * width
+print(width, size, size * 4)
+assert (width, size, size * 4) == (4, 12_000_000, 48_000_000)</pre></details><pre>4 12000000 48000000</pre><p><strong>核对要点</strong>　全归约先看每个参与者的输入</p></section>
+<section><h3><b>02</b>第一次慢一倍该丢掉吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from statistics import mean
+rows = [(&quot;warm&quot;,1200), (&quot;run&quot;,580), (&quot;run&quot;,600), (&quot;run&quot;,620)]
+timed = [v for k,v in rows
+         if k == &quot;run&quot;]
+us = mean(timed)
+mixed = mean(v for k,v in rows)
+print(sum(timed), us, mixed)
+assert (len(timed), us, mixed) == (3, 600, 750)</pre></details><pre>1800 600 750</pre><p><strong>核对要点</strong>　按事先约定的阶段取样</p></section>
+<section><h3><b>03</b>六百微秒怎么换算速度？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from fractions import Fraction
+size, us = 12_000_000, 600
+sec = Fraction(us, 10**6)
+rate = size / sec
+alg = rate / 10**9
+print(float(sec), int(rate), float(alg))
+assert alg == Fraction(size, us * 1000) == 20</pre></details><pre>0.0006 20000000000 20.0</pre><p><strong>核对要点</strong>　时间换秒，字节换十亿</p></section>
+<section><h3><b>04</b>二十怎么又变成三十？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def bus(n, alg):
+    factor = 2 * (n - 1) / n
+    return alg * factor
+values = [bus(n, 20) for n in (2,4,8)]
+print(values)
+assert values == [20, 30, 35]</pre></details><pre>[20.0, 30.0, 35.0]</pre><p><strong>核对要点</strong>　总线带宽由集合类型和人数折算</p></section>
+<section><h3><b>05</b>最快那组可以直接获胜吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">rows = [(&quot;甲&quot;,500,1), (&quot;乙&quot;,600,0), (&quot;丙&quot;,400,None)]
+valid = [(us,k) for k,us,w in rows
+         if w == 0]
+best = min(valid) if valid else None
+print(valid, best)
+assert best == (600, &quot;乙&quot;) and len(valid) == 1</pre></details><pre>[(600, &#x27;乙&#x27;)] (600, &#x27;乙&#x27;)</pre><p><strong>核对要点</strong>　校验通过再比较相同条件的用时</p></section>
+</article>
+<article id="lesson-436"><div class="eyebrow">第 436 课　分层通信</div><h2>把同机数据先合并能少过几次网卡</h2><p>手工搭出两层求和与回传，核对每人拿到的结果，再用共享出口和本地开销找出变慢的条件。</p><a href="../classrooms/436/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-436-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>七条上交记录都过网卡吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">host = [&quot;A&quot;] * 4 + [&quot;B&quot;] * 4
+edges = [(i, 0) for i in range(1,8)]
+cross = [(s,d) for s,d in edges if host[s] != host[d]]
+print(len(edges), cross)
+assert cross == [(4,0), (5,0), (6,0), (7,0)]</pre></details><pre>7 [(4, 0), (5, 0), (6, 0), (7, 0)]</pre><p><strong>核对要点</strong>　按发送端和接收端的主机分类</p></section>
+<section><h3><b>02</b>乙室只交小计会丢哪一项？</h3><details><summary>查看第 2 格代码</summary><pre class="code">rooms = [[1,2,3,4], [5,6,7,8]]
+partial = list(map(sum, rooms))
+total = sum(partial)
+answers = [[total] * len(part) for part in rooms]
+direct = sum(value for part in rooms for value in part)
+print(partial, answers)
+assert partial == [10, 26] and direct == 36
+assert answers == [[direct] * 4, [direct] * 4]</pre></details><pre>[10, 26] [[36, 36, 36, 36], [36, 36, 36, 36]]</pre><p><strong>核对要点</strong>　先验整数结果，再讨论流量</p></section>
+<section><h3><b>03</b>两种方案差多少兆字节？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def traffic(senders):
+    up = [(i,0) for i in senders]
+    down = [(0,i) for i in senders]
+    return len(up), len(down), len(up + down) * 8
+flat, grouped = traffic(range(4,8)), traffic([4])
+print(flat, grouped)
+assert flat == (4,4,64) and grouped == (1,1,16)</pre></details><pre>(4, 4, 64) (1, 1, 16)</pre><p><strong>核对要点</strong>　两阶段按跨机方向各记一次</p></section>
+<section><h3><b>04</b>四人一起发，出口能变四倍吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def lower_bound(load):
+    times = [n*8/4 for n in load]
+    return max(times)
+t = [lower_bound(x) for x in ([4], [2,2], [3,1])]
+shared = max(t[1], 32/4)
+print(t, shared)
+assert t == [8, 4, 6] and shared == 8</pre></details><pre>[8.0, 4.0, 6.0] 8.0</pre><p><strong>核对要点</strong>　分别核算每条共享路径的负载</p></section>
+<section><h3><b>05</b>省了流量就一定更快吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">direct = 64 / 4
+group = 16 / 4
+budget = direct - group
+savings = [budget - extra for extra in (6,12,14)]
+print(budget, savings)
+assert budget == 12 and savings == [6,0,-2]</pre></details><pre>12.0 [6.0, 0.0, -2.0]</pre><p><strong>核对要点</strong>　新增用时不能吃掉跨机节省</p></section>
+</article>
+<article id="lesson-437"><div class="eyebrow">第 437 课　梯度分桶</div><h2>把小梯度攒成一包到底省不省</h2><p>把梯度的大小和就绪时刻排成时间表，在同一条通信通道上比较三种分桶方案，并核对发起顺序。</p><a href="../classrooms/437/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-437-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>谁把第一份梯度留在门口？</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows = [(&quot;甲&quot;,2,1), (&quot;乙&quot;,2,2), (&quot;丙&quot;,2,7), (&quot;丁&quot;,2,8)]
+size = sum(s for k,s,t in rows)
+ready = max(t for k,s,t in rows)
+wait = [ready - t for k,s,t in rows]
+print(size, ready, wait)
+assert (size, ready, wait) == (8, 8, [7,6,1,0])</pre></details><pre>8 8 [7, 6, 1, 0]</pre><p><strong>核对要点</strong>　整桶就绪要等最后一份</p></section>
+<section><h3><b>02</b>少发三趟能省几毫秒？</h3><details><summary>查看第 2 格代码</summary><pre class="code">size, rate, start = 8, 2, 2
+payload = size / rate
+def busy(n):
+    return n * start + payload
+times = [busy(n) for n in (4,2,1)]
+print(payload, times)
+assert times == [12,8,6]</pre></details><pre>4.0 [12.0, 8.0, 6.0]</pre><p><strong>核对要点</strong>　分开累计每桶启动与载荷传输</p></section>
+<section><h3><b>03</b>第一桶传完为何还要空两毫秒？</h3><details><summary>查看第 3 格代码</summary><pre class="code">schedule, end = [], 0
+for ready, cost in [(2,4), (8,4)]:
+    begin = max(end, ready)
+    end = begin + cost
+    schedule.append((begin,end))
+gap = schedule[1][0] - schedule[0][1]
+print(schedule, gap)
+assert schedule == [(2,6),(8,12)] and gap == 2</pre></details><pre>[(2, 6), (8, 12)] 2</pre><p><strong>核对要点</strong>　通道空闲且桶就绪才能开工</p></section>
+<section><h3><b>04</b>后桶先齐能越过前桶吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">pending, issued, nxt = set(), [], 0
+for t, i in [(2,1), (7,0), (8,2)]:
+    pending.add(i)
+    while nxt in pending:
+        pending.remove(nxt)
+        issued.append((nxt,t))
+        nxt += 1
+print(issued)
+assert issued == [(0,7),(1,7),(2,8)] and not pending</pre></details><pre>[(0, 7), (1, 7), (2, 8)]</pre><p><strong>核对要点</strong>　区分桶就绪和按序发起</p></section>
+<section><h3><b>05</b>桶越大越省时间吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def finish(k, start):
+    ready, end = [1,2,7,8], 0
+    for i in range(0,4,k):
+        chunk = ready[i:i+k]
+        t = max(end, max(chunk))
+        end = t + start + len(chunk)
+    return end
+rows = [[finish(k,a) for k in (1,2,4)] for a in (0,2,8)]
+print(rows)
+assert rows == [[9,10,12],[13,12,14],[37,22,20]]</pre></details><pre>[[9, 10, 12], [13, 12, 14], [37, 22, 20]]</pre><p><strong>核对要点</strong>　固定输入比较末桶结束时刻</p></section>
+</article>
+<article id="lesson-438"><div class="eyebrow">第 438 课　计算通信重叠</div><h2>通信藏进计算后还剩多少尾巴</h2><p>在纸面时间线上区分入队和完成，标记两处依赖，比较串行、重叠和资源争用下的整步耗时。</p><a href="../classrooms/438/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-438-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>函数返回时消息传完了吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">call, issued, done = 0, 100, 8100
+host = issued - call
+device = done - issued
+print(host, device, done - call)
+assert (host, device, done - call) == (100,8000,8100)</pre></details><pre>100 8000 8100</pre><p><strong>核对要点</strong>　分清主机提交和设备完成</p></section>
+<section><h3><b>02</b>哪段工作可以提前做？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from itertools import accumulate
+durations = [3,8,5,2]
+finish = list(accumulate(durations))
+print(finish, finish[-1])
+assert finish == [3,11,16,18]</pre></details><pre>[3, 11, 16, 18] 18</pre><p><strong>核对要点</strong>　先找数据依赖再找空位</p></section>
+<section><h3><b>03</b>漏掉哪次等待会读早了？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def safe(start, read):
+    both = max(start + 8, 8)
+    return start&gt;=3 and read&gt;=both
+cases = [(2,11), (3,8), (3,11), (4,12)]
+results = [safe(s,r) for s,r in cases]
+print(results)
+assert results == [False,False,True,True]</pre></details><pre>[False, False, True, True]</pre><p><strong>核对要点</strong>　先等输入写完，再等归约完成</p></section>
+<section><h3><b>04</b>通信八毫秒能省下几毫秒？</h3><details><summary>查看第 4 格代码</summary><pre class="code">comm, work = 8, 5
+hidden = min(comm, work)
+tail = max(0, comm - work)
+step = 3 + max(comm, work) + 2
+print(hidden, tail, step)
+assert (hidden, tail, step) == (5,3,13)
+assert step == 3 + comm + work + 2 - hidden</pre></details><pre>5 3 13</pre><p><strong>核对要点</strong>　区分重叠区间与额外等待</p></section>
+<section><h3><b>05</b>看起来重叠更多却变慢了？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def report(comm, work):
+    overlap = min(comm, work)
+    total = 5 + max(comm, work)
+    return overlap, total, 18-total
+rows = [report(*x) for x in [(8,5),(13,9),(14,9)]]
+print(rows)
+assert rows == [(5,13,5),(9,18,0),(9,19,-1)]</pre></details><pre>[(5, 13, 5), (9, 18, 0), (9, 19, -1)]</pre><p><strong>核对要点</strong>　同一工作量下比较整步结束点</p></section>
+</article>
+<article id="lesson-439"><div class="eyebrow">第 439 课　慢进程排查</div><h2>大家都在等，怎样找到最早的分歧</h2><p>按作业、通信组和序号对齐四份日志，区分缺记录、操作不一致和迟到，并用反例检验修复。</p><a href="../classrooms/439/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-439-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>怎么会有两个二号进程？</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows = [(2,&quot;train&quot;,12,i) for i in range(4)]
+rows += [(1,&quot;train&quot;,12,2), (2,&quot;eval&quot;,12,2)]
+target = (2,&quot;train&quot;,12)
+ranks = sorted(r for a,g,s,r in rows
+               if (a,g,s) == target)
+print(len(rows), ranks)
+assert ranks == [0,1,2,3]</pre></details><pre>6 [0, 1, 2, 3]</pre><p><strong>核对要点</strong>　重启批次和通信组都要吻合</p></section>
+<section><h3><b>02</b>最后一条报错最有用吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">plan = (&quot;sum&quot;,8,&quot;f32&quot;)
+other = (&quot;broadcast&quot;,8,&quot;f32&quot;)
+events = {11:[plan]*4, 12:[plan,plan,other,plan]}
+first = next(s for s in sorted(events) if len(set(events[s])) != 1)
+bad = [i for i,v in enumerate(events[first]) if v != plan]
+print(first, events[first], bad)
+assert first == 12 and bad == [2] and 13 not in events</pre></details><pre>12 [(&#x27;sum&#x27;, 8, &#x27;f32&#x27;), (&#x27;sum&#x27;, 8, &#x27;f32&#x27;), (&#x27;broadcast&#x27;, 8, &#x27;f32&#x27;), (&#x27;sum&#x27;, 8, &#x27;f32&#x27;)] [2]</pre><p><strong>核对要点</strong>　按预期序号比较操作和参数</p></section>
+<section><h3><b>03</b>没看到二号就能判它没来吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">expected = set(range(4))
+entered = {0,1,3}
+completed = set()
+def missing(seen):
+    return sorted(expected - seen)
+before = missing(entered), missing(completed)
+last = {2: (&quot;decode_begin&quot;,&quot;clip-17&quot;)}
+entered.add(2)
+print(before, missing(entered), missing(completed), last[2])
+assert before == ([2], [0,1,2,3])
+assert not missing(entered) and missing(completed) == [0,1,2,3]</pre></details><pre>([2], [0, 1, 2, 3]) [] [0, 1, 2, 3] (&#x27;decode_begin&#x27;, &#x27;clip-17&#x27;)</pre><p><strong>核对要点</strong>　用成员差集列出缺失证据</p></section>
+<section><h3><b>04</b>最早喊超时就是最慢的吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">arrival = [0,1,12,2]
+done = max(arrival) + 3
+wait = [done-t for t in arrival]
+deadlines = [t + 10 for t in arrival]
+alarms = [(deadlines[i], i) for i,w in enumerate(wait) if w &gt; 10]
+print(wait, sorted(alarms), max(range(4), key=arrival.__getitem__))
+assert wait == [15,14,3,13] and min(alarms) == (10,0)</pre></details><pre>[15, 14, 3, 13] [(10, 0), (11, 1), (12, 3)] 2</pre><p><strong>核对要点</strong>　在统一时钟上比较到达和等待</p></section>
+<section><h3><b>05</b>加长等待就算修好了吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">plan = (&quot;sum&quot;,1,&quot;i32&quot;)
+def audit(rows, budget=10):
+    if set(rows) != set(range(4)):
+        return &quot;缺证&quot;
+    if any(op != plan for op,w,v in rows.values()):
+        return &quot;分歧&quot;
+    if max(w for op,w,v in rows.values()) &gt; budget:
+        return &quot;超限&quot;
+    expected = sum([1,2,3,4])
+    for op,w,v in rows.values():
+        if v != expected:
+            return &quot;答错&quot;
+    return &quot;通过&quot;
+base = {i:(plan,w,10) for i,w in enumerate([8,7,3,6])}
+missing = {i:v for i,v in base.items() if i != 2}
+wrong = {**base, 2:((&quot;broadcast&quot;,1,&quot;i32&quot;),3,10)}
+late = {i:(plan,w,10) for i,w in enumerate([15,14,3,13])}
+bad = {**base, 2:(plan,3,9)}
+verdicts = [audit(r) for r in [missing,wrong,late,bad,base]]
+print(verdicts)
+assert verdicts == [&quot;缺证&quot;,&quot;分歧&quot;,&quot;超限&quot;,&quot;答错&quot;,&quot;通过&quot;]
+assert audit(late,20) == &quot;通过&quot; and audit(wrong,20) == &quot;分歧&quot;</pre></details><pre>[&#x27;缺证&#x27;, &#x27;分歧&#x27;, &#x27;超限&#x27;, &#x27;答错&#x27;, &#x27;通过&#x27;]</pre><p><strong>核对要点</strong>　检查证据、参数、时间和结果</p></section>
+</article>
+<article id="lesson-440"><div class="eyebrow">第 440 课　第二十二季综合实战</div><h2>不用显卡能验证多进程通信吗</h2><p>真的启动四个本地子进程，逐列归约两种镜头数量。再放进缺席、次序颠倒和异常退出，检验错误能否被准确识别。</p><a href="../classrooms/440/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-440-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>二十二段全对就够了吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows = [(1,1), (2,5), (3,2), (4,4)]
+def totals(rows):
+    clear = sum(a for a,b in rows)
+    check = sum(b for a,b in rows)
+    return clear, check
+
+def swap(i):
+    changed = rows.copy()
+    changed[i] = changed[i][::-1]
+    return totals(changed)
+
+clean, one, two = totals(rows), swap(1), swap(2)
+print(clean, one, two)
+assert (clean, one, two) == ((10,12), (13,9), (9,13))
+assert sum(clean) == sum(one) == sum(two) == 22</pre></details><pre>(10, 12) (13, 9) (9, 13)</pre><p><strong>核对要点</strong>　先按清晰和待复核两列分别求和</p></section>
+<section><h3><b>02</b>谁在数每台拍到的片段？</h3><details><summary>查看第 2 格代码</summary><pre class="code">import subprocess, sys
+from concurrent.futures import ThreadPoolExecutor
+flags = [&quot;10&quot;, &quot;1100000&quot;, &quot;11100&quot;, &quot;11110000&quot;]
+worker = &quot;&quot;&quot;import sys
+rank, bits = sys.argv[1:]
+print(rank, bits.count(&quot;1&quot;), bits.count(&quot;0&quot;))
+&quot;&quot;&quot;
+def local(rank):
+    args = [sys.executable, &quot;-IB&quot;]
+    p = subprocess.run(args + [&quot;-c&quot;, worker, str(rank), flags[rank]],
+                       capture_output=True, check=True, timeout=10, text=True)
+    return tuple(map(int, p.stdout.split()))
+
+with ThreadPoolExecutor(max_workers=4) as pool:
+    reports = list(pool.map(local, range(4)))
+assert sorted(i for i,a,b in reports) == [0,1,2,3]
+total = tuple(sum(row[i] for row in reports) for i in (1,2))
+print(reports, total)
+assert total == (10,12)</pre></details><pre>[(0, 1, 1), (1, 2, 5), (2, 3, 2), (3, 4, 4)] (10, 12)</pre><p><strong>核对要点</strong>　子进程做局部计数父进程逐列归约</p></section>
+<section><h3><b>03</b>消息相同就能换个次序吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from collections import Counter
+def audit(trace):
+    plan = [&quot;报&quot;, &quot;签&quot;]
+    groups = [[] for _ in range(4)]
+    for i, phase in trace:
+        if i not in range(4):
+            return &quot;编号&quot;
+        groups[i].append(phase)
+    needed = Counter(plan)
+    for row in groups:
+        if Counter(row) != needed:
+            return &quot;缺项或重复&quot;
+        if row != plan:
+            return &quot;顺序&quot;
+    return &quot;通过&quot;
+
+base = [(i,p) for p in &quot;报签&quot; for i in (3,1,2,0)]
+missing = base[:6] + base[7:]
+duplicate = missing + [(2,&quot;报&quot;)]
+wrong = base.copy()
+wrong[2], wrong[6] = wrong[6], wrong[2]
+observed = [audit(t) for t in [base, missing, duplicate, wrong]]
+print(observed)
+assert observed == [&quot;通过&quot;,&quot;缺项或重复&quot;,&quot;缺项或重复&quot;,&quot;顺序&quot;]</pre></details><pre>[&#x27;通过&#x27;, &#x27;缺项或重复&#x27;, &#x27;缺项或重复&#x27;, &#x27;顺序&#x27;]</pre><p><strong>核对要点</strong>　允许不同成员交错但每位先报再签</p></section>
+<section><h3><b>04</b>父进程算对就算全员拿到吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def wrong_ranks(rank_two):
+    expected = (10,12)
+    received = [expected]*4
+    received[2] = rank_two
+    return [i for i,v in enumerate(
+        received) if v != expected]
+
+cases = [(10,12), (10,), (12,10)]
+bad = [wrong_ranks(x) for x in cases]
+print(bad)
+assert bad == [[], [2], [2]]</pre></details><pre>[[], [2], [2]]</pre><p><strong>核对要点</strong>　每台独立确认完整的双列结果</p></section>
+<section><h3><b>05</b>留下一行正确数字还能失败吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">import subprocess, sys
+child = &quot;&quot;&quot;import sys
+mode = sys.argv[1]
+if mode != &quot;empty&quot;:
+    print(10, 12, flush=True)
+sys.exit(7 if mode == &quot;fail&quot; else 0)
+&quot;&quot;&quot;
+def inspect(mode):
+    p = subprocess.run([sys.executable, &quot;-IB&quot;, &quot;-c&quot;, child, mode],
+                       timeout=10, capture_output=True, text=True)
+    if p.returncode != 0:
+        return &quot;异常&quot;
+    if not p.stdout.strip():
+        return &quot;缺项&quot;
+    return &quot;通过&quot; if p.stdout.split() == [&quot;10&quot;,&quot;12&quot;] else &quot;错值&quot;
+
+results = [inspect(x) for x in (&quot;ok&quot;,&quot;empty&quot;,&quot;fail&quot;)]
+print(results)
+assert results == [&quot;通过&quot;,&quot;缺项&quot;,&quot;异常&quot;]</pre></details><pre>[&#x27;通过&#x27;, &#x27;缺项&#x27;, &#x27;异常&#x27;]</pre><p><strong>核对要点</strong>　同时检查退出状态与回执内容</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>

@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>把小梯度攒成一包到底省不省 · AI Infra 第二十二季 第 437 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-22" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十二季 · 第 437 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-22"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../436/index.html">← 第 436 课</a><a href="../438/index.html">第 438 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二十二季　/　第 437 课</div>
+    <h1>梯度分桶<span class="teal">：把小梯度攒成一包到底省不省</span></h1>
+    <p>把梯度的大小和就绪时刻排成时间表，在同一条通信通道上比较三种分桶方案，并核对发起顺序。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s22-bili="437" href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=17" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 437 课，把小梯度攒成一包到底省不省">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:06</h2>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=17&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=17&amp;t=33" target="_blank" rel="noopener noreferrer"><span>00:33</span>抄下就绪时刻</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=17&amp;t=96" target="_blank" rel="noopener noreferrer"><span>01:36</span>算清启动开销</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=17&amp;t=160" target="_blank" rel="noopener noreferrer"><span>02:40</span>看两桶怎样接力</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=17&amp;t=223" target="_blank" rel="noopener noreferrer"><span>03:43</span>核对发起顺序</a>
+    <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=17&amp;t=289" target="_blank" rel="noopener noreferrer"><span>04:49</span>让三种桶同场比</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1DDSWzFEzg/?p=17" target="_blank" rel="noopener noreferrer">第 437 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-437.srt" download="AI-Infra-437.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/437.md">图文教程</a>
+  <a href="../../season22/实验输出对照.html#lesson-437">实验输出对照</a>
+  <a href="../../season22/index.html">第二十二季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-437-Colab.ipynb" download="AI-Infra-437-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-437-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>四份梯度分开发要启动四次，攒成一大桶，怎么反而更晚收工？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 改变每次启动代价</h2>
+<p style="margin-top:8px">就绪时刻仍为一、二、七、八毫秒。只在四桶、两桶、一桶之间比较。 依次试试「零毫秒」、「两毫秒」、「八毫秒」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>零毫秒 → 四桶最快　结束时刻为九、十、十二。</li><li>两毫秒 → 两桶最快　结束时刻为十三、十二、十四。</li><li>八毫秒 → 一桶最快　结束时刻为三十七、二十二、二十。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">从自己的训练记录里取出每个桶的字节数、最后一份梯度的就绪时刻和通信结束时刻，再比较整步耗时。保留原来的数值校验，避免靠漏同步换速度。示例用等大梯度和固定发起顺序推演，真实框架会受分桶重建、数据类型与后端调度影响。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/pytorch/pytorch/blob/main/torch/nn/parallel/distributed.py">PyTorch · 分布式数据并行的桶容量配置 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/pytorch/pytorch/blob/main/torch/csrc/distributed/c10d/reducer.cpp">PyTorch · Reducer 的 mark_variable_ready 与 mark_bucket_ready ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season22/extras/README.md">第二十二季拓展实验 · 高性能网络与通信 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-22"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../436/index.html">← 第 436 课</a><a href="../438/index.html">第 438 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十二季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 437, "starts": [0.0, 32.532, 96.272, 159.532, 223.104, 289.124], "duration": 365.556, "chaps": ["今天的任务", "抄下就绪时刻", "算清启动开销", "看两桶怎样接力", "核对发起顺序", "让三种桶同场比"], "pauses": [87.782, 151.484, 214.782, 279.741, 345.299], "steps": [{"name": "抄下就绪时刻", "title": "谁把第一份梯度留在门口？", "note": "整桶就绪要等最后一份", "lab": ["给甲找同伴", "甲在第一毫秒就绪，固定其他队员的就绪时刻，猜甲要等多久才凑齐。", [["甲单独装", "零毫秒", "不用等同伴。"], ["甲和乙", "一毫秒", "乙在第二毫秒就绪。"], ["甲和丁", "七毫秒", "丁在第八毫秒才到。"]]], "quiz": ["把四份放在同一桶，最早何时具备出发条件？", ["第一毫秒", "第四毫秒", "第八毫秒"], 2, "需要的最后一份梯度在第八毫秒才就绪，不能拿平均时刻代替。"], "code": "rows = [(\"甲\",2,1), (\"乙\",2,2), (\"丙\",2,7), (\"丁\",2,8)]\nsize = sum(s for k,s,t in rows)\nready = max(t for k,s,t in rows)\nwait = [ready - t for k,s,t in rows]\nprint(size, ready, wait)\nassert (size, ready, wait) == (8, 8, [7,6,1,0])", "text": "用三元组保存梯度名、大小和相对就绪时刻。每份 2 MiB，共 8 MiB。把四份固定编为一桶，最早可发时刻取最大值 8 毫秒。逐项用这个时刻减去各自的就绪时刻，得到 7、6、1、0 毫秒。这里计算的是等齐同桶成员的时间，不含前面任务占用通道造成的排队。"}, {"name": "算清启动开销", "title": "少发三趟能省几毫秒？", "note": "分开累计每桶启动与载荷传输", "lab": ["换桶数算忙时", "总载荷八个二进制兆字节，纯传输四毫秒，每桶启动两毫秒。", [["分四桶", "十二毫秒", "四次启动共八毫秒。"], ["分两桶", "八毫秒", "省了两次启动。"], ["分一桶", "六毫秒", "只剩一次启动。"]]], "quiz": ["两桶共有八个二进制兆字节，每桶启动两毫秒，通道忙多久？", ["八毫秒", "六毫秒", "十二毫秒"], 0, "启动两次合计四毫秒，载荷仍需四毫秒，总共八毫秒。"], "code": "size, rate, start = 8, 2, 2\npayload = size / rate\ndef busy(n):\n    return n * start + payload\ntimes = [busy(n) for n in (4,2,1)]\nprint(payload, times)\nassert times == [12,8,6]", "text": "本模型把启动和传输都放在同一条串行通道上。总载荷为 8 MiB，速率假设为 2 MiB/ms，载荷成本为四毫秒。启动成本按桶数线性增长，一桶、两桶和四桶分别需要二、四和八毫秒准备时间。这一格只比较忙时总和，暂时不使用梯度就绪时间，也不预测实际通信库的开销。"}, {"name": "看两桶怎样接力", "title": "第一桶传完为何还要空两毫秒？", "note": "通道空闲且桶就绪才能开工", "lab": ["移动第二桶的就绪点", "第一桶在第六毫秒结束，第二桶忙四毫秒，先猜最终结束时刻。", [["第五毫秒就绪", "第十毫秒", "等到第六毫秒才有空位。"], ["第六毫秒就绪", "第十毫秒", "前后恰好衔接。"], ["第八毫秒就绪", "第十二毫秒", "通道空等两毫秒。"]]], "quiz": ["第二桶提前到第五毫秒就绪，第一桶第六毫秒才结束，它何时能发？", ["第五毫秒", "第六毫秒", "第十一毫秒"], 1, "共享同一通道，取就绪时刻和上次结束时刻中较晚的一个。"], "code": "schedule, end = [], 0\nfor ready, cost in [(2,4), (8,4)]:\n    begin = max(end, ready)\n    end = begin + cost\n    schedule.append((begin,end))\ngap = schedule[1][0] - schedule[0][1]\nprint(schedule, gap)\nassert schedule == [(2,6),(8,12)] and gap == 2", "text": "把每桶就绪时刻与包含启动的服务时长写成一对数字。初始通道在零时刻可用。依次计算 begin=max(end, ready)，再把结束时刻更新为本次起点加服务时长。输出两段区间为二到六、八到十二，间隔两毫秒。若只把两次服务时长相加，就会漏掉开头和中间的空闲。"}, {"name": "核对发起顺序", "title": "后桶先齐能越过前桶吗？", "note": "区分桶就绪和按序发起", "lab": ["给两个桶排先后", "零号必须先发起，一号第二毫秒已就绪。只算允许发起的时刻。", [["零号第一毫秒就绪", "一号第二毫秒", "一号就绪时前桶已发。"], ["零号第七毫秒就绪", "一号第七毫秒", "按编号连续发起。"], ["零号第十毫秒就绪", "一号第十毫秒", "一号额外等八毫秒。"]]], "quiz": ["一号桶第二毫秒已齐，为什么发起记录显示第七毫秒？", ["等零号先发起", "传输了五毫秒", "桶里少了一份"], 0, "这里按归约器的桶索引推进。第二毫秒到第七毫秒是等待前桶的时间。"], "code": "pending, issued, nxt = set(), [], 0\nfor t, i in [(2,1), (7,0), (8,2)]:\n    pending.add(i)\n    while nxt in pending:\n        pending.remove(nxt)\n        issued.append((nxt,t))\n        nxt += 1\nprint(issued)\nassert issued == [(0,7),(1,7),(2,8)] and not pending", "text": "查看 PyTorch 源码 Reducer::mark_bucket_ready。若就绪桶编号大于当前应发的编号，会先返回。示例按时间收到一号、零号、二号的通知，按编号发起的记录却是零号与一号先后在第七毫秒、二号在第八毫秒。两次发起允许同一个时间戳，代码省略了调用耗时和通信通道排队。"}, {"name": "让三种桶同场比", "title": "桶越大越省时间吗？", "note": "固定输入比较末桶结束时刻", "lab": ["改变每次启动代价", "就绪时刻仍为一、二、七、八毫秒。只在四桶、两桶、一桶之间比较。", [["零毫秒", "四桶最快", "结束时刻为九、十、十二。"], ["两毫秒", "两桶最快", "结束时刻为十三、十二、十四。"], ["八毫秒", "一桶最快", "结束时刻为三十七、二十二、二十。"]]], "quiz": ["每桶启动两毫秒，三种方案谁最早完成？", ["每份一桶", "全部一桶", "两份一桶"], 2, "四桶、单桶和两桶分别在第十三、十四、十二毫秒完成，先发第一对降低了尾部等待。"], "code": "def finish(k, start):\n    ready, end = [1,2,7,8], 0\n    for i in range(0,4,k):\n        chunk = ready[i:i+k]\n        t = max(end, max(chunk))\n        end = t + start + len(chunk)\n    return end\nrows = [[finish(k,a) for k in (1,2,4)] for a in (0,2,8)]\nprint(rows)\nassert rows == [[9,10,12],[13,12,14],[37,22,20]]", "text": "finish 按每桶能装的梯度份数切片，所有梯度都需要一毫秒传输。依次传入一、二、四份的容量，比较相同启动成本下的完成时刻。检查三组输出，每一种桶都至少赢一次。这里按等大的份数模拟分组，实际 bucket_cap_mb 指的是按字节折算的容量参数，不能把实验里的份数直接填进去。"}], "outputs": ["8 8 [7, 6, 1, 0]", "4.0 [12.0, 8.0, 6.0]", "[(2, 6), (8, 12)] 2", "[(0, 7), (1, 7), (2, 8)]", "[[9, 10, 12], [13, 12, 14], [37, 22, 20]]"]};
+const key='aiinfra22-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/437.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('几份梯度合一桶？','四份梯度在第 1、2、7、8 毫秒就绪。每份传输一毫秒，桶按顺序占用一条通道，启动时间每桶收一次。',[['每桶最多几份',1,4,2],['启动毫秒',0,10,2]],(k,a)=>{let r=[1,2,7,8],end=0;for(let i=0;i<4;i+=k){let j=Math.min(i+k,4);end=Math.max(end,r[j-1])+a+j-i}return ['第 '+end+' 毫秒收工','共 '+Math.ceil(4/k)+' 桶，最后一份就绪后还要等 '+(end-8)+' 毫秒。',end/45]})
+</script></body></html>

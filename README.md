@@ -1,10 +1,10 @@
-# AI Infra · 从推理入门到 MoE 混合专家架构 420 课
+# AI Infra · 从推理入门到高性能网络与通信 440 课
 
 **独立专题 · [Rattle 编程入门 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/)**　[讲义、源码与练习](rattle/README.md)　从 Rust 到形式化验证，跟着咖啡店案例找反例、写契约。
 
-**[全部 420 课](https://ymf1234.github.io/ai-infra-labs/)　｜　[第一季 · 推理入门 01–20](https://ymf1234.github.io/ai-infra-labs/#season-1)　｜　[第二季 · 工程实战 21–40](https://ymf1234.github.io/ai-infra-labs/#season-2)　｜　[第三季 · 训练与交付 41–60](https://ymf1234.github.io/ai-infra-labs/#season-3)　｜　[第四季 · 从检索到问答 61–80](https://ymf1234.github.io/ai-infra-labs/#season-4)　｜　[第五季 · 从问答到行动 81–100](https://ymf1234.github.io/ai-infra-labs/#season-5)　｜　[第六季 · 从模型到服务 101–120](https://ymf1234.github.io/ai-infra-labs/#season-6)　｜　[第七季 · 手写推理引擎 121–140](https://ymf1234.github.io/ai-infra-labs/#season-7)　｜　[第八季 · 分布式推理实战 141–160](https://ymf1234.github.io/ai-infra-labs/#season-8)　｜　[第九季 · 分布式训练实战 161–180](https://ymf1234.github.io/ai-infra-labs/#season-9)　｜　[第十季 · GPU 编程与 CUDA 实战 181–200](https://ymf1234.github.io/ai-infra-labs/#season-10)　｜　[第十一季 · Triton 高性能算子 201–220](https://ymf1234.github.io/ai-infra-labs/#season-11)　｜　[第十二季 · 大模型微调实战 221–240](https://ymf1234.github.io/ai-infra-labs/#season-12)　｜　[第十三季 · 强化学习与模型对齐 241–260](https://ymf1234.github.io/ai-infra-labs/#season-13)　｜　[第十四季 · 大模型推理框架 261–280](https://ymf1234.github.io/ai-infra-labs/#season-14)　｜　[第十五季 · GPU 集群与 Kubernetes 281–300](https://ymf1234.github.io/ai-infra-labs/#season-15)　｜　[第十六季 · 多模态 AI Infra 301–320](https://ymf1234.github.io/ai-infra-labs/#season-16)　｜　[第十七季 · AI Infra 综合项目 321–340](https://ymf1234.github.io/ai-infra-labs/#season-17)　｜　[第十八季 · vLLM 源码与部署实战 341–360](https://ymf1234.github.io/ai-infra-labs/#season-18)　｜　[第十九季 · SGLang 源码与性能优化 361–380](https://ymf1234.github.io/ai-infra-labs/#season-19)　｜　[第二十季 · 大模型量化实战 381–400](https://ymf1234.github.io/ai-infra-labs/#season-20)　｜　[第二十一季 · MoE 混合专家架构 401–420](https://ymf1234.github.io/ai-infra-labs/#season-21)**
+**[全部 440 课](https://ymf1234.github.io/ai-infra-labs/)　｜　[第一季 · 推理入门 01–20](https://ymf1234.github.io/ai-infra-labs/#season-1)　｜　[第二季 · 工程实战 21–40](https://ymf1234.github.io/ai-infra-labs/#season-2)　｜　[第三季 · 训练与交付 41–60](https://ymf1234.github.io/ai-infra-labs/#season-3)　｜　[第四季 · 从检索到问答 61–80](https://ymf1234.github.io/ai-infra-labs/#season-4)　｜　[第五季 · 从问答到行动 81–100](https://ymf1234.github.io/ai-infra-labs/#season-5)　｜　[第六季 · 从模型到服务 101–120](https://ymf1234.github.io/ai-infra-labs/#season-6)　｜　[第七季 · 手写推理引擎 121–140](https://ymf1234.github.io/ai-infra-labs/#season-7)　｜　[第八季 · 分布式推理实战 141–160](https://ymf1234.github.io/ai-infra-labs/#season-8)　｜　[第九季 · 分布式训练实战 161–180](https://ymf1234.github.io/ai-infra-labs/#season-9)　｜　[第十季 · GPU 编程与 CUDA 实战 181–200](https://ymf1234.github.io/ai-infra-labs/#season-10)　｜　[第十一季 · Triton 高性能算子 201–220](https://ymf1234.github.io/ai-infra-labs/#season-11)　｜　[第十二季 · 大模型微调实战 221–240](https://ymf1234.github.io/ai-infra-labs/#season-12)　｜　[第十三季 · 强化学习与模型对齐 241–260](https://ymf1234.github.io/ai-infra-labs/#season-13)　｜　[第十四季 · 大模型推理框架 261–280](https://ymf1234.github.io/ai-infra-labs/#season-14)　｜　[第十五季 · GPU 集群与 Kubernetes 281–300](https://ymf1234.github.io/ai-infra-labs/#season-15)　｜　[第十六季 · 多模态 AI Infra 301–320](https://ymf1234.github.io/ai-infra-labs/#season-16)　｜　[第十七季 · AI Infra 综合项目 321–340](https://ymf1234.github.io/ai-infra-labs/#season-17)　｜　[第十八季 · vLLM 源码与部署实战 341–360](https://ymf1234.github.io/ai-infra-labs/#season-18)　｜　[第十九季 · SGLang 源码与性能优化 361–380](https://ymf1234.github.io/ai-infra-labs/#season-19)　｜　[第二十季 · 大模型量化实战 381–400](https://ymf1234.github.io/ai-infra-labs/#season-20)　｜　[第二十一季 · MoE 混合专家架构 401–420](https://ymf1234.github.io/ai-infra-labs/#season-21)　｜　[第二十二季 · 高性能网络与通信 421–440](https://ymf1234.github.io/ai-infra-labs/#season-22)**
 
-二十一季共用一个课程目录。点课名进入互动课堂，点视频列的分 P 直达 B 站对应课程。每季视频从 P1 开始，依次对应第 1 课、第 21 课、第 41 课、第 61 课、第 81 课、第 101 课、第 121 课、第 141 课、第 161 课、第 181 课、第 201 课、第 221 课、第 241 课、第 261 课、第 281 课、第 301 课、第 321 课、第 341 课、第 361 课、第 381 课、第 401 课。
+二十二季共用一个课程目录。点课名进入互动课堂，点视频列的分 P 直达 B 站对应课程。每季视频从 P1 开始，依次对应第 1 课、第 21 课、第 41 课、第 61 课、第 81 课、第 101 课、第 121 课、第 141 课、第 161 课、第 181 课、第 201 课、第 221 课、第 241 课、第 261 课、第 281 课、第 301 课、第 321 课、第 341 课、第 361 课、第 381 课、第 401 课、第 421 课。
 
 - **第一季**　从显存和注意力开始，学到单卡部署与并发压测。[在 B 站看第一季全集 ↗](https://www.bilibili.com/video/BV1fmUWzMEub/)
 - **第二季**　从 PyTorch 张量开始，手写注意力和生成器，最后做推理优化实验。[在 B 站看第二季全集 ↗](https://www.bilibili.com/video/BV1NpU6z8Ei2/)
@@ -27,6 +27,7 @@
 - **第十九季**　把三张报修单交给两种模板，交换出场顺序，逐笔核对十二份回执，再做一次故障注入验收。[结课验收台](https://ymf1234.github.io/ai-infra-labs/season19/结课验收台.html)　[在 B 站看第十九季全集 ↗](https://www.bilibili.com/video/BV1xwSszQE1J/)
 - **第二十季**　训练一个微型下一词预测器，打包两套四位模型，读回后实测困惑度与关键指令，再做交付决定。[结课验收台](https://ymf1234.github.io/ai-infra-labs/season20/结课验收台.html)　[在 B 站看第二十季全集 ↗](https://www.bilibili.com/video/BV12fSWz9EnA/)
 - **第二十一季**　在本机跑通一个三选二的混合专家小模型，用独立公式和故障回放验收路由、权重与最终输出。[结课验收台](https://ymf1234.github.io/ai-infra-labs/season21/结课验收台.html)　[在 B 站看第二十一季全集 ↗](https://www.bilibili.com/video/BV177SszrEST/)
+- **第二十二季**　真的启动四个本地子进程，逐列归约两种镜头数量。再放进缺席、次序颠倒和异常退出，检验错误能否被准确识别。[结课验收台](https://ymf1234.github.io/ai-infra-labs/season22/结课验收台.html)　[在 B 站看第二十二季全集 ↗](https://www.bilibili.com/video/BV1DDSWzFEzg/)
 
 <a id="season-1"></a>
 
@@ -1046,6 +1047,56 @@
 
 拓展实验　[实验指南](season21/extras/README.md)
 
+<a id="season-22"></a>
+
+## 第二十二季 · 高性能网络与通信，不用显卡能验证多进程通信吗
+
+球赛散场，摄影师把一张进球照片交给小白，要求五十毫秒内送到大屏。小白指着千兆链路算出五毫秒。橘子没急着改答案，只把文件大小末尾的大写字母和机房铭牌上的小写字母各圈了一遍。两个圈看起来很像，中间却差了八倍。
+
+**[进入第二十二季课堂](https://ymf1234.github.io/ai-infra-labs/#season-22)**　·　[分单元学习](https://ymf1234.github.io/ai-infra-labs/season22/)　·　[看 20 集视频](https://www.bilibili.com/video/BV1DDSWzFEzg/)　·　[对照实验输出](https://ymf1234.github.io/ai-infra-labs/season22/实验输出对照.html)　·　[下载完整配套资料](https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip)
+
+### 先花 10 分钟
+
+1. 球馆买了千兆链路，为什么一张五兆字节的照片还要等上几十毫秒？读[第 421 课图文](articles/421.md)，找出第一步要用的数据。
+2. 在[互动课堂](https://ymf1234.github.io/ai-infra-labs/classrooms/421/)里找到「换一块铭牌」。忽略额外开销，先估每秒理想字节数。依次试试「每秒八十兆比特」「每秒八百兆比特」「每秒两千兆比特」，比较三次结果。
+3. 在 [第 421 课 Colab](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-421-Colab.ipynb) 依次运行五格代码。到「交付速度验收」这一步，先写下预测，再核对[实验输出](https://ymf1234.github.io/ai-infra-labs/season22/实验输出对照.html#lesson-421)。
+
+### 按课练习
+
+- **[421–425 · 估算传输时延与在途数据](https://ymf1234.github.io/ai-infra-labs/season22/#g1)**　比特、字节与有效吞吐、启动成本与带宽时延积、长度前缀与流式解码、在途量、背压与流水线、RDMA 内存注册与访问范围。
+- **[426–430 · 跟踪远程读写与完成事件](https://ymf1234.github.io/ai-infra-labs/season22/#g2)**　队列对与双边收发、单边操作与应用确认、完成事件、信号与缓冲区复用、GPUDirect RDMA 路径与可见性、NCCL 通信组与调用顺序。
+- **[431–435 · 推演集合通信与测速](https://ymf1234.github.io/ai-infra-labs/season22/#g3)**　Broadcast、Reduce 与 AllReduce、ReduceScatter 与 AllGather、环形全归约与字节核算、AlltoAll、收发配对与分组、NCCL Tests 计量与校验。
+- **[436–440 · 安排分桶与定位慢进程](https://ymf1234.github.io/ai-infra-labs/season22/#g4)**　拓扑、跨机流量与瓶颈、合并开销与就绪等待、依赖关系、流与关键路径、集合通信日志与超时定位、本机多进程归约与故障验收。
+
+| 课号 | 互动课堂 | 自己试试 | 视频 | Colab | 文件 |
+|---|---|---|---|---|---|
+| 421 | [千兆链路传一张照片到底要多久](https://ymf1234.github.io/ai-infra-labs/classrooms/421/) | 分别按链路比特率和应用交付字节计算传输下界与有效吞吐，用一组重传记录核对差额。 | [P1](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=1) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-421-Colab.ipynb) | [图文](articles/421.md) · [笔记本](labs/AI-Infra-421-Colab.ipynb) · [字幕](subtitles/AI-Infra-421.srt) |
+| 422 | [小消息慢，换更快的线管用吗](https://ymf1234.github.io/ai-infra-labs/classrooms/422/) | 用两条合成记录反推固定开销与单位传输时间，再用第三条记录检查模型在哪个区间失效。 | [P2](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=2) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-422-Colab.ipynb) | [图文](articles/422.md) · [笔记本](labs/AI-Infra-422-Colab.ipynb) · [字幕](subtitles/AI-Infra-422.srt) |
+| 423 | [一次发送为何拆成了好几次读取](https://ymf1234.github.io/ai-infra-labs/classrooms/423/) | 设计两字节长度前缀，在不同切分位置恢复两条消息，识别半截记录并通过本机套接字复核。 | [P3](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=3) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-423-Colab.ipynb) | [图文](articles/423.md) · [笔记本](labs/AI-Infra-423-Colab.ipynb) · [字幕](subtitles/AI-Infra-423.srt) |
+| 424 | [发完一批再等回执会浪费多少时间](https://ymf1234.github.io/ai-infra-labs/classrooms/424/) | 画出固定回执延迟下的发送时间线，比较不同在途上限，再给慢消费者加一道有容量限制的队列。 | [P4](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=4) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-424-Colab.ipynb) | [图文](articles/424.md) · [笔记本](labs/AI-Infra-424-Colab.ipynb) · [字幕](subtitles/AI-Infra-424.srt) |
+| 425 | [远端写入前要先约定哪些边界](https://ymf1234.github.io/ai-infra-labs/classrooms/425/) | 画出一段注册内存的有效区间，核对键的角色与访问标志，用越界和过期记录验证提交前检查。 | [P5](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=5) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-425-Colab.ipynb) | [图文](articles/425.md) · [笔记本](labs/AI-Infra-425-Colab.ipynb) · [字幕](subtitles/AI-Infra-425.srt) |
+| 426 | [接收方没备好空位会怎样](https://ymf1234.github.io/ai-infra-labs/classrooms/426/) | 模拟可靠连接上的双边收发，用两份接收请求接三条比分，区分长度不足、接收未就绪和补充时机。 | [P6](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=6) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-426-Colab.ipynb) | [图文](articles/426.md) · [笔记本](labs/AI-Infra-426-Colab.ipynb) · [字幕](subtitles/AI-Infra-426.srt) |
+| 427 | [写入完成，远端程序就看过了吗](https://ymf1234.github.io/ai-infra-labs/classrooms/427/) | 用字节数组区分远程读、普通写和带立即数的写，再按批号判断接收程序是否消费完毕。 | [P7](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=7) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-427-Colab.ipynb) | [图文](articles/427.md) · [笔记本](labs/AI-Infra-427-Colab.ipynb) · [字幕](subtitles/AI-Infra-427.srt) |
+| 428 | [少收几张回执就能省事吗](https://ymf1234.github.io/ai-infra-labs/classrooms/428/) | 按发送标志算出成功记录数，区分完成记录与通知事件，找出队列溢出风险和复用条件。 | [P8](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=8) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-428-Colab.ipynb) | [图文](articles/428.md) · [笔记本](labs/AI-Infra-428-Colab.ipynb) · [字幕](subtitles/AI-Infra-428.srt) |
+| 429 | [数据能绕开主机内存吗](https://ymf1234.github.io/ai-infra-labs/classrooms/429/) | 画出主机中转和设备直通两条路径，核对平台条件、注册复用与写后可见性，再手算成本交点。 | [P9](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=9) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-429-Colab.ipynb) | [图文](articles/429.md) · [笔记本](labs/AI-Infra-429-Colab.ipynb) · [字幕](subtitles/AI-Infra-429.srt) |
+| 430 | [四张卡各自都对，为何合起来却卡住](https://ymf1234.github.io/ai-infra-labs/classrooms/430/) | 抄出通信组的成员表和调用清单，找出漏席、错序及同规格张量串位，并用修正后的记录复查。 | [P10](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=10) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-430-Colab.ipynb) | [图文](articles/430.md) · [笔记本](labs/AI-Infra-430-Colab.ipynb) · [字幕](subtitles/AI-Infra-430.srt) |
+| 431 | [一份参数怎样送到每张卡上](https://ymf1234.github.io/ai-infra-labs/classrooms/431/) | 给广播、单根归约和全归约各做一次整数推演，用接收位置与逐项结果验证两种全员汇总方案。 | [P11](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=11) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-431-Colab.ipynb) | [图文](articles/431.md) · [笔记本](labs/AI-Infra-431-Colab.ipynb) · [字幕](subtitles/AI-Infra-431.srt) |
+| 432 | [只留各自的一段，怎样拼回完整结果](https://ymf1234.github.io/ai-infra-labs/classrooms/432/) | 用三份分时计数推演分块归约与全收集，按组内编号复原六格结果，并验证尾部补齐的处理。 | [P12](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=12) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-432-Colab.ipynb) | [图文](articles/432.md) · [笔记本](labs/AI-Infra-432-Colab.ipynb) · [字幕](subtitles/AI-Infra-432.srt) |
+| 433 | [四个伙伴绕环传几轮才够](https://ymf1234.github.io/ai-infra-labs/classrooms/433/) | 亲手回放一个四成员环的两段通信，追踪一块数据的经过位置，再分清每人发送量和全组流量。 | [P13](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=13) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-433-Colab.ipynb) | [图文](articles/433.md) · [笔记本](labs/AI-Infra-433-Colab.ipynb) · [字幕](subtitles/AI-Infra-433.srt) |
+| 434 | [各人发出的块为何落错了位置](https://ymf1234.github.io/ai-infra-labs/classrooms/434/) | 用三个工作台演算等长全交换，核对来源与目标的下标，找出不等长收发中的错配和分组遗漏。 | [P14](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=14) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-434-Colab.ipynb) | [图文](articles/434.md) · [笔记本](labs/AI-Infra-434-Colab.ipynb) · [字幕](subtitles/AI-Infra-434.srt) |
+| 435 | [算法带宽为什么能和总线带宽不同](https://ymf1234.github.io/ai-infra-labs/classrooms/435/) | 从元素数和计时样本复算两种带宽，检查校验列，再判断两份报告能不能公平比较。 | [P15](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=15) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-435-Colab.ipynb) | [图文](articles/435.md) · [笔记本](labs/AI-Infra-435-Colab.ipynb) · [字幕](subtitles/AI-Infra-435.srt) |
+| 436 | [把同机数据先合并能少过几次网卡](https://ymf1234.github.io/ai-infra-labs/classrooms/436/) | 手工搭出两层求和与回传，核对每人拿到的结果，再用共享出口和本地开销找出变慢的条件。 | [P16](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=16) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-436-Colab.ipynb) | [图文](articles/436.md) · [笔记本](labs/AI-Infra-436-Colab.ipynb) · [字幕](subtitles/AI-Infra-436.srt) |
+| 437 | [把小梯度攒成一包到底省不省](https://ymf1234.github.io/ai-infra-labs/classrooms/437/) | 把梯度的大小和就绪时刻排成时间表，在同一条通信通道上比较三种分桶方案，并核对发起顺序。 | [P17](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=17) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-437-Colab.ipynb) | [图文](articles/437.md) · [笔记本](labs/AI-Infra-437-Colab.ipynb) · [字幕](subtitles/AI-Infra-437.srt) |
+| 438 | [通信藏进计算后还剩多少尾巴](https://ymf1234.github.io/ai-infra-labs/classrooms/438/) | 在纸面时间线上区分入队和完成，标记两处依赖，比较串行、重叠和资源争用下的整步耗时。 | [P18](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=18) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-438-Colab.ipynb) | [图文](articles/438.md) · [笔记本](labs/AI-Infra-438-Colab.ipynb) · [字幕](subtitles/AI-Infra-438.srt) |
+| 439 | [大家都在等，怎样找到最早的分歧](https://ymf1234.github.io/ai-infra-labs/classrooms/439/) | 按作业、通信组和序号对齐四份日志，区分缺记录、操作不一致和迟到，并用反例检验修复。 | [P19](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=19) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-439-Colab.ipynb) | [图文](articles/439.md) · [笔记本](labs/AI-Infra-439-Colab.ipynb) · [字幕](subtitles/AI-Infra-439.srt) |
+| 440 | [不用显卡能验证多进程通信吗](https://ymf1234.github.io/ai-infra-labs/classrooms/440/) | 真的启动四个本地子进程，逐列归约两种镜头数量。再放进缺席、次序颠倒和异常退出，检验错误能否被准确识别。 | [P20](https://www.bilibili.com/video/BV1DDSWzFEzg/?p=20) | [运行](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-440-Colab.ipynb) | [图文](articles/440.md) · [笔记本](labs/AI-Infra-440-Colab.ipynb) · [字幕](subtitles/AI-Infra-440.srt) |
+
+### 最后交付什么
+
+打开[第 440 课笔记本](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-440-Colab.ipynb)，完成「本机多进程归约与故障验收」，再到[结课验收台](https://ymf1234.github.io/ai-infra-labs/season22/结课验收台.html)核对结果。把课堂的五格都跑通以后，到实战拓展里启动四个持续工作的本地进程。先看正常回执，再分别制造漏单、次序错误和异常退出。教学程序只验证整数语义和本机通信协议。真实显卡的集合通信、跨机器链路、缓冲区可见性与带宽仍需在对应设备上实测。
+
+拓展实验　[实验指南](season22/extras/README.md)
+
 ## 实验环境与注意事项
 
 - **01–16** 都不用下载大模型。第 02、14 课若想做 GPU 对照，需要 Colab 分配到相应的 GPU，Flash 内核还取决于硬件、数据类型和运行环境。第 15、16 课用单机模拟分工。
@@ -1072,11 +1123,12 @@
 - **361–380** 每课五格代码请在同一运行时内依次执行。运行前先读[第 361 课笔记本](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-361-Colab.ipynb)的环境说明。保留请求顺序与相同的预热条件，分别记录请求命中数和复用的词元数。
 - **381–400** 每课五格代码请在同一运行时内依次执行。运行前先读[第 381 课笔记本](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-381-Colab.ipynb)的环境说明。区分校准集和回归集，核对打包后的字节数与误差，再在目标硬件上测试实际速度。
 - **401–420** 每课五格代码请在同一运行时内依次执行。运行前先读[第 401 课笔记本](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-401-Colab.ipynb)的环境说明。追踪每个词元的路由与归并位置，核查溢出、丢弃和重试产生的额外工作。
+- **421–440** 每课五格代码请在同一运行时内依次执行。运行前先读[第 421 课笔记本](https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-421-Colab.ipynb)的环境说明。统一每个进程的字节数、计时区间和带宽单位。示例时间来自模型推演。
 - 点击 Colab 无法载入时，下载笔记本，在 [Google Colab](https://colab.research.google.com/) 选择「文件 → 上传笔记本」。只运行你已检查、信任的代码。请勿把密钥或私人数据写入公开笔记本。
 
 ## 离线使用
 
-下载并完整解压 ZIP，打开根目录的 `index.html`，可切换「全部」「第一季」「第二季」「第三季」「第四季」「第五季」「第六季」「第七季」「第八季」「第九季」「第十季」「第十一季」「第十二季」「第十三季」「第十四季」「第十五季」「第十六季」「第十七季」「第十八季」「第十九季」「第二十季」「第二十一季」。课堂插图和随堂练习可以本地使用。视频、云端实验和外部参考资料需要联网。初学者也可以直接运行 [第 1 课 Python 脚本](labs/lab.py)。
+下载并完整解压 ZIP，打开根目录的 `index.html`，可切换「全部」「第一季」「第二季」「第三季」「第四季」「第五季」「第六季」「第七季」「第八季」「第九季」「第十季」「第十一季」「第十二季」「第十三季」「第十四季」「第十五季」「第十六季」「第十七季」「第十八季」「第十九季」「第二十季」「第二十一季」「第二十二季」。课堂插图和随堂练习可以本地使用。视频、云端实验和外部参考资料需要联网。初学者也可以直接运行 [第 1 课 Python 脚本](labs/lab.py)。
 
 ## 来源
 
