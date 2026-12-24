@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>队列满了，能分几轮把票算完吗 · AI Infra 第二十一季 第 417 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-21" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十一季 · 第 417 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-21"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../416/index.html">← 第 416 课</a><a href="../418/index.html">第 418 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二十一季　/　第 417 课</div>
+    <h1>无丢弃调度<span class="teal">：队列满了，能分几轮把票算完吗</span></h1>
+    <p>实现一个分轮清空的专家队列，核对每轮容量、所有票的出现次数和逐词元合并结果。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s21-bili="417" href="https://www.bilibili.com/video/BV177SszrEST/?p=17" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 417 课，队列满了，能分几轮把票算完吗">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 05:54</h2>
+    <a href="https://www.bilibili.com/video/BV177SszrEST/?p=17&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV177SszrEST/?p=17&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>桌面和候场区</a>
+    <a href="https://www.bilibili.com/video/BV177SszrEST/?p=17&amp;t=94" target="_blank" rel="noopener noreferrer"><span>01:34</span>看最忙的箱子</a>
+    <a href="https://www.bilibili.com/video/BV177SszrEST/?p=17&amp;t=157" target="_blank" rel="noopener noreferrer"><span>02:37</span>逐轮取出真票</a>
+    <a href="https://www.bilibili.com/video/BV177SszrEST/?p=17&amp;t=217" target="_blank" rel="noopener noreferrer"><span>03:37</span>总数相等还不够</a>
+    <a href="https://www.bilibili.com/video/BV177SszrEST/?p=17&amp;t=280" target="_blank" rel="noopener noreferrer"><span>04:40</span>等齐再交答案</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV177SszrEST/?p=17" target="_blank" rel="noopener noreferrer">第 417 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-417.srt" download="AI-Infra-417.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/417.md">图文教程</a>
+  <a href="../../season21/实验输出对照.html#lesson-417">实验输出对照</a>
+  <a href="../../season21/index.html">第二十一季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-417-Colab.ipynb" download="AI-Infra-417-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-417-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>一位专家收到五张票，一轮只能处理两张，剩下三张去哪儿了？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 轮次改变输出吗</h2>
+<p style="margin-top:8px">甲的两条加权贡献为三和二。 依次试试「先三后二」、「先二后三」、「两条同轮」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>先三后二 → 次轮交五　首轮只收到三。</li><li>先二后三 → 次轮交五　次序对调不改总和。</li><li>两条同轮 → 首轮交五　本轮已能凑齐全部贡献。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">先把容量的口径写进接口，区分每轮能处理多少和整批允许接收多少。保留原票编号，结束时核对多重集合和输出。本课模拟有限批次在本地分轮处理，排队本身需要存储空间。线上持续到来的请求还要单独评估阻塞、超时和峰值内存。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://arxiv.org/abs/2211.15841">MegaBlocks · 保留全部专家分派的动机 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://docs.python.org/3/library/collections.html#collections.deque">Python · 双端队列和队首弹出 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://raw.githubusercontent.com/huggingface/transformers/v4.46.3/src/transformers/models/mixtral/modeling_mixtral.py">Mixtral · 稀疏专家层的加权回收实现 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season21/extras/README.md">第二十一季拓展实验 · MoE 混合专家架构 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-21"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../416/index.html">← 第 416 课</a><a href="../418/index.html">第 418 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十一季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 417, "starts": [0.0, 31.308, 94.496, 156.772, 217.272, 280.076], "duration": 353.772, "chaps": ["今天的任务", "桌面和候场区", "看最忙的箱子", "逐轮取出真票", "总数相等还不够", "等齐再交答案"], "pauses": [86.508, 149.146, 211.084, 271.584, 337.026], "steps": [{"name": "桌面和候场区", "title": "一轮放不下就是丢票吗？", "note": "把未执行的票保留在候场队列", "lab": ["先分一次桌面", "从五张票中按顺序取，看看还有多少要等。", [["本轮拿一张", "余四张", "只执行编号零。"], ["本轮拿两张", "余三张", "队首变成二。"], ["本轮拿五张", "没有余票", "这一次已能全部放下。"]]], "quiz": ["一轮只准拿两张，想保留全部五张该怎么办？", ["只保留头两张", "把三张也塞进本轮", "剩余三张继续排队"], 2, "单轮容量限制当次领取量，余票可以在后续轮次领取。"], "code": "arrived = list(range(5))\nnow = arrived[:2]\nlater = arrived[2:]\nlost = sorted(set(arrived) - set(now))\nprint(now, later, lost)\nassert now + later == arrived and later == lost == [2, 3, 4]", "text": "把这次收到的五张票按编号排好，前两张记入本轮，剩余三张留给下一轮。将两段有序列表重新连接，必须恢复原来的零到四。另开一条只保留前两张的分支，求出它缺少的编号二、三、四。单轮工作台容量只约束当轮计算，若把队列也截到两张，就改变了这一批的模型输入。"}, {"name": "看最忙的箱子", "title": "八张票分给三人要几轮？", "note": "按各组向上取整后取最大值", "lab": ["移动最忙的专家", "每人每轮两张，保持总量八张。", [["三三二", "两轮", "两位各有一张留到第二轮。"], ["五二一", "三轮", "最忙的甲在末轮还有一张。"], ["八零零", "四轮", "空闲者不能直接接替甲。"]]], "quiz": ["为什么按六个总槽位估出两轮还不够？", ["甲两轮只能处理四张", "丙需要三轮", "每位都必须领满"], 0, "甲有五张，其他专家的闲置槽位无法执行甲的权重。"], "code": "loads = [5, 2, 1]\nrounds = [(x+1)//2 for x in loads]\nlower = (sum(loads)+5)//6\nprint(rounds, max(rounds), lower)\nassert rounds == [3, 1, 1] and lower == 2\nassert max(rounds + [0]) == 3 and max((x+1)//2 for x in [0,0,0]) == 0", "text": "设三组票数为五、二、一，每轮每组独立处理两张。分别向上取整得到三、一、一轮，按同步轮次计算，全批要等最大值三轮。若只按总槽位估算，八除以六向上取整仅得两轮。这个下界忽略了票不能跨权重挪用的约束。把所有组都设为空时，轮数应为零，不应凭空增加一次空转。"}, {"name": "逐轮取出真票", "title": "第三轮桌上还留着谁？", "note": "队列非空才领取，逐轮记录编号", "lab": ["翻看三轮记录", "甲持零至四，乙持五和六，丙持七。", [["第一轮", "零一五六七", "丙只拿一张。"], ["第二轮", "二三", "只有甲在处理。"], ["第三轮", "四", "最后一张被取走。"]]], "quiz": ["继续领取下一轮的条件是什么？", ["所有队列都非空", "至少一条队列非空", "每条至少两张"], 1, "乙和丙先清空后，甲仍需要两个轮次。"], "code": "from collections import deque\nqs = [deque(range(5)), deque([5,6]), deque([7])]\ntrace = []\nwhile any(qs):\n    current = []\n    for q in qs:\n        n = min(2, len(q))\n        current.append([q.popleft() for _ in range(n)])\n    trace.append(current)\nprint(trace)\nassert trace == [[[0,1],[5,6],[7]], [[2,3],[],[]], [[4],[],[]]]", "text": "给三位专家分别建立先进先出队列，保存编号零到四、五到六、七。每轮领取量为当前队长和二的较小值，避免从空队列弹出。只要还有一位有任务就继续循环。按轮打印并核对总数五、二、一，末轮应仅出现四号。这个过程模拟调度顺序，没有并行执行或测量设备耗时。"}, {"name": "总数相等还不够", "title": "多来一张三号，能抵四号吗？", "note": "按完整票号核对每张的次数", "lab": ["修改最后一张回单", "正常返回顺序为零一五六七二三四。", [["保留四号", "都不缺", "计数与计划一致。"], ["改成三号", "缺四多三", "记录总量仍是八。"], ["删掉四号", "只缺四", "回单长度也缩短了一位。"]]], "quiz": ["怎样同时报告丢票和多票的编号？", ["只看长度差", "只比较数值总和", "按编号分别做两次计数差"], 2, "两个方向分别保留正差额，能够同时显示缺少和多出的记录。"], "code": "from collections import Counter\nplan = Counter(range(8))\nok = [0,1,5,6,7,2,3,4]\nbad = ok[:-1] + [3]\nseen = Counter(bad)\nmissing = plan - seen\nextra = seen - plan\nprint(len(bad), dict(missing), dict(extra))\nassert Counter(ok) == plan and len(ok) == len(bad)\nassert missing == {4: 1} and extra == {3: 1}", "text": "原始八张票的编号应当各出现一次。先打乱返回顺序，核对计数器仍然相等。再把末尾四号替换为三号，长度保持八。对计数器做两次有方向的减法，原单减回单给出四号缺一次，回单减原单给出三号多一次。真实票号可以由批号、词元位置和选路次序组成，不能仅按词元去重。"}, {"name": "等齐再交答案", "title": "两条路跨了两轮，何时能交？", "note": "按词元等待全部预期分支", "lab": ["轮次改变输出吗", "甲的两条加权贡献为三和二。", [["先三后二", "次轮交五", "首轮只收到三。"], ["先二后三", "次轮交五", "次序对调不改总和。"], ["两条同轮", "首轮交五", "本轮已能凑齐全部贡献。"]]], "quiz": ["甲首轮只有三分贡献，能立即交付吗？", ["不能，仍有预期分支未回", "可以，首路权重大", "可以，把三改成四"], 0, "第二条路还要贡献两分，提前返回会得到错误结果。"], "code": "waves = [[('A',0,.75,4),('B',0,.5,10),('B',1,.5,2)], [('A',1,.25,8)]]\nparts = {'A': {}, 'B': {}}\nhistory = []\nfor wave in waves:\n    for t,j,w,y in wave:\n        assert j not in parts[t]\n        parts[t][j] = w*y\n    ready = {t: sum(p.values()) for t,p in parts.items() if set(p)=={0,1}}\n    print(ready)\n    history.append(ready)\nassert history == [{'B': 6}, {'A': 5, 'B': 6}]", "text": "新批次中甲、乙各有两条路。甲收回四乘四分之三，下一轮再收八乘四分之一，结果等于五。乙首轮收齐十和二，两路各半得到六。用分支编号登记已收到的结果，拒绝重复，只有零号和一号都在时才将该词元列入可交付集合。断言两轮的可交付集合和点积结果分别正确。"}], "outputs": ["[0, 1] [2, 3, 4] [2, 3, 4]", "[3, 1, 1] 3 2", "[[[0, 1], [5, 6], [7]], [[2, 3], [], []], [[4], [], []]]", "8 {4: 1} {3: 1}", "{'B': 6.0}\n{'A': 5.0, 'B': 6.0}"]};
+const key='aiinfra21-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/417.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('热点要排多少轮？','甲的票数可调，乙有两张、丙有一张。三位并行，每轮每位最多领取相同张数，未处理的票继续排队。',[['甲的票数',0,16,5],['每位每轮上限',1,8,2]],(a,b)=>{let n=Math.ceil(Math.max(a,2)/b),t=a+3,c=n*3*b;return [n+' 轮清空','共 '+t+' 张，整轮槽位 '+c+' 个，空 '+(c-t)+' 个。下方显示槽位利用率。',t/c]})
+</script></body></html>

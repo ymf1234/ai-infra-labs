@@ -1,0 +1,1129 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第二十一季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第二十一季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。不同设备和版本可能产生数值差异，优先检查形状、趋势和断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-401">第 401 课　稀疏专家层</option><option value="lesson-402">第 402 课　路由打分</option><option value="lesson-403">第 403 课　稳定选路</option><option value="lesson-404">第 404 课　权重合并</option><option value="lesson-405">第 405 课　路由边界</option><option value="lesson-406">第 406 课　负载直方图</option><option value="lesson-407">第 407 课　容量与溢出</option><option value="lesson-408">第 408 课　均衡辅助损失</option><option value="lesson-409">第 409 课　偏置调节</option><option value="lesson-410">第 410 课　共享专家</option><option value="lesson-411">第 411 课　专家放置</option><option value="lesson-412">第 412 课　分发计数</option><option value="lesson-413">第 413 课　重排与还原</option><option value="lesson-414">第 414 课　多路归并</option><option value="lesson-415">第 415 课　通信账单</option><option value="lesson-416">第 416 课　成组计算</option><option value="lesson-417">第 417 课　无丢弃调度</option><option value="lesson-418">第 418 课　通信重叠</option><option value="lesson-419">第 419 课　故障回放</option><option value="lesson-420">第 420 课　第二十一季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-401"><div class="eyebrow">第 401 课　稀疏专家层</div><h2>四个专家只叫两个，省了什么</h2><p>运行一个四选二的微型专家层，分开核对常驻参数、单词元乘法次数和整批用到的专家。</p><a href="../classrooms/401/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-401-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一个专家里面装了什么？</h3><details><summary>查看第 1 格代码</summary><pre class="code">def linear(table,x):
+    assert all(len(row)==len(x) for row in table)
+    return [sum(a*b for a,b in zip(row,x)) for row in table]
+up=[(1,1),(1,-1),(-1,1)]
+down=[(1,1,1),(1,-1,-1)]
+x=[2,1]
+mid=linear(up,x)
+hidden=[max(0,v) for v in mid]
+out=linear(down,hidden)
+print(mid,hidden,out,linear(down,mid))
+assert mid==[3,1,-1] and hidden==[3,1,0]
+assert out==[4,2] and linear(down,mid)[0]==3</pre></details><pre>[3, 1, -1] [3, 1, 0] [4, 2] [3, 3]</pre><p><strong>核对要点</strong>　两次线性变换中间截去负值</p></section>
+<section><h3><b>02</b>有两位没上场，能删掉权重吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">shapes=[(3,2),(2,3)]
+sizes=[r*c for r,c in shapes]
+per=sum(sizes)
+bank=4*per
+print(sizes,per,bank,bank*2)
+assert sizes==[6,6] and per==12 and bank==48
+assert [bank*b for b in (1,2,4)]==[48,96,192]</pre></details><pre>[6, 6] 12 48 96</pre><p><strong>核对要点</strong>　稀疏选择不改变已存参数量</p></section>
+<section><h3><b>03</b>跳过没选中的分支能省多少？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def run(ids):
+    count=0
+    def layer(matrix,x):
+        nonlocal count
+        result=[]
+        for row in matrix:
+            value=0
+            for a,b in zip(row,x):
+                value+=a*b
+                count+=1
+            result.append(value)
+        return result
+    out={}
+    for i in ids:
+        up=[(1+i,1),(1,-1),(-1,1)]
+        down=[(1,1,1),(1,-1,-1)]
+        h=layer(up,[2,1])
+        out[i]=layer(down,[max(0,v) for v in h])
+    return out,count
+tickets=[(7,0),(7,2)]
+ids=[e for t,e in tickets]
+all_out,full=run(range(4))
+picked,cost=run(ids)
+print(tickets,picked,full,cost)
+assert picked=={i:all_out[i] for i in ids}=={0:[4,2],2:[8,6]}
+assert (full,cost)==(48,24)</pre></details><pre>[(7, 0), (7, 2)] {0: [4, 2], 2: [8, 6]} 48 24</pre><p><strong>核对要点</strong>　一张票是一项词元到专家的分派</p></section>
+<section><h3><b>04</b>为什么整层没有省到一半？</h3><details><summary>查看第 4 格代码</summary><pre class="code">gate=4*2
+total=gate+4*12
+active=gate+2*12
+saved=(total-active)/total
+print(total,active,round(100*saved,2))
+assert (total,active)==(56,32)
+assert round(100*saved,2)==42.86</pre></details><pre>56 32 42.86</pre><p><strong>核对要点</strong>　固定打分成本也要纳入对照</p></section>
+<section><h3><b>05</b>三次都选两位，谁能一直休息？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def report(groups):
+    tickets=[(i,e) for i,g in enumerate(groups) for e in g]
+    experts=sorted({e for i,e in tickets})
+    touched=8+12*len(experts)
+    cost=8*len(groups)+12*len(tickets)
+    return experts,touched,cost
+batch=[(0,2),(1,2),(1,3)]
+same=[(0,2)]*3
+wide=report(batch)
+narrow=report(same)
+print(wide,narrow)
+assert wide==([0,1,2,3],56,96)
+assert narrow==([0,2],32,96)</pre></details><pre>([0, 1, 2, 3], 56, 96) ([0, 2], 32, 96)</pre><p><strong>核对要点</strong>　按票数计运算按去重名单计覆盖</p></section>
+</article>
+<article id="lesson-402"><div class="eyebrow">第 402 课　路由打分</div><h2>同一个词为什么会换专家</h2><p>手算两组隐藏状态经过同一张门控矩阵的结果，区分词元编号和路由输入，并检测两种轴顺序错误。</p><a href="../classrooms/402/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-402-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>词元编号可以直接决定专家吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">tokens=[17,17]
+states=[(3,1),(1,3)]
+records=list(zip(tokens,states))
+by_id=dict(records)
+print(records,by_id)
+assert tokens[0]==tokens[1] and states[0]!=states[1]
+assert by_id=={17:(1,3)}</pre></details><pre>[(17, (3, 1)), (17, (1, 3))] {17: (1, 3)}</pre><p><strong>核对要点</strong>　固定词元编号，换一份隐藏状态</p></section>
+<section><h3><b>02</b>为什么三号专家会拿到负分？</h3><details><summary>查看第 2 格代码</summary><pre class="code">x=(3,1)
+w2,w3=(1,1),(-1,0)
+def products(v,w):
+    assert len(v)==len(w)
+    return [a*b for a,b in zip(v,w)]
+parts=[products(x,w) for w in (w2,w3)]
+scores=list(map(sum,parts))
+print(parts,scores)
+assert parts==[[3,1],[-3,0]] and scores==[4,-3]
+assert [sum(products((3,5),w)) for w in (w2,w3)]==[8,-3]</pre></details><pre>[[3, 1], [-3, 0]] [4, -3]</pre><p><strong>核对要点</strong>　同位置相乘再相加得到原始分</p></section>
+<section><h3><b>03</b>四个分数分别属于谁？</h3><details><summary>查看第 3 格代码</summary><pre class="code">gate=[(2,0),(0,2),(1,1),(-1,0)]
+x=(3,1)
+scores=[sum(a*b for a,b in zip(x,w)) for w in gate]
+ids=range(len(scores))
+key=lambda i:-scores[i]
+order=sorted(ids,key=key)
+chosen=order[:2]
+print(scores,order,chosen)
+assert scores==[6,2,4,-3]
+assert order==[0,2,1,3] and chosen==[0,2]</pre></details><pre>[6, 2, 4, -3] [0, 2, 1, 3] [0, 2]</pre><p><strong>核对要点</strong>　门控表一行对应一位专家</p></section>
+<section><h3><b>04</b>门控表没改，谁换了位置？</h3><details><summary>查看第 4 格代码</summary><pre class="code">gate=[(2,0),(0,2),(1,1),(-1,0)]
+def score(x):
+    return [sum(a*b for a,b in zip(x,w)) for w in gate]
+def pick(row):
+    return sorted(range(len(row)),key=row.__getitem__,reverse=True)[:2]
+states=[(3,1),(1,3)]
+table=list(map(score,states))
+routes=list(map(pick,table))
+print(table,routes)
+assert table==[[6,2,4,-3],[2,6,4,-1]]
+assert routes==[[0,2],[1,2]]
+assert pick(score((3,1)))==routes[0]</pre></details><pre>[[6, 2, 4, -3], [2, 6, 4, -1]] [[0, 2], [1, 2]]</pre><p><strong>核对要点</strong>　同一组参数分别处理两行输入</p></section>
+<section><h3><b>05</b>形状没错，顺序就一定对吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">gate=[(2,0),(0,2),(1,1),(-1,0)]
+def checked(x,w):
+    if len(x)!=2 or len(w)!=4 or any(len(r)!=2 for r in w):
+        raise ValueError(&#x27;shape&#x27;)
+    return [a*x[0]+b*x[1] for a,b in w]
+p,q=(1,0),(0,1)
+first=checked(p,gate)
+second=checked(q,gate)
+swapped=gate[1::-1]+gate[2:]
+print(first,second,checked(p,swapped))
+assert first==[2,0,1,-1] and second==[0,2,1,0]
+assert checked(p[::-1],gate)!=first
+assert checked(p,swapped)==[0,2,1,-1]
+for x,w in [((3,),gate),(p,gate[:2]+[(1,),gate[3]])]:
+    try:
+        checked(x,w)
+    except ValueError as exc:
+        assert str(exc)==&#x27;shape&#x27;
+    else:
+        raise AssertionError(&#x27;missing shape guard&#x27;)</pre></details><pre>[2, 0, 1, -1] [0, 2, 1, 0] [0, 2, 1, -1]</pre><p><strong>核对要点</strong>　单独点亮一个输入分量检查列顺序</p></section>
+</article>
+<article id="lesson-403"><div class="eyebrow">第 403 课　稳定选路</div><h2>两个专家同分，该把票给谁</h2><p>实现先减最大值的归一化和带编号判平的前两名选择，验证大分数、乱序输入和极小概率的边界。</p><a href="../classrooms/403/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-403-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>两位同分，概率也一样吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import exp,fsum,isclose
+scores=[2,1,1,0]
+e=[exp(x) for x in scores]
+total=fsum(e)
+p=[v/total for v in e]
+print([round(v,3) for v in e],[round(v,4) for v in p])
+assert p[0]&gt;p[1]==p[2]&gt;p[3]&gt;0
+assert isclose(fsum(p),1) and round(p[1],4)==0.1966</pre></details><pre>[7.389, 2.718, 2.718, 1.0] [0.5344, 0.1966, 0.1966, 0.0723]</pre><p><strong>核对要点</strong>　指数值除以全体指数值之和</p></section>
+<section><h3><b>02</b>全体加一千，为什么程序报错？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from math import exp,fsum,isclose
+def stable(row):
+    m=max(row)
+    e=[exp(v-m) for v in row]
+    s=fsum(e)
+    return [v/s for v in e]
+raw=[2,1,1,0]
+large=[x+1000 for x in raw]
+try:
+    exp(large[0])
+except OverflowError:
+    print(&#x27;overflow&#x27;)
+else:
+    raise AssertionError(&#x27;expected overflow&#x27;)
+p,q=stable(raw),stable(large)
+print([x-max(large) for x in large],[round(v,4) for v in q])
+assert all(isclose(x,y) for x,y in zip(p,q))
+assert isclose(fsum(q),1)</pre></details><pre>overflow
+[0, -1, -1, -2] [0.5344, 0.1966, 0.1966, 0.0723]</pre><p><strong>核对要点</strong>　每项先减去同一行的最大值</p></section>
+<section><h3><b>03</b>稳定排序会自动选小号吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">items=list(enumerate([2,1,1,0]))
+def take(rows):
+    ranked=sorted(rows,key=lambda pair:-pair[1])
+    return [i for i,v in ranked[:2]]
+a=take(items)
+b=take(items[::-1])
+print(a,b)
+assert sorted(items)==sorted(items[::-1])
+assert a==[0,1] and b==[0,2]</pre></details><pre>[0, 1] [0, 2]</pre><p><strong>核对要点</strong>　相同排序键会保留原输入次序</p></section>
+<section><h3><b>04</b>二十四种到达顺序都能一致吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from itertools import permutations
+def take(rows):
+    key=lambda p:(-p[1],p[0])
+    order=sorted(rows,key=key)
+    return tuple(i for i,v in order[:2])
+items=list(enumerate([2,1,1,0]))
+cases=list(permutations(items))
+result={take(r) for r in cases}
+print(len(cases),sorted(result))
+assert len(cases)==24 and result=={(0,1)}
+assert take(enumerate([2,2,3,2]))==(2,0)</pre></details><pre>24 [(0, 1)]</pre><p><strong>核对要点</strong>　先比得分再比专家编号</p></section>
+<section><h3><b>05</b>先转概率再排名一定一样吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from math import exp,fsum
+def top(row):
+    return sorted(range(len(row)),key=lambda i:(-row[i],i))[:2]
+s=[0,-1001,-1000,-1002]
+e=[exp(v-max(s)) for v in s]
+p=[v/fsum(e) for v in e]
+print(p,top(s),top(p))
+assert p==[1,0,0,0]
+assert top(s)==[0,2] and top(p)==[0,1]</pre></details><pre>[1.0, 0.0, 0.0, 0.0] [0, 2] [0, 1]</pre><p><strong>核对要点</strong>　过小的指数可能舍入为零</p></section>
+</article>
+<article id="lesson-404"><div class="eyebrow">第 404 课　权重合并</div><h2>两位专家意见不同，最后听谁的</h2><p>从四个候选概率算出两位入选者的相对权重，逐列合并专家向量，检查遗漏归一化与错配两类错误。</p><a href="../classrooms/404/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-404-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>四项加起来为一，两项呢？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from fractions import Fraction
+parts=[45,15,30,10]
+p=[Fraction(v,100) for v in parts]
+ids=sorted(range(4),key=lambda i:-p[i])[:2]
+mass=sum(p[i] for i in ids)
+rest=1-mass
+print(ids,sum(p),mass,rest)
+assert ids==[0,2] and sum(p)==1
+assert mass==Fraction(3,4) and rest==p[1]+p[3]==Fraction(1,4)</pre></details><pre>[0, 2] 1 3/4 1/4</pre><p><strong>核对要点</strong>　先核对入选概率之和</p></section>
+<section><h3><b>02</b>四十五份怎么变成了六成？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from fractions import Fraction as F
+def normalize(a):
+    s=sum(a)
+    if not a or min(a)&lt;0 or s&lt;=0:
+        raise ValueError(&#x27;bad mass&#x27;)
+    return [F(x,s) for x in a]
+w=normalize([45,30])
+print(w,sum(w))
+assert w==[F(3,5),F(2,5)]==normalize([450,300])
+assert sum(w)==1
+for bad in ([],[0,0],[-1,2]):
+    try:
+        normalize(bad)
+    except ValueError:
+        continue
+    raise AssertionError(&#x27;bad input accepted&#x27;)</pre></details><pre>[Fraction(3, 5), Fraction(2, 5)] 1</pre><p><strong>核对要点</strong>　入选各项都除以入选总和</p></section>
+<section><h3><b>03</b>第二栏带负号也能合并吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from fractions import Fraction
+w=[Fraction(3,5),Fraction(2,5)]
+rows=[(10,-2),(0,8)]
+scaled=[[a*x for x in row] for a,row in zip(w,rows)]
+out=list(map(sum,zip(*scaled)))
+avg=[sum(c)/2 for c in zip(*rows)]
+print([list(map(float,r)) for r in scaled],list(map(float,out)),avg)
+assert out==[6,2] and avg==[5,3]
+assert all(min(c)&lt;=v&lt;=max(c) for c,v in zip(zip(*rows),out))</pre></details><pre>[[6.0, -1.2], [0.0, 3.2]] [6.0, 2.0] [5.0, 3.0]</pre><p><strong>核对要点</strong>　同一张票的权重作用于整行</p></section>
+<section><h3><b>04</b>为什么结果会缩成四点五？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from fractions import Fraction
+p=[Fraction(45,100),Fraction(30,100)]
+mass=sum(p)
+def compare(a,b):
+    raw=p[0]*a+p[1]*b
+    return raw,raw/mass
+pairs=[compare(*xy) for xy in [(10,0),(8,8),(0,0)]]
+print([(float(x),float(y)) for x,y in pairs])
+assert pairs==[(Fraction(9,2),6),(6,8),(0,0)]
+assert compare(-8,-8)==(-6,-8)</pre></details><pre>[(4.5, 6.0), (6.0, 8.0), (0.0, 0.0)]</pre><p><strong>核对要点</strong>　用常量输入检查权重总和</p></section>
+<section><h3><b>05</b>回信顺序倒过来会怎样？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from fractions import Fraction
+parts={0:3,2:2}
+reply=[(2,(0,8)),(0,(10,-2))]
+def combine(items,weights):
+    if sorted(i for i,row in items)!=sorted(weights):
+        raise ValueError(&#x27;tickets&#x27;)
+    assert all(len(row)==2 for i,row in items)
+    total=sum(weights.values())
+    nums=[sum(weights[i]*row[j] for i,row in items) for j in range(2)]
+    return tuple(Fraction(v,total) for v in nums)
+good=combine(reply,parts)
+bad=combine(reply,{0:2,2:3})
+print(tuple(map(int,good)),tuple(map(int,bad)))
+assert good==combine(reply[::-1],parts)==(6,2)
+assert bad==(4,4)
+for broken in (reply[:1],[reply[0]]*2):
+    try:
+        combine(broken,parts)
+    except ValueError:
+        continue
+    raise AssertionError(&#x27;missing ticket check&#x27;)</pre></details><pre>(6, 2) (4, 4)</pre><p><strong>核对要点</strong>　按专家编号找权重再合并</p></section>
+</article>
+<article id="lesson-405"><div class="eyebrow">第 405 课　路由边界</div><h2>分数只差一点，输出怎么跳了</h2><p>量出入选边界两侧的分差，用半精度存取复现换人，再区分名单变化与最终读数误差。</p><a href="../classrooms/405/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-405-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>第一名遥遥领先就稳了吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">s=[20000,10002,10003,0]
+order=sorted(range(4),key=lambda i:(-s[i],i))
+ranked=[s[i] for i in order]
+lead=ranked[0]-ranked[1]
+gap=ranked[1]-ranked[2]
+print(order,lead,gap,gap/10000)
+assert order==[0,2,1,3]
+assert (lead,gap,ranked[2]-ranked[3])==(9997,1,10002)</pre></details><pre>[0, 2, 1, 3] 9997 1 0.0001</pre><p><strong>核对要点</strong>　选两位时看第二名减第三名</p></section>
+<section><h3><b>02</b>差两格，还能保证不换人吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from itertools import product
+def choices(gap):
+    winners=set()
+    d=(-1,0,1)
+    for a,b in product(d,d):
+        scores=[20000,10000+a,10000+gap+b,0]
+        ids=sorted(range(4),key=lambda i:(-scores[i],i))
+        winners.add(ids[1])
+    return sorted(winners)
+result=[choices(g) for g in (1,2,3)]
+print(result)
+assert result==[[1,2],[1,2],[2]]</pre></details><pre>[[1, 2], [1, 2], [2]]</pre><p><strong>核对要点</strong>　原分差大于两倍误差才有严格余量</p></section>
+<section><h3><b>03</b>这次真的打平了吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from struct import pack,unpack
+def half(x):
+    raw=pack(&#x27;&gt;e&#x27;,x)
+    assert len(raw)==2
+    return unpack(&#x27;&gt;e&#x27;,raw)[0]
+def top(s):
+    return sorted(range(4),key=lambda i:(-s[i],i))[:2]
+s=[2,1.0002,1.0003,0]
+shown=[format(x,&#x27;.2f&#x27;) for x in s]
+stored=list(map(half,s))
+print(shown,stored,top(s),top(stored),half(1.0006))
+assert shown[1]==shown[2] and s[1]&lt;s[2]
+assert stored==[2,1,1,0] and half(1.0006)&gt;1
+assert top(s)==[0,2] and top(stored)==[0,1]</pre></details><pre>[&#x27;2.00&#x27;, &#x27;1.00&#x27;, &#x27;1.00&#x27;, &#x27;0.00&#x27;] [2.0, 1.0, 1.0, 0.0] [0, 2] [0, 1] 1.0009765625</pre><p><strong>核对要点</strong>　先存后读，比较实际表示值</p></section>
+<section><h3><b>04</b>两张名单怎样带来正负反转？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import exp
+from struct import pack,unpack
+def run(s):
+    ids=sorted(range(4),key=lambda i:(-s[i],i))[:2]
+    a,b=ids
+    r=exp(s[b]-s[a])
+    w=r/(1+r)
+    values=[0,20,-20,0]
+    return ids,w,(1-w)*values[a]+w*values[b]
+s=[2,1.0002,1.0003,0]
+low=[unpack(&#x27;&gt;e&#x27;,pack(&#x27;&gt;e&#x27;,x))[0] for x in s]
+old,new=run(s),run(low)
+delta=new[2]-old[2]
+print(old,new,round(delta,2))
+assert old[0]==[0,2] and new[0]==[0,1]
+assert abs(old[1]-new[1])&lt;0.0001
+assert round(delta,2)==10.76</pre></details><pre>([0, 2], 0.2690004090384072, -5.380008180768145) ([0, 1], 0.2689414213699951, 5.3788284273999025) 10.76</pre><p><strong>核对要点</strong>　小分差遇上不同分支可以放大变化</p></section>
+<section><h3><b>05</b>换人次数能代替输出误差吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from math import exp
+from struct import pack,unpack
+def combine(s,y):
+    i,j=sorted(range(len(s)),key=lambda i:(-s[i],i))[:2]
+    r=exp(s[j]-s[i])
+    w=r/(1+r)
+    return {i,j},y[i]+w*(y[j]-y[i])
+tiny=[2,1.0002,1.0003,0]
+values=[0,20,-20,0]
+cases=[(tiny,values),(tiny,[8]*4),([2,0.5,1.1,0],values)]
+limit=0.01
+report=[]
+for s,y in cases:
+    low=[unpack(&#x27;&gt;e&#x27;,pack(&#x27;&gt;e&#x27;,x))[0] for x in s]
+    a,u=combine(s,y)
+    b,v=combine(low,y)
+    error=abs(u-v)
+    report.append((a!=b,error,error&gt;limit))
+print([(flip,round(err,5),fail) for flip,err,fail in report])
+assert [a for a,e,b in report]==[True,True,False]
+assert [b for a,e,b in report]==[True,False,False]
+assert report[1][1]==0 and 0.001&lt;report[2][1]&lt;limit</pre></details><pre>[(True, 10.75884, True), (True, 0.0, False), (False, 0.00161, False)]</pre><p><strong>核对要点</strong>　名单变化和读数偏差分别记录</p></section>
+</article>
+<article id="lesson-406"><div class="eyebrow">第 406 课　负载直方图</div><h2>平均每人两张票，为什么有人忙不过来</h2><p>把双选路由展开成票，补齐零票专家，计算活跃比例、峰均比和变异系数平方，再对照两批负载。</p><a href="../classrooms/406/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-406-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>四个词元为什么有八张票？</h3><details><summary>查看第 1 格代码</summary><pre class="code">routes = [(0, 1)]*3 + [(0, 2)]
+assert all(len(row) == len(set(row)) == 2 for row in routes)
+tickets = [(t, e)
+           for t, row in enumerate(routes)
+           for e in row]
+print(tickets)
+assert len(tickets) == len(set(tickets)) == 8
+assert tickets[-2:] == [(3, 0), (3, 2)]</pre></details><pre>[(0, 0), (0, 1), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (3, 2)]</pre><p><strong>核对要点</strong>　每个词元与专家的配对算一张</p></section>
+<section><h3><b>02</b>三号专家为什么不在报表里？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from collections import Counter
+counts = Counter([0, 1]*3 + [0, 2])
+hist = [counts[i] for i in range(4)]
+active = sum(v &gt; 0 for v in hist)
+print(sorted(counts))
+print(hist, active, active / len(hist))
+assert hist == [4, 3, 1, 0] and sum(hist) == 8
+assert active == 3 and len(counts) == 3</pre></details><pre>[0, 1, 2]
+[4, 3, 1, 0] 3 0.75</pre><p><strong>核对要点</strong>　按完整专家名单补零</p></section>
+<section><h3><b>03</b>最忙的一位多接了多少？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def report(hist):
+    mean = sum(hist) / len(hist)
+    peak = max(hist)
+    return mean, peak / mean if mean else None
+rows = [report(h) for h in ([4, 3, 1, 0], [2]*4, [0]*4)]
+print(rows)
+assert rows == [(2, 2), (2, 1), (0, None)]
+assert report([4, 3, 1])[1] == 1.5</pre></details><pre>[(2.0, 2.0), (2.0, 1.0), (0.0, None)]</pre><p><strong>核对要点</strong>　峰均比要用同一批的完整均值</p></section>
+<section><h3><b>04</b>峰均比相同，偏斜也相同吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def cv2(hist):
+    m = sum(hist) / len(hist)
+    assert m &gt; 0
+    sq = sum((x-m)**2 for x in hist)
+    return sq / len(hist) / m**2
+a, b = [4, 3, 1, 0], [4, 2, 1, 1]
+print(cv2(a), cv2(b), cv2([2*x for x in a]))
+assert cv2(a) == 5/8 and cv2(b) == 3/8
+assert cv2(a) == cv2([2*x for x in a])</pre></details><pre>0.625 0.375 0.625</pre><p><strong>核对要点</strong>　用所有专家的相对偏差平方求均值</p></section>
+<section><h3><b>05</b>四个箱子总数相同就没事了吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">batches = [[4, 3, 1, 0], [0, 1, 3, 4]]
+def ratio(h):
+    return max(h)*len(h)/sum(h)
+total = list(map(sum, zip(*batches)))
+one = [ratio(h) for h in batches]
+print(total, ratio(total), one, max(one))
+assert total == [4]*4
+assert ratio(total) == 1 and one == [2, 2]</pre></details><pre>[4, 4, 4, 4] 1.0 [2.0, 2.0] 2.0</pre><p><strong>核对要点</strong>　合并后再算会掩盖轮流拥堵</p></section>
+</article>
+<article id="lesson-407"><div class="eyebrow">第 407 课　容量与溢出</div><h2>专家满座了，后来的词元怎么办</h2><p>计算单选路由的专家容量，复现局部溢出，比较按位置与分数留票的差异，并追踪剩余词元。</p><a href="../classrooms/407/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-407-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>容量因子怎么变成整数座位？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import ceil
+from fractions import Fraction
+mean = Fraction(8, 4)
+def capacity(factor):
+    return ceil(mean * factor)
+caps = [capacity(f) for f in (1, Fraction(5, 4), Fraction(3, 2))]
+print(caps, [4*c for c in caps])
+assert caps == [2, 3, 3] and capacity(Fraction(4, 5)) == 2</pre></details><pre>[2, 3, 3] [8, 12, 12]</pre><p><strong>核对要点</strong>　平均票数乘因子后向上取整</p></section>
+<section><h3><b>02</b>总座位够了怎么还会溢出？</h3><details><summary>查看第 2 格代码</summary><pre class="code">routes = [0, 1, 0, 2, 0, 1, 0, 1]
+seats = [[] for _ in range(4)]
+spill = []
+for t, e in enumerate(routes):
+    if len(seats[e]) &lt; 2:
+        seats[e].append(t)
+    else:
+        spill.append(t)
+used = [t for row in seats for t in row]
+print(seats, spill, 8 - len(used))
+assert seats == [[0, 2], [1, 5], [3], []] and spill == [4, 6, 7]
+assert sorted(used + spill) == list(range(8))</pre></details><pre>[[0, 2], [1, 5], [3], []] [4, 6, 7] 3</pre><p><strong>核对要点</strong>　席位按专家分开，不能随意借用</p></section>
+<section><h3><b>03</b>同样退两票，谁会被留下？</h3><details><summary>查看第 3 格代码</summary><pre class="code">tickets = [(0, 60), (2, 90), (4, 80), (6, 95)]
+early = [t for t, s in tickets[:2]]
+def order(pair):
+    t, score = pair
+    return -score, t
+ranked = sorted(tickets, key=order)
+best = [t for t, s in ranked[:2]]
+print(early, best, sorted(set(best)-set(early)), sorted(set(early)-set(best)))
+assert early == [0, 2] and best == [6, 2]
+assert sorted([(6, 80), (4, 80)], key=order)[0][0] == 4</pre></details><pre>[0, 2] [6, 2] [6] [0]</pre><p><strong>核对要点</strong>　接收数量相同也要核对身份</p></section>
+<section><h3><b>04</b>跳过计算，词元会从序列消失吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">x = list(range(1, 9))
+spill = {4, 6, 7}
+extra = [0 if i in spill else 2*v for i, v in enumerate(x)]
+y = [a+b for a, b in zip(x, extra)]
+print(extra, y)
+assert len(y) == len(x) and y == [3, 6, 9, 12, 5, 18, 7, 8]
+assert all(y[i] == x[i] for i in spill)</pre></details><pre>[2, 4, 6, 8, 0, 12, 0, 0] [3, 6, 9, 12, 5, 18, 7, 8]</pre><p><strong>核对要点</strong>　按原位置保留残差通路</p></section>
+<section><h3><b>05</b>多买四席能多接几张票？</h3><details><summary>查看第 5 格代码</summary><pre class="code">hist = [4, 3, 1, 0]
+def ledger(c):
+    used = sum(min(v, c) for v in hist)
+    lost = sum(hist) - used
+    empty = len(hist)*c - used
+    return used, lost, empty
+rows = [ledger(c) for c in (2, 3, 4)]
+print(rows)
+assert rows == [(5, 3, 3), (7, 1, 5), (8, 0, 8)]
+assert rows[-1][0] - rows[-2][0] == 1</pre></details><pre>[(5, 3, 3), (7, 1, 5), (8, 0, 8)]</pre><p><strong>核对要点</strong>　同时报告溢出和预留空位</p></section>
+</article>
+<article id="lesson-408"><div class="eyebrow">第 408 课　均衡辅助损失</div><h2>路由看似均匀，为什么还要看概率</h2><p>为单选路由计算硬分派比例和平均概率，复算均衡辅助项，再构造票数不均却得分低于一的反例。</p><a href="../classrooms/408/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-408-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>四个词元怎么分给两个专家？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from fractions import Fraction
+left = [90, 70, 60, 20]
+rows = [(x, 100-x) for x in left]
+assert all(a+b == 100 and a != b for a, b in rows)
+wins = [int(b&gt;a) for a, b in rows]
+f = [Fraction(wins.count(i), len(rows)) for i in range(2)]
+print(wins, [str(x) for x in f])
+assert wins == [0, 0, 0, 1]
+assert f == [Fraction(3, 4), Fraction(1, 4)]</pre></details><pre>[0, 0, 0, 1] [&#x27;3/4&#x27;, &#x27;1/4&#x27;]</pre><p><strong>核对要点</strong>　每行只给概率较大者一票</p></section>
+<section><h3><b>02</b>左边拿了四分之三的概率吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from fractions import Fraction
+rows = [(90, 10), (70, 30), (60, 40), (20, 80)]
+cols = list(zip(*rows))
+den = 100 * len(rows)
+p = [Fraction(sum(c), den) for c in cols]
+won = [a for a, b in rows if a&gt;b]
+conditional = Fraction(sum(won), 100*len(won))
+print([float(x) for x in p], round(float(conditional), 4))
+assert p == [Fraction(3, 5), Fraction(2, 5)] and sum(p) == 1
+assert conditional == Fraction(11, 15) and conditional != p[0]</pre></details><pre>[0.6, 0.4] 0.7333</pre><p><strong>核对要点</strong>　沿词元方向逐列取平均</p></section>
+<section><h3><b>03</b>辅助损失里的一点一怎么来？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from math import isclose
+f, p = [0.75, 0.25], [0.6, 0.4]
+n = len(f)
+terms = [x*y for x, y in zip(f, p)]
+raw = n * sum(terms)
+aux = 0.01 * raw
+print([round(v, 3) for v in terms], round(raw, 3), round(aux, 3), round(2+aux, 3))
+assert isclose(raw, 1.1) and isclose(raw, sum(terms)/n*n**2)
+assert isclose(aux, 0.011) and isclose(2+aux, 2.011)</pre></details><pre>[0.45, 0.1] 1.1 0.011 2.011</pre><p><strong>核对要点</strong>　同一专家两项相乘，求和后乘专家数</p></section>
+<section><h3><b>04</b>两边各赢一半，能看出偏好吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from fractions import Fraction
+def report(left):
+    assert len(left) == 4 and 50 not in left
+    f = Fraction(sum(x&gt;50 for x in left), len(left))
+    p = Fraction(sum(left), 400)
+    raw = 2*(f*p + (1-f)*(1-p))
+    return f, p, raw
+a = report([60, 60, 40, 40])
+b = report([90, 90, 40, 40])
+print([float(x) for x in a], [float(x) for x in b])
+assert a[0] == b[0] == Fraction(1, 2) and a[2] == b[2] == 1
+assert a[1] == Fraction(1, 2) and b[1] == Fraction(13, 20)</pre></details><pre>[0.5, 0.5, 1.0] [0.5, 0.65, 1.0]</pre><p><strong>核对要点</strong>　硬分派均匀时还要单看平均概率</p></section>
+<section><h3><b>05</b>辅助项低于一就更均匀吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from fractions import Fraction as F
+def test(last):
+    rows = [60, 60, 60, last]
+    f = F(sum(x&gt;50 for x in rows),4)
+    p = F(sum(rows), 400)
+    return f, p, 2*(f*p + (1-f)*(1-p))
+results = [test(x) for x in (10, 20, 40)]
+print([[float(x) for x in row] for row in results])
+assert all(row[0] == F(3, 4) for row in results)
+assert [row[2] for row in results] == [F(39, 40), 1, F(21, 20)]</pre></details><pre>[[0.75, 0.475, 0.975], [0.75, 0.5, 1.0], [0.75, 0.55, 1.05]]</pre><p><strong>核对要点</strong>　辅助项不能替代逐专家票数</p></section>
+</article>
+<article id="lesson-409"><div class="eyebrow">第 409 课　偏置调节</div><h2>不改专家权重也能把队排匀吗</h2><p>按上一批票数更新选路偏置，区分排名分数和合并权重，并用固定输入复现步长太大造成的振荡。</p><a href="../classrooms/409/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-409-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>哪一边的偏置该往下调？</h3><details><summary>查看第 1 格代码</summary><pre class="code">left = [80, 60, 52, 45]
+picks = [int(100-a &gt; a) for a in left]
+counts = [picks.count(e) for e in (0, 1)]
+target = sum(counts)/2
+def sign(x):
+    return (x&gt;0) - (x&lt;0)
+bias = [3*sign(target-c) for c in counts]
+print(picks, counts, bias)
+assert counts == [3, 1] and bias == [-3, 3]
+assert [3*sign(target-c) for c in (0, 2, 4)] == [3, 0, -3]</pre></details><pre>[0, 0, 0, 1] [3, 1] [-3, 3]</pre><p><strong>核对要点</strong>　先数完本批，再更新下批的偏置</p></section>
+<section><h3><b>02</b>为什么只有第三张票改变去向？</h3><details><summary>查看第 2 格代码</summary><pre class="code">left = [80, 60, 52, 45]
+def pick(a, b):
+    return int(100-a+b &gt; a-b)
+old = [pick(a, 0) for a in left]
+new = [pick(a, 3) for a in left]
+diff = [i for i in range(4) if old[i] != new[i]]
+print(old, new, diff)
+assert diff == [2] and new == [0, 0, 1, 1]
+assert [pick(x, 3) for x in (52, 53, 54)] == [1, 0, 0]</pre></details><pre>[0, 0, 0, 1] [0, 0, 1, 1] [2]</pre><p><strong>核对要点</strong>　两边反向调整，分差一共变六分</p></section>
+<section><h3><b>03</b>赢了排名，合并时也要加分吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from fractions import Fraction
+raw = [60, 25, 15]
+bias = [0, -6, 6]
+rank = [a+b for a, b in zip(raw, bias)]
+ids = sorted(range(3), key=lambda i: (-rank[i], i))[:2]
+def mix(scores):
+    y = [10, 50, 30]
+    den = sum(scores[i] for i in ids)
+    return Fraction(sum(scores[i]*y[i] for i in ids), den)
+right, wrong = mix(raw), mix(rank)
+print(rank, ids, right, round(float(wrong), 3))
+assert ids == [0, 2] and right == 14
+assert wrong == Fraction(1230, 81) and wrong &gt; 15</pre></details><pre>[60, 19, 21] [0, 2] 14 15.185</pre><p><strong>核对要点</strong>　看调整分选人，取原分算权重</p></section>
+<section><h3><b>04</b>步长越大，排得越快吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def replay(step):
+    b, log = 0, []
+    for _ in range(4):
+        left = [80, 60, 52, 45]
+        k = sum(a+b &gt;= 100-a-b for a in left)
+        log.append(k)
+        b += step*((k&lt;2)-(k&gt;2))
+    return log
+logs = [replay(s) for s in (1, 3, 12)]
+print(logs)
+assert logs == [[3, 3, 3, 2], [3, 2, 2, 2], [3, 1, 3, 1]]
+assert replay(2) == [3, 3, 2, 2]</pre></details><pre>[[3, 3, 3, 2], [3, 2, 2, 2], [3, 1, 3, 1]]</pre><p><strong>核对要点</strong>　用固定分数连续回放四批</p></section>
+<section><h3><b>05</b>下一批偏好反过来会怎样？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def left_count(last, bias):
+    data = [20, 40, 48, last]
+    return sum(a+bias &gt;= 100-a-bias for a in data)
+for last in (55, 52):
+    print(last, left_count(last, 0), left_count(last, -3))
+assert [left_count(x, 0) for x in (55, 52)] == [1, 1]
+assert [left_count(x, -3) for x in (55, 52)] == [1, 0]</pre></details><pre>55 1 1
+52 1 0</pre><p><strong>核对要点</strong>　旧偏置也可能放大新一批的偏斜</p></section>
+</article>
+<article id="lesson-410"><div class="eyebrow">第 410 课　共享专家</div><h2>每个词元都要做的事交给谁</h2><p>把同一批词元送入共享分支和按票选出的专家，核对合并结果，找出重复相加与计算预算的陷阱。</p><a href="../classrooms/410/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-410-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>为什么没有路由票也得计算？</h3><details><summary>查看第 1 格代码</summary><pre class="code">x = [2, 4, 6]
+def shared(v):
+    return 3*v
+def run(ids):
+    assert len(ids) == len(x)
+    return [shared(v) for v in x]
+a, b = run([0, 1, 2]), run([2, 0, 1])
+print(a, b)
+assert a == b == [6, 12, 18]</pre></details><pre>[6, 12, 18] [6, 12, 18]</pre><p><strong>核对要点</strong>　共享分支覆盖每个有效词元</p></section>
+<section><h3><b>02</b>另外三位专家怎么分工？</h3><details><summary>查看第 2 格代码</summary><pre class="code">experts = [lambda v:v+1, lambda v:v-1, lambda v:2*v]
+x = [2, 4, 6]
+plans = [[(0,5),(1,5)], [(1,8),(2,2)], [(0,4),(2,6)]]
+routed = []
+for v, row in zip(x, plans):
+    assert len(set(i for i, w in row)) == 2
+    assert sum(w for i, w in row) == 10
+    total = sum(w*experts[i](v) for i, w in row)
+    routed.append(total/10)
+print(routed)
+assert routed == [2, 4, 10]</pre></details><pre>[2.0, 4.0, 10.0]</pre><p><strong>核对要点</strong>　按入选名单取值并加权</p></section>
+<section><h3><b>03</b>两个分支的结果该怎么放一起？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def merge(a, b):
+    assert len(a) == len(b)
+    return [x+y for x, y in zip(a, b)]
+s, r = [6, 12, 18], [2, 4, 10]
+out = merge(s, r)
+print(out, merge(s, [0]*3), merge([0]*3, r))
+assert out == [8, 16, 28]
+assert merge(s, [0]*3) == s and merge([0]*3, r) == r
+assert [x/2 for x in out] == [4, 8, 14]</pre></details><pre>[8, 16, 28] [6, 12, 18] [2, 4, 10]</pre><p><strong>核对要点</strong>　按原位置相加，别再平均</p></section>
+<section><h3><b>04</b>六张票回来，为何多加三次？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import isclose
+s = [6, 12, 18]
+rows = [[1.5, 0.5], [2.4, 1.6], [2.8, 7.2]]
+def wrong(row, v):
+    return sum(x+v for x in row)
+def right(row, v):
+    return sum(row)+v
+bad = [wrong(row, v) for row, v in zip(rows, s)]
+good = [right(row, v) for row, v in zip(rows, s)]
+gap = [x-y for x,y in zip(bad, good)]
+print(bad, good, gap)
+assert all(isclose(x,y) for x,y in zip(gap, s))
+assert good == [8, 16, 28] and wrong([2],6) == right([2],6)</pre></details><pre>[14.0, 28.0, 46.0] [8.0, 16.0, 28.0] [6.0, 12.0, 18.0]</pre><p><strong>核对要点</strong>　每张回票只带稀疏贡献</p></section>
+<section><h3><b>05</b>加一位共享专家，成本会自动不变吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def bill(shared, k):
+    assert 0 &lt;= k &lt;= 4-shared
+    a, b = 3*shared, 3*k
+    return a, b, a+b
+cases = [bill(0, 2), bill(1, 2), bill(1, 1)]
+print(cases)
+assert cases == [(0, 6, 6), (3, 6, 9), (3, 3, 6)]
+assert cases[1][-1] / cases[0][-1] == 1.5</pre></details><pre>[(0, 6, 6), (3, 6, 9), (3, 3, 6)]</pre><p><strong>核对要点</strong>　比较相同宽度下的激活份数</p></section>
+</article>
+<article id="lesson-411"><div class="eyebrow">第 411 课　专家放置</div><h2>四位专家分到两台机器，怎样少搬数据</h2><p>建立专家到机器的归属表，在相同路由下比较跨机票数和最忙机器的负载，找出满足上限的放置。</p><a href="../classrooms/411/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-411-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>票上的二号指哪台机器？</h3><details><summary>查看第 1 格代码</summary><pre class="code">owner=[0,0,1,1]
+expert=2
+dest=owner[expert]
+groups=[[e for e,m in enumerate(owner) if m==r] for r in range(2)]
+print(dest,groups)
+assert dest==1 and groups==[[0,1],[2,3]]</pre></details><pre>1 [[0, 1], [2, 3]]</pre><p><strong>核对要点</strong>　专家编号先查表再得到目的地</p></section>
+<section><h3><b>02</b>八张票有几张必须过网？</h3><details><summary>查看第 2 格代码</summary><pre class="code">owner=[0,0,1,1]
+asks=[[0,0,2,2,2],[1,1,3]]
+tickets=[(s,e) for s,group in enumerate(asks) for e in group]
+load=[0,0]
+cross=[0,0]
+for s,e in tickets:
+    load[owner[e]]+=1
+    cross[s]+=s!=owner[e]
+print(cross,sum(cross),load)
+assert cross==[3,2] and load==[4,4]
+assert sum(load)==len(tickets)==8</pre></details><pre>[3, 2] 5 [4, 4]</pre><p><strong>核对要点</strong>　来源和归属不同才算跨机</p></section>
+<section><h3><b>03</b>跨机归零，忙闲也一样吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">asks=[[0,0,2,2,2],[1,1,3]]
+def score(table):
+    dst=[table[e] for row in asks for e in row]
+    remote=sum(s!=table[e] for s,row in enumerate(asks) for e in row)
+    return remote,max(dst.count(0),dst.count(1))
+linear=[0,0,1,1]
+striped=[e%2 for e in range(4)]
+stats=score(linear),score(striped)
+print(stats)
+assert stats==((5,4),(0,5))</pre></details><pre>((5, 4), (0, 5))</pre><p><strong>核对要点</strong>　同一批路由只改变专家归属</p></section>
+<section><h3><b>04</b>每台限四张，最少跨几张？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from itertools import combinations
+asks=[[0,0,2,2,2],[1,1,3]]
+tickets=[(s,e) for s,row in enumerate(asks) for e in row]
+ok=[]
+for a in combinations(range(4),2):
+    dst=[int(e not in a) for s,e in tickets]
+    load=[dst.count(0),dst.count(1)]
+    remote=sum(s!=d for (s,e),d in zip(tickets,dst))
+    print(a,load,remote)
+    if max(load)&lt;=4:
+        ok.append((remote,a))
+assert sorted(ok)==[(3,(2,3)),(5,(0,1))]</pre></details><pre>(0, 1) [4, 4] 5
+(0, 2) [5, 3] 0
+(0, 3) [3, 5] 4
+(1, 2) [5, 3] 4
+(1, 3) [3, 5] 8
+(2, 3) [4, 4] 3</pre><p><strong>核对要点</strong>　先筛负载，再比较跨机数量</p></section>
+<section><h3><b>05</b>上批最优，这批还合适吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">day1=[[0,0,2,2,2],[1,1,3]]
+day2=[[0,0,1,1],[2,2,3,3]]
+def replay(table,asks):
+    dst=[table[e] for row in asks for e in row]
+    assert dst.count(0)==dst.count(1)==4
+    return sum(s!=table[e] for s,row in enumerate(asks) for e in row)
+totals=[]
+for table in ([1,1,0,0],[0,0,1,1]):
+    counts=[replay(table,b) for b in (day1,day2)]
+    totals.append(sum(counts))
+    print(counts,sum(counts))
+assert totals==[11,5]</pre></details><pre>[3, 8] 11
+[5, 0] 5</pre><p><strong>核对要点</strong>　保留一批独立路由做复核</p></section>
+</article>
+<article id="lesson-412"><div class="eyebrow">第 412 课　分发计数</div><h2>我发三行，你为什么只收两行</h2><p>从三台机器的发送清单推导接收分片，手算零长度区间，并用逐对检查拦下总量相同的错单。</p><a href="../classrooms/412/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-412-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>甲的三行准备分到哪里？</h3><details><summary>查看第 1 格代码</summary><pre class="code">targets=[[0,1,1],[1,2],[0,2,2]]
+send=[[row.count(d) for d in range(3)] for row in targets]
+totals=list(map(sum,send))
+print(send,totals)
+assert send==[[1,2,0],[0,1,1],[1,0,2]]
+assert totals==[3,2,3] and sum(totals)==8</pre></details><pre>[[1, 2, 0], [0, 1, 1], [1, 0, 2]] [3, 2, 3]</pre><p><strong>核对要点</strong>　每个目的地占一个分片位置</p></section>
+<section><h3><b>02</b>甲怎么只拿到两行？</h3><details><summary>查看第 2 格代码</summary><pre class="code">send=[[1,2,0],[0,1,1],[1,0,2]]
+recv=list(map(list,zip(*send)))
+src=list(map(sum,send))
+dst=list(map(sum,recv))
+print(recv,src,dst)
+assert recv==[[1,0,1],[2,1,0],[0,1,2]]
+assert src==[3,2,3] and dst==[2,3,3]
+assert sum(src)==sum(dst)==8</pre></details><pre>[[1, 0, 1], [2, 1, 0], [0, 1, 2]] [3, 2, 3] [2, 3, 3]</pre><p><strong>核对要点</strong>　发送表的列就是接收表的行</p></section>
+<section><h3><b>03</b>两个边界相同算错误吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from itertools import accumulate
+data=[10,11,12]
+a=list(accumulate([0,1,2,0]))
+b=list(accumulate([0,1,0,1]))
+parts=[data[i:j] for i,j in zip(a,a[1:])]
+print(a,b,parts)
+assert a==[0,1,3,3] and b==[0,1,1,2]
+assert parts==[[10],[11,12],[]] and sum(parts,[])==data</pre></details><pre>[0, 1, 3, 3] [0, 1, 1, 2] [[10], [11, 12], []]</pre><p><strong>核对要点</strong>　相邻累计值相同表示空段</p></section>
+<section><h3><b>04</b>乙收到的三行来自谁？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from itertools import accumulate
+data=[[10,11,12],[20,21],[30,31,32]]
+send=[[1,2,0],[0,1,1],[1,0,2]]
+parts=[]
+for row,counts in zip(data,send):
+    edges=list(accumulate([0]+counts))
+    assert edges[-1]==len(row)
+    parts.append([row[i:j] for i,j in zip(edges,edges[1:])])
+out=[]
+for d in range(3):
+    out.append([x for src in parts for x in src[d]])
+print(out)
+assert out==[[10,30],[11,12,20],[21,31,32]]
+assert sorted(sum(out,[]))==sorted(sum(data,[]))</pre></details><pre>[[10, 30], [11, 12, 20], [21, 31, 32]]</pre><p><strong>核对要点</strong>　按来源顺序拼接变长分片</p></section>
+<section><h3><b>05</b>总数都对，分片还会错吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">send=[[1,2,0],[0,1,1],[1,0,2]]
+recv=list(map(list,zip(*send)))
+recv[1]=[1,2,0]
+bad=[]
+for s in range(3):
+    for d in range(3):
+        a,b=send[s][d],recv[d][s]
+        if a!=b:
+            bad.append((s,d,a,b))
+print(list(map(sum,recv)),bad)
+assert list(map(sum,recv))==[2,3,3]
+assert bad==[(0,1,2,1),(1,1,1,2)]</pre></details><pre>[2, 3, 3] [(0, 1, 2, 1), (1, 1, 1, 2)]</pre><p><strong>核对要点</strong>　发送方和接收方逐对匹配</p></section>
+</article>
+<article id="lesson-413"><div class="eyebrow">第 413 课　重排与还原</div><h2>回包乱了，怎样送回原来的词元</h2><p>写出分组排列和逆置换，比较两种还原方法，并拒绝编号重复、越界或缺失的乱序回包。</p><a href="../classrooms/413/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-413-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>按专家分组时究竟排什么？</h3><details><summary>查看第 1 格代码</summary><pre class="code">experts=[2,0,2,1,0]
+ids=range(len(experts))
+p=sorted(ids,key=lambda i:experts[i])
+grouped=[experts[i] for i in p]
+print(p,grouped)
+assert p==[1,4,3,0,2] and grouped==[0,0,1,2,2]</pre></details><pre>[1, 4, 3, 0, 2] [0, 0, 1, 2, 2]</pre><p><strong>核对要点</strong>　用专家号作键，保留原票号</p></section>
+<section><h3><b>02</b>新行零为什么读到二十？</h3><details><summary>查看第 2 格代码</summary><pre class="code">x=[10,20,30,40,50]
+e=[2,0,2,1,0]
+p=[1,4,3,0,2]
+packed=[x[i] for i in p]
+out=[x[i]+e[i] for i in p]
+wrong=[x[j]+e[i] for j,i in enumerate(p)]
+print(packed,out,wrong)
+assert packed==[20,50,40,10,30]
+assert out==[20,50,41,12,32] and wrong[0]==10</pre></details><pre>[20, 50, 40, 10, 30] [20, 50, 41, 12, 32] [10, 20, 31, 42, 52]</pre><p><strong>核对要点</strong>　输入和专家必须使用同一排列</p></section>
+<section><h3><b>03</b>原票零的结果在新表哪里？</h3><details><summary>查看第 3 格代码</summary><pre class="code">p=[1,4,3,0,2]
+inv=[None]*len(p)
+for new,old in enumerate(p):
+    inv[old]=new
+print(inv)
+assert inv==[3,0,4,2,1]
+assert all(p[inv[i]]==inv[p[i]]==i for i in range(len(p)))</pre></details><pre>[3, 0, 4, 2, 1]</pre><p><strong>核对要点</strong>　逆置换从原行号查询新行号</p></section>
+<section><h3><b>04</b>按原号读还是按新号写？</h3><details><summary>查看第 4 格代码</summary><pre class="code">p=[1,4,3,0,2]
+inv=[3,0,4,2,1]
+out=[20,50,41,12,32]
+read=[out[j] for j in inv]
+write=[None]*len(p)
+for j,i in enumerate(p):
+    write[i]=out[j]
+wrong=[out[j] for j in p]
+ref=[x+e for x,e in zip([10,20,30,40,50],[2,0,2,1,0])]
+print(read,write,wrong)
+assert read==write==ref and wrong!=ref
+assert wrong[0]==50 and sum(wrong)==sum(ref)</pre></details><pre>[12, 20, 32, 41, 50] [12, 20, 32, 41, 50] [50, 32, 12, 20, 41]</pre><p><strong>核对要点</strong>　逆表取回与原号散写结果一致</p></section>
+<section><h3><b>05</b>任务完成次序又变了怎么办？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def restore(rows):
+    if sorted(k for k,x in rows)!=list(range(5)):
+        return None
+    result=[None]*5
+    for k,x in rows:
+        result[k]=x
+    return result
+r=[(4,50),(0,12),(3,41),
+   (2,32),(1,20)]
+dup=r[:-1]+[(2,32)]
+bad=r[:-1]+[(5,20)]
+print(restore(r),restore(dup),restore(bad))
+assert restore(r)==restore(r[::-1])==[12,20,32,41,50]
+assert restore(dup) is restore(bad) is restore(r[:-1]) is None</pre></details><pre>[12, 20, 32, 41, 50] None None</pre><p><strong>核对要点</strong>　票号随结果走，写回前查全套</p></section>
+</article>
+<article id="lesson-414"><div class="eyebrow">第 414 课　多路归并</div><h2>一个词元回来两次，会覆盖吗</h2><p>用词元号和分支号匹配回包，逐列加权累加，并在所有二十四种返回次序下对照参考答案。</p><a href="../classrooms/414/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-414-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>四张票需要几个回包编号？</h3><details><summary>查看第 1 格代码</summary><pre class="code">routes=[[0,2],[2,1]]
+plan={(t,b):e for t,row in enumerate(routes) for b,e in enumerate(row)}
+tokens={t for t,b in plan}
+experts=set(plan.values())
+print(plan,len(tokens),len(experts),len(plan))
+assert plan[(0,1)]==plan[(1,0)]==2
+assert (len(tokens),len(experts),len(plan))==(2,3,4)</pre></details><pre>{(0, 0): 0, (0, 1): 2, (1, 0): 2, (1, 1): 1} 2 3 4</pre><p><strong>核对要点</strong>　词元号和分支号共同定位</p></section>
+<section><h3><b>02</b>同样是八和四，为何合成七？</h3><details><summary>查看第 2 格代码</summary><pre class="code">weights=[0.75,0.25]
+reply=[(1,4),(0,8)]
+parts=[weights[b]*v for b,v in reply]
+wrong=sum(w*v for w,(b,v) in zip(weights,reply))
+print(parts,sum(parts),wrong)
+assert sum(weights)==1 and parts==[1,6]
+assert sum(parts)==7 and wrong==5</pre></details><pre>[1.0, 6.0] 7.0 5.0</pre><p><strong>核对要点</strong>　先按分支身份取权重</p></section>
+<section><h3><b>03</b>四张票写入两行会怎样？</h3><details><summary>查看第 3 格代码</summary><pre class="code">rows=[(0,6),(1,5),(0,1),(1,1)]
+def merge(parts):
+    assign=[0,0]
+    add=[0,0]
+    for t,v in parts:
+        assign[t]=v
+        add[t]+=v
+    return assign,add
+print(merge(rows),merge(rows[::-1]))
+assert merge(rows)==([1,1],[7,6])
+assert merge(rows[::-1])==([6,5],[7,6])</pre></details><pre>([1, 1], [7, 6]) ([6, 5], [7, 6])</pre><p><strong>核对要点</strong>　同一词元的多次贡献要相加</p></section>
+<section><h3><b>04</b>同一路的第二列还用原权重吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">weights=[[0.75,0.25],[0.5,0.5]]
+rows=[(0,0,[8,4]),(0,1,[4,12]),(1,0,[10,0]),(1,1,[2,8])]
+def combine(rows):
+    if any(len(v)!=2 for t,b,v in rows):
+        return None
+    out=[[0,0] for _ in range(2)]
+    for t,b,v in rows:
+        w=weights[t][b]
+        for c in range(2):
+            out[t][c]+=w*v[c]
+    return out
+bad=rows[:-1]+[(1,1,[2])]
+print(combine(rows),combine(bad))
+assert combine(rows)==[[7,6],[6,4]] and combine(bad) is None</pre></details><pre>[[7.0, 6.0], [6.0, 4.0]] None</pre><p><strong>核对要点</strong>　分支权重作用于整行向量</p></section>
+<section><h3><b>05</b>四张票有多少种返回顺序？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from itertools import permutations
+rows=[(0,0,(8,4)),(0,1,(4,12)),(1,0,(10,0)),(1,1,(2,8))]
+w=[[0.75,0.25],[0.5,0.5]]
+def checked(batch):
+    if sorted((t,b) for t,b,v in batch)!=[(0,0),(0,1),(1,0),(1,1)]:
+        return None
+    if any(len(v)!=2 for t,b,v in batch):
+        return None
+    out=[[0,0] for _ in range(2)]
+    for t,b,v in batch:
+        for c in range(2):
+            out[t][c]+=w[t][b]*v[c]
+    return out
+ref=[[7,6],[6,4]]
+orders=list(permutations(rows))
+passed=sum(checked(x)==ref for x in orders)
+dup=rows[:-1]+rows[:1]
+print(passed,checked(dup),checked(rows[:-1]))
+assert passed==len(orders)==24
+assert checked(dup) is checked(rows[:-1]) is None</pre></details><pre>24 None None</pre><p><strong>核对要点</strong>　先查分支完整，再和参考值比较</p></section>
+</article>
+<article id="lesson-415"><div class="eyebrow">第 415 课　通信账单</div><h2>一次往返到底传了多少字节</h2><p>从三机分派表核算跨机行数，分别统计去程、回程与票号字节，查出端点重复计数。</p><a href="../classrooms/415/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-415-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>八张票都要搬过网络吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">send=[[1,2,0],[0,1,1],[1,0,2]]
+total=sum(map(sum,send))
+local=sum(row[i] for i,row in enumerate(send))
+remote=total-local
+print(total,local,remote)
+assert (total,local,remote)==(8,4,4)
+assert remote==sum(n for i,row in enumerate(send) for j,n in enumerate(row) if i!=j)</pre></details><pre>8 4 4</pre><p><strong>核对要点</strong>　同一台机器上的分派单独记</p></section>
+<section><h3><b>02</b>四个数怎么占八个字节？</h3><details><summary>查看第 2 格代码</summary><pre class="code">import struct
+values=(1,2,3,4)
+size=struct.calcsize(&quot;&lt;e&quot;)
+row=struct.pack(&quot;&lt;4e&quot;,*values)
+sent=4*len(row)
+print(size,len(row),sent)
+assert size==2 and len(row)==4*size and sent==32
+assert struct.unpack(&quot;&lt;4e&quot;,row)==values</pre></details><pre>2 8 32</pre><p><strong>核对要点</strong>　元素个数乘单个元素字节数</p></section>
+<section><h3><b>03</b>能把去程乘二当往返吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from struct import pack
+row=(1,2,3,4)
+go=4*len(pack(&quot;&lt;4e&quot;,*row))
+back=4*len(pack(&quot;&lt;4f&quot;,*row))
+both=go+back
+print(go,back,both,2*go)
+assert (go,back,both)==(32,64,96) and both!=2*go
+assert go+4*len(pack(&quot;&lt;4d&quot;,*row))==160</pre></details><pre>32 64 96 64</pre><p><strong>核对要点</strong>　回程的元素宽度可能不同</p></section>
+<section><h3><b>04</b>九十六怎样变成一百九十二？</h3><details><summary>查看第 4 格代码</summary><pre class="code">paths=[(0,1,2),(1,2,1),(2,0,1)]
+tx=[0]*3
+rx=[0]*3
+for s,d,n in paths:
+    tx[s]+=n*8
+    rx[d]+=n*8
+    tx[d]+=n*16
+    rx[s]+=n*16
+print(tx,rx,sum(tx),sum(tx)+sum(rx))
+assert tx==[32,40,24] and rx==[40,32,24]
+assert sum(tx)==sum(rx)==96 and sum(tx)+sum(rx)==192</pre></details><pre>[32, 40, 24] [40, 32, 24] 96 192</pre><p><strong>核对要点</strong>　同一次搬运两端各有记录</p></section>
+<section><h3><b>05</b>多带一个编号，要再付多少？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from struct import pack,unpack
+row=(1,2,3,4)
+ids=range(4)
+go=[pack(&quot;&lt;I4e&quot;,i,*row) for i in ids]
+back=[pack(&quot;&lt;I4f&quot;,i,*row) for i in ids]
+total=sum(map(len,go+back))
+restored=[unpack(&quot;&lt;I4f&quot;,buf)[0] for buf in back]
+print(len(go[0]),len(back[0]),restored,total)
+assert (len(go[0]),len(back[0]))==(12,20)
+assert restored==list(ids) and total==96+8*4==128</pre></details><pre>12 20 [0, 1, 2, 3] 128</pre><p><strong>核对要点</strong>　向量与元数据分列记账</p></section>
+</article>
+<article id="lesson-416"><div class="eyebrow">第 416 课　成组计算</div><h2>每个专家都补到最长，空算了多少</h2><p>用同一张负载表对照统一补齐、按块对齐和逐组计算，再用手算检查哪种方案值得试跑。</p><a href="../classrooms/416/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-416-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>十二张票怎么占了二十八行？</h3><details><summary>查看第 1 格代码</summary><pre class="code">counts = [7, 3, 2, 0]
+height = max(counts)
+gaps = [height-n for n in counts]
+total = height * len(counts)
+print(gaps, sum(gaps), sum(counts), total)
+assert gaps == [0, 4, 5, 7] and total == sum(counts) + sum(gaps) == 28</pre></details><pre>[0, 4, 5, 7] 16 12 28</pre><p><strong>核对要点</strong>　统一补齐会给空专家也分配位置</p></section>
+<section><h3><b>02</b>改成每四行一块会怎样？</h3><details><summary>查看第 2 格代码</summary><pre class="code">def layout(b):
+    ns = [7, 3, 2, 0]
+    blocks=[(n+b-1)//b for n in ns]
+    return blocks, sum(blocks)*b
+for b in (2, 4, 8):
+    print(b, layout(b))
+assert layout(4) == ([2, 1, 1, 0], 16)
+assert [layout(b)[1] for b in (2, 4, 8)] == [14, 16, 24]</pre></details><pre>2 ([4, 2, 1, 0], 14)
+4 ([2, 1, 1, 0], 16)
+8 ([1, 1, 1, 0], 24)</pre><p><strong>核对要点</strong>　分别向上取整，空组不领块</p></section>
+<section><h3><b>03</b>十二行连起来，第三组从哪开始？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from itertools import accumulate
+ns = [7, 3, 2, 0]
+cuts=list(accumulate(ns,initial=0))
+rows = list(range(sum(ns)))
+parts = [rows[l:r] for l,r in zip(cuts,cuts[1:])]
+print(cuts, parts)
+assert cuts == [0, 7, 10, 12, 12] and parts[2:] == [[10, 11], []]
+assert sum(parts, []) == rows and list(map(len, parts)) == ns</pre></details><pre>[0, 7, 10, 12, 12] [[0, 1, 2, 3, 4, 5, 6], [7, 8, 9], [10, 11], []]</pre><p><strong>核对要点</strong>　前缀和给出每组的左右边界</p></section>
+<section><h3><b>04</b>填零后为什么多出两个三？</h3><details><summary>查看第 4 格代码</summary><pre class="code">real = [0, 2]
+padded = real + [0, 0]
+valid = [i &lt; len(real) for i in range(len(padded))]
+out = [2*x+3 for x in padded]
+kept = [y for y, ok in zip(out,valid) if ok]
+wrong = [y for x,y in zip(padded,out) if x]
+print(out, kept, wrong)
+assert kept == [2*x+3 for x in real] == [3, 7] and wrong == [7]</pre></details><pre>[3, 7, 3, 3] [3, 7] [7]</pre><p><strong>核对要点</strong>　以有效行掩码过滤，不能按值判断</p></section>
+<section><h3><b>05</b>多算四行什么时候反而划算？</h3><details><summary>查看第 5 格代码</summary><pre class="code">def scores(fee):
+    separate = 12 + 3*fee
+    grouped = 16 + fee
+    return separate, grouped
+pairs = [scores(f) for f in (1, 2, 3)]
+print(pairs)
+assert pairs == [(15, 17), (18, 18), (21, 19)]</pre></details><pre>[(15, 17), (18, 18), (21, 19)]</pre><p><strong>核对要点</strong>　只按给定成本模型比较候选</p></section>
+</article>
+<article id="lesson-417"><div class="eyebrow">第 417 课　无丢弃调度</div><h2>队列满了，能分几轮把票算完吗</h2><p>实现一个分轮清空的专家队列，核对每轮容量、所有票的出现次数和逐词元合并结果。</p><a href="../classrooms/417/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-417-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一轮放不下就是丢票吗？</h3><details><summary>查看第 1 格代码</summary><pre class="code">arrived = list(range(5))
+now = arrived[:2]
+later = arrived[2:]
+lost = sorted(set(arrived) - set(now))
+print(now, later, lost)
+assert now + later == arrived and later == lost == [2, 3, 4]</pre></details><pre>[0, 1] [2, 3, 4] [2, 3, 4]</pre><p><strong>核对要点</strong>　把未执行的票保留在候场队列</p></section>
+<section><h3><b>02</b>八张票分给三人要几轮？</h3><details><summary>查看第 2 格代码</summary><pre class="code">loads = [5, 2, 1]
+rounds = [(x+1)//2 for x in loads]
+lower = (sum(loads)+5)//6
+print(rounds, max(rounds), lower)
+assert rounds == [3, 1, 1] and lower == 2
+assert max(rounds + [0]) == 3 and max((x+1)//2 for x in [0,0,0]) == 0</pre></details><pre>[3, 1, 1] 3 2</pre><p><strong>核对要点</strong>　按各组向上取整后取最大值</p></section>
+<section><h3><b>03</b>第三轮桌上还留着谁？</h3><details><summary>查看第 3 格代码</summary><pre class="code">from collections import deque
+qs = [deque(range(5)), deque([5,6]), deque([7])]
+trace = []
+while any(qs):
+    current = []
+    for q in qs:
+        n = min(2, len(q))
+        current.append([q.popleft() for _ in range(n)])
+    trace.append(current)
+print(trace)
+assert trace == [[[0,1],[5,6],[7]], [[2,3],[],[]], [[4],[],[]]]</pre></details><pre>[[[0, 1], [5, 6], [7]], [[2, 3], [], []], [[4], [], []]]</pre><p><strong>核对要点</strong>　队列非空才领取，逐轮记录编号</p></section>
+<section><h3><b>04</b>多来一张三号，能抵四号吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from collections import Counter
+plan = Counter(range(8))
+ok = [0,1,5,6,7,2,3,4]
+bad = ok[:-1] + [3]
+seen = Counter(bad)
+missing = plan - seen
+extra = seen - plan
+print(len(bad), dict(missing), dict(extra))
+assert Counter(ok) == plan and len(ok) == len(bad)
+assert missing == {4: 1} and extra == {3: 1}</pre></details><pre>8 {4: 1} {3: 1}</pre><p><strong>核对要点</strong>　按完整票号核对每张的次数</p></section>
+<section><h3><b>05</b>两条路跨了两轮，何时能交？</h3><details><summary>查看第 5 格代码</summary><pre class="code">waves = [[(&#x27;A&#x27;,0,.75,4),(&#x27;B&#x27;,0,.5,10),(&#x27;B&#x27;,1,.5,2)], [(&#x27;A&#x27;,1,.25,8)]]
+parts = {&#x27;A&#x27;: {}, &#x27;B&#x27;: {}}
+history = []
+for wave in waves:
+    for t,j,w,y in wave:
+        assert j not in parts[t]
+        parts[t][j] = w*y
+    ready = {t: sum(p.values()) for t,p in parts.items() if set(p)=={0,1}}
+    print(ready)
+    history.append(ready)
+assert history == [{&#x27;B&#x27;: 6}, {&#x27;A&#x27;: 5, &#x27;B&#x27;: 6}]</pre></details><pre>{&#x27;B&#x27;: 6.0}
+{&#x27;A&#x27;: 5.0, &#x27;B&#x27;: 6.0}</pre><p><strong>核对要点</strong>　按词元等待全部预期分支</p></section>
+</article>
+<article id="lesson-418"><div class="eyebrow">第 418 课　通信重叠</div><h2>边传边算，什么时候真的省时间</h2><p>用离散时间线检查分发、计算的依赖，量出理想重叠收益，再找出切块太细和漏算回传的问题。</p><a href="../classrooms/418/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-418-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一次只做一件事要几拍？</h3><details><summary>查看第 1 格代码</summary><pre class="code">clock = 0
+trace = []
+for i in range(3):
+    arrive = clock + 2
+    finish = arrive + 3
+    trace.append((clock, arrive, finish))
+    clock = finish
+print(trace, clock)
+assert trace == [(0,2,5), (5,7,10), (10,12,15)] and clock == 15</pre></details><pre>[(0, 2, 5), (5, 7, 10), (10, 12, 15)] 15</pre><p><strong>核对要点</strong>　同一批工作先算无重叠的用时</p></section>
+<section><h3><b>02</b>第二包送到了能立刻算吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">sent = done = 0
+events = []
+for i in range(3):
+    sent += 2
+    start = max(sent, done)
+    done = start + 3
+    events.append((sent,start,done))
+print(events, 15-done)
+assert events == [(2,2,5), (4,5,8), (6,8,11)] and 15-done == 4</pre></details><pre>[(2, 2, 5), (4, 5, 8), (6, 8, 11)] 4</pre><p><strong>核对要点</strong>　取数据就绪与计算空闲的较晚时刻</p></section>
+<section><h3><b>03</b>换个发包顺序也会晚一拍吗？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def schedule(work):
+    end = wait = 0
+    for i,w in enumerate(work,1):
+        start = max(2*i, end)
+        wait += start-end
+        end = start+w
+    return end, wait
+a, b = schedule([3,7,1]), schedule([1,7,3])
+print(a, b)
+assert a == (13, 2) and b == (14, 3) and a[0]-a[1] == b[0]-b[1] == 11</pre></details><pre>(13, 2) (14, 3)</pre><p><strong>核对要点</strong>　空档取决于每包何时完成</p></section>
+<section><h3><b>04</b>为什么切成六包又变慢了？</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(n):
+    assert 6%n == 12%n == 0
+    tx = 6//n + 1
+    cpu = 12//n + 1
+    end = 0
+    for j in range(1,n+1):
+        end = max(j*tx, end) + cpu
+    return end
+times = [run(n) for n in [1,2,3,6]]
+print(times)
+assert times == [20,18,18,20]</pre></details><pre>[20, 18, 18, 20]</pre><p><strong>核对要点</strong>　比较固定总量下的启动与重叠</p></section>
+<section><h3><b>05</b>第十一拍就能把答案交回吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">serial, piped = 15, 11
+back, merge = 3, 1
+finish = [t+back+merge for t in (serial,piped)]
+print(finish, finish[0]-finish[1], finish[0]-piped)
+assert finish == [19, 15] and finish[0]-finish[1] == serial-piped == 4</pre></details><pre>[19, 15] 4 8</pre><p><strong>核对要点</strong>　以归并结束为交付边界</p></section>
+</article>
+<article id="lesson-419"><div class="eyebrow">第 419 课　故障回放</div><h2>平均值没变，怎样抓到串单</h2><p>按词元、分支和专家逐层比较两份回放，识别交换、重复、权重错配和浮点异常。</p><a href="../classrooms/419/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-419-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>平均值为什么没有报警？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from statistics import mean
+ref, got = [2,8], [8,2]
+assert len(ref) == len(got)
+delta = [abs(a-b) for a,b in zip(ref,got)]
+bad = [i for i,d in enumerate(delta) if d]
+print(mean(ref), mean(got), bad, max(delta))
+assert mean(ref) == mean(got) == 5 and bad == [0,1] and max(delta) == 6</pre></details><pre>5 5 [0, 1] 6</pre><p><strong>核对要点</strong>　先核对长度，再逐位置算差</p></section>
+<section><h3><b>02</b>都说来自零号词元就够吗？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from collections import Counter
+plan = [(0,0,2), (0,1,3)]
+expected = Counter(plan)
+cases = [plan[::-1], [plan[0],(0,1,2)], [plan[0],plan[0]]]
+checks = [Counter(rows) == expected for rows in cases]
+print(checks, list((expected-Counter(cases[1])).elements()))
+assert checks == [True, False, False]
+assert [r[:2] for r in plan] == [r[:2] for r in cases[1]]</pre></details><pre>[True, False, False] [(0, 1, 3)]</pre><p><strong>核对要点</strong>　按位置、分支和专家共同核对</p></section>
+<section><h3><b>03</b>专家都算对了，为什么少两分？</h3><details><summary>查看第 3 格代码</summary><pre class="code">weights = [.25, .75]
+back = [(1,6), (0,2)]
+wrong = sum(w*y for w,(_,y) in zip(weights,back))
+def merge(rows):
+    return sum(weights[j]*y for j,y in rows)
+print(wrong, merge(back), merge(back[::-1]))
+assert wrong == 3 and merge(back) == merge(back[::-1]) == 5</pre></details><pre>3.0 5.0 5.0</pre><p><strong>核对要点</strong>　回包按票号寻找自己的权重</p></section>
+<section><h3><b>04</b>差了十万分之一要报警吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import isclose, isfinite, inf, nan
+def passed(a,b):
+    if not all(map(isfinite,[a,b])):
+        return False
+    return isclose(a, b, abs_tol=1e-4, rel_tol=1e-3)
+pairs = [(0,1e-5),(1000,1000.5),(0,.001),(inf,inf),(nan,nan)]
+out = [passed(*pair) for pair in pairs]
+print(out)
+assert out == [True, True, False, False, False] and passed(0,1e-4)</pre></details><pre>[True, True, False, False, False]</pre><p><strong>核对要点</strong>　先拒绝非有限值，再比较容差</p></section>
+<section><h3><b>05</b>修错了环节会留下什么线索？</h3><details><summary>查看第 5 格代码</summary><pre class="code">stages = [&#x27;route&#x27;,&#x27;expert&#x27;,&#x27;merge&#x27;]
+ref = ((2,3), (2,6), 5)
+def first(row):
+    assert len(row) == len(ref)
+    return next((k for k,a,b in zip(stages,ref,row) if a != b), &#x27;ok&#x27;)
+cases = [((1,3),(2,6),5), ((2,3),(2,4),5), ((2,3),(2,6),3), ref]
+report = [first(c) for c in cases]
+print(report)
+assert report == stages + [&#x27;ok&#x27;]</pre></details><pre>[&#x27;route&#x27;, &#x27;expert&#x27;, &#x27;merge&#x27;, &#x27;ok&#x27;]</pre><p><strong>核对要点</strong>　固定输入，依次对比中间记录</p></section>
+</article>
+<article id="lesson-420"><div class="eyebrow">第 420 课　第二十一季综合实战</div><h2>怎样验收一个会选专家的小模型</h2><p>在本机跑通一个三选二的混合专家小模型，用独立公式和故障回放验收路由、权重与最终输出。</p><a href="../classrooms/420/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-420-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>输入零时三位同分怎么选？</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import log
+def choose(x):
+    a = x*log(3)
+    s = [a, 0, -a]
+    return sorted(range(3), key=lambda e: (-s[e],e))[:2]
+routes = [choose(x) for x in [-1,0,1]]
+print(routes)
+assert routes == [[2,1], [0,1], [0,1]]
+assert all(len(set(pair)) == 2 for pair in routes)</pre></details><pre>[[2, 1], [0, 1], [0, 1]]</pre><p><strong>核对要点</strong>　分数降序，同分按专家编号升序</p></section>
+<section><h3><b>02</b>为什么正一的第一名拿四分之三？</h3><details><summary>查看第 2 格代码</summary><pre class="code">from math import exp, log, isclose
+def weights(x):
+    top = abs(x)*log(3)
+    other = exp(-top)
+    return 1/(1+other), other/(1+other)
+pairs = [weights(x) for x in [-1,0,1]]
+print([[round(p,4) for p in pair] for pair in pairs])
+assert all(isclose(sum(pair),1) for pair in pairs)
+assert all(isclose(p[0],w) for p,w in zip(pairs,[.75,.5,.75]))</pre></details><pre>[[0.75, 0.25], [0.5, 0.5], [0.75, 0.25]]</pre><p><strong>核对要点</strong>　只在选中的两个分数间归一化</p></section>
+<section><h3><b>03</b>为什么零输入也能得到一分？</h3><details><summary>查看第 3 格代码</summary><pre class="code">def left(x): return max(x,0)+2
+def mid(x): return x
+def right(x): return min(x,0)-2
+paper = [.75*right(-1)+.25*mid(-1), .5*left(0)+.5*mid(0),
+         .75*left(1)+.25*mid(1)]
+print(paper)
+assert paper == [-2.5, 1, 2.5]</pre></details><pre>[-2.5, 1.0, 2.5]</pre><p><strong>核对要点</strong>　三个专家各有自己的固定函数</p></section>
+<section><h3><b>04</b>倒着收回还能对上原卡吗？</h3><details><summary>查看第 4 格代码</summary><pre class="code">xs = [-1,0,1]
+routes = [[(2,.75),(1,.25)],[(0,.5),(1,.5)],[(0,.75),(1,.25)]]
+f = [lambda x: max(0,x)+2, lambda x:x, lambda x: min(0,x)-2]
+bins = [[],[],[]]
+for t,pair in enumerate(routes):
+    for e,w in pair:
+        bins[e].append((t,w))
+back = [(t,w*f[e](xs[t])) for e,box in enumerate(bins) for t,w in box]
+y = [0.0]*3
+for t,v in reversed(back):
+    y[t] += v
+print(list(map(len,bins)), y)
+assert list(map(len,bins)) == [2,3,1] and len(back) == 6
+assert y == [-2.5, 1, 2.5]</pre></details><pre>[2, 3, 1] [-2.5, 1.0, 2.5]</pre><p><strong>核对要点</strong>　按专家分组，按词元编号累加</p></section>
+<section><h3><b>05</b>新来的两张卡也能过验收吗？</h3><details><summary>查看第 5 格代码</summary><pre class="code">from math import exp, log, isclose
+def sparse(xs):
+    boxes = [[], [], []]
+    for t,x in enumerate(xs):
+        z = x*log(3)
+        scores = [z, 0, -z]
+        ids = sorted(range(3), key=lambda i:(-scores[i],i))[:2]
+        p = [exp(scores[i]-scores[ids[0]]) for i in ids]
+        for i,w in zip(ids,p):
+            boxes[i].append((t,w/sum(p)))
+    experts = [lambda x:max(x,0)+2, lambda x:x, lambda x:min(x,0)-2]
+    out = [0.0]*len(xs)
+    for i,box in enumerate(boxes):
+        for t,w in box:
+            out[t] += w*experts[i](xs[t])
+    return out
+def reference(x):
+    w = 1/(1+3**(-abs(x)))
+    return x+(2*w if x&gt;=0 else -2*w)
+xs = [-2,-1,0,1,2]
+got = sparse(xs)
+ref = [reference(x) for x in xs]
+def agrees(ys):
+    return len(ys)==len(ref) and all(isclose(a,b,abs_tol=1e-12,rel_tol=1e-12)
+                                     for a,b in zip(ys,ref))
+print([round(v,4) for v in got], agrees(got))
+assert agrees(got) and agrees([-3.8,-2.5,1,2.5,3.8])
+assert not agrees(got[1::-1]+got[2:])</pre></details><pre>[-3.8, -2.5, 1.0, 2.5, 3.8] True</pre><p><strong>核对要点</strong>　独立公式复核稀疏前向</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>

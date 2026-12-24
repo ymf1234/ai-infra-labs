@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 420 课 · 结课验收台｜MoE 混合专家架构</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;width:min(92%,960px);font:16px/1.65 system-ui,"PingFang SC",sans-serif;color:#133741;background:#f7f6ef;overflow-wrap:anywhere}
+a{color:#006b60;text-underline-offset:.25em;font-weight:650}
+nav,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap}
+nav,footer{padding:18px 0}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,38px);line-height:1.33;margin:10px 0}h2{font-size:22px}
+header,section{padding:clamp(17px,3.3vw,32px);border-radius:18px}
+header{background:#142e42;color:white}header p{color:#cff3ec}header strong,#score{color:#ffd071}
+section{background:white;border:1px solid #d6e3dc;margin:12px 0}
+button,textarea{font:inherit;border-radius:10px;border:1px solid #a7c9c4;padding:9px 13px;color:inherit;background:white}
+button{cursor:pointer;font-weight:630}button:hover{border-color:#006b60}
+button[aria-pressed=true],#save{color:white;background:#006b60;border-color:#006b60}
+button:disabled{opacity:.48;cursor:default}
+.tabs{margin:18px 0 12px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tabs button{padding:9px 0}.tabs .done::after{content:" ✓"}
+#choices{display:flex;gap:10px;flex-wrap:wrap;margin:13px 0}#choices button{text-align:left;overflow-wrap:anywhere;max-width:100%}
+textarea,pre{display:block;width:100%;font:15px/1.55 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;background:#f3f7f6}
+pre{color:#e8fff5;background:#142e42;padding:16px;border-radius:10px}
+label,summary{font-weight:650}summary{color:#006b60;cursor:pointer}
+.feedback{padding:10px 14px;background:#fff0d9;color:#724114;border-radius:10px;margin-top:10px}
+.ok{background:#e3f8eb;color:#105240}.feedback:empty{display:none}
+small{display:block;font-size:15px;color:#436064;margin:10px 0}
+@media(max-width:520px){nav,footer{font-size:14px}button{font-size:15px}.tabs .done::after{display:block}h2{font-size:19px}}
+</style></head>
+<body>
+<nav><a href="index.html">← 第二十一季目录</a><a href="../classrooms/420/index.html">第 420 课课堂</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-420-Colab.ipynb" target="_blank" rel="noopener">在 Colab 运行 ↗</a></nav>
+<header>
+<div class="bar"><strong>MoE 混合专家架构　/　结课验收台</strong><span id="score" role="status"></span></div>
+<h1>怎样验收一个会选专家的小模型</h1><p>在本机跑通一个三选二的混合专家小模型，用独立公式和故障回放验收路由、权重与最终输出。</p>
+</header>
+<main>
+<small>按顺序运行第 420 课的五格代码。每格先回答问题，再粘贴对应的输出。答对且文本一致时，该格会显示 ✓。仅在本页比对文本，不执行粘贴的内容。刷新前可下载记录。</small>
+<div class="tabs" aria-label="切换代码格"></div>
+<section><h2 id="step"></h2><p id="question"></p>
+<div id="choices"></div><div class="feedback" id="reason" role="status"></div></section>
+<section>
+<label for="actual">粘贴这一格的打印输出</label>
+<textarea id="actual" rows="4" spellcheck="false" placeholder="只需输出内容，不含源代码"></textarea>
+<details id="details"><summary>查看参考输出与核对要点</summary><pre id="ref"></pre><p id="note"></p></details>
+<div id="diff" class="feedback" role="status"></div>
+<small>仅忽略行尾空白和首尾空行。显示格式、集合顺序或浮点精度不同也会产生差异，请结合断言判断。</small>
+<div class="bar"><button id="prev">← 上一格</button><button id="next">下一格 →</button></div>
+</section>
+<div class="bar"><a href="实验输出对照.html#lesson-420">查看完整代码和输出</a><button id="save">下载核对记录 ↓</button></div>
+</main>
+<footer>橘猫AI实验室 · AI Infra 第二十一季　<a href="../index.html">课程总目录</a></footer>
+<script>
+'use strict';
+const tasks=[{"title": "输入零时三位同分怎么选？", "note": "分数降序，同分按专家编号升序", "quiz": ["输入零时，依据本例的并列规则应选哪两位？", ["一号和二号", "零号和一号", "零号和二号"], 1, "三者分数相同，按编号升序取前两位。"], "output": "[[2, 1], [0, 1], [0, 1]]"}, {"title": "为什么正一的第一名拿四分之三？", "note": "只在选中的两个分数间归一化", "quiz": ["两位入选专家分数都为零，归一化后各是多少？", ["都是零", "都是一", "各二分之一"], 2, "两个指数值都是一，合计二，各占一半。"], "output": "[[0.75, 0.25], [0.5, 0.5], [0.75, 0.25]]"}, {"title": "为什么零输入也能得到一分？", "note": "三个专家各有自己的固定函数", "quiz": ["零卡的两位专家分别输出二和零，最后是多少？", ["一", "零", "二"], 0, "两位各占一半，零号贡献一，一号贡献零。"], "output": "[-2.5, 1.0, 2.5]"}, {"title": "倒着收回还能对上原卡吗？", "note": "按专家分组，按词元编号累加", "quiz": ["同一位置的第二份贡献到达时，应该怎样写回？", ["覆盖第一份", "丢掉第二份", "加到已有结果上"], 2, "每条路只贡献加权后的一部分，需要将两路相加。"], "output": "[2, 3, 1] [-2.5, 1.0, 2.5]"}, {"title": "新来的两张卡也能过验收吗？", "note": "独立公式复核稀疏前向", "quiz": ["正二入选的两位专家给四和二，份额为九比一，答案是多少？", ["三点六", "三点八", "四点二"], 1, "四乘九成再加二乘一成，合计三点八。"], "output": "[-3.8, -2.5, 1.0, 2.5, 3.8] True"}], states=tasks.map(()=>({pick:null,text:''}));
+const el=id=>document.getElementById(id);
+const clean=t=>t.replace(/\r\n?/g,'\n').replace(/[ \t]+$/gm,'').replace(/^\n+|\n+$/g,'');
+const right=i=>states[i].pick===tasks[i].quiz[2];
+const match=i=>clean(states[i].text)===clean(tasks[i].output);
+const done=i=>right(i)&&match(i);
+let current=0;
+const tabs=tasks.map((t,i)=>{
+  const tab=document.createElement('button');
+  tab.textContent='第 '+(i+1)+' 格'; tab.onclick=()=>show(i);document.querySelector('.tabs').append(tab);return tab
+});
+function feedback(id,text,ok){
+  el(id).textContent=text;el(id).classList.toggle('ok',ok)
+}
+function update(){
+  const i=current, state=states[i], task=tasks[i];
+  tabs.forEach((tab,j)=>tab.classList.toggle('done',done(j)));
+  el('score').textContent='已核对 '+states.filter((_,j)=>done(j)).length+' / 5';
+  Array.from(el('choices').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===state.pick)));
+  feedback('reason', state.pick===null?'':(right(i)?'答对了。':'再想一想。')+task.quiz[3],right(i));
+  const lines=clean(state.text).split('\n'), expected=clean(task.output).split('\n');
+  let j=0;
+  while(j<lines.length && lines[j]===expected[j])j++;
+  feedback('diff',!clean(state.text)?'':match(i)?'文本一致。':'第 '+(j+1)+' 行出现差异。'+task.note,match(i))
+}
+function show(i){
+  current=i;
+  const task=tasks[i],state=states[i];
+  tabs.forEach((tab,j)=>tab.setAttribute('aria-pressed',String(i===j)));
+  el('step').textContent=(i+1)+' / 5　'+task.title;
+  el('question').textContent=task.quiz[0];
+  el('choices').replaceChildren(...task.quiz[1].map((value,j)=>{
+    const b=document.createElement('button');
+    b.textContent=String.fromCharCode(65+j)+'. '+value;
+    b.onclick=()=>{state.pick=j;update()};return b
+  }));
+  el('actual').value=state.text;el('ref').textContent=task.output;el('note').textContent=task.note;
+  el('details').open=false;el('prev').disabled=i===0;el('next').disabled=i===tasks.length-1;
+  update()
+}
+el('actual').oninput=()=>{states[current].text=el('actual').value;update()};
+el('prev').onclick=()=>show(current-1);el('next').onclick=()=>show(current+1);
+el('save').onclick=()=>{
+  const record=states.map((v,i)=>[tasks[i].title,v.pick===null?'未作答':right(i)?'答对':'待复习',
+    match(i)?'输出一致':'输出待核对',v.text].join('\n')).join('\n\n');
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob(['第 420 课 · '+el('score').textContent+'\n\n'+record],{type:'text/plain;charset=utf-8'}));
+  link.download='AI-Infra-420-核对记录.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+};
+show(0);
+</script></body></html>
