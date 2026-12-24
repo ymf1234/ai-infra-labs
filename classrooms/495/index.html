@@ -1,0 +1,232 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>值班员掉线后谁来接手 · AI Infra 第二十五季 第 495 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+#explain{white-space:pre-line}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+</head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-25" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十五季 · 第 495 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-25"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../494/index.html">← 第 494 课</a><a href="../496/index.html">第 496 课 →</a></div>
+</div>
+<div class="banner">
+  <div>
+    <div class="eyebrow">第二十五季　/　第 495 课</div>
+    <h1>任务租约<span class="teal">：值班员掉线后谁来接手</span></h1>
+    <p>画出租约边界，模拟续租和接手，用数据库条件更新拒绝旧代次、过期和重复回执。</p>
+  </div>
+  <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+  <a class="poster" data-s25-bili="495" href="https://www.bilibili.com/video/BV1BqSxz2Ekg/?p=15" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 495 课，值班员掉线后谁来接手">
+    <img src="./poster.jpg" alt="" width="1440" height="810">
+    <span>▶　在 B 站观看 ↗</span>
+  </a>
+  <div class="chapters" role="group" aria-label="在 B 站按章节观看">
+    <h2>视频章节 · 06:21</h2>
+    <a href="https://www.bilibili.com/video/BV1BqSxz2Ekg/?p=15&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+    <a href="https://www.bilibili.com/video/BV1BqSxz2Ekg/?p=15&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>五秒的边界</a>
+    <a href="https://www.bilibili.com/video/BV1BqSxz2Ekg/?p=15&amp;t=99" target="_blank" rel="noopener noreferrer"><span>01:39</span>续租要看谁</a>
+    <a href="https://www.bilibili.com/video/BV1BqSxz2Ekg/?p=15&amp;t=168" target="_blank" rel="noopener noreferrer"><span>02:48</span>谁抢到接班单</a>
+    <a href="https://www.bilibili.com/video/BV1BqSxz2Ekg/?p=15&amp;t=237" target="_blank" rel="noopener noreferrer"><span>03:57</span>落账再核验</a>
+    <a href="https://www.bilibili.com/video/BV1BqSxz2Ekg/?p=15&amp;t=305" target="_blank" rel="noopener noreferrer"><span>05:05</span>名字又变回甲</a>
+  </div>
+</div>
+<div class="controlrow">
+  <a href="https://www.bilibili.com/video/BV1BqSxz2Ekg/?p=15" target="_blank" rel="noopener noreferrer">第 495 课视频 ↗</a>
+  <a href="../../subtitles/AI-Infra-495.srt" download="AI-Infra-495.srt">下载字幕</a>
+  <a id="article-link" href="../../articles/495.md">图文教程</a>
+  <a href="../../season25/实验输出对照.html#lesson-495">实验输出对照</a>
+  <a href="../../season25/index.html">第二十五季目录</a>
+  <a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+  <div><h2>用 Google Colab 做云端实验</h2>
+  <p>在同一份笔记本里顺序运行五格代码，再对照每一步的输出。</p></div>
+  <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-495-Colab.ipynb" download="AI-Infra-495-Colab.ipynb">下载笔记本 ↓</a><a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-495-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice"><div id="stop" role="status" hidden></div><div class="row"><h2>甲掉线后乙已经接手，迟到的甲还能交回旧结果吗？</h2></div>
+<p class="guide">跟橘子做五步实验。先猜一猜，再切换条件看结果。每一步都能展开讲解、完整代码和实测输出。</p>
+<nav class="tabs" aria-label="选择练习步骤"></nav><div class="panel"><div class="grid">
+<article class="scenario"><p id="labno" class="tag"></p><h3 id="lt"></h3><p id="prompt"></p><div id="conditions"></div><div id="outcome" class="result" aria-live="polite"></div></article>
+<article class="question"><p class="tag">随堂题　 /　 选出一个答案</p><h3 id="qt"></h3><div id="answers"></div><div id="feedback" hidden class="result" aria-live="polite"></div></article></div>
+<details id="detail"><summary>展开这一步的讲解和完整代码</summary><h3 id="topic"></h3><p id="explain"></p><pre id="source"></pre><p id="note"></p></details>
+<details id="check"><summary>对照这一步的实测输出</summary><pre id="output"></pre></details>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div><p hidden id="finish"></p></div></section>
+<section class="panel grid calc"><div><p class="tag">动手算一算　 /　 教学算例</p><h2 id="calcTitle"></h2><p id="calcTip"></p><div id="sliders"></div></div><div class="out" aria-live="polite"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div></section>
+<section class="panel" id="variation">
+<h2>再做一次实验 · 核对同名回执</h2>
+<p style="margin-top:8px">当前为甲第六代且仍在租期，只看持有人与代次两个字段。 依次试试「甲第四代」、「乙第五代」、「甲第六代」，写下你的预测，找出每种结果的原因。</p>
+<details><summary>做完再核对变式</summary><ul><li>甲第四代 → 只有名字匹配　只查名字会错误放行。</li><li>乙第五代 → 两个字段都不匹配　乙的持有周期已经结束。</li><li>甲第六代 → 两个字段都匹配　继续检查是否已有结果，不能跳过防重。</li></ul></details>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p style="margin-top:8px">演练交接时别只拔掉网络，还要让旧执行者在新一轮工作开始后恢复，试着提交迟到结果。再让同一个名字隔一轮重新领单，检验存储端能否识别旧回执。示例采用统一逻辑时钟和单库裁决，远程工具若会改变业务状态，还需自己执行防重与代次校验。</p><details><summary>延伸阅读与参考资料</summary><p><a target="_blank" rel="noopener noreferrer" href="https://etcd.io/docs/v3.6/learning/api/">etcd · 租约授予和续租接口 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html">Martin Kleppmann · 存储端如何拒绝过时代次 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://docs.python.org/3/library/sqlite3.html">Python · SQLite 参数绑定和影响行数 ↗</a></p><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ymf1234/ai-infra-labs/blob/main/season25/extras/README.md">第二十五季拓展实验 · Agent Infra 智能体基础设施 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-25"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../494/index.html">← 第 494 课</a><a href="../496/index.html">第 496 课 →</a></div>
+</div>
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十五季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 495, "starts": [0.0, 30.54, 99.032, 167.908, 236.64, 305.156], "duration": 381.252, "chaps": ["今天的任务", "五秒的边界", "续租要看谁", "谁抢到接班单", "落账再核验", "名字又变回甲"], "pauses": [89.415, 157.807, 225.883, 295.14, 362.168], "steps": [{"name": "五秒的边界", "title": "第十五秒还归甲吗？", "note": "含起点不含截止点", "lab": ["把申请夹在交接线旁", "甲从第十秒开始持有五秒租约，判断申请到达时的状态。", [["第十秒", "刚领到任务", "起点包含在甲的有效区间里。"], ["第十三秒", "还剩两秒", "十五减十三得二，暂时不能接手。"], ["第十六秒", "已过期一秒", "若无人续租或接手，可以重新分配。"]]], "quiz": ["甲第十秒领单，租期五秒且没有续租，最早第几秒允许重新分配？", ["第十四秒", "第十六秒", "第十五秒"], 2, "十加五得到截止时刻十五，区间不含截止点，此时甲已失去这轮资格。"], "code": "start, ttl = 10, 5\nend = start + ttl\ndef valid(now):\n    return start \u003c= now \u003c end\nchecks = [valid(t) for t in (9, 10, 14, 15)]\nprint(end, checks)\nassert end == 15 and checks == [False, True, True, False]", "text": "预约助手将查询任务交给甲，从第十秒开始持有五秒租约。使用调度端的同一只逻辑钟，截止时刻是第十五秒。核对第九秒、第十秒、第十四秒和第十五秒，只有中间两次属于有效区间。到期意味着可以重新分配任务，无法保证原执行者此时已经停止。整个实验用整数秒推进，避免真实等待带来的波动。"}, {"name": "续租要看谁", "title": "快到点了还能延长吗？", "note": "核对持有人、代次和到达时刻", "lab": ["检查续租回执", "起点十秒，原截止十五秒，甲持第四代，每次独立模拟续租。", [["甲第四代在十二秒到", "截止十七秒", "十二再加五，身份和代次均吻合。"], ["甲第三代在十三秒到", "仍截止十五秒", "旧编号不能延长本轮租约。"], ["甲第四代在十六秒到", "仍截止十五秒", "已过期，必须重新申请任务。"]]], "quiz": ["原截止十五秒，第十四秒收到有效续租，按到达时刻给五秒，新截止是多少？", ["第十九秒", "第二十秒", "第十五秒"], 0, "这里从收到请求的第十四秒重新计算，十四加五等于十九，没有把剩余一秒再叠加。"], "code": "def renew(who, epoch, now):\n    owner, gen = \"甲\", 4\n    same = (who,epoch)==(owner,gen)\n    if same and 10 \u003c= now \u003c 15:\n        return now + 5\n    return 15\ncases = [(\"甲\", 4, 14), (\"乙\", 4, 14), (\"甲\", 3, 14), (\"甲\", 4, 15)]\nends = [renew(*request) for request in cases]\nprint(ends)\nassert ends == [19, 15, 15, 15]", "text": "续租请求带上持有人、代次和到达时刻。甲持有第四代租约，最初截止在第十五秒。第十四秒的续租请求通过，按到达时刻再加五秒，新的截止时刻为十九秒。换成乙、带错代次或卡在截止点都应失败。每个测试从相同状态出发，比较返回的截止时刻，避免前一次续租改变后面用例的起点。"}, {"name": "谁抢到接班单", "title": "两份申请同一秒抵达怎么办？", "note": "领取成功才推进代次", "lab": ["把交接单重新排序", "每组都从甲第四代截止十五秒开始，成功后重新给五秒。", [["丙先乙后，均在十五秒", "丙领第五代", "同一秒按调度端实际裁决顺序处理。"], ["乙在十四秒，丙在十六秒", "丙领第五代", "乙来早了，丙到达时旧租期已过。"], ["乙在十五秒，丙在二十秒", "丙领第六代", "乙先领第五代，到二十秒恰好失效。"]]], "quiz": ["乙刚在第十五秒领到第五代并获得五秒租期，丙紧接着能领吗？", ["能，同一秒都有效", "不能，乙已持有", "能，丙改用第六代即可"], 1, "丙的申请要按最新登记状态判断，当前租约到第二十秒才到期，代次由调度端分配。"], "code": "def claim(state, who, now):\n    owner, gen, end = state\n    if now \u003c end:\n        return state, False\n    return (who, gen + 1, now + 5), True\nstate = (\"甲\", 4, 15)\naccepted = []\nfor who, now in [(\"乙\", 14), (\"乙\", 15), (\"丙\", 15)]:\n    state, ok = claim(state, who, now)\n    accepted.append(ok)\nprint(accepted, state)\nassert accepted == [False, True, False] and state == (\"乙\", 5, 20)", "text": "让甲的第四代租约在第十五秒到期。乙在第十四秒申请时需要等，第十五秒再来可以领到第五代租约，有效到第二十秒。丙在同一秒随后申请，应看到乙已经占用。记录三次申请的结果并核对最终持有人。本例用顺序执行表示调度端的裁决顺序，真实多进程必须在共享存储中原子地完成竞争领取。"}, {"name": "落账再核验", "title": "甲的回执比乙更早到怎么办？", "note": "在写入端一起检查资格和空位", "lab": ["给结果栏落笔", "每次从乙第五代已在十五秒领单、截止二十秒、结果为空开始。", [["甲第四代在十六秒提交", "零行", "当前登记的持有人和代次都不同。"], ["乙第五代在十九秒提交", "一行", "未过期，持有人和代次匹配，结果也为空。"], ["乙第五代在二十秒提交", "零行", "到截止点就算尚未有人接手也不能写。"]]], "quiz": ["三次提交依次是甲旧代、乙当前代、乙重放，影响行数是多少？", ["一、零、零", "零、一、一", "零、一、零"], 2, "甲不符合当前资格，乙首份写入后结果不再为空，重复提交也匹配不到行。"], "code": "import sqlite3\ndb = sqlite3.connect(\":memory:\")\ndb.execute(\"CREATE TABLE jobs(id INTEGER PRIMARY KEY, owner TEXT, gen INT, start INT, end_at INT, answer INT)\")\ndb.execute(\"INSERT INTO jobs VALUES(1,'乙',5,15,20,NULL)\")\nsql = (\"UPDATE jobs SET answer=? WHERE id=1 AND owner=? AND gen=? \"\n       \"AND start\u003c=? AND ?\u003cend_at AND answer IS NULL\")\ndef submit(name, gen, t, n):\n    args = (n, name, gen, t, t)\n    cur = db.execute(sql, args)\n    return cur.rowcount\n# 在独立的回滚点试一次截止时刻，随后回到结果栏为空的初始状态。\ndb.execute(\"SAVEPOINT expiry\")\nlate = submit(\"乙\", 5, 20, 2)\ndb.execute(\"ROLLBACK TO expiry\")\ndb.execute(\"RELEASE expiry\")\nassert late == 0\nevents = [(\"甲\", 4, 16, 3), (\"乙\", 5, 17, 2), (\"乙\", 5, 18, 2)]\ncounts = [submit(*e) for e in events]\ndb.commit()\nvalue = db.execute(\"SELECT answer FROM jobs WHERE id=1\").fetchone()[0]\ndb.close()\nprint(counts, value)\nassert counts == [0, 1, 0] and value == 2", "text": "甲虽然掉线，却可能在恢复后交出迟到结果。任务表已登记第五代持有人乙，把持有人、代次、未过期和结果为空同时放进更新条件。先让老请求抵达，再让有效请求抵达，最后重放一次有效请求。影响行数依次为零、一、零。查询结果只能看到乙的提交。这道检查保护同一张表，不能自动约束远程服务。"}, {"name": "名字又变回甲", "title": "同一个人回来就能认旧单吗？", "note": "代次区分同名的两轮持有", "lab": ["核对同名回执", "当前为甲第六代且仍在租期，只看持有人与代次两个字段。", [["甲第四代", "只有名字匹配", "只查名字会错误放行。"], ["乙第五代", "两个字段都不匹配", "乙的持有周期已经结束。"], ["甲第六代", "两个字段都匹配", "继续检查是否已有结果，不能跳过防重。"]]], "quiz": ["现在甲持第六代，为什么还要拒绝甲第四代的回执？", ["它来自更早的持有周期", "甲的名字太短", "第四代完成得更快"], 0, "同一个人可能多次领到同一任务，代次能区分两轮持有，旧代没有本轮提交资格。"], "code": "current = (\"甲\", 6)\nreceipts = [(\"甲\", 4), (\"乙\", 5), (\"甲\", 6)]\nnames, exact = [], []\nfor pair in receipts:\n    if pair[0] == current[0]:\n        names.append(pair[1])\n    if pair == current:\n        exact.append(pair[1])\nprint(names, exact)\nassert names == [4, 6] and exact == [6]", "text": "同一个值班员名字在下一轮可能再次出现。模拟甲持有第四代，随后乙接手第五代，最后甲又拿到第六代。只认名字时，第一轮甲的迟到回执会混入最后一轮。再用当前代次和持有人一起判断，只有第六代回执可用。本格假定均在新租约期内且还未落账，完整系统仍要检查有效期与重复提交。"}], "outputs": ["15 [False, True, True, False]", "[19, 15, 15, 15]", "[False, True, False] ('乙', 5, 20)", "[0, 1, 0] 2", "[4, 6] [6]"]};
+const key='aiinfra25-step-'+data.n;
+if (location.hostname === "ymf1234.github.io") {
+  document.getElementById("article-link").href = "https://github.com/ymf1234/ai-infra-labs/blob/main/articles/495.md";
+}
+
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const btn=(text,action,parent)=>{
+  const b=document.createElement('button');
+  b.textContent=text;b.onclick=action;parent.appendChild(b);return b
+};
+function result(id,title,body,bad=false){
+  const e=el(id),a=document.createElement('strong');
+  e.hidden=false;e.classList.toggle('wrong',bad);a.textContent=title;
+  e.replaceChildren(a,document.createTextNode(body))
+}
+const valid=i=>Number.isInteger(i)&&i>=0&&i<data.steps.length;
+let state={right:[],page:0,lab:{}},current=0;
+try{
+  const stored=JSON.parse(localStorage.getItem(key)||'{}');
+  if(valid(stored.page))state.page=stored.page;
+  if(Array.isArray(stored.right))state.right=[...new Set(stored.right.filter(valid))];
+  data.steps.forEach((s,i)=>{
+    const j=stored.lab?.[i];
+    if(Number.isInteger(j)&&s.lab[2][j])state.lab[i]=j
+  })
+}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const tabs=data.steps.map((s,i)=>btn((i+1)+' '+s.name,()=>draw(i),document.querySelector('.tabs')));
+const chapters=document.querySelectorAll('.screen .chapters a');
+function progress(){
+  tabs.forEach((b,i)=>{b.setAttribute('aria-pressed',i===current);b.classList.toggle('done',state.right.includes(i))});
+  put('meter','已答对 '+state.right.length+' / 5');
+  el('finish').hidden=state.right.length<5;
+  put('finish','五题全部答对！试试下方滑块，观察改变一个条件会发生什么。');
+  save()
+}
+function draw(i){
+  current=state.page=i;
+  const s=data.steps[i], [name,hint,opts]=s.lab, [title,choices,correct,reason]=s.quiz;
+  put('labno','第 '+(i+1)+' 格　 /　 情景推演');put('lt',name);put('prompt',hint);put('qt',title);
+  put('topic',s.title);put('explain',s.text);put('source',s.code);put('note',s.note);put('output',data.outputs[i]);
+  el('detail').open=false;el('check').open=false;el('feedback').hidden=true;
+  el('conditions').replaceChildren();el('answers').replaceChildren();
+  el('replay').href=chapters[i+1].href;
+  put('next',i===4?'回到第一步 ↑':'下一步 →');
+  el('next').onclick=()=>{draw((i+1)%5);el('practice').scrollIntoView({block:'start'})};
+  const cases=opts.map(([label,value,why],j)=>btn(label,()=>{
+    cases.forEach((b,k)=>b.setAttribute('aria-pressed',k===j));
+    result('outcome',value,why);state.lab[i]=j;save()
+  },el('conditions')));
+  if(cases[state.lab[i]])cases[state.lab[i]].click();
+  else result('outcome','先猜，再揭晓','任选一个条件，比较结果和你的预测。');
+  const picks=choices.map((text,j)=>{
+    const b=btn(text,()=>{
+      const good=j===correct;
+      picks.forEach((x,k)=>{x.setAttribute('aria-pressed',k===j);x.classList.toggle('miss',!good&&k===j)});
+      if(good&&!state.right.includes(i))state.right.push(i);
+      result('feedback',good?'答对了':'再试一次',reason,!good);progress()
+    },el('answers'));
+    const a=document.createElement('b');a.textContent=String.fromCharCode(65+j);b.prepend(a);return b
+  });
+  if(state.right.includes(i))picks[correct].click();else progress()
+}
+el('reset').onclick=()=>{
+  if(!confirm('清除本课的答题和练习记录？'))return;
+  state={right:[],page:0,lab:{}};draw(0);
+  el('sliders').querySelectorAll('input').forEach(x=>{x.value=x.defaultValue;x.oninput()})
+};
+draw(state.page);
+function calculator(title,tip,fields,compute){
+  put('calcTitle',title);put('calcTip',tip);
+  const inputs=fields.map(([name,min,max,value,step=1])=>{
+    const label=document.createElement('label'),x=document.createElement('input'),caption=document.createElement('span');
+    Object.assign(x,{type:'range',min,max,step,defaultValue:value});x.oninput=update;
+    label.append(caption,x);el('sliders').append(label);return {name,x,caption}
+  });
+  function update(){
+    const values=inputs.map(({x,caption,name})=>{caption.textContent=name+'　'+x.value;return +x.value});
+    const [a,b,f]=compute(...values);
+    put('figure',a);put('why',b);el('fill').style.width=Math.min(1,Math.max(0,f))*100+'%'
+  }
+  update()
+}
+
+calculator('接手申请来早了吗？','甲从第十秒领单，无续租。只有一个接手者，截止点即可交接。色条表示原租期已经走过的比例。',[['甲的租期秒数',1,20,5],['申请到达第几秒',10,35,15]],(a,b)=>{let end=10+a;return [b>=end?'可以接手':'还要等 '+(end-b)+' 秒','甲的截止时刻是第 '+end+' 秒，申请在第 '+b+' 秒到达。',Math.min(1,(b-10)/a)]})
+</script></body></html>
