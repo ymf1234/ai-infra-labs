@@ -1,0 +1,1414 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第二十三季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第二十三季目录</a>
+<h1>实验输出对照</h1>
+<p>先运行自己的代码，再对照这 20 课的 100 格本机 CPU 输出。不同设备和版本可能产生数值差异，优先检查形状、趋势和断言。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-441">第 441 课　语料收货单</option><option value="lesson-442">第 442 课　坏行隔离</option><option value="lesson-443">第 443 课　中文规范化</option><option value="lesson-444">第 444 课　正文提取</option><option value="lesson-445">第 445 课　授权与遮盖</option><option value="lesson-446">第 446 课　精确去重</option><option value="lesson-447">第 447 课　相似段落</option><option value="lesson-448">第 448 课　候选召回</option><option value="lesson-449">第 449 课　近重复分组</option><option value="lesson-450">第 450 课　隔离评测集</option><option value="lesson-451">第 451 课　质量规则</option><option value="lesson-452">第 452 课　抽检与校准</option><option value="lesson-453">第 453 课　质量漂移</option><option value="lesson-454">第 454 课　语料血缘</option><option value="lesson-455">第 455 课　版本快照</option><option value="lesson-456">第 456 课　增量重跑</option><option value="lesson-457">第 457 课　混合采样</option><option value="lesson-458">第 458 课　序列装箱</option><option value="lesson-459">第 459 课　并行读数</option><option value="lesson-460">第 460 课　第二十三季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-441"><div class="eyebrow">第 441 课　语料收货单</div><h2>送来一万行就能训练一万条吗</h2><p>给每行原稿绑定来源和位置，逐项验收必填字段，用互斥的去向把一万行对平。</p><a href="../classrooms/441/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-441-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>两页之间多出了什么</h3><details><summary>查看第 1 格代码</summary><pre class="code">def run(x):
+    rows = x.splitlines()
+    return len(rows)
+samples = [&quot;甲\n乙&quot;,&quot;甲\n\n乙&quot;,&quot;甲\n乙\n&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;两页&#x27;, &#x27;夹空行&#x27;, &#x27;末尾换行&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;2&#x27;, &#x27;3&#x27;, &#x27;2&#x27;]</pre></details><pre>两页 2
+夹空行 3
+末尾换行 2</pre><p><strong>核对要点</strong>　先计入物理行</p></section>
+<section><h3><b>02</b>两本书的第一页</h3><details><summary>查看第 2 格代码</summary><pre class="code">def run(x):
+    places = set(x)
+    return len(places)
+samples = [[(&quot;甲&quot;,1),(&quot;甲&quot;,2)],[(&quot;甲&quot;,1),(&quot;乙&quot;,1)],[(&quot;甲&quot;,1)]*2]
+actual = [run(x) for x in samples]
+labels = [&#x27;同卷两行&#x27;, &#x27;两卷首行&#x27;, &#x27;原地重读&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;2&#x27;, &#x27;2&#x27;, &#x27;1&#x27;]</pre></details><pre>同卷两行 2
+两卷首行 2
+原地重读 1</pre><p><strong>核对要点</strong>　用文件版本和行号</p></section>
+<section><h3><b>03</b>给验收单留出扩展位</h3><details><summary>查看第 3 格代码</summary><pre class="code">def run(x):
+    needed = {&quot;书号&quot;, &quot;正文&quot;}
+    lost = needed.difference(x)
+    return &quot;、&quot;.join(sorted(lost)) or &quot;齐全&quot;
+samples = [[&quot;书号&quot;,&quot;正文&quot;],[&quot;书号&quot;],[&quot;书号&quot;,&quot;正文&quot;,&quot;作者&quot;]]
+actual = [run(x) for x in samples]
+labels = [&#x27;字段齐备&#x27;, &#x27;缺正文&#x27;, &#x27;多了作者&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;齐全&#x27;, &#x27;正文&#x27;, &#x27;齐全&#x27;]</pre></details><pre>字段齐备 齐全
+缺正文 正文
+多了作者 齐全</pre><p><strong>核对要点</strong>　还得看正文键</p></section>
+<section><h3><b>04</b>先辨类型再去空白</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(x):
+    if not isinstance(x, str):
+        return &quot;类型错&quot;
+    return &quot;通过&quot; if x.strip() else &quot;空白&quot;
+samples = [&quot; 青禾 &quot;,&quot; \t &quot;,0]
+actual = [run(x) for x in samples]
+labels = [&#x27;扉页&#x27;, &#x27;空格占位&#x27;, &#x27;数字占位&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;通过&#x27;, &#x27;空白&#x27;, &#x27;类型错&#x27;]</pre></details><pre>扉页 通过
+空格占位 空白
+数字占位 类型错</pre><p><strong>核对要点</strong>　按类型错误隔离</p></section>
+<section><h3><b>05</b>差额为什么会变成负数</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(x):
+    received = 10000
+    return received - sum(x)
+samples = [(9000,600,400),(9000,600,0),(9000,601,400)]
+actual = [run(x) for x in samples]
+labels = [&#x27;分流齐全&#x27;, &#x27;少报待审&#x27;, &#x27;重复记账&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;0&#x27;, &#x27;400&#x27;, &#x27;-1&#x27;]</pre></details><pre>分流齐全 0
+少报待审 400
+重复记账 -1</pre><p><strong>核对要点</strong>　主去向只记一次</p></section>
+</article>
+<article id="lesson-442"><div class="eyebrow">第 442 课　坏行隔离</div><h2>一个坏字节会拖垮整批书稿吗</h2><p>从二进制行开始逐条解码，区分编码、语法和结构问题，给隔离记录留下可回放的坐标。</p><a href="../classrooms/442/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-442-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>记录下一次读取的起点</h3><details><summary>查看第 1 格代码</summary><pre class="code">def run(x):
+    start = 0
+    return start + len(x)
+samples = [b&quot;A\n&quot;,&quot;山\n&quot;.encode(),&quot;山\r\n&quot;.encode()]
+actual = [run(x) for x in samples]
+labels = [&#x27;英文加换行&#x27;, &#x27;汉字加换行&#x27;, &#x27;双符号结尾&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;2&#x27;, &#x27;4&#x27;, &#x27;5&#x27;]</pre></details><pre>英文加换行 2
+汉字加换行 4
+双符号结尾 5</pre><p><strong>核对要点</strong>　累加首行字节含换行</p></section>
+<section><h3><b>02</b>让损坏停在行内</h3><details><summary>查看第 2 格代码</summary><pre class="code">def run(x):
+    try:
+        return x.decode(&quot;utf-8&quot;)
+    except UnicodeDecodeError:
+        return &quot;编码错&quot;
+samples = [&quot;山&quot;.encode(),&quot;山&quot;.encode()[:-1],&quot;海&quot;.encode()]
+actual = [run(x) for x in samples]
+labels = [&#x27;完整山字&#x27;, &#x27;末字节丢失&#x27;, &#x27;下一页&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;山&#x27;, &#x27;编码错&#x27;, &#x27;海&#x27;]</pre></details><pre>完整山字 山
+末字节丢失 编码错
+下一页 海</pre><p><strong>核对要点</strong>　隔离该行再继续</p></section>
+<section><h3><b>03</b>语法之后还有形状</h3><details><summary>查看第 3 格代码</summary><pre class="code">import json
+def run(x):
+    try:
+        row = json.loads(x)
+    except json.JSONDecodeError:
+        return &quot;语法错&quot;
+    return &quot;对象&quot; if isinstance(row, dict) else &quot;非对象&quot;
+samples = [&quot;{}&quot;,&quot;{&quot;,&quot;[]&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;空对象&#x27;, &#x27;孤立括号&#x27;, &#x27;空数组&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;对象&#x27;, &#x27;语法错&#x27;, &#x27;非对象&#x27;]</pre></details><pre>空对象 对象
+孤立括号 语法错
+空数组 非对象</pre><p><strong>核对要点</strong>　还需要对象检查</p></section>
+<section><h3><b>04</b>键值对消失的时刻</h3><details><summary>查看第 4 格代码</summary><pre class="code">import json
+def check(pairs):
+    row = dict(pairs)
+    if len(row) &lt; len(pairs):
+        raise ValueError(&quot;重复字段&quot;)
+    return row
+def run(x):
+    try:
+        json.loads(x, object_pairs_hook=check)
+        return &quot;接收&quot;
+    except ValueError:
+        return &quot;拒收&quot;
+samples = [&#x27;{&quot;p&quot;:1}&#x27;,&#x27;{&quot;p&quot;:1,&quot;p&quot;:2}&#x27;,&#x27;{&quot;p&quot;:1,&quot;p&quot;:1}&#x27;]
+actual = [run(x) for x in samples]
+labels = [&#x27;单一页码&#x27;, &#x27;页码冲突&#x27;, &#x27;同值重写&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;接收&#x27;, &#x27;拒收&#x27;, &#x27;拒收&#x27;]</pre></details><pre>单一页码 接收
+页码冲突 拒收
+同值重写 拒收</pre><p><strong>核对要点</strong>　建字典前检查键值对</p></section>
+<section><h3><b>05</b>把失败坐标指回原件</h3><details><summary>查看第 5 格代码</summary><pre class="code">import io, json
+def run(x):
+    failed = []
+    pos = ok = 0
+    for line in io.BytesIO(x):
+        try:
+            json.loads(line.decode())
+            ok += 1
+        except ValueError:
+            failed.append((&quot;卷一&quot;, pos, &quot;解析失败&quot;))
+        pos += len(line)
+    assert all(x[i:i+1] == b&quot;?&quot; for _,i,_ in failed)
+    return ok
+samples = [b&quot;?\n{}\n{}&quot;,b&quot;{}\n?\n{}&quot;,b&quot;?\n?\n?&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;坏在开头&#x27;, &#x27;夹在中间&#x27;, &#x27;全是坏行&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;2&#x27;, &#x27;2&#x27;, &#x27;0&#x27;]</pre></details><pre>坏在开头 2
+夹在中间 2
+全是坏行 0</pre><p><strong>核对要点</strong>　版本与偏移及原因</p></section>
+</article>
+<article id="lesson-443"><div class="eyebrow">第 443 课　中文规范化</div><h2>看着一样的书名为什么搜不到</h2><p>分别算出原文和检索键，观察等价组合、全角字母与上标经过两种规范化的变化。</p><a href="../classrooms/443/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-443-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一个字形占几格</h3><details><summary>查看第 1 格代码</summary><pre class="code">def run(x):
+    size = len(x)
+    return size
+samples = [&quot;é&quot;,&quot;e\u0301&quot;,&quot;茶&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;预组重音&#x27;, &#x27;分开标音&#x27;, &#x27;普通汉字&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1&#x27;, &#x27;2&#x27;, &#x27;1&#x27;]</pre></details><pre>预组重音 1
+分开标音 2
+普通汉字 1</pre><p><strong>核对要点</strong>　要明确计数单位</p></section>
+<section><h3><b>02</b>把重音合到同一把键</h3><details><summary>查看第 2 格代码</summary><pre class="code">from unicodedata import normalize
+def run(x):
+    key = normalize(&quot;NFC&quot;, x)
+    target = normalize(&quot;NFC&quot;, &quot;é&quot;)
+    return &quot;命中&quot; if key == target else &quot;未命中&quot;
+samples = [&quot;é&quot;,&quot;e\u0301&quot;,&quot;e&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;整字输入&#x27;, &#x27;附加重音&#x27;, &#x27;原本无重音&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;命中&#x27;, &#x27;命中&#x27;, &#x27;未命中&#x27;]</pre></details><pre>整字输入 命中
+附加重音 命中
+原本无重音 未命中</pre><p><strong>核对要点</strong>　两端都做规范组合</p></section>
+<section><h3><b>03</b>货架号和排印符号</h3><details><summary>查看第 3 格代码</summary><pre class="code">import unicodedata as u
+def run(x):
+    form = &quot;NFKC&quot;
+    return u.normalize(form, x)
+samples = [&quot;A&quot;,&quot;Ａ&quot;,&quot;①&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;窄字母&#x27;, &#x27;宽字母&#x27;, &#x27;圈号&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;A&#x27;, &#x27;A&#x27;, &#x27;1&#x27;]</pre></details><pre>窄字母 A
+宽字母 A
+圈号 1</pre><p><strong>核对要点</strong>　兼容规范化</p></section>
+<section><h3><b>04</b>平方变成了编号</h3><details><summary>查看第 4 格代码</summary><pre class="code">from unicodedata import normalize
+def run(x):
+    key = normalize(&quot;NFKC&quot;, x)
+    return key
+samples = [&quot;x²&quot;,&quot;x2&quot;,&quot;x+2&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;平方写法&#x27;, &#x27;编号写法&#x27;, &#x27;加号写法&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;x2&#x27;, &#x27;x2&#x27;, &#x27;x+2&#x27;]</pre></details><pre>平方写法 x2
+编号写法 x2
+加号写法 x+2</pre><p><strong>核对要点</strong>　数学教材</p></section>
+<section><h3><b>05</b>检索键和展示值分家</h3><details><summary>查看第 5 格代码</summary><pre class="code">import unicodedata as u
+def run(x):
+    key = u.normalize(&quot;NFKC&quot;, x)
+    row = {&quot;原文&quot;:x, &quot;检索&quot;:key}
+    assert u.normalize(&quot;NFKC&quot;, key) == key == &quot;1&quot;
+    return row[&quot;原文&quot;]
+samples = [&quot;①&quot;,&quot;1&quot;,&quot;１&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;圈号副本&#x27;, &#x27;普通编号&#x27;, &#x27;宽体编号&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;①&#x27;, &#x27;1&#x27;, &#x27;１&#x27;]</pre></details><pre>圈号副本 ①
+普通编号 1
+宽体编号 １</pre><p><strong>核对要点</strong>　取保留的原文</p></section>
+</article>
+<article id="lesson-444"><div class="eyebrow">第 444 课　正文提取</div><h2>怎样剥去网页导航又留下代码</h2><p>通过解析事件提取正文，保住词间空格、段落边界和代码缩进，再审查高频页脚。</p><a href="../classrooms/444/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-444-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>按事件取出可读文字</h3><details><summary>查看第 1 格代码</summary><pre class="code">from html.parser import HTMLParser
+class Reader(HTMLParser):
+    def handle_data(self, text):
+        self.words.append(text)
+def run(x):
+    p = Reader()
+    p.words = []
+    p.feed(x)
+    p.close()
+    return &quot;&quot;.join(p.words)
+samples = [&quot;读&lt;b&gt;书&lt;/b&gt;&quot;,&quot;甲&amp;amp;乙&quot;,&quot;学&lt;!--注--&gt;习&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;行内强调&#x27;, &#x27;转义符&#x27;, &#x27;夹带说明&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;读书&#x27;, &#x27;甲&amp;乙&#x27;, &#x27;学习&#x27;]</pre></details><pre>行内强调 读书
+转义符 甲&amp;乙
+夹带说明 学习</pre><p><strong>核对要点</strong>　拼接文本事件</p></section>
+<section><h3><b>02</b>在导航区域关上开关</h3><details><summary>查看第 2 格代码</summary><pre class="code">from html.parser import HTMLParser
+class Body(HTMLParser):
+    depth = 0
+    skip = {&quot;nav&quot;,&quot;script&quot;,&quot;style&quot;}
+    def handle_starttag(self,t,a):
+        self.depth += t in self.skip
+    def handle_endtag(self,t):
+        self.depth -= t in self.skip
+    def handle_data(self,t):
+        if not self.depth:
+            self.keep.append(t)
+def run(x):
+    p = Body()
+    p.keep = []
+    p.feed(x)
+    p.close()
+    assert p.depth == 0
+    return &quot;&quot;.join(p.keep)
+samples = [&quot;&lt;nav&gt;&lt;b&gt;回&lt;/b&gt;首页&lt;/nav&gt;诗&quot;,&quot;&lt;script&gt;abc&lt;/script&gt;画&quot;,&quot;&lt;b&gt;史&lt;/b&gt;&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;导航套字&#x27;, &#x27;脚本混入&#x27;, &#x27;正常强调&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;诗&#x27;, &#x27;画&#x27;, &#x27;史&#x27;]</pre></details><pre>导航套字 诗
+脚本混入 画
+正常强调 史</pre><p><strong>核对要点</strong>　跟踪屏蔽区深度</p></section>
+<section><h3><b>03</b>留下段落间的空隙</h3><details><summary>查看第 3 格代码</summary><pre class="code">def run(x):
+    clean = [p.strip() for p in x]
+    return &quot;/&quot;.join(p for p in clean if p)
+samples = [[&quot;山&quot;,&quot;海&quot;],[&quot;山&quot;,&quot; &quot;,&quot;海&quot;],[&quot; 海 风 &quot;]]
+actual = [run(x) for x in samples]
+labels = [&#x27;相邻两段&#x27;, &#x27;空段夹层&#x27;, &#x27;行内空格&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;山/海&#x27;, &#x27;山/海&#x27;, &#x27;海 风&#x27;]</pre></details><pre>相邻两段 山/海
+空段夹层 山/海
+行内空格 海 风</pre><p><strong>核对要点</strong>　显式段落边界</p></section>
+<section><h3><b>04</b>别把缩进当作噪声</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(x):
+    kind, line = x
+    if kind == &quot;正文&quot;:
+        line = line.strip()
+    return len(line)-len(line.lstrip())
+samples = [(&quot;正文&quot;,&quot;    图&quot;),(&quot;代码&quot;,&quot;    x&quot;),(&quot;代码&quot;,&quot;        y&quot;)]
+actual = [run(x) for x in samples]
+labels = [&#x27;正文缩进&#x27;, &#x27;示例缩进&#x27;, &#x27;双层示例&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;0&#x27;, &#x27;4&#x27;, &#x27;8&#x27;]</pre></details><pre>正文缩进 0
+示例缩进 4
+双层示例 8</pre><p><strong>核对要点</strong>　代码区域单独保留</p></section>
+<section><h3><b>05</b>按页数查重复页脚</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(x):
+    pages = [set(p) for p in x]
+    return sum(&quot;甲&quot; in p for p in pages)
+samples = [[&quot;甲&quot;,&quot;甲&quot;,&quot;甲&quot;],[&quot;甲甲甲&quot;,&quot;乙&quot;,&quot;丙&quot;],[&quot;甲&quot;,&quot;乙&quot;,&quot;甲&quot;]]
+actual = [run(x) for x in samples]
+labels = [&#x27;每页都有&#x27;, &#x27;单页复唱&#x27;, &#x27;两页引语&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;3&#x27;, &#x27;1&#x27;, &#x27;2&#x27;]</pre></details><pre>每页都有 3
+单页复唱 1
+两页引语 2</pre><p><strong>核对要点</strong>　出现过它的页数</p></section>
+</article>
+<article id="lesson-445"><div class="eyebrow">第 445 课　授权与遮盖</div><h2>抹掉邮箱的书信就能入库吗</h2><p>用虚构许可表演练用途检查，识别简单邮箱，测试遗漏和误伤，最后为每份材料分配去向。</p><a href="../classrooms/445/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-445-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把训练用途单列出来</h3><details><summary>查看第 1 格代码</summary><pre class="code">def run(x):
+    ok = &quot;训练&quot; in x
+    return &quot;候选&quot; if ok else &quot;暂停&quot;
+samples = [{&quot;训练&quot;,&quot;展览&quot;},{&quot;展览&quot;},set()]
+actual = [run(x) for x in samples]
+labels = [&#x27;训练在列&#x27;, &#x27;仅限展览&#x27;, &#x27;标签遗失&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;候选&#x27;, &#x27;暂停&#x27;, &#x27;暂停&#x27;]</pre></details><pre>训练在列 候选
+仅限展览 暂停
+标签遗失 暂停</pre><p><strong>核对要点</strong>　单独核对训练用途</p></section>
+<section><h3><b>02</b>一封信里的两次命中</h3><details><summary>查看第 2 格代码</summary><pre class="code">import re
+pattern = r&quot;[\w.+-]+@[\w.-]+\.[A-Za-z]+&quot;
+def run(x):
+    hits = re.findall(pattern, x)
+    return len(hits)
+samples = [&quot;a@example.org&quot;,&quot;a@example.org a@example.org&quot;,&quot;a @ example.org&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;标准地址&#x27;, &#x27;两次出现&#x27;, &#x27;分隔书写&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1&#x27;, &#x27;2&#x27;, &#x27;0&#x27;]</pre></details><pre>标准地址 1
+两次出现 2
+分隔书写 0</pre><p><strong>核对要点</strong>　拆开书写的地址</p></section>
+<section><h3><b>03</b>再次遮盖会不会改变结果</h3><details><summary>查看第 3 格代码</summary><pre class="code">import re
+pattern = r&quot;[\w.+-]+@[\w.-]+\.[A-Za-z]+&quot;
+def run(x):
+    new, n = re.subn(pattern, &quot;[邮箱]&quot;, x)
+    assert not re.search(pattern, new)
+    return &quot;已换&quot; if n else &quot;不变&quot;
+samples = [&quot;a@example.org&quot;,&quot;[邮箱]&quot;,&quot;明天见&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;一处匹配&#x27;, &#x27;已处理过&#x27;, &#x27;普通短句&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;已换&#x27;, &#x27;不变&#x27;, &#x27;不变&#x27;]</pre></details><pre>一处匹配 已换
+已处理过 不变
+普通短句 不变</pre><p><strong>核对要点</strong>　再次处理结果稳定</p></section>
+<section><h3><b>04</b>拆开误报和漏报</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(x):
+    truth = {1,2}
+    return len(truth-x)
+samples = [{1,2},{1},{1,3}]
+actual = [run(x) for x in samples]
+labels = [&#x27;全部找到&#x27;, &#x27;漏掉一处&#x27;, &#x27;多报仍漏&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;0&#x27;, &#x27;1&#x27;, &#x27;1&#x27;]</pre></details><pre>全部找到 0
+漏掉一处 1
+多报仍漏 1</pre><p><strong>核对要点</strong>　漏掉一处</p></section>
+<section><h3><b>05</b>分配唯一的主去向</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(x):
+    allowed, risk = x
+    if not allowed:
+        return &quot;隔离&quot;
+    return &quot;复审&quot; if risk else &quot;候选&quot;
+samples = [(False,False),(True,True),(True,False)]
+actual = [run(x) for x in samples]
+labels = [&#x27;用途未知&#x27;, &#x27;仍有风险&#x27;, &#x27;双项过关&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;隔离&#x27;, &#x27;复审&#x27;, &#x27;候选&#x27;]</pre></details><pre>用途未知 隔离
+仍有风险 复审
+双项过关 候选</pre><p><strong>核对要点</strong>　先隔离</p></section>
+</article>
+<article id="lesson-446"><div class="eyebrow">第 446 课　精确去重</div><h2>两本书有同一页该留哪一份</h2><p>给正文定义确定的比较口径，用摘要缩小核对范围，再按稳定规则选出代表页并保留全部来源。</p><a href="../classrooms/446/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-446-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先划定比较对象</h3><details><summary>查看第 1 格代码</summary><pre class="code">def run(x):
+    a, b = x
+    return &quot;相同&quot; if a.encode()==b.encode() else &quot;不同&quot;
+samples = [(&quot;序&quot;,&quot;序&quot;),(&quot;序&quot;,&quot;序\n&quot;),(&quot;Ａ&quot;,&quot;A&quot;)]
+actual = [run(x) for x in samples]
+labels = [&#x27;逐字重印&#x27;, &#x27;多了换行&#x27;, &#x27;宽体字母&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;相同&#x27;, &#x27;不同&#x27;, &#x27;不同&#x27;]</pre></details><pre>逐字重印 相同
+多了换行 不同
+宽体字母 不同</pre><p><strong>核对要点</strong>　增加一个行尾</p></section>
+<section><h3><b>02</b>建立正文查找索引</h3><details><summary>查看第 2 格代码</summary><pre class="code">from hashlib import sha256
+def run(x):
+    keys = set()
+    for page in x:
+        keys.add(sha256(page.encode()).digest())
+    return len(keys)
+samples = [[&quot;扉页&quot;]*2,[&quot;扉页&quot;,&quot;序言&quot;],[&quot;序言&quot;,&quot;扉页&quot;,&quot;序言&quot;]]
+actual = [run(x) for x in samples]
+labels = [&#x27;同页两份&#x27;, &#x27;两种正文&#x27;, &#x27;三页两类&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1&#x27;, &#x27;2&#x27;, &#x27;2&#x27;]</pre></details><pre>同页两份 1
+两种正文 2
+三页两类 2</pre><p><strong>核对要点</strong>　按正文摘要分桶</p></section>
+<section><h3><b>03</b>核实粗桶里的原件</h3><details><summary>查看第 3 格代码</summary><pre class="code">def run(x):
+    first = {p[0] for p in x}
+    assert len(first) == 1
+    return len(set(x))
+samples = [[&quot;春风&quot;,&quot;春雨&quot;],[&quot;春风&quot;]*2,[&quot;春风&quot;,&quot;春风&quot;,&quot;春雨&quot;]]
+actual = [run(x) for x in samples]
+labels = [&#x27;同首异文&#x27;, &#x27;一模一样&#x27;, &#x27;两同一异&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;2&#x27;, &#x27;1&#x27;, &#x27;2&#x27;]</pre></details><pre>同首异文 2
+一模一样 1
+两同一异 2</pre><p><strong>核对要点</strong>　继续逐字核实</p></section>
+<section><h3><b>04</b>用固定编号打破平局</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(x):
+    keys = [(-s,i) for s,i in x]
+    _, winner = min(keys)
+    return {1:&quot;甲&quot;,2:&quot;乙&quot;}[winner]
+samples = [[(9,1),(8,2)],[(9,2),(9,1)],[(9,1),(10,2)]]
+actual = [run(x) for x in samples]
+labels = [&#x27;甲分更高&#x27;, &#x27;乙先送达&#x27;, &#x27;乙分更高&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;甲&#x27;, &#x27;甲&#x27;, &#x27;乙&#x27;]</pre></details><pre>甲分更高 甲
+乙先送达 甲
+乙分更高 乙</pre><p><strong>核对要点</strong>　固定编号升序</p></section>
+<section><h3><b>05</b>省正文也要留出处</h3><details><summary>查看第 5 格代码</summary><pre class="code">from collections import defaultdict
+def run(x):
+    sources = defaultdict(set)
+    for site in x:
+        sources[&quot;序言&quot;].add(site)
+    return len(sources[&quot;序言&quot;])
+samples = [[&quot;东&quot;,&quot;东&quot;],[&quot;东&quot;,&quot;西&quot;],[&quot;东&quot;,&quot;西&quot;,&quot;东&quot;]]
+actual = [run(x) for x in samples]
+labels = [&#x27;单馆重发&#x27;, &#x27;两馆同页&#x27;, &#x27;三次交货&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1&#x27;, &#x27;2&#x27;, &#x27;2&#x27;]</pre></details><pre>单馆重发 1
+两馆同页 2
+三次交货 2</pre><p><strong>核对要点</strong>　保留全部不同来源</p></section>
+</article>
+<article id="lesson-447"><div class="eyebrow">第 447 课　相似段落</div><h2>只改了一个字也算重复吗</h2><p>把中文短句切成连续字对，手算公共片段和全部片段的比例，区分相似线索和语义判断。</p><a href="../classrooms/447/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-447-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把窗口向右挪一格</h3><details><summary>查看第 1 格代码</summary><pre class="code">def run(x):
+    n = len(x)
+    pieces = [x[i:i+2] for i in range(n-1)]
+    return len(pieces)
+samples = [&quot;山路&quot;,&quot;山路弯弯&quot;,&quot;山路弯弯长&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;双字标题&#x27;, &#x27;四字短句&#x27;, &#x27;五字句子&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1&#x27;, &#x27;3&#x27;, &#x27;4&#x27;]</pre></details><pre>双字标题 1
+四字短句 3
+五字句子 4</pre><p><strong>核对要点</strong>　四对</p></section>
+<section><h3><b>02</b>先数窗口再数种类</h3><details><summary>查看第 2 格代码</summary><pre class="code">def run(x):
+    ends = range(len(x)-1)
+    return len({x[i:i+2] for i in ends})
+samples = [&quot;哈哈哈哈&quot;,&quot;山水山水&quot;,&quot;山高水长&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;反复叠字&#x27;, &#x27;交替出现&#x27;, &#x27;各不相同&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1&#x27;, &#x27;2&#x27;, &#x27;3&#x27;]</pre></details><pre>反复叠字 1
+交替出现 2
+各不相同 3</pre><p><strong>核对要点</strong>　一项</p></section>
+<section><h3><b>03</b>移动一个改动的位置</h3><details><summary>查看第 3 格代码</summary><pre class="code">from fractions import Fraction
+def run(x):
+    def grams(s):
+        return {s[i:i+2] for i in range(len(s)-1)}
+    a = grams(&quot;山路弯弯&quot;)
+    b = grams(x)
+    return Fraction(len(a&amp;b),len(a|b))
+samples = [&quot;山路弯弯&quot;,&quot;水路弯弯&quot;,&quot;山桥弯弯&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;完全一致&#x27;, &#x27;改首字&#x27;, &#x27;改中间字&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1&#x27;, &#x27;1/2&#x27;, &#x27;1/5&#x27;]</pre></details><pre>完全一致 1
+改首字 1/2
+改中间字 1/5</pre><p><strong>核对要点</strong>　二分之一</p></section>
+<section><h3><b>04</b>让等号也参加验收</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(x):
+    shared, total = x
+    assert 0 &lt;= shared &lt;= total and total
+    return &quot;复核&quot; if shared*2&gt;=total else &quot;放过&quot;
+samples = [(1,3),(2,4),(3,4)]
+actual = [run(x) for x in samples]
+labels = [&#x27;一比三&#x27;, &#x27;二比四&#x27;, &#x27;三比四&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;放过&#x27;, &#x27;复核&#x27;, &#x27;复核&#x27;]</pre></details><pre>一比三 放过
+二比四 复核
+三比四 复核</pre><p><strong>核对要点</strong>　进入复核</p></section>
+<section><h3><b>05</b>给极短标题另开入口</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(x):
+    a, b = x
+    if min(len(a), len(b)) &gt;= 2:
+        return &quot;常规&quot;
+    return &quot;同文&quot; if a==b else &quot;异文&quot;
+samples = [(&quot;山&quot;,&quot;山&quot;),(&quot;山&quot;,&quot;海&quot;),(&quot;山路&quot;,&quot;海路&quot;)]
+actual = [run(x) for x in samples]
+labels = [&#x27;同字标题&#x27;, &#x27;异字标题&#x27;, &#x27;长度足够&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;同文&#x27;, &#x27;异文&#x27;, &#x27;常规&#x27;]</pre></details><pre>同字标题 同文
+异字标题 异文
+长度足够 常规</pre><p><strong>核对要点</strong>　另查原文</p></section>
+</article>
+<article id="lesson-448"><div class="eyebrow">第 448 课　候选召回</div><h2>一万篇文章要两两比对吗</h2><p>建立片段到文档的倒排表，归并重复候选，复算交并比，实测删掉热门片段可能漏掉哪些配对。</p><a href="../classrooms/448/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-448-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>少算一半配对</h3><details><summary>查看第 1 格代码</summary><pre class="code">def run(x):
+    partners = x-1
+    return x*partners//2
+samples = [2,4,10000]
+actual = [run(x) for x in samples]
+labels = [&#x27;两篇&#x27;, &#x27;四篇&#x27;, &#x27;一万篇&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1&#x27;, &#x27;6&#x27;, &#x27;49995000&#x27;]</pre></details><pre>两篇 1
+四篇 6
+一万篇 49995000</pre><p><strong>核对要点</strong>　四千九百九十九万五千</p></section>
+<section><h3><b>02</b>从片段反查文档</h3><details><summary>查看第 2 格代码</summary><pre class="code">from collections import defaultdict
+idx = defaultdict(set)
+docs = [[&quot;山路&quot;,&quot;松林&quot;],[&quot;山路&quot;,&quot;码头&quot;],[&quot;海岸&quot;]]
+for i,doc in enumerate(docs):
+    for piece in doc:
+        idx[piece].add(i)
+def run(x):
+    return len(idx.get(x,set()))
+samples = [&quot;山路&quot;,&quot;松林&quot;,&quot;雪峰&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;问山路&#x27;, &#x27;问松林&#x27;, &#x27;问雪峰&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;2&#x27;, &#x27;1&#x27;, &#x27;0&#x27;]</pre></details><pre>问山路 2
+问松林 1
+问雪峰 0</pre><p><strong>核对要点</strong>　含它的文档编号</p></section>
+<section><h3><b>03</b>候选单也会重复</h3><details><summary>查看第 3 格代码</summary><pre class="code">from itertools import combinations
+def run(x):
+    pairs = set()
+    for group in x:
+        ids = sorted(set(group))
+        pairs.update(combinations(ids,2))
+    return len(pairs)
+samples = [[&quot;甲乙丙&quot;],[&quot;甲乙&quot;,&quot;乙甲&quot;],[&quot;甲乙&quot;,&quot;乙丙&quot;]]
+actual = [run(x) for x in samples]
+labels = [&#x27;单桶三篇&#x27;, &#x27;双桶重合&#x27;, &#x27;局部重叠&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;3&#x27;, &#x27;1&#x27;, &#x27;2&#x27;]</pre></details><pre>单桶三篇 3
+双桶重合 1
+局部重叠 2</pre><p><strong>核对要点</strong>　合并同一对</p></section>
+<section><h3><b>04</b>筛掉弱重合</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(x):
+    a, b = set(&quot;甲乙丙&quot;), set(x)
+    passed = 2*len(a&amp;b)&gt;=len(a|b)
+    return &quot;留下&quot; if passed else &quot;淘汰&quot;
+samples = [&quot;甲丁&quot;,&quot;甲乙丁&quot;,&quot;丙乙甲&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;一项相交&#x27;, &#x27;二项相交&#x27;, &#x27;三项相交&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;淘汰&#x27;, &#x27;留下&#x27;, &#x27;留下&#x27;]</pre></details><pre>一项相交 淘汰
+二项相交 留下
+三项相交 留下</pre><p><strong>核对要点</strong>　还要核对并集</p></section>
+<section><h3><b>05</b>给索引做反向验收</h3><details><summary>查看第 5 格代码</summary><pre class="code">from itertools import combinations
+def run(x):
+    skip, rare = x
+    small = set(&quot;首茶&quot; if rare else &quot;首&quot;)
+    docs = [small,small,set(&quot;首甲乙丙&quot;)]
+    stop = set(&quot;首&quot; if skip else &quot;&quot;)
+    hits = 0
+    for a,b in combinations(docs,2):
+        if 2*len(a&amp;b)&gt;=len(a|b) and (a&amp;b)-stop:
+            hits += 1
+    return hits
+samples = [(False,False),(True,False),(True,True)]
+actual = [run(x) for x in samples]
+labels = [&#x27;保留热门&#x27;, &#x27;屏蔽热门&#x27;, &#x27;增加稀有词&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1&#x27;, &#x27;0&#x27;, &#x27;1&#x27;]</pre></details><pre>保留热门 1
+屏蔽热门 0
+增加稀有词 1</pre><p><strong>核对要点</strong>　漏掉唯一共享线索</p></section>
+</article>
+<article id="lesson-449"><div class="eyebrow">第 449 课　近重复分组</div><h2>甲像乙且乙像丙就能删掉丙吗</h2><p>把相似对连成无向图，分别计算连通分量和代表覆盖范围，再比较不同选本策略留下的内容。</p><a href="../classrooms/449/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-449-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>走得通未必直接相似</h3><details><summary>查看第 1 格代码</summary><pre class="code">from fractions import Fraction
+def run(x):
+    a,b = map(set,x)
+    return Fraction(len(a&amp;b),len(a|b))
+samples = [(&quot;山&quot;,&quot;山海&quot;),(&quot;山海&quot;,&quot;海&quot;),(&quot;山&quot;,&quot;海&quot;)]
+actual = [run(x) for x in samples]
+labels = [&#x27;初稿对修订&#x27;, &#x27;修订对终稿&#x27;, &#x27;初稿对终稿&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1/2&#x27;, &#x27;1/2&#x27;, &#x27;0&#x27;]</pre></details><pre>初稿对修订 1/2
+修订对终稿 1/2
+初稿对终稿 0</pre><p><strong>核对要点</strong>　两端需要重算</p></section>
+<section><h3><b>02</b>沿着关系线合组</h3><details><summary>查看第 2 格代码</summary><pre class="code">def run(x):
+    g = {v:v for v in &quot;甲乙丙&quot;}
+    for a,b in x:
+        old,new = g[b],g[a]
+        g = {v:new if t==old else t for v,t in g.items()}
+    return len(set(g.values()))
+samples = [[],[&quot;甲乙&quot;],[&quot;甲乙&quot;,&quot;乙丙&quot;]]
+actual = [run(x) for x in samples]
+labels = [&#x27;没有连线&#x27;, &#x27;只连甲乙&#x27;, &#x27;再连乙丙&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;3&#x27;, &#x27;2&#x27;, &#x27;1&#x27;]</pre></details><pre>没有连线 3
+只连甲乙 2
+再连乙丙 1</pre><p><strong>核对要点</strong>　一个连通分量</p></section>
+<section><h3><b>03</b>挑一本能解释邻居的书</h3><details><summary>查看第 3 格代码</summary><pre class="code">def run(x):
+    adj = {&quot;甲&quot;:&quot;乙&quot;,&quot;乙&quot;:&quot;甲丙&quot;,&quot;丙&quot;:&quot;乙&quot;}
+    direct = set(adj[x])
+    return len(direct | {x})
+samples = list(&quot;甲乙丙&quot;)
+actual = [run(x) for x in samples]
+labels = [&#x27;甲当代表&#x27;, &#x27;乙当代表&#x27;, &#x27;丙当代表&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;2&#x27;, &#x27;3&#x27;, &#x27;2&#x27;]</pre></details><pre>甲当代表 2
+乙当代表 3
+丙当代表 2</pre><p><strong>核对要点</strong>　中间的乙</p></section>
+<section><h3><b>04</b>重排会改变保留数量</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(x):
+    covered = set()
+    keep = &quot;&quot;
+    for v in x:
+        if v not in covered:
+            keep += v
+            covered.update({&quot;甲&quot;:&quot;甲乙&quot;,&quot;乙&quot;:&quot;甲乙丙&quot;,&quot;丙&quot;:&quot;乙丙&quot;}[v])
+    return keep
+samples = [&quot;甲乙丙&quot;,&quot;乙甲丙&quot;,&quot;丙乙甲&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;从甲开始&#x27;, &#x27;从乙开始&#x27;, &#x27;从丙开始&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;甲丙&#x27;, &#x27;乙&#x27;, &#x27;丙甲&#x27;]</pre></details><pre>从甲开始 甲丙
+从乙开始 乙
+从丙开始 丙甲</pre><p><strong>核对要点</strong>　先选者影响后续覆盖</p></section>
+<section><h3><b>05</b>从选本切换到防泄漏</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(x):
+    edges = [(0,1),(1,2)]
+    return sum(x[a]!=x[b] for a,b in edges)
+samples = [&quot;000&quot;,&quot;001&quot;,&quot;010&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;全进训练&#x27;, &#x27;只留丙评测&#x27;, &#x27;只留乙评测&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;0&#x27;, &#x27;1&#x27;, &#x27;2&#x27;]</pre></details><pre>全进训练 0
+只留丙评测 1
+只留乙评测 2</pre><p><strong>核对要点</strong>　整个连通组一起走</p></section>
+</article>
+<article id="lesson-450"><div class="eyebrow">第 450 课　隔离评测集</div><h2>练习题换个封面能进训练集吗</h2><p>清点跨区家族，隔离近似变体，排查长片段重合，给评测冻结清单补上可重复的内容检查。</p><a href="../classrooms/450/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-450-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>跨区对齐家族号</h3><details><summary>查看第 1 格代码</summary><pre class="code">def run(x):
+    g = {&quot;原题&quot;:&quot;甲&quot;,&quot;新版&quot;:&quot;甲&quot;,&quot;独立题&quot;:&quot;乙&quot;}
+    train = {g[x]}
+    return len(train &amp; {&quot;甲&quot;})
+samples = [&quot;原题&quot;,&quot;新版&quot;,&quot;独立题&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;同名原题&#x27;, &#x27;异名改写&#x27;, &#x27;独立乙题&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1&#x27;, &#x27;1&#x27;, &#x27;0&#x27;]</pre></details><pre>同名原题 1
+异名改写 1
+独立乙题 0</pre><p><strong>核对要点</strong>　题目家族号</p></section>
+<section><h3><b>02</b>留出后再处理改写</h3><details><summary>查看第 2 格代码</summary><pre class="code">def run(x):
+    hold = {&quot;甲&quot;}
+    keep = [g for g in x if g not in hold]
+    assert hold.isdisjoint(keep)
+    return len(keep)
+samples = [&quot;乙丙&quot;,&quot;甲丙&quot;,&quot;甲甲&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;没有改写&#x27;, &#x27;一份改写&#x27;, &#x27;两份改写&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;2&#x27;, &#x27;1&#x27;, &#x27;0&#x27;]</pre></details><pre>没有改写 2
+一份改写 1
+两份改写 0</pre><p><strong>核对要点</strong>　两份都隔离</p></section>
+<section><h3><b>03</b>从照抄追到局部复述</h3><details><summary>查看第 3 格代码</summary><pre class="code">def parts(s):
+    return {s[i:i+3] for i in range(len(s)-2)}
+def run(x):
+    known = parts(&quot;春风又绿&quot;)
+    return len(known &amp; parts(x))
+samples = [&quot;春风又绿&quot;,&quot;春风又来&quot;,&quot;东风吹青草&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;照抄四字&#x27;, &#x27;改末尾&#x27;, &#x27;同义改写&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;2&#x27;, &#x27;1&#x27;, &#x27;0&#x27;]</pre></details><pre>照抄四字 2
+改末尾 1
+同义改写 0</pre><p><strong>核对要点</strong>　交叉比连续片段</p></section>
+<section><h3><b>04</b>组比例和篇数比例</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(x):
+    sizes = [1,1,4,4]
+    return sum(sizes[i] for i in x)
+samples = [(0,1),(0,2),(2,3)]
+actual = [run(x) for x in samples]
+labels = [&#x27;两个小组&#x27;, &#x27;一大一小&#x27;, &#x27;两个大组&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;2&#x27;, &#x27;5&#x27;, &#x27;8&#x27;]</pre></details><pre>两个小组 2
+一大一小 5
+两个大组 8</pre><p><strong>核对要点</strong>　要看各家族大小</p></section>
+<section><h3><b>05</b>防止答案静默更换</h3><details><summary>查看第 5 格代码</summary><pre class="code">import json, hashlib
+def stamp(row):
+    raw = json.dumps(row, sort_keys=True).encode()
+    return hashlib.sha256(raw).digest()
+def run(x):
+    ref = stamp({&quot;题&quot;:1,&quot;答&quot;:&quot;春&quot;})
+    return &quot;一致&quot; if stamp(x)==ref else &quot;变化&quot;
+samples = [{&quot;题&quot;:1,&quot;答&quot;:&quot;春&quot;},{&quot;答&quot;:&quot;春&quot;,&quot;题&quot;:1},{&quot;题&quot;:1,&quot;答&quot;:&quot;秋&quot;}]
+actual = [run(x) for x in samples]
+labels = [&#x27;原样回读&#x27;, &#x27;字段换序&#x27;, &#x27;答案更换&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;一致&#x27;, &#x27;一致&#x27;, &#x27;变化&#x27;]</pre></details><pre>原样回读 一致
+字段换序 一致
+答案更换 变化</pre><p><strong>核对要点</strong>　比对可信清单摘要</p></section>
+</article>
+<article id="lesson-451"><div class="eyebrow">第 451 课　质量规则</div><h2>短小的好诗为什么被过滤了</h2><p>将过滤器当作需要验收的分类器，逐条对照人工标签，分别衡量漏放和误杀，按领域比较规则。</p><a href="../classrooms/451/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-451-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>十字诗遇上十二字门槛</h3><details><summary>查看第 1 格代码</summary><pre class="code">def run(x):
+    minimum = 12
+    return &quot;保留&quot; if x&gt;=minimum else &quot;淘汰&quot;
+samples = [10,12,40]
+actual = [run(x) for x in samples]
+labels = [&#x27;十字诗&#x27;, &#x27;十二字说明&#x27;, &#x27;长广告&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;淘汰&#x27;, &#x27;保留&#x27;, &#x27;保留&#x27;]</pre></details><pre>十字诗 淘汰
+十二字说明 保留
+长广告 保留</pre><p><strong>核对要点</strong>　被误删</p></section>
+<section><h3><b>02</b>谁被错误地挡在外面</h3><details><summary>查看第 2 格代码</summary><pre class="code">def run(x):
+    table = {(1,0):&quot;误杀&quot;,(0,1):&quot;漏放&quot;,
+             (1,1):&quot;命中&quot;,(0,0):&quot;正确拒绝&quot;}
+    return table[x]
+samples = [(1,0),(0,1),(1,1)]
+actual = [run(x) for x in samples]
+labels = [&#x27;好稿拦下&#x27;, &#x27;坏稿通过&#x27;, &#x27;好稿通过&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;误杀&#x27;, &#x27;漏放&#x27;, &#x27;命中&#x27;]</pre></details><pre>好稿拦下 误杀
+坏稿通过 漏放
+好稿通过 命中</pre><p><strong>核对要点</strong>　误杀</p></section>
+<section><h3><b>03</b>检验放行稿的纯度</h3><details><summary>查看第 3 格代码</summary><pre class="code">from fractions import Fraction
+def run(x):
+    good, bad = x
+    total = good + bad
+    return Fraction(good,total) if total else &quot;未定义&quot;
+samples = [(2,0),(1,1),(0,0)]
+actual = [run(x) for x in samples]
+labels = [&#x27;两好零坏&#x27;, &#x27;一好一坏&#x27;, &#x27;零放行&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1&#x27;, &#x27;1/2&#x27;, &#x27;未定义&#x27;]</pre></details><pre>两好零坏 1
+一好一坏 1/2
+零放行 未定义</pre><p><strong>核对要点</strong>　一半</p></section>
+<section><h3><b>04</b>找回丢掉的好稿</h3><details><summary>查看第 4 格代码</summary><pre class="code">from fractions import Fraction
+def run(x):
+    kept = 3-x
+    return Fraction(kept,3)
+samples = [1,0,3]
+actual = [run(x) for x in samples]
+labels = [&#x27;只丢一份&#x27;, &#x27;都留下&#x27;, &#x27;都丢掉&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;2/3&#x27;, &#x27;1&#x27;, &#x27;0&#x27;]</pre></details><pre>只丢一份 2/3
+都留下 1
+都丢掉 0</pre><p><strong>核对要点</strong>　三分之二</p></section>
+<section><h3><b>05</b>不同书架采用不同下限</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(x):
+    limits = {&quot;诗&quot;:8,&quot;散文&quot;:12}
+    if x not in limits:
+        return &quot;复审&quot;
+    return &quot;保留&quot; if 10&gt;=limits[x] else &quot;复审&quot;
+samples = [&quot;诗&quot;,&quot;散文&quot;,&quot;其他&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;短诗&#x27;, &#x27;短散文&#x27;, &#x27;未知领域&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;保留&#x27;, &#x27;复审&#x27;, &#x27;复审&#x27;]</pre></details><pre>短诗 保留
+短散文 复审
+未知领域 复审</pre><p><strong>核对要点</strong>　分域设限再抽检</p></section>
+</article>
+<article id="lesson-452"><div class="eyebrow">第 452 课　抽检与校准</div><h2>抽查二十条能替整批打分吗</h2><p>用固定种子分层抽样，分别计算层内坏稿比例和按总体规模加权的估计值，解释抽样误差。</p><a href="../classrooms/452/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-452-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先问谁有机会被抽中</h3><details><summary>查看第 1 格代码</summary><pre class="code">from fractions import Fraction
+def run(x):
+    take = 10
+    return Fraction(take,x)
+samples = [900,100,10]
+actual = [run(x) for x in samples]
+labels = [&#x27;九百份教材&#x27;, &#x27;百份题解&#x27;, &#x27;十份附录&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1/90&#x27;, &#x27;1/10&#x27;, &#x27;1&#x27;]</pre></details><pre>九百份教材 1/90
+百份题解 1/10
+十份附录 1</pre><p><strong>核对要点</strong>　小层抽中比例更高</p></section>
+<section><h3><b>02</b>重复可查的随机名单</h3><details><summary>查看第 2 格代码</summary><pre class="code">from random import Random
+def run(x):
+    pool = range(10)
+    if x &gt; len(pool):
+        return &quot;拒绝&quot;
+    pick = Random(23).sample(pool, x)
+    assert pick == Random(23).sample(pool, x)
+    return len(set(pick))
+samples = [3,10,11]
+actual = [run(x) for x in samples]
+labels = [&#x27;取三份&#x27;, &#x27;取全部&#x27;, &#x27;超过容量&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;3&#x27;, &#x27;10&#x27;, &#x27;拒绝&#x27;]</pre></details><pre>取三份 3
+取全部 10
+超过容量 拒绝</pre><p><strong>核对要点</strong>　唯一编号池不放回抽样</p></section>
+<section><h3><b>03</b>二十份抽查报告</h3><details><summary>查看第 3 格代码</summary><pre class="code">from fractions import Fraction
+def run(x):
+    errors, total = x
+    return Fraction(errors,total)
+samples = [(1,10),(4,10),(5,20)]
+actual = [run(x) for x in samples]
+labels = [&#x27;只看教材&#x27;, &#x27;只看题解&#x27;, &#x27;直接合并&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1/10&#x27;, &#x27;2/5&#x27;, &#x27;1/4&#x27;]</pre></details><pre>只看教材 1/10
+只看题解 2/5
+直接合并 1/4</pre><p><strong>核对要点</strong>　四分之一</p></section>
+<section><h3><b>04</b>让每一层回到原来大小</h3><details><summary>查看第 4 格代码</summary><pre class="code">from fractions import Fraction
+def run(x):
+    bad = x*Fraction(1,10)+(1000-x)*Fraction(4,10)
+    return f&quot;{bad/10}%&quot;
+samples = [900,500,100]
+actual = [run(x) for x in samples]
+labels = [&#x27;教材九成&#x27;, &#x27;两层相等&#x27;, &#x27;题解九成&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;13%&#x27;, &#x27;25%&#x27;, &#x27;37%&#x27;]</pre></details><pre>教材九成 13%
+两层相等 25%
+题解九成 37%</pre><p><strong>核对要点</strong>　百分之十三</p></section>
+<section><h3><b>05</b>一票误判有多大分量</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(x):
+    books, answers = x
+    return 9*books + answers
+samples = [(1,0),(0,1),(1,1)]
+actual = [run(x) for x in samples]
+labels = [&#x27;教材多一错&#x27;, &#x27;题解多一错&#x27;, &#x27;各多一错&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;9&#x27;, &#x27;1&#x27;, &#x27;10&#x27;]</pre></details><pre>教材多一错 9
+题解多一错 1
+各多一错 10</pre><p><strong>核对要点</strong>　九成规模的教材</p></section>
+</article>
+<article id="lesson-453"><div class="eyebrow">第 453 课　质量漂移</div><h2>通过率没变为何技术书只剩一半</h2><p>比较固定分母和变化分母下的份额，计算总变差距离，用交叉重跑区分来源改变与过滤器改变。</p><a href="../classrooms/453/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-453-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>好看的总数隐藏了什么</h3><details><summary>查看第 1 格代码</summary><pre class="code">def run(x):
+    tech, notes = x
+    return tech + notes
+samples = [(40,40),(20,60),(20,0)]
+actual = [run(x) for x in samples]
+labels = [&#x27;旧批放行&#x27;, &#x27;新批放行&#x27;, &#x27;只看技术&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;80&#x27;, &#x27;80&#x27;, &#x27;20&#x27;]</pre></details><pre>旧批放行 80
+新批放行 80
+只看技术 20</pre><p><strong>核对要点</strong>　仍要分域检查</p></section>
+<section><h3><b>02</b>给同一个分子换三张表</h3><details><summary>查看第 2 格代码</summary><pre class="code">from fractions import Fraction
+def run(x):
+    accepted = 20
+    return Fraction(accepted,x)
+samples = [100,80,40]
+actual = [run(x) for x in samples]
+labels = [&#x27;占收货量&#x27;, &#x27;占放行量&#x27;, &#x27;域内通过&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1/5&#x27;, &#x27;1/4&#x27;, &#x27;1/2&#x27;]</pre></details><pre>占收货量 1/5
+占放行量 1/4
+域内通过 1/2</pre><p><strong>核对要点</strong>　四分之一</p></section>
+<section><h3><b>03</b>计算挪动的份额</h3><details><summary>查看第 3 格代码</summary><pre class="code">from fractions import Fraction
+def run(x):
+    ref = Fraction(1,2)
+    p = [Fraction(k,sum(x)) for k in x]
+    return sum(abs(v-ref) for v in p)/2
+samples = [(40,40),(20,60),(0,80)]
+actual = [run(x) for x in samples]
+labels = [&#x27;原样重放&#x27;, &#x27;新批分布&#x27;, &#x27;只剩随笔&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;0&#x27;, &#x27;1/4&#x27;, &#x27;1/2&#x27;]</pre></details><pre>原样重放 0
+新批分布 1/4
+只剩随笔 1/2</pre><p><strong>核对要点</strong>　四分之一</p></section>
+<section><h3><b>04</b>对照实验只动门槛</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(x):
+    widths = [8,10,12,14]
+    return sum(n&gt;=x for n in widths)
+samples = [10,12,14]
+actual = [run(x) for x in samples]
+labels = [&#x27;旧规则&#x27;, &#x27;收紧门槛&#x27;, &#x27;再次收紧&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;3&#x27;, &#x27;2&#x27;, &#x27;1&#x27;]</pre></details><pre>旧规则 3
+收紧门槛 2
+再次收紧 1</pre><p><strong>核对要点</strong>　同一批跑两版</p></section>
+<section><h3><b>05</b>给小样本留出调查余地</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(x):
+    size, change = x
+    if size&lt;20:
+        return &quot;补查&quot;
+    return &quot;告警&quot; if abs(change)&gt;=20 else &quot;记录&quot;
+samples = [(2,50),(80,25),(80,5)]
+actual = [run(x) for x in samples]
+labels = [&#x27;小批剧变&#x27;, &#x27;大批剧变&#x27;, &#x27;大批微变&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;补查&#x27;, &#x27;告警&#x27;, &#x27;记录&#x27;]</pre></details><pre>小批剧变 补查
+大批剧变 告警
+大批微变 记录</pre><p><strong>核对要点</strong>　样本量和原件</p></section>
+</article>
+<article id="lesson-454"><div class="eyebrow">第 454 课　语料血缘</div><h2>撤回一本书要重做哪些训练片段</h2><p>为原件、操作和派生物画出依赖图，分别做向上追溯和向下扩散，用独立检查发现缺边和循环。</p><a href="../classrooms/454/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-454-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>作业和执行要分开编号</h3><details><summary>查看第 1 格代码</summary><pre class="code">def run(x):
+    runs = set(x)
+    return len(runs)
+samples = [[(&quot;清洗&quot;,1)]*2,[(&quot;清洗&quot;,1),(&quot;清洗&quot;,2)],[(&quot;清洗&quot;,1),(&quot;切块&quot;,1)]]
+actual = [run(x) for x in samples]
+labels = [&#x27;同次重读&#x27;, &#x27;两次运行&#x27;, &#x27;两种任务&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1&#x27;, &#x27;2&#x27;, &#x27;2&#x27;]</pre></details><pre>同次重读 1
+两次运行 2
+两种任务 2</pre><p><strong>核对要点</strong>　分开记录运行编号</p></section>
+<section><h3><b>02</b>沿着输出寻找源头</h3><details><summary>查看第 2 格代码</summary><pre class="code">def run(x):
+    parent = {&quot;一&quot;:&quot;甲&quot;,&quot;二&quot;:&quot;甲乙&quot;,&quot;块&quot;:&quot;一二&quot;}
+    todo, roots = [x],set()
+    while todo:
+        v = todo.pop()
+        if v in &quot;甲乙&quot;:
+            roots.add(v)
+        else:
+            todo.extend(parent[v])
+    return &quot;&quot;.join(sorted(roots, key=&quot;甲乙&quot;.index))
+samples = [&quot;一&quot;,&quot;二&quot;,&quot;块&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;单页&#x27;, &#x27;合订页&#x27;, &#x27;拼接块&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;甲&#x27;, &#x27;甲乙&#x27;, &#x27;甲乙&#x27;]</pre></details><pre>单页 甲
+合订页 甲乙
+拼接块 甲乙</pre><p><strong>核对要点</strong>　沿父边回查</p></section>
+<section><h3><b>03</b>撤回通知会传到哪</h3><details><summary>查看第 3 格代码</summary><pre class="code">def run(x):
+    edges = {&quot;甲&quot;:&quot;一二&quot;,&quot;乙&quot;:&quot;二&quot;,&quot;一&quot;:&quot;块&quot;,&quot;二&quot;:&quot;块&quot;}
+    seen, todo = set(), [x]
+    while todo:
+        v = todo.pop()
+        if v in seen:
+            continue
+        seen.add(v)
+        todo.extend(edges.get(v,&quot;&quot;))
+    return len(seen)-1
+samples = [&quot;甲&quot;,&quot;乙&quot;,&quot;丙&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;撤回甲&#x27;, &#x27;撤回乙&#x27;, &#x27;撤回丙&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;3&#x27;, &#x27;2&#x27;, &#x27;0&#x27;]</pre></details><pre>撤回甲 3
+撤回乙 2
+撤回丙 0</pre><p><strong>核对要点</strong>　找全部可达后代</p></section>
+<section><h3><b>04</b>发现断边和依赖环</h3><details><summary>查看第 4 格代码</summary><pre class="code">from graphlib import TopologicalSorter, CycleError
+def run(x):
+    if x not in {&quot;甲&quot;,&quot;块&quot;}:
+        return &quot;缺失&quot;
+    try:
+        list(TopologicalSorter({&quot;块&quot;:[x]}).static_order())
+    except CycleError:
+        return &quot;循环&quot;
+    return &quot;正常&quot;
+samples = [&quot;甲&quot;,&quot;丁&quot;,&quot;块&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;已登记&#x27;, &#x27;未知来源&#x27;, &#x27;自我引用&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;正常&#x27;, &#x27;缺失&#x27;, &#x27;循环&#x27;]</pre></details><pre>已登记 正常
+未知来源 缺失
+自我引用 循环</pre><p><strong>核对要点</strong>　先查原件登记表</p></section>
+<section><h3><b>05</b>失去一份来源之后</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(x):
+    roots = set(x)
+    if &quot;甲&quot; not in roots:
+        return &quot;未触达&quot;
+    return &quot;复核&quot; if roots-{&quot;甲&quot;} else &quot;暂停&quot;
+samples = [&quot;甲&quot;,&quot;甲乙&quot;,&quot;乙&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;只依赖甲&#x27;, &#x27;同有乙本&#x27;, &#x27;从未用甲&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;暂停&#x27;, &#x27;复核&#x27;, &#x27;未触达&#x27;]</pre></details><pre>只依赖甲 暂停
+同有乙本 复核
+从未用甲 未触达</pre><p><strong>核对要点</strong>　重新审核并构建</p></section>
+</article>
+<article id="lesson-455"><div class="eyebrow">第 455 课　版本快照</div><h2>改动一页怎样让旧实验还能重跑</h2><p>固定序列化约定，计算分片与清单摘要，演示单页修订、文件损坏和同目录原子替换。</p><a href="../classrooms/455/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-455-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先把对象写成固定字节</h3><details><summary>查看第 1 格代码</summary><pre class="code">import json
+def wire(r):
+    return json.dumps(r,sort_keys=True,separators=(&quot;,&quot;,&quot;:&quot;),ensure_ascii=False).encode()
+def run(x):
+    ref = wire({&quot;i&quot;:1,&quot;t&quot;:&quot;春&quot;})
+    return &quot;相等&quot; if wire(x)==ref else &quot;不等&quot;
+samples = [{&quot;i&quot;:1,&quot;t&quot;:&quot;春&quot;},{&quot;t&quot;:&quot;春&quot;,&quot;i&quot;:1},{&quot;i&quot;:1,&quot;t&quot;:&quot;秋&quot;}]
+actual = [run(x) for x in samples]
+labels = [&#x27;同一页&#x27;, &#x27;字段换位&#x27;, &#x27;内容修订&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;相等&#x27;, &#x27;相等&#x27;, &#x27;不等&#x27;]</pre></details><pre>同一页 相等
+字段换位 相等
+内容修订 不等</pre><p><strong>核对要点</strong>　指定键序与编码</p></section>
+<section><h3><b>02</b>内容索引如何复用分片</h3><details><summary>查看第 2 格代码</summary><pre class="code">from hashlib import sha256
+def keys(s):
+    return {sha256(v.encode()).digest() for v in s}
+def run(x):
+    old = keys(&quot;甲乙丙&quot;)
+    return len(keys(x)-old)
+samples = [&quot;甲乙丙&quot;,&quot;甲丁丙&quot;,&quot;丙乙甲&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;原样存盘&#x27;, &#x27;改动中片&#x27;, &#x27;整批换序&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;0&#x27;, &#x27;1&#x27;, &#x27;0&#x27;]</pre></details><pre>原样存盘 0
+改动中片 1
+整批换序 0</pre><p><strong>核对要点</strong>　一个</p></section>
+<section><h3><b>03</b>内容相同但实验不同</h3><details><summary>查看第 3 格代码</summary><pre class="code">import hashlib,json
+def key(x):
+    order, rev = x
+    raw = json.dumps([list(order),rev]).encode()
+    return hashlib.sha256(raw).digest()
+def run(x):
+    old = key((&quot;甲乙丙&quot;,1))
+    return &quot;同版&quot; if old==key(x) else &quot;新版&quot;
+samples = [(&quot;甲乙丙&quot;,1),(&quot;丙乙甲&quot;,1),(&quot;甲乙丙&quot;,2)]
+actual = [run(x) for x in samples]
+labels = [&#x27;重读旧版&#x27;, &#x27;顺序颠倒&#x27;, &#x27;切词升级&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;同版&#x27;, &#x27;新版&#x27;, &#x27;新版&#x27;]</pre></details><pre>重读旧版 同版
+顺序颠倒 新版
+切词升级 新版</pre><p><strong>核对要点</strong>　读取顺序变化</p></section>
+<section><h3><b>04</b>校验真正收到的文件</h3><details><summary>查看第 4 格代码</summary><pre class="code">from hashlib import sha256
+def run(x):
+    ref = sha256(b&quot;abc&quot;).digest()
+    if len(x)!=3:
+        return &quot;缺字节&quot;
+    return &quot;通过&quot; if sha256(x).digest()==ref else &quot;内容错&quot;
+samples = [b&quot;abc&quot;,b&quot;ab&quot;,b&quot;axc&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;字节完整&#x27;, &#x27;截短一位&#x27;, &#x27;等长改写&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;通过&#x27;, &#x27;缺字节&#x27;, &#x27;内容错&#x27;]</pre></details><pre>字节完整 通过
+截短一位 缺字节
+等长改写 内容错</pre><p><strong>核对要点</strong>　还要逐片重算摘要</p></section>
+<section><h3><b>05</b>让读者只看到完整入口</h3><details><summary>查看第 5 格代码</summary><pre class="code">from pathlib import Path
+import tempfile,os
+def run(x):
+    with tempfile.TemporaryDirectory() as t:
+        p = Path(t)/&quot;current&quot;
+        q = Path(t)/&quot;next&quot;
+        p.write_bytes(b&quot;old&quot;)
+        q.write_bytes(b&quot;new&quot;)
+        if x==&quot;通过&quot; and q.read_bytes()==b&quot;new&quot;:
+            os.replace(q,p)
+        return &quot;新&quot; if p.read_bytes()==b&quot;new&quot; else &quot;旧&quot;
+samples = [&quot;中止&quot;,&quot;失败&quot;,&quot;通过&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;写入中止&#x27;, &#x27;校验失败&#x27;, &#x27;检查通过&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;旧&#x27;, &#x27;旧&#x27;, &#x27;新&#x27;]</pre></details><pre>写入中止 旧
+校验失败 旧
+检查通过 新</pre><p><strong>核对要点</strong>　新版核对通过后</p></section>
+</article>
+<article id="lesson-456"><div class="eyebrow">第 456 课　增量重跑</div><h2>任务跑到一半断电会重复入库吗</h2><p>在内存数据库里复现重试，比较唯一键、内容冲突和事务回滚，用同一提交边界保存进度与产物。</p><a href="../classrooms/456/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-456-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>拆开写入的两个危险窗口</h3><details><summary>查看第 1 格代码</summary><pre class="code">def run(x):
+    count, done = x
+    if not done:
+        count += 1
+    return count
+samples = [(1,True),(1,False),(0,True)]
+actual = [run(x) for x in samples]
+labels = [&#x27;正常提交&#x27;, &#x27;漏记进度&#x27;, &#x27;进度抢跑&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1&#x27;, &#x27;2&#x27;, &#x27;0&#x27;]</pre></details><pre>正常提交 1
+漏记进度 2
+进度抢跑 0</pre><p><strong>核对要点</strong>　重读后重复写入</p></section>
+<section><h3><b>02</b>让重发请求落到同一个键</h3><details><summary>查看第 2 格代码</summary><pre class="code">import sqlite3
+def run(x):
+    db = sqlite3.connect(&quot;:memory:&quot;,isolation_level=None)
+    db.execute(&quot;CREATE TABLE t(id INTEGER PRIMARY KEY)&quot;)
+    for n in x:
+        db.execute(&quot;INSERT INTO t VALUES (?) ON CONFLICT(id) DO NOTHING&quot;,(n,))
+    count = db.execute(&quot;SELECT count(*) FROM t&quot;).fetchone()[0]
+    db.close()
+    return count
+samples = [[7],[7,7,7],[7,8]]
+actual = [run(x) for x in samples]
+labels = [&#x27;单次到达&#x27;, &#x27;重复三次&#x27;, &#x27;异页到达&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;1&#x27;, &#x27;1&#x27;, &#x27;2&#x27;]</pre></details><pre>单次到达 1
+重复三次 1
+异页到达 2</pre><p><strong>核对要点</strong>　固定业务键并处理冲突</p></section>
+<section><h3><b>03</b>给重试和勘误分流</h3><details><summary>查看第 3 格代码</summary><pre class="code">def run(x):
+    store, page = x
+    if 7 not in store:
+        return &quot;新增&quot;
+    return &quot;重放&quot; if store[7]==page else &quot;冲突&quot;
+samples = [({},&quot;春&quot;),({7:&quot;春&quot;},&quot;春&quot;),({7:&quot;春&quot;},&quot;秋&quot;)]
+actual = [run(x) for x in samples]
+labels = [&#x27;首次导入&#x27;, &#x27;重复投递&#x27;, &#x27;暗中改稿&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;新增&#x27;, &#x27;重放&#x27;, &#x27;冲突&#x27;]</pre></details><pre>首次导入 新增
+重复投递 重放
+暗中改稿 冲突</pre><p><strong>核对要点</strong>　提交冲突复核</p></section>
+<section><h3><b>04</b>把两次写入包进事务</h3><details><summary>查看第 4 格代码</summary><pre class="code">import sqlite3
+def run(x):
+    d = sqlite3.connect(&quot;:memory:&quot;,isolation_level=None)
+    d.executescript(&quot;CREATE TABLE a(i); CREATE TABLE b(i);&quot;)
+    d.execute(&quot;BEGIN&quot;)
+    try:
+        for i,t in enumerate([&quot;a&quot;,&quot;b&quot;],1):
+            d.execute(f&quot;INSERT INTO {t} VALUES (1)&quot;)
+            if x==i:
+                raise RuntimeError(&quot;故障&quot;)
+        d.execute(&quot;COMMIT&quot;)
+    except RuntimeError:
+        d.execute(&quot;ROLLBACK&quot;)
+    result = [len(d.execute(&quot;SELECT * FROM &quot;+t).fetchall()) for t in &quot;ab&quot;]
+    d.close()
+    return &quot;/&quot;.join(map(str,result))
+samples = [1,2,0]
+actual = [run(x) for x in samples]
+labels = [&#x27;写完结果&#x27;, &#x27;更新进度&#x27;, &#x27;顺利提交&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;0/0&#x27;, &#x27;0/0&#x27;, &#x27;1/1&#x27;]</pre></details><pre>写完结果 0/0
+更新进度 0/0
+顺利提交 1/1</pre><p><strong>核对要点</strong>　本批都不留</p></section>
+<section><h3><b>05</b>找到连续完成的边界</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(x):
+    page = 1
+    while page in x:
+        page += 1
+    return page
+samples = [{1,2,3},{1,3},{2,3}]
+actual = [run(x) for x in samples]
+labels = [&#x27;全部连续&#x27;, &#x27;中间缺页&#x27;, &#x27;起点缺失&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;4&#x27;, &#x27;2&#x27;, &#x27;1&#x27;]</pre></details><pre>全部连续 4
+中间缺页 2
+起点缺失 1</pre><p><strong>核对要点</strong>　先补第二页</p></section>
+</article>
+<article id="lesson-457"><div class="eyebrow">第 457 课　混合采样</div><h2>配了三成教材为何只读到一成字</h2><p>手算文档比例和词元比例的差距，按预算取整，检查小领域耗尽后的停机、复用和改配结果。</p><a href="../classrooms/457/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-457-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>数篇数还是数内容</h3><details><summary>查看第 1 格代码</summary><pre class="code">from fractions import Fraction
+def run(x):
+    a,b = x
+    return Fraction(a,a+b)
+samples = [(3,7),(6,14),(5,5)]
+actual = [run(x) for x in samples]
+labels = [&#x27;挑三篇&#x27;, &#x27;数量翻倍&#x27;, &#x27;等量挑选&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;3/10&#x27;, &#x27;3/10&#x27;, &#x27;1/2&#x27;]</pre></details><pre>挑三篇 3/10
+数量翻倍 3/10
+等量挑选 1/2</pre><p><strong>核对要点</strong>　三成</p></section>
+<section><h3><b>02</b>把每篇换成有效词元</h3><details><summary>查看第 2 格代码</summary><pre class="code">from fractions import Fraction
+def run(x):
+    a,b = x
+    total = 3*a+7*b
+    return Fraction(3*a,total)
+samples = [(10,10),(10,40),(20,10)]
+actual = [run(x) for x in samples]
+labels = [&#x27;两边等长&#x27;, &#x27;随笔四倍&#x27;, &#x27;教材翻长&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;3/10&#x27;, &#x27;3/31&#x27;, &#x27;6/13&#x27;]</pre></details><pre>两边等长 3/10
+随笔四倍 3/31
+教材翻长 6/13</pre><p><strong>核对要点</strong>　三十一分之三</p></section>
+<section><h3><b>03</b>让整数预算刚好用完</h3><details><summary>查看第 3 格代码</summary><pre class="code">def run(x):
+    a = x*3//10
+    b = x-a
+    assert a+b==x
+    return f&quot;{a}/{b}&quot;
+samples = [10,11,13]
+actual = [run(x) for x in samples]
+labels = [&#x27;十个位置&#x27;, &#x27;十一个位置&#x27;, &#x27;十三个位置&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;3/7&#x27;, &#x27;3/8&#x27;, &#x27;3/10&#x27;]</pre></details><pre>十个位置 3/7
+十一个位置 3/8
+十三个位置 3/10</pre><p><strong>核对要点</strong>　三个</p></section>
+<section><h3><b>04</b>把小数余量带到下一批</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(x):
+    carry = total = 0
+    for i in range(x):
+        add,carry = divmod(carry+3,10)
+        total += add
+        assert 10*total+carry==3*(i+1)
+    return total
+samples = [3,4,10]
+actual = [run(x) for x in samples]
+labels = [&#x27;前三批&#x27;, &#x27;第四批&#x27;, &#x27;第十批&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;0&#x27;, &#x27;1&#x27;, &#x27;3&#x27;]</pre></details><pre>前三批 0
+第四批 1
+第十批 3</pre><p><strong>核对要点</strong>　累计余数再进位</p></section>
+<section><h3><b>05</b>小库见底后怎么办</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(x):
+    repeat = int(x==&quot;重读&quot;)
+    other = int(x==&quot;替代&quot;)
+    return 2+7+repeat+other
+samples = [&quot;不补&quot;,&quot;重读&quot;,&quot;替代&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;不重复少读&#x27;, &#x27;重新取样&#x27;, &#x27;随笔补位&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;9&#x27;, &#x27;10&#x27;, &#x27;10&#x27;]</pre></details><pre>不重复少读 9
+重新取样 10
+随笔补位 10</pre><p><strong>核对要点</strong>　停止复用或改配策略</p></section>
+</article>
+<article id="lesson-458"><div class="eyebrow">第 458 课　序列装箱</div><h2>把几篇短文拼起来会串答案吗</h2><p>手排固定长度的序列，计算填充比例，分别检查跨文档可见性、下一词元损失和位置编号。</p><a href="../classrooms/458/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-458-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把两篇放进一个训练框</h3><details><summary>查看第 1 格代码</summary><pre class="code">def run(x):
+    boxes,a,b = x
+    free = boxes*8-a-b
+    assert free&gt;=0
+    return free
+samples = [(2,3,4),(1,3,4),(1,3,5)]
+actual = [run(x) for x in samples]
+labels = [&#x27;各占一框&#x27;, &#x27;合占一框&#x27;, &#x27;恰好装满&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;9&#x27;, &#x27;1&#x27;, &#x27;0&#x27;]</pre></details><pre>各占一框 9
+合占一框 1
+恰好装满 0</pre><p><strong>核对要点</strong>　一格</p></section>
+<section><h3><b>02</b>从长度恢复段落边界</h3><details><summary>查看第 2 格代码</summary><pre class="code">from itertools import accumulate
+def run(x):
+    ends = list(accumulate(x,initial=0))
+    assert [b-a for a,b in zip(ends,ends[1:])] == x
+    return &quot;,&quot;.join(map(str,ends))
+samples = [[3,4],[2,4],[3,4,1]]
+actual = [run(x) for x in samples]
+labels = [&#x27;两段相邻&#x27;, &#x27;首段缩短&#x27;, &#x27;追加短段&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;0,3,7&#x27;, &#x27;0,2,6&#x27;, &#x27;0,3,7,8&#x27;]</pre></details><pre>两段相邻 0,3,7
+首段缩短 0,2,6
+追加短段 0,3,7,8</pre><p><strong>核对要点</strong>　零三七</p></section>
+<section><h3><b>03</b>移除跨文档可见连接</h3><details><summary>查看第 3 格代码</summary><pre class="code">def run(x):
+    bad = 0
+    for i,doc in enumerate(x):
+        for j in range(i+1):
+            bad += x[j]!=doc
+    return bad
+samples = [&quot;甲甲甲甲&quot;,&quot;甲甲乙乙&quot;,&quot;甲乙乙乙&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;单段四格&#x27;, &#x27;两段各二&#x27;, &#x27;前一后三&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;0&#x27;, &#x27;4&#x27;, &#x27;3&#x27;]</pre></details><pre>单段四格 0
+两段各二 4
+前一后三 3</pre><p><strong>核对要点</strong>　还需文档边界</p></section>
+<section><h3><b>04</b>跳过不应学习的目标</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(x):
+    pairs = zip(x,x[1:])
+    return sum(a==b and a!=&quot;.&quot; for a,b in pairs)
+samples = [&quot;甲甲甲甲&quot;,&quot;甲甲乙乙&quot;,&quot;甲甲乙.&quot;]
+actual = [run(x) for x in samples]
+labels = [&#x27;同篇四格&#x27;, &#x27;两篇两格&#x27;, &#x27;尾部填充&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;3&#x27;, &#x27;2&#x27;, &#x27;1&#x27;]</pre></details><pre>同篇四格 3
+两篇两格 2
+尾部填充 1</pre><p><strong>核对要点</strong>　两个</p></section>
+<section><h3><b>05</b>同一个框里的两个零</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(x):
+    ids = []
+    for size in x:
+        ids.extend(range(size))
+    assert len(ids)==sum(x)
+    return &quot;&quot;.join(map(str,ids))
+samples = [[3],[2,2],[3,1]]
+actual = [run(x) for x in samples]
+labels = [&#x27;长度三&#x27;, &#x27;拆成两段&#x27;, &#x27;前长后短&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;012&#x27;, &#x27;0101&#x27;, &#x27;0120&#x27;]</pre></details><pre>长度三 012
+拆成两段 0101
+前长后短 0120</pre><p><strong>核对要点</strong>　零</p></section>
+</article>
+<article id="lesson-459"><div class="eyebrow">第 459 课　并行读数</div><h2>四个读者怎样接力才不漏页</h2><p>用全局位置按余数分工，比较补齐与舍尾，保存已确认的样本键，再模拟并发数变化后的恢复。</p><a href="../classrooms/459/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-459-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>工作日志为什么翻倍</h3><details><summary>查看第 1 格代码</summary><pre class="code">def run(x):
+    log = list(range(10))*x
+    return len(log)-len(set(log))
+samples = [1,2,4]
+actual = [run(x) for x in samples]
+labels = [&#x27;一名读者&#x27;, &#x27;两名读者&#x27;, &#x27;四名读者&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;0&#x27;, &#x27;10&#x27;, &#x27;30&#x27;]</pre></details><pre>一名读者 0
+两名读者 10
+四名读者 30</pre><p><strong>核对要点</strong>　全量重复读取</p></section>
+<section><h3><b>02</b>用起点和步长分工</h3><details><summary>查看第 2 格代码</summary><pre class="code">def run(x):
+    ids = list(range(10))
+    mine = ids[x::4]
+    return &quot;,&quot;.join(map(str,mine))
+samples = [0,1,3]
+actual = [run(x) for x in samples]
+labels = [&#x27;零号&#x27;, &#x27;一号&#x27;, &#x27;三号&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;0,4,8&#x27;, &#x27;1,5,9&#x27;, &#x27;3,7&#x27;]</pre></details><pre>零号 0,4,8
+一号 1,5,9
+三号 3,7</pre><p><strong>核对要点</strong>　零、四、八</p></section>
+<section><h3><b>03</b>把尾部补成完整轮次</h3><details><summary>查看第 3 格代码</summary><pre class="code">def run(x):
+    pad = (-x)%4
+    assert (x+pad)%4==0
+    return pad
+samples = [8,10,1]
+actual = [run(x) for x in samples]
+labels = [&#x27;恰好八条&#x27;, &#x27;十条补齐&#x27;, &#x27;只剩一条&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;0&#x27;, &#x27;2&#x27;, &#x27;3&#x27;]</pre></details><pre>恰好八条 0
+十条补齐 2
+只剩一条 3</pre><p><strong>核对要点</strong>　两个</p></section>
+<section><h3><b>04</b>把预取和提交拆开记</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(x):
+    fetched, committed = x
+    assert 0&lt;=committed&lt;=fetched
+    return committed+1
+samples = [(5,5),(5,3),(5,0)]
+actual = [run(x) for x in samples]
+labels = [&#x27;全已提交&#x27;, &#x27;两条预取&#x27;, &#x27;只预取&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;6&#x27;, &#x27;4&#x27;, &#x27;1&#x27;]</pre></details><pre>全已提交 6
+两条预取 4
+只预取 1</pre><p><strong>核对要点</strong>　第四条</p></section>
+<section><h3><b>05</b>给剩余样本重新排班</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(x):
+    left = [i for i in range(10) if i not in x]
+    parts = [left[k::3] for k in range(3)]
+    merged = sum(parts,[])
+    assert sorted(merged)==left
+    return len(merged)
+samples = [{0,4},{0,4,1,8},set(range(10))]
+actual = [run(x) for x in samples]
+labels = [&#x27;已交两块&#x27;, &#x27;乱序提交&#x27;, &#x27;全部结束&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;8&#x27;, &#x27;6&#x27;, &#x27;0&#x27;]</pre></details><pre>已交两块 8
+乱序提交 6
+全部结束 0</pre><p><strong>核对要点</strong>　按未提交键重新分配</p></section>
+</article>
+<article id="lesson-460"><div class="eyebrow">第 460 课　第二十三季综合实战</div><h2>能从原稿重建同一批训练样本吗</h2><p>逐层核对接收、污染隔离、内容归并、序列装箱和入口切换，再用随课工程回放一次错误更新。</p><a href="../classrooms/460/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-460-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>十二行先过四关</h3><details><summary>查看第 1 格代码</summary><pre class="code">def run(x):
+    blocked = set(x)
+    return 12-len(blocked)
+samples = [[9,10,11,12],[9,10,11,11],[9,10]]
+actual = [run(x) for x in samples]
+labels = [&#x27;基准来稿&#x27;, &#x27;同页两错&#x27;, &#x27;修好两行&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;8&#x27;, &#x27;9&#x27;, &#x27;10&#x27;]</pre></details><pre>基准来稿 8
+同页两错 9
+修好两行 10</pre><p><strong>核对要点</strong>　八行</p></section>
+<section><h3><b>02</b>三条路径找回冻结题</h3><details><summary>查看第 2 格代码</summary><pre class="code">def run(x):
+    forbidden = set().union(*x)
+    return 8-len(forbidden)
+samples = [({6},{7},{8}),({6},{7},set()),({6},{6},{8})]
+actual = [run(x) for x in samples]
+labels = [&#x27;三路命中&#x27;, &#x27;遗漏近似&#x27;, &#x27;命中重叠&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;5&#x27;, &#x27;6&#x27;, &#x27;6&#x27;]</pre></details><pre>三路命中 5
+遗漏近似 6
+命中重叠 6</pre><p><strong>核对要点</strong>　五份</p></section>
+<section><h3><b>03</b>从来源表压出正文表</h3><details><summary>查看第 3 格代码</summary><pre class="code">def run(x):
+    roots = {}
+    for i,t in enumerate(x,1):
+        roots.setdefault(t,[]).append(i)
+    assert sum(map(len,roots.values()))==len(x)
+    return len(roots)
+samples = [[&quot;海风&quot;,&quot;茶香&quot;,&quot;松月&quot;,&quot;山路&quot;,&quot;海风&quot;],[&quot;海风&quot;,&quot;茶香&quot;,&quot;松月&quot;,&quot;山路&quot;],[&quot;海风&quot;,&quot;茶香&quot;,&quot;松月&quot;,&quot;山路&quot;,&quot;海潮&quot;]]
+actual = [run(x) for x in samples]
+labels = [&#x27;原版&#x27;, &#x27;删去重发&#x27;, &#x27;换成新句&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;4&#x27;, &#x27;4&#x27;, &#x27;5&#x27;]</pre></details><pre>原版 4
+删去重发 4
+换成新句 5</pre><p><strong>核对要点</strong>　四种</p></section>
+<section><h3><b>04</b>从有效页推到训练块</h3><details><summary>查看第 4 格代码</summary><pre class="code">def run(x):
+    used = x*3
+    return (used+5)//6
+samples = [4,5,1]
+actual = [run(x) for x in samples]
+labels = [&#x27;四页&#x27;, &#x27;五页&#x27;, &#x27;一页&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;2&#x27;, &#x27;3&#x27;, &#x27;1&#x27;]</pre></details><pre>四页 2
+五页 3
+一页 1</pre><p><strong>核对要点</strong>　两块</p></section>
+<section><h3><b>05</b>复演更新失败后的读数</h3><details><summary>查看第 5 格代码</summary><pre class="code">def run(x):
+    passed = all(x)
+    return &quot;新&quot; if passed else &quot;旧&quot;
+samples = [(False,False,True),(True,False,True),(True,True,True)]
+actual = [run(x) for x in samples]
+labels = [&#x27;校验中断&#x27;, &#x27;回读不符&#x27;, &#x27;完整通过&#x27;]
+for label, value in zip(labels, actual):
+    print(label, value)
+assert list(map(str, actual)) == [&#x27;旧&#x27;, &#x27;旧&#x27;, &#x27;新&#x27;]</pre></details><pre>校验中断 旧
+回读不符 旧
+完整通过 新</pre><p><strong>核对要点</strong>　保留旧入口</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>
