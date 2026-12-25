@@ -1,4 +1,20 @@
 # AI Infra · 从推理入门到企业级 AI Infra 综合实战 540 课
+<!-- ai-infra-wechat:start -->
+
+<details>
+<summary><strong>微信公众号 · 橘猫AI实验室</strong>　课程更新与二维码</summary>
+
+为什么吞吐量最高的配置，8 次回答却全错了？橘猫AI实验室用图文复盘 AI Infra 课程实验，带你从数据里找原因。
+
+用微信扫一扫，或在微信里搜索公众号「橘猫AI实验室」，查看新课和实验解析。
+
+<img src="assets/wechat-orange-cat.png" alt="橘猫AI实验室微信公众号二维码" width="264">
+
+无需关注即可使用全部互动课堂和配套实验。
+
+</details>
+
+<!-- ai-infra-wechat:end -->
 
 **独立专题 · [Rattle 编程入门 15 课](https://ymf1234.github.io/ai-infra-labs/rattle/)**　[讲义、源码与练习](rattle/README.md)　从 Rust 到形式化验证，跟着咖啡店案例找反例、写契约。
 
