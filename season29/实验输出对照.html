@@ -1,0 +1,590 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第二十九季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第二十九季目录</a>
+<h1>实验输出对照</h1>
+<p>这里对照 20 课的 100 格 Python 算例。先运行对应笔记本，再展开代码。各格可单独练习。模型实测记录和复测方法请看本机工程。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-561">第 561 课　咨询分流</option><option value="lesson-562">第 562 课　训练分类器</option><option value="lesson-563">第 563 课　固定词表</option><option value="lesson-564">第 564 课　参考样本</option><option value="lesson-565">第 565 课　批次一致性</option><option value="lesson-566">第 566 课　导出模型</option><option value="lesson-567">第 567 课　计算图</option><option value="lesson-568">第 568 课　固定形状</option><option value="lesson-569">第 569 课　动态维度</option><option value="lesson-570">第 570 课　算子改写</option><option value="lesson-571">第 571 课　独立加载</option><option value="lesson-572">第 572 课　分数核对</option><option value="lesson-573">第 573 课　误差容限</option><option value="lesson-574">第 574 课　中间张量</option><option value="lesson-575">第 575 课　预处理漂移</option><option value="lesson-576">第 576 课　图优化</option><option value="lesson-577">第 577 课　执行记录</option><option value="lesson-578">第 578 课　推理线程</option><option value="lesson-579">第 579 课　独立环境</option><option value="lesson-580">第 580 课　第二十九季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-561"><div class="eyebrow">第 561 课　咨询分流</div><h2>把场馆咨询分成四类</h2><p>今天把真实要解决的分流问题写成输入、分类结果和验收规则。</p><a href="../classrooms/561/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-561-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先确定柜台的职责</h3><details><summary>查看第 1 格代码</summary><pre class="code">labels=[&quot;营业时间&quot;,&quot;票务&quot;,&quot;预约&quot;,&quot;失物招领&quot;]
+for i,name in enumerate(labels):
+    print(i,name)</pre></details><pre>0 营业时间
+1 票务
+2 预约
+3 失物招领</pre><p><strong>随堂题解析</strong>　按这份顺序，失物招领是最后一个柜台，对应编号三。</p></section>
+<section><h3><b>02</b>同一个词能指向两种需求</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows=[(&quot;周六几点开门&quot;,0),(&quot;周六想订场&quot;,2)]
+for text,y in rows:
+    print(text[:2],y)</pre></details><pre>周六 0
+周六 2</pre><p><strong>随堂题解析</strong>　两个输入都变成了周六，后续分类器已经拿不到区分这两个问题的依据。</p></section>
+<section><h3><b>03</b>留出从没见过的问题</h3><details><summary>查看第 3 格代码</summary><pre class="code">classes=4
+train_each,test_each=6,2
+train=classes*train_each
+test=classes*test_each
+print(train,test,train+test)</pre></details><pre>24 8 32</pre><p><strong>随堂题解析</strong>　四类各拿走一条，总共少四条，原来的八条就只剩四条了。</p></section>
+<section><h3><b>04</b>分开记录去向和分数</h3><details><summary>查看第 4 格代码</summary><pre class="code">labels=[&quot;营业时间&quot;,&quot;票务&quot;,&quot;预约&quot;,&quot;失物招领&quot;]
+scores=[0.3,-0.7,1.4,0.1]
+i=max(range(4),key=scores.__getitem__)
+print(i,labels[i])</pre></details><pre>2 预约</pre><p><strong>随堂题解析</strong>　一点三仍大于其他三项，尽管数值变化了，第一名的位置保持不变。</p></section>
+<section><h3><b>05</b>准备一条必须转人工的反例</h3><details><summary>查看第 5 格代码</summary><pre class="code">valid={&quot;营业时间&quot;,&quot;票务&quot;,&quot;预约&quot;,&quot;失物招领&quot;}
+for intent in [&quot;预约&quot;,&quot;停车&quot;,&quot;票务&quot;]:
+    print(intent if intent in valid else &quot;转人工&quot;)</pre></details><pre>预约
+转人工
+票务</pre><p><strong>随堂题解析</strong>　两套实现可以犯同一个错，迁移一致性和业务正确性要分别验收。</p></section>
+</article>
+<article id="lesson-562"><div class="eyebrow">第 562 课　训练分类器</div><h2>训练一个小型意图分类器</h2><p>把分类器拆成查表、求平均和算分三步，再用一次训练检查参数怎样改变。</p><a href="../classrooms/562/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-562-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>模型里有多少参数</h3><details><summary>查看第 1 格代码</summary><pre class="code">vocab,width,classes=77,8,4
+table=vocab*width
+head=width*classes+classes
+print(table,head,table+head)</pre></details><pre>616 36 652</pre><p><strong>随堂题解析</strong>　新柜台需要八个输入权重，再加一个偏置，所以总共多九个数。</p></section>
+<section><h3><b>02</b>查表把编号变成向量</h3><details><summary>查看第 2 格代码</summary><pre class="code">table=[[0,0],[0,1],[2,4],[4,2]]
+ids=[2,3,0]
+print([table[i] for i in ids])</pre></details><pre>[[2, 4], [4, 2], [0, 0]]</pre><p><strong>随堂题解析</strong>　两个相同编号都读取同一行，出现两次就会在后面的求和中贡献两次。</p></section>
+<section><h3><b>03</b>补位别进分母</h3><details><summary>查看第 3 格代码</summary><pre class="code">rows=[[2,4],[4,2],[0,0]]
+valid=2
+print([sum(v)/valid for v in zip(*rows)])
+print([sum(v)/3 for v in zip(*rows)])</pre></details><pre>[3.0, 3.0]
+[2.0, 2.0]</pre><p><strong>随堂题解析</strong>　追加的零既不改变有效位置的和，也不改变有效个数，因此结果保持不变。</p></section>
+<section><h3><b>04</b>算出四个柜台的分数</h3><details><summary>查看第 4 格代码</summary><pre class="code">x=[3,3]
+w=[[1,0],[0,2],[-1,0],[0,-1]]
+b=[0,-1,0,0]
+s=[a*x[0]+c*x[1]+d for (a,c),d in zip(w,b)]
+print(s,s.index(max(s)))</pre></details><pre>[3, 5, -3, -3] 1</pre><p><strong>随堂题解析</strong>　第二项变成一，第一项仍是三，最大分数的位置回到零。</p></section>
+<section><h3><b>05</b>让训练看见错误</h3><details><summary>查看第 5 格代码</summary><pre class="code">from math import exp,log
+for s in [[0,0,0,0],[0,2,0,0]]:
+    p=exp(s[1])/sum(exp(v) for v in s)
+    print(round(p,3),round(-log(p),3))</pre></details><pre>0.25 1.386
+0.711 0.341</pre><p><strong>随堂题解析</strong>　模型可能记住了练过的短句，必须另外检查没有用于更新参数的输入。</p></section>
+</article>
+<article id="lesson-563"><div class="eyebrow">第 563 课　固定词表</div><h2>固定词表和未知词处理方式</h2><p>沿着一句话从原文走到十二个编号，把清洗、词表、补位和截断固定下来。</p><a href="../classrooms/563/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-563-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把清洗规则写下来</h3><details><summary>查看第 1 格代码</summary><pre class="code">import re
+q=&quot; 工作日 几点开门？ &quot;
+clean=re.sub(r&quot;[\s?？!！,，.。]+&quot;,&quot;&quot;,q)
+print(clean,len(clean))</pre></details><pre>工作日几点开门 7</pre><p><strong>随堂题解析</strong>　两种问号都在清洗列表里，所以这次替换不会改变模型输入。</p></section>
+<section><h3><b>02</b>给训练字排座位</h3><details><summary>查看第 2 格代码</summary><pre class="code">chars=sorted(set(&quot;开门关门&quot;))
+table={c:i+2 for i,c in enumerate(chars)}
+print(chars)
+print([table[c] for c in &quot;开门&quot;])</pre></details><pre>[&#x27;关&#x27;, &#x27;开&#x27;, &#x27;门&#x27;]
+[3, 4]</pre><p><strong>随堂题解析</strong>　补位和未知字需要不同含义，单独留出两个编号便于后面分别处理。</p></section>
+<section><h3><b>03</b>把第一句送进模型</h3><details><summary>查看第 3 格代码</summary><pre class="code">ids=[36,12,44,16,54,37,71]
+row=ids+[0]*(12-len(ids))
+print(row[:7])
+print(len(row),row.count(0))</pre></details><pre>[36, 12, 44, 16, 54, 37, 71]
+12 5</pre><p><strong>随堂题解析</strong>　七个实际编号保留不动，总长度减去七，剩余三个位置用零填满。</p></section>
+<section><h3><b>04</b>未知字也占一个位置</h3><details><summary>查看第 4 格代码</summary><pre class="code">row=[25,48,16,54,1,1]+[0]*6
+print(row.count(1))
+print(sum(i!=0 for i in row))</pre></details><pre>2
+6</pre><p><strong>随堂题解析</strong>　原来有六个有效位置，两个变成补位后被掩码滤掉，只剩四个。</p></section>
+<section><h3><b>05</b>检查截断留下了什么</h3><details><summary>查看第 5 格代码</summary><pre class="code">a=&quot;今天想帮隔壁学校的同学们预约&quot;
+b=&quot;今天想帮隔壁学校的同学们退票&quot;
+print(a[:12])
+print(a[:12]==b[:12])
+print(a[12:],b[12:])</pre></details><pre>今天想帮隔壁学校的同学们
+True
+预约 退票</pre><p><strong>随堂题解析</strong>　如果关键内容在进入模型前已经丢失，增加计算资源也找不回这些字。</p></section>
+</article>
+<article id="lesson-564"><div class="eyebrow">第 564 课　参考样本</div><h2>保存一批原始输入与参考输出</h2><p>给八条留出问题保存参考记录，逐行绑定原文、整数输入、四个分数和最终去向。</p><a href="../classrooms/564/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-564-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>留一份能重放的输入</h3><details><summary>查看第 1 格代码</summary><pre class="code">q=&quot;工作日几点开门？&quot;
+ids=[36,12,44,16,54,37,71]+[0]*5
+row=dict(text=q,ids=ids,label=0)
+print(row[&quot;text&quot;],len(row[&quot;ids&quot;]))</pre></details><pre>工作日几点开门？ 12</pre><p><strong>随堂题解析</strong>　这两种标点都会在清洗时消失，原文需要单独保存。</p></section>
+<section><h3><b>02</b>别只留第一名</h3><details><summary>查看第 2 格代码</summary><pre class="code">s=[9.23075962,-4.64371395,
+   -2.32558680,0.81260031]
+order=sorted(range(4),key=s.__getitem__,reverse=True)
+print(order[:2])
+print(round(s[order[0]]-s[order[1]],4))</pre></details><pre>[0, 3]
+8.4182</pre><p><strong>随堂题解析</strong>　名字只保留了获胜者，无法判断第二名离它多远，也不能逐项对照分数。</p></section>
+<section><h3><b>03</b>把标准标签和预测分开</h3><details><summary>查看第 3 格代码</summary><pre class="code">labels=[0,0,1,1,2,2,3,3]
+pred=labels.copy()
+print(sum(a==b for a,b in zip(labels,pred)))
+pred[2]=2
+print([i+1 for i,v in enumerate(pred) if v!=labels[i]])</pre></details><pre>8
+[3]</pre><p><strong>随堂题解析</strong>　两个名字会引用同一个可变列表，练习注入错误时应该保留独立的参考副本。</p></section>
+<section><h3><b>04</b>从磁盘读回来核对</h3><details><summary>查看第 4 格代码</summary><pre class="code">import json
+a={&quot;text&quot;:&quot;捡到钥匙&quot;,&quot;label&quot;:3}
+wire=json.dumps(a,ensure_ascii=False)
+b=json.loads(wire)
+print(a==b,type(b[&quot;label&quot;]).__name__)</pre></details><pre>True int</pre><p><strong>随堂题解析</strong>　普通数字不带框架里的张量类型，送入运行时前要按模型接口转换。</p></section>
+<section><h3><b>05</b>给整批记录排好队</h3><details><summary>查看第 5 格代码</summary><pre class="code">ref=[&quot;工作日几点开门&quot;,&quot;周末几点打烊&quot;]
+got=ref[::-1]
+print(sorted(ref)==sorted(got))
+print(ref==got)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　相同类别不能代表同一位顾客，记录必须能对应到各自的原始请求。</p></section>
+</article>
+<article id="lesson-565"><div class="eyebrow">第 565 课　批次一致性</div><h2>先验证换批次不改变分类</h2><p>在导出模型以前，先用原始训练框架验证不同批量下的结果是否一致。</p><a href="../classrooms/565/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-565-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先列出每批的大小</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows=list(range(8))
+for size in (1,2,3,8):
+    groups=[rows[i:i+size] for i in range(0,8,size)]
+    print(size,[len(g) for g in groups])</pre></details><pre>1 [1, 1, 1, 1, 1, 1, 1, 1]
+2 [2, 2, 2, 2]
+3 [3, 3, 2]
+8 [8]</pre><p><strong>随堂题解析</strong>　第一批取走五条，剩下三条也必须交给模型。</p></section>
+<section><h3><b>02</b>拼回原来的顺序</h3><details><summary>查看第 2 格代码</summary><pre class="code">parts=[[0,1,2],[3,4,5],[6,7]]
+flat=[i for part in parts for i in part]
+print(flat==list(range(8)))
+print(len(flat[:-2]))</pre></details><pre>True
+6</pre><p><strong>随堂题解析</strong>　尾批有两个问题，每个问题仍然对应四个柜台，所以是两行四列。</p></section>
+<section><h3><b>03</b>让原模型自己做对照</h3><details><summary>查看第 3 格代码</summary><pre class="code">batch=[1,2,3,8]
+same=[8,8,8,8]
+print(dict(zip(batch,same)))
+print(all(n==8 for n in same))</pre></details><pre>{1: 8, 2: 8, 3: 8, 8: 8}
+True</pre><p><strong>随堂题解析</strong>　当前建立的是原模型的对照，等导出成功还要把同一批输入交给新的运行时。</p></section>
+<section><h3><b>04</b>检查分数末尾的差异</h3><details><summary>查看第 4 格代码</summary><pre class="code">errors=[9.5367431640625e-7,
+        4.76837158203125e-7,0,0]
+print([round(x*1e6,4) for x in errors])
+print(max(errors)&lt;1e-6)</pre></details><pre>[0.9537, 0.4768, 0.0, 0.0]
+True</pre><p><strong>随堂题解析</strong>　第一档最大差异大于零，说明至少有一个分数不同，八个去向仍然一致。</p></section>
+<section><h3><b>05</b>用反例试一试验收条件</h3><details><summary>查看第 5 格代码</summary><pre class="code">def check(ids,same,err):
+    return ids==list(range(8)) and same==8 and err&lt;=1e-6
+print(check(list(range(8)),8,9.54e-7))
+print(check(list(range(8))[::-1],8,0))</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　编号顺序是独立条件，不能用数值误差的宽松标准去弥补请求错位。</p></section>
+</article>
+<article id="lesson-566"><div class="eyebrow">第 566 课　导出模型</div><h2>第一次导出 ONNX 文件</h2><p>把球馆分类器导出成固定形状的 ONNX 文件，交付一张能照着接线的输入输出清单。</p><a href="../classrooms/566/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-566-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>划清文件的边界</h3><details><summary>查看第 1 格代码</summary><pre class="code">steps = [&quot;清洗&quot;, &quot;编号&quot;, &quot;打分&quot;, &quot;查标签&quot;]
+print(steps[2])
+print(steps[:2] + steps[3:])</pre></details><pre>打分
+[&#x27;清洗&#x27;, &#x27;编号&#x27;, &#x27;查标签&#x27;]</pre><p><strong>随堂题解析</strong>　模型接收整型编号，原句到编号的转换留在模型外面。</p></section>
+<section><h3><b>02</b>准备两行输入</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows = [[4, 6, 8], [5, 3]]
+ids = [r + [0]*(12-len(r)) for r in rows]
+print(len(ids), len(ids[0]))
+print([r.count(0) for r in ids])</pre></details><pre>2 12
+[9, 10]</pre><p><strong>随堂题解析</strong>　第二条已经有两个编号，两列加上十列刚好是十二列。</p></section>
+<section><h3><b>03</b>选好导出设置</h3><details><summary>查看第 3 格代码</summary><pre class="code">opts = dict(input_names=[&quot;ids&quot;],
+            output_names=[&quot;logits&quot;],
+            opset_version=17)
+print(opts[&quot;input_names&quot;][0])
+print(opts[&quot;opset_version&quot;])</pre></details><pre>ids
+17</pre><p><strong>随堂题解析</strong>　算子集对计算规则做版本约定，模型层数和词表大小需要另外查看。</p></section>
+<section><h3><b>04</b>导出到新目录</h3><details><summary>查看第 4 格代码</summary><pre class="code">from pathlib import Path
+model = Path(&quot;route-static.onnx&quot;)
+print(model.stem)
+print(model.suffix)</pre></details><pre>route-static
+.onnx</pre><p><strong>随堂题解析</strong>　路径对象只描述位置，创建它不会读取或检验文件内容。</p></section>
+<section><h3><b>05</b>写下预期输出</h3><details><summary>查看第 5 格代码</summary><pre class="code">shape = (2, 12)
+labels = [&quot;时间&quot;, &quot;票务&quot;, &quot;预约&quot;, &quot;失物&quot;]
+print(shape[0], len(labels))
+print(shape[0] * len(labels))</pre></details><pre>2 4
+8</pre><p><strong>随堂题解析</strong>　输入列数代表保留的位置数，输出列数由四个候选柜台决定。</p></section>
+</article>
+<article id="lesson-567"><div class="eyebrow">第 567 课　计算图</div><h2>沿着节点找到输入和输出</h2><p>沿着张量名称追踪一条咨询，分清外部输入、模型参数、中间结果和最终的四个分数。</p><a href="../classrooms/567/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-567-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>用名字把节点接上</h3><details><summary>查看第 1 格代码</summary><pre class="code">edges = [(&quot;ids&quot;,&quot;emb&quot;),
+         (&quot;emb&quot;,&quot;mean&quot;),
+         (&quot;mean&quot;,&quot;logits&quot;)]
+print([b for a,b in edges if a==&quot;ids&quot;])</pre></details><pre>[&#x27;emb&#x27;]</pre><p><strong>随堂题解析</strong>　在前者的输出和后者的输入中找到同一张量，才有直接的数据依赖。</p></section>
+<section><h3><b>02</b>找出已经带来的参数</h3><details><summary>查看第 2 格代码</summary><pre class="code">used = [&quot;ids&quot;, &quot;table.weight&quot;]
+stored = {&quot;table.weight&quot;}
+print([x for x in used if x not in stored])</pre></details><pre>[&#x27;ids&#x27;]</pre><p><strong>随堂题解析</strong>　这份导出文件已经携带向量表，调用者提供相应的编号。</p></section>
+<section><h3><b>03</b>跟着编号查一行</h3><details><summary>查看第 3 格代码</summary><pre class="code">table = [[0,0], [3,1], [8,2]]
+ids = [2,1,2,0]
+print([table[i] for i in ids[:2]])
+print(len(ids), len(table[0]))</pre></details><pre>[[8, 2], [3, 1]]
+4 2</pre><p><strong>随堂题解析</strong>　编号从零开始，下标二对应示例表的第三行。</p></section>
+<section><h3><b>04</b>看清两条分支</h3><details><summary>查看第 4 格代码</summary><pre class="code">ids = [2,1,0,0]
+v = [8,3,0,0]
+mask = [int(i!=0) for i in ids]
+print(sum(v)/max(1,sum(mask)))
+print(sum(v)/len(v))</pre></details><pre>5.5
+2.75</pre><p><strong>随堂题解析</strong>　补齐位置只为凑齐行宽，不能把真实信息的平均值稀释一半。</p></section>
+<section><h3><b>05</b>从输出反查来源</h3><details><summary>查看第 5 格代码</summary><pre class="code">batch, width = 2, 8
+classes = 4
+print((classes, width))
+print((batch, classes))</pre></details><pre>(4, 8)
+(2, 4)</pre><p><strong>随堂题解析</strong>　每个类别有自己的权重，算完后也各占一列输出。</p></section>
+</article>
+<article id="lesson-568"><div class="eyebrow">第 568 课　固定形状</div><h2>固定形状为何拒绝第三位访客</h2><p>复现固定形状拒绝三条咨询的错误，学会读出出错的轴、收到的大小和模型要求的大小。</p><a href="../classrooms/568/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-568-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>留下能跑的对照</h3><details><summary>查看第 1 格代码</summary><pre class="code">shape = (2,12)
+labels = 4
+print(shape[0], labels)
+print(shape[0] * shape[1])</pre></details><pre>2 4
+24</pre><p><strong>随堂题解析</strong>　每位顾客对应一行，四列分别给出四个类别的分数。</p></section>
+<section><h3><b>02</b>加人时只动一个数</h3><details><summary>查看第 2 格代码</summary><pre class="code">old = (2,12)
+new = (3,12)
+for axis in range(2):
+    if old[axis] != new[axis]:
+        print(axis, old[axis], new[axis])</pre></details><pre>0 2 3</pre><p><strong>随堂题解析</strong>　换内容不会改变批量，三行依旧与声明的两行不符。</p></section>
+<section><h3><b>03</b>读懂错误里的三个数</h3><details><summary>查看第 3 格代码</summary><pre class="code">import re
+msg = &quot;index: 0 Got: 3 Expected: 2&quot;
+axis, got, want = map(int,
+    re.findall(r&quot;[0-9]+&quot;, msg))
+print(axis, got, want)
+print(got - want)</pre></details><pre>0 3 2
+1</pre><p><strong>随堂题解析</strong>　实际值减去规定值等于正一，而且出错的是批量所在的零号轴。</p></section>
+<section><h3><b>04</b>总数一样也会出错</h3><details><summary>查看第 4 格代码</summary><pre class="code">expected = (2,12)
+other = (3,8)
+from math import prod
+print(prod(expected)==prod(other))
+print(expected==other)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　两种排列都装下二十四个编号，行数与行内位置含义却不同。</p></section>
+<section><h3><b>05</b>给尾批留个位置</h3><details><summary>查看第 5 格代码</summary><pre class="code">queue = [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;]
+for j in range(0,len(queue),2):
+    real = queue[j:j+2]
+    sent = real + real[:2-len(real)]
+    print(sent, len(real))</pre></details><pre>[&#x27;A&#x27;, &#x27;B&#x27;] 2
+[&#x27;C&#x27;, &#x27;C&#x27;] 1</pre><p><strong>随堂题解析</strong>　重复一行只为满足尺寸约定，回填结果时按真实人数裁掉补出的那一行。</p></section>
+</article>
+<article id="lesson-569"><div class="eyebrow">第 569 课　动态维度</div><h2>给批量和序列长度设置动态维度</h2><p>把输入的批量和长度改成动态维度，检验三组实际尺寸，并确保输出始终保留四个类别。</p><a href="../classrooms/569/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-569-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>圈出允许变化的轴</h3><details><summary>查看第 1 格代码</summary><pre class="code">ids = {0:&quot;batch&quot;, 1:&quot;length&quot;}
+out = {0:&quot;batch&quot;}
+print(ids[0] == out[0])
+print(1 in out)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　分类器把整条问题汇成一个向量，每条问题最后都只需要四个分数。</p></section>
+<section><h3><b>02</b>重新导出再读回来</h3><details><summary>查看第 2 格代码</summary><pre class="code">fixed = [2, 12]
+dynamic = [&quot;batch&quot;, &quot;length&quot;]
+actual = [3, 12]
+print(actual == fixed)
+print(len(actual) == len(dynamic))</pre></details><pre>False
+True</pre><p><strong>随堂题解析</strong>　动态维度允许指定轴的大小改变，当前模型仍然声明二维编号输入。</p></section>
+<section><h3><b>03</b>对照三个真实批次</h3><details><summary>查看第 3 格代码</summary><pre class="code">cases = [(1,5),(3,12),(4,18)]
+for batch, length in cases:
+    print((batch,length), (batch,4))</pre></details><pre>(1, 5) (1, 4)
+(3, 12) (3, 4)
+(4, 18) (4, 4)</pre><p><strong>随堂题解析</strong>　输入长度不决定类别数，四行输出各有四个分类分数。</p></section>
+<section><h3><b>04</b>别把截断当成加速</h3><details><summary>查看第 4 格代码</summary><pre class="code">text = &quot;工作日几点开门&quot;
+for width in [5,12,18]:
+    kept = text[:width]
+    print(kept, width-len(kept))</pre></details><pre>工作日几点 0
+工作日几点开门 5
+工作日几点开门 11</pre><p><strong>随堂题解析</strong>　七个字在十二个位置里已全部保留，新增位置仅用于补齐。</p></section>
+<section><h3><b>05</b>把差值也记下来</h3><details><summary>查看第 5 格代码</summary><pre class="code">errors = [4.7684e-7, 1.4305e-6,
+          1.4305e-6]
+print(max(errors))
+print(sum(e &gt; 1e-6 for e in errors))</pre></details><pre>1.4305e-06
+2</pre><p><strong>随堂题解析</strong>　尺寸能被接收只说明接口可用，数值接近程度和最终分类还要单独核对。</p></section>
+</article>
+<article id="lesson-570"><div class="eyebrow">第 570 课　算子改写</div><h2>复现一次不支持的算子并改写</h2><p>复现一次算子不支持的错误，写出带适用条件的替代计算，再用相同样本检查改写前后的分数。</p><a href="../classrooms/570/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-570-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先分清失败的阶段</h3><details><summary>查看第 1 格代码</summary><pre class="code">stages = [&quot;forward&quot;, &quot;export&quot;, &quot;run&quot;]
+ok = [True, False, None]
+for name, state in zip(stages, ok):
+    if state is False:
+        print(name)</pre></details><pre>export</pre><p><strong>随堂题解析</strong>　上游导出失败，尚无证据说明这份失败版本在目标运行环境表现如何。</p></section>
+<section><h3><b>02</b>读出算子和版本</h3><details><summary>查看第 2 格代码</summary><pre class="code">msg = &quot;aten::heaviside&quot;
+opset = 17
+print(msg.split(&quot;::&quot;)[-1])
+print(opset)</pre></details><pre>heaviside
+17</pre><p><strong>随堂题解析</strong>　算子支持与导出路径和版本有关，换环境之后应重新验证。</p></section>
+<section><h3><b>03</b>从零点开始列举</h3><details><summary>查看第 3 格代码</summary><pre class="code">ids = [0, 1, 2, 76]
+old = [float(i&gt;0) for i in ids]
+new = [float(i!=0) for i in ids]
+print(old)
+print(old == new)</pre></details><pre>[0.0, 1.0, 1.0, 1.0]
+True</pre><p><strong>随堂题解析</strong>　未知字符依然占据一个有效位置，只排除补齐编号零。</p></section>
+<section><h3><b>04</b>主动找一个反例</h3><details><summary>查看第 4 格代码</summary><pre class="code">ids = [-1, 0, 1]
+diff = [i for i in ids
+        if (i&gt;0) != (i!=0)]
+print(diff)
+print(all(0&lt;=i&lt;77 for i in ids))</pre></details><pre>[-1]
+False</pre><p><strong>随堂题解析</strong>　表有七十七行，下标从零到七十六。两个公式对某个数相同，不能保证这个数落在表内。</p></section>
+<section><h3><b>05</b>回到完整分类器</h3><details><summary>查看第 5 格代码</summary><pre class="code">questions = 8
+classes = 4
+max_abs = 0.0
+print(questions * classes)
+print(max_abs == 0)</pre></details><pre>32
+True</pre><p><strong>随堂题解析</strong>　本次对照使用同一批八个问题和相同权重，目标框架上的数值一致性另行核对。</p></section>
+</article>
+<article id="lesson-571"><div class="eyebrow">第 571 课　独立加载</div><h2>用 InferenceSession 独立加载模型</h2><p>创建一个独立推理会话，从输入名字和类型一路核对到四个柜台的分数。</p><a href="../classrooms/571/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-571-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>分清查看和推理</h3><details><summary>查看第 1 格代码</summary><pre class="code">from pathlib import Path
+files = [&quot;route.onnx&quot;,&quot;vocab.json&quot;]
+for name in files:
+    print(Path(name).suffix)</pre></details><pre>.onnx
+.json</pre><p><strong>随堂题解析</strong>　查看命令读取课程记录，创建会话和运行推理需要另外执行。</p></section>
+<section><h3><b>02</b>打开加载模型的入口</h3><details><summary>查看第 2 格代码</summary><pre class="code">source = &quot;route.onnx&quot;
+device = [&quot;CPUExecutionProvider&quot;]
+print(source)
+print(device[0])</pre></details><pre>route.onnx
+CPUExecutionProvider</pre><p><strong>随堂题解析</strong>　会话持有加载好的模型，新问题仍要单独完成编码和推理。</p></section>
+<section><h3><b>03</b>把输入规格读完整</h3><details><summary>查看第 3 格代码</summary><pre class="code">want = (&quot;ids&quot;,&quot;int64&quot;,2)
+got = (&quot;ids&quot;,&quot;int32&quot;,2)
+for a,b in zip(want,got):
+    print(a,b,a==b)</pre></details><pre>ids ids True
+int64 int32 False
+2 2 True</pre><p><strong>随堂题解析</strong>　名字和维数都相同，差异发生在元素类型这一项。</p></section>
+<section><h3><b>04</b>给一句话留一行</h3><details><summary>查看第 4 格代码</summary><pre class="code">ids=[36,12,44,16,54,37,71]
+row=ids+[0]*5
+batch=[row]
+print(len(batch),len(batch[0]))
+print(sum(x!=0 for x in row))</pre></details><pre>1 12
+7</pre><p><strong>随堂题解析</strong>　外层列表保留批量轴，内层列表保留每条问题的编号。</p></section>
+<section><h3><b>05</b>从会话取回四项分数</h3><details><summary>查看第 5 格代码</summary><pre class="code">names=[&quot;营业时间&quot;,&quot;票务&quot;,&quot;预约&quot;,&quot;失物招领&quot;]
+scores=[9.231,-4.644,-2.326,0.813]
+best=scores.index(max(scores))
+print(best,names[best])</pre></details><pre>0 营业时间</pre><p><strong>随堂题解析</strong>　先从列表取出分数张量，再选择其中一行，最后比较这一行的四个分数。</p></section>
+</article>
+<article id="lesson-572"><div class="eyebrow">第 572 课　分数核对</div><h2>先比较分数，再比较分类结果</h2><p>对齐同一批问题的每一行和每一列，找到两套程序分数相差最大的那个位置。</p><a href="../classrooms/572/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-572-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先把行和列对齐</h3><details><summary>查看第 1 格代码</summary><pre class="code">ids = [0,1,2,3,4,5,6,7]
+cols = [&quot;时间&quot;,&quot;票务&quot;,&quot;预约&quot;,&quot;失物&quot;]
+print(len(ids)*len(cols))
+print(ids[2],cols[0])</pre></details><pre>32
+2 时间</pre><p><strong>随堂题解析</strong>　同一个位置要代表同一道题的同一个类别，减法才有意义。</p></section>
+<section><h3><b>02</b>复算第三题的偏差</h3><details><summary>查看第 2 格代码</summary><pre class="code">ref=-7.892182350158691
+got=-7.892180919647217
+gap=abs(got-ref)
+print(round(gap*1000000,4))</pre></details><pre>1.4305</pre><p><strong>随堂题解析</strong>　代码乘了一百万只为方便阅读，原始差值需除以同一个倍数。</p></section>
+<section><h3><b>03</b>定位最大的那一行</h3><details><summary>查看第 3 格代码</summary><pre class="code">gaps=[0.954,0.477,1.431,0.477,
+      0.477,0.954,0.477,0.238]
+i=gaps.index(max(gaps))
+print(i,i+1,max(gaps))</pre></details><pre>2 3 1.431</pre><p><strong>随堂题解析</strong>　误差大表示两端的数值差得更多，分类看的是一行里哪个分数最高。</p></section>
+<section><h3><b>04</b>分别数分数和分类</h3><details><summary>查看第 4 格代码</summary><pre class="code">same_values=10
+total_values=8*4
+same_labels=8
+print(total_values-same_values)
+print(same_labels/8)</pre></details><pre>22
+1.0</pre><p><strong>随堂题解析</strong>　迁移一致性用两套程序互相比较，业务正确性需要另外对照人工标签。</p></section>
+<section><h3><b>05</b>做一个接近并列的反例</h3><details><summary>查看第 5 格代码</summary><pre class="code">a=[1.000001,1.0,0,0]
+b=[1.0,1.000001,0,0]
+for row in [a,b]:
+    print(row.index(max(row)))</pre></details><pre>0
+1</pre><p><strong>随堂题解析</strong>　第一行首列更高，第二行次列更高，小误差也可能跨过分类边界。</p></section>
+</article>
+<article id="lesson-573"><div class="eyebrow">第 573 课　误差容限</div><h2>怎样设定浮点误差容限</h2><p>把允许的绝对差和相对差写进同一条规则，再故意加一个错误，验证这条规则能拦住它。</p><a href="../classrooms/573/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-573-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>比较前先拦异常值</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isfinite
+ref=[1.0,2.0]
+for row in [[1.0],[1.0,float(&quot;nan&quot;)]]:
+    size=len(row)==len(ref)
+    print(size,all(map(isfinite,row)))</pre></details><pre>False True
+True False</pre><p><strong>随堂题解析</strong>　这次要求完整复现每一列，少了一项就没有办法逐项核对。</p></section>
+<section><h3><b>02</b>只画一条固定的线</h3><details><summary>查看第 2 格代码</summary><pre class="code">err=1.430511474609375e-6
+atol=1e-6
+print(err&lt;=atol)
+print(32-31)</pre></details><pre>False
+1</pre><p><strong>随堂题解析</strong>　绝对容差直接给出允许差值，比较过程不需要除法。</p></section>
+<section><h3><b>03</b>给不同量级留余量</h3><details><summary>查看第 3 格代码</summary><pre class="code">a,r=1e-6,1e-5
+for ref in [0,-7.89218235]:
+    limit=a+r*abs(ref)
+    print(round(limit*1000000,3))</pre></details><pre>1.0
+79.922</pre><p><strong>随堂题解析</strong>　容许的偏差取决于量级，负号不应该把容许范围变小。</p></section>
+<section><h3><b>04</b>逐项验收这张表</h3><details><summary>查看第 4 格代码</summary><pre class="code">counts=[10,31,32]
+total=8*4
+for n in counts:
+    print(n,n==total)</pre></details><pre>10 False
+31 False
+32 True</pre><p><strong>随堂题解析</strong>　每个位置都要用自己的参考分数计算允许范围。</p></section>
+<section><h3><b>05</b>故意放入一个失败项</h3><details><summary>查看第 5 格代码</summary><pre class="code">ref=9.23075962
+bad=9.23075867+0.01
+limit=1e-6+1e-5*abs(ref)
+print(abs(bad-ref)&lt;=limit)
+print(bad&gt;0.813)</pre></details><pre>False
+True</pre><p><strong>随堂题解析</strong>　错误没有改变最高分的位置，却突破了事先设置的数值阈值。</p></section>
+</article>
+<article id="lesson-574"><div class="eyebrow">第 574 课　中间张量</div><h2>取出中间张量找到首个偏差层</h2><p>把三个中间检查点放在同一条路径上，追踪一处权重改动怎样传到最终分数。</p><a href="../classrooms/574/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-574-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把计算过程打开</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import prod
+shapes=[(8,12,8),(8,8),(8,4)]
+for s in shapes:
+    print(s,prod(s))</pre></details><pre>(8, 12, 8) 768
+(8, 8) 64
+(8, 4) 32</pre><p><strong>随堂题解析</strong>　每个问题的多个位置合成一条八维向量，八道题仍然都在。</p></section>
+<section><h3><b>02</b>先核对没改过的副本</h3><details><summary>查看第 2 格代码</summary><pre class="code">errs=[0,2.3841858e-7,1.4305115e-6]
+for x in errs:
+    print(round(x*1000000,3))</pre></details><pre>0
+0.238
+1.431</pre><p><strong>随堂题解析</strong>　诊断图会额外返回中间数据，运行选项也可能与正式版本不同。</p></section>
+<section><h3><b>03</b>只动一个权重</h3><details><summary>查看第 3 格代码</summary><pre class="code">ids=[36,12,44,16,54,37,71]
+target=36
+hits=[i for i,v in enumerate(ids)
+      if v==target]
+print(hits)</pre></details><pre>[0]</pre><p><strong>随堂题解析</strong>　这次只改嵌入表里的一行，没查到这一行的句子取出的向量保持原样。</p></section>
+<section><h3><b>04</b>看误差怎样被平均</h3><details><summary>查看第 4 格代码</summary><pre class="code">delta=0.5
+valid=7
+width=12
+print(round(delta/valid,6))
+print(round(delta/width,6))</pre></details><pre>0.071429
+0.041667</pre><p><strong>随堂题解析</strong>　只有一个位置增加零点七，分母仍然是七。</p></section>
+<section><h3><b>05</b>找出最早出现差异的位置</h3><details><summary>查看第 5 格代码</summary><pre class="code">names=[&quot;Gather&quot;,&quot;Div&quot;,&quot;Gemm&quot;]
+errs=[0.5,0.071429,0.099319]
+for name,e in zip(names,errs):
+    if e&gt;0:
+        print(name,e)
+        break</pre></details><pre>Gather 0.5</pre><p><strong>随堂题解析</strong>　同一串编号一查表就取到了不同的向量，后两层继续传递了这处变化。</p></section>
+</article>
+<article id="lesson-575"><div class="eyebrow">第 575 课　预处理漂移</div><h2>查出预处理版本漂移造成的误判</h2><p>用一份错位的字表重现误判，从原句、编号、分数一直核对到恢复结果。</p><a href="../classrooms/575/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-575-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>同一个字查到了什么</h3><details><summary>查看第 1 格代码</summary><pre class="code">a={&quot;水&quot;:52,&quot;票&quot;:58}
+b=a.copy()
+b[&quot;水&quot;],b[&quot;票&quot;]=58,52
+for char in &quot;水票&quot;:
+    print(char,a[char],b[char])</pre></details><pre>水 52 58
+票 58 52</pre><p><strong>随堂题解析</strong>　两个整数仍然合法，变化发生在字符和编号的对应关系上。</p></section>
+<section><h3><b>02</b>定位第一个不同的位置</h3><details><summary>查看第 2 格代码</summary><pre class="code">a=[1,1,52,50,4,8]+[0]*6
+b=[1,1,58,50,4,8]+[0]*6
+for i,(x,y) in enumerate(zip(a,b)):
+    if x!=y:
+        print(i,x,y)
+        break</pre></details><pre>2 52 58</pre><p><strong>随堂题解析</strong>　索引从零开始，前两个位置分别是我和的。</p></section>
+<section><h3><b>03</b>把四个分数再排一次</h3><details><summary>查看第 3 格代码</summary><pre class="code">before=[-1.121,1.149,-1.755,3.984]
+after=[-3.307,3.081,-1.588,1.898]
+for row in [before,after]:
+    print(row.index(max(row)))</pre></details><pre>3
+1</pre><p><strong>随堂题解析</strong>　错位版本的最高值在第二列，标签表中它对应票务。</p></section>
+<section><h3><b>04</b>别漏掉还没翻转的题</h3><details><summary>查看第 4 格代码</summary><pre class="code">ids={2,3,7}
+labels={7}
+print(sorted(ids-labels))
+print(len(ids),len(labels))</pre></details><pre>[2, 3]
+3 1</pre><p><strong>随堂题解析</strong>　三条输入改变，其中一条分类也改变，另外两条仅看标签会被漏掉。</p></section>
+<section><h3><b>05</b>恢复后重新验收</h3><details><summary>查看第 5 格代码</summary><pre class="code">expected=[0,0,1,1,2,2,3,3]
+broken=[0,0,1,1,2,2,3,1]
+print(expected==broken)
+print(sum(x==y for x,y
+          in zip(expected,broken)))</pre></details><pre>False
+7</pre><p><strong>随堂题解析</strong>　从原句重新编码才能覆盖曾经出错的预处理步骤，直接复用正确编号会绕过它。</p></section>
+</article>
+<article id="lesson-576"><div class="eyebrow">第 576 课　图优化</div><h2>对比图优化前后的节点与耗时</h2><p>用同一份模型做两组对照，分别核对节点、分数和耗时。</p><a href="../classrooms/576/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-576-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>找准比较的起点</h3><details><summary>查看第 1 格代码</summary><pre class="code">source, off, on = 15, 11, 11
+print(source - on)
+print(off - on)</pre></details><pre>4
+0</pre><p><strong>随堂题解析</strong>　两组都经过加载，才有条件把开关和加载时共同发生的变化分开。</p></section>
+<section><h3><b>02</b>沿节点名核对</h3><details><summary>查看第 2 格代码</summary><pre class="code">source = {&quot;Constant&quot;:4, &quot;Gemm&quot;:1}
+loaded = {&quot;Gemm&quot;:1}
+for op, n in source.items():
+    print(op, n-loaded.get(op,0))</pre></details><pre>Constant 4
+Gemm 0</pre><p><strong>随堂题解析</strong>　底层实现、内存访问和调度都会影响时间，仅凭节点个数无法还原运行过程。</p></section>
+<section><h3><b>03</b>先检查输出</h3><details><summary>查看第 3 格代码</summary><pre class="code">reference = -7.89218235
+error = 0.000001431
+limit = 1e-6 + 1e-5*abs(reference)
+print(error &lt;= limit)</pre></details><pre>True</pre><p><strong>随堂题解析</strong>　单个柜台的分数也可能改变最终去向，需要先解释偏差再讨论是否适合使用。</p></section>
+<section><h3><b>04</b>从原始时间取中位数</h3><details><summary>查看第 4 格代码</summary><pre class="code">from statistics import median
+ns = [28000,18000,22000,90000]
+print(median(ns) / 1000)</pre></details><pre>25.0</pre><p><strong>随堂题解析</strong>　每次重建会话会重复加载和初始化，测量条件已经改变，必须另列一组记录。</p></section>
+<section><h3><b>05</b>给优化写一条有条件的结论</h3><details><summary>查看第 5 格代码</summary><pre class="code">runs = [(20.82,25.042),
+        (44.8955,45.53)]
+for off,on in runs:
+    print(round(on-off,4))</pre></details><pre>4.222
+0.6345</pre><p><strong>随堂题解析</strong>　课程只测了一张小图、一个批量和一台电脑，结论应保留这些限制。</p></section>
+</article>
+<article id="lesson-577"><div class="eyebrow">第 577 课　执行记录</div><h2>读执行记录，找出算子在哪运行</h2><p>从运行时记录里筛出真正执行的节点，再核对它们使用的后端。</p><a href="../classrooms/577/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-577-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从配置走到事件</h3><details><summary>查看第 1 格代码</summary><pre class="code">selected = [&quot;CPUExecutionProvider&quot;]
+seen = []
+print(len(selected), len(seen))</pre></details><pre>1 0</pre><p><strong>随堂题解析</strong>　配置列出可选的执行后端，实际分配到哪个后端还要看每个节点留下的事件信息。</p></section>
+<section><h3><b>02</b>从一百多条记录里筛选</h3><details><summary>查看第 2 格代码</summary><pre class="code">events = [&quot;run&quot;, &quot;a_kernel_time&quot;,
+          &quot;a_fence_after&quot;, &quot;load&quot;]
+suffix = &quot;_kernel_time&quot;
+print([s for s in events
+       if s.endswith(suffix)])</pre></details><pre>[&#x27;a_kernel_time&#x27;]</pre><p><strong>随堂题解析</strong>　文件同时记录多类活动，必须先统一计数对象，才能把结果和模型节点对照。</p></section>
+<section><h3><b>03</b>核实是谁执行的</h3><details><summary>查看第 3 格代码</summary><pre class="code">from collections import Counter
+providers = [&quot;CPUExecutionProvider&quot;]*33
+counts = Counter(providers)
+print(list(counts.values()))
+print(len(counts))</pre></details><pre>[33]
+1</pre><p><strong>随堂题解析</strong>　缺字段可能来自记录格式变化，擅自补齐或者删除会让覆盖率看起来比实际更高。</p></section>
+<section><h3><b>04</b>解释为什么求和有六次</h3><details><summary>查看第 4 格代码</summary><pre class="code">runs = 3
+counts = {&quot;Gather&quot;:3, &quot;ReduceSum&quot;:6}
+for op,n in counts.items():
+    print(op,n//runs)</pre></details><pre>Gather 1
+ReduceSum 2</pre><p><strong>随堂题解析</strong>　相同类型的算子可以出现在图的不同位置，配合节点编号和输入来源才能定位到具体计算。</p></section>
+<section><h3><b>05</b>把记录和测速分开</h3><details><summary>查看第 5 格代码</summary><pre class="code">us = [14,7,3,5,7,3,5,9,5,4,4]
+print(len(us),sum(us))
+print(max(us),us.index(max(us)))</pre></details><pre>11 66
+14 0</pre><p><strong>随堂题解析</strong>　事件采集会引入额外开销，时间区间也和一次完整的会话调用不同，需要分开记录。</p></section>
+</article>
+<article id="lesson-578"><div class="eyebrow">第 578 课　推理线程</div><h2>单请求和批处理分别怎样配线程</h2><p>做一张九格对照表，把单次等待和平均每条的计算成本分开。</p><a href="../classrooms/578/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-578-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一次只改一个方向</h3><details><summary>查看第 1 格代码</summary><pre class="code">from itertools import product
+grid = list(product([1,2,4],[1,8,32]))
+print(len(grid))
+print(grid[0],grid[-1])</pre></details><pre>9
+(1, 1) (4, 32)</pre><p><strong>随堂题解析</strong>　每次只沿一个方向比较，才能让另一项保持不变，减少解释中的混淆。</p></section>
+<section><h3><b>02</b>一位顾客看整次等待</h3><details><summary>查看第 2 格代码</summary><pre class="code">times = {1:27.824,2:17.212,4:16.403}
+best = min(times,key=times.get)
+print(best)
+print(round(times[2]-times[4],3))</pre></details><pre>4
+0.809</pre><p><strong>随堂题解析</strong>　样本从调用推理会话前开始计时，取回输出时结束，输入已经备好。</p></section>
+<section><h3><b>03</b>后台看每条分摊</h3><details><summary>查看第 3 格代码</summary><pre class="code">batch = 32
+total_us = 33.4245
+print(round(total_us/batch,4))
+print(round(total_us,3))</pre></details><pre>1.0445
+33.425</pre><p><strong>随堂题解析</strong>　本例按批一次返回整张分数表，整批时间除以条数只表示平均分摊。</p></section>
+<section><h3><b>04</b>别漏掉偏慢的请求</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import ceil
+runs = 200
+index = ceil(0.95*runs)-1
+print(index, runs-index-1)</pre></details><pre>189 10</pre><p><strong>随堂题解析</strong>　下标一百八十九对应排序后第一百九十个数，后面仍有十个样本位置。</p></section>
+<section><h3><b>05</b>再测一轮才选配置</h3><details><summary>查看第 5 格代码</summary><pre class="code">runs = [[43.6015,33.846,33.4245],
+        [75.2865,76.773,76.0905]]
+for row in runs:
+    print([1,2,4][row.index(min(row))])</pre></details><pre>4
+1</pre><p><strong>随堂题解析</strong>　重复结果不稳定，先固定现场负载，再用稳定性和对其他程序的影响做决定。</p></section>
+</article>
+<article id="lesson-579"><div class="eyebrow">第 579 课　独立环境</div><h2>换到干净环境，不装训练框架也能跑吗</h2><p>建一个干净的推理环境，检查依赖、文件和八条真实输出。</p><a href="../classrooms/579/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-579-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>分清两份依赖清单</h3><details><summary>查看第 1 格代码</summary><pre class="code">train = {&quot;torch&quot;,&quot;onnx&quot;,&quot;numpy&quot;,
+         &quot;onnxruntime&quot;}
+run = {&quot;numpy&quot;,&quot;onnxruntime&quot;}
+print(sorted(train-run))</pre></details><pre>[&#x27;onnx&#x27;, &#x27;torch&#x27;]</pre><p><strong>随堂题解析</strong>　模型参数已经写入文件，推理端使用运行时和数组库即可完成本例任务。</p></section>
+<section><h3><b>02</b>新建独立解释器</h3><details><summary>查看第 2 格代码</summary><pre class="code">envs = [&quot;train&quot;,&quot;serve&quot;]
+for name in envs:
+    path = name + &quot;/bin/python&quot;
+    print(path)</pre></details><pre>train/bin/python
+serve/bin/python</pre><p><strong>随堂题解析</strong>　真正执行脚本的解释器决定它能找到哪些依赖，安装路径正确还需要运行路径一致。</p></section>
+<section><h3><b>03</b>把推理目录缩到六个文件</h3><details><summary>查看第 3 格代码</summary><pre class="code">need = {&quot;route.py&quot;,&quot;route.onnx&quot;,
+        &quot;vocab.json&quot;,&quot;golden.json&quot;,
+        &quot;manifest.json&quot;,&quot;requirements.txt&quot;}
+have = need - {&quot;vocab.json&quot;}
+print(sorted(need-have))</pre></details><pre>[&#x27;vocab.json&#x27;]</pre><p><strong>随堂题解析</strong>　模型保存的是编号对应的向量，原文到编号的约定由配套词表和预处理脚本提供。</p></section>
+<section><h3><b>04</b>核实训练包确实缺席</h3><details><summary>查看第 4 格代码</summary><pre class="code">found = {&quot;torch&quot;:False,&quot;onnx&quot;:False,
+         &quot;onnxruntime&quot;:True}
+print([k for k,v in found.items() if v])
+print(not found[&quot;torch&quot;])</pre></details><pre>[&#x27;onnxruntime&#x27;]
+True</pre><p><strong>随堂题解析</strong>　脚本成功和依赖是否存在是两个独立问题，模块探测和推理输出都需要留存。</p></section>
+<section><h3><b>05</b>用八条原文做验收</h3><details><summary>查看第 5 格代码</summary><pre class="code">got = [8,32,8]
+need = [8,8*4,8]
+print(got == need)
+got[1] -= 1
+print(got == need)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　编号相同仍可能存在错误的预处理或分数漂移，留下三组证据才能缩小故障范围。</p></section>
+</article>
+<article id="lesson-580"><div class="eyebrow">第 580 课　第二十九季综合实战</div><h2>验收可迁移的咨询分流器</h2><p>把 PyTorch 分类器导出为 ONNX，在没有训练框架的环境里复核八条输入、三十二个分数和四个柜台的去向。</p><a href="../classrooms/580/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-580-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先核对交付版本</h3><details><summary>查看第 1 格代码</summary><pre class="code">from hashlib import sha256
+a = &quot;水52票58&quot;.encode()
+b = &quot;水58票52&quot;.encode()
+print(len(a)==len(b))
+digest = lambda x: sha256(x).digest()
+print(digest(a)==digest(b))</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　相同大小的文件也可能装着不同的编号，交接时要比较内容并保留可信的版本记录。</p></section>
+<section><h3><b>02</b>按顺序找第一处失败</h3><details><summary>查看第 2 格代码</summary><pre class="code">checks = [(&quot;ids&quot;,True),
+          (&quot;scores&quot;,False),
+          (&quot;labels&quot;,True)]
+failed = [k for k,v in checks if not v]
+print(failed[0])</pre></details><pre>scores</pre><p><strong>随堂题解析</strong>　相同原文进入模型前就产生差异，先对齐输入才能判断导出和运行时是否正常。</p></section>
+<section><h3><b>03</b>把故障放进副本</h3><details><summary>查看第 3 格代码</summary><pre class="code">chars = {&quot;水&quot;:52,&quot;票&quot;:58}
+copy = dict(chars)
+copy[&quot;水&quot;],copy[&quot;票&quot;] = 58,52
+print(chars[&quot;水&quot;],copy[&quot;水&quot;])
+print(chars == copy)</pre></details><pre>52 58
+False</pre><p><strong>随堂题解析</strong>　只有保留原来的可信清单，才知道检查机制能否发现错配，自动重写会掩盖故障。</p></section>
+<section><h3><b>04</b>恢复后还要再问一次</h3><details><summary>查看第 4 格代码</summary><pre class="code">states = [&quot;pass&quot;,&quot;blocked&quot;,&quot;pass&quot;]
+expected = [&quot;pass&quot;,&quot;blocked&quot;,&quot;pass&quot;]
+print(states == expected)
+states[-1] = &quot;pending&quot;
+print(states == expected)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　恢复操作和恢复结果必须分开记录，重新验证输入、分数和柜台才能确认恢复成功。</p></section>
+<section><h3><b>05</b>把能力边界交给值班人</h3><details><summary>查看第 5 格代码</summary><pre class="code">for ids in [[1,1,0],[1,52,0]]:
+    known = any(i&gt;1 for i in ids)
+    print(&quot;送模型&quot; if known else &quot;转人工&quot;)</pre></details><pre>转人工
+送模型</pre><p><strong>随堂题解析</strong>　单标签模型没有表示多重意图的输出位置，人工确认可以避免顾客遗漏第二件事。</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>
