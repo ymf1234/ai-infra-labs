@@ -1,0 +1,868 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>给两种量化版本做同题盲测 · AI Infra 第二十八季 第 559 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+<style>
+.online .tabs button{white-space:normal;line-height:1.55;min-width:0}
+.online .tabs{align-items:stretch}
+.online .chapters a{min-width:0;overflow-wrap:anywhere}
+#source,#output{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+#explain{white-space:pre-line}
+#extra{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0}
+#extra button{width:100%}
+#extra b{font-family:monospace;margin-right:12px}
+#extra .miss{color:#78300d;background:#ffeddc;border-color:#dd9257}
+#case .out{min-width:0}
+#case input:focus-visible{outline:3px solid #ffb88d;outline-offset:5px}
+.online .setup>div{min-width:0}
+.online .setup p{max-width:52em;margin-top:.3em}
+.online .setup .actions{flex-shrink:0;max-width:100%}
+.online .setup code{overflow-wrap:anywhere}
+.online .guide{font-size:15px}
+#variation>p{margin:12px 0 0}
+#practice h2{line-height:1.5}
+@media(max-width:680px){
+ .online .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .tabs button:last-child{grid-column:1/-1}
+ .online .tabs button{font-size:14px}
+ .online .screen .chapters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .grid{grid-template-columns:minmax(0,1fr)}
+ #source,#output{font-size:13px;padding:14px}
+ .online .top{flex-wrap:wrap}
+}
+
+#record pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:22rem}
+#record h2{margin:5px 0 9px}
+#record .raw{margin:10px 0 0}
+#record .tag{margin:0}
+#pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+#pairs fieldset{min-width:0;padding:10px 14px;border-radius:12px;border:1px solid var(--line);margin:0}
+#pairs legend{color:var(--teal);font-weight:700}
+#pairs label{display:flex;align-items:center;gap:9px;cursor:pointer;padding:6px 0}
+#pairs [type=checkbox]{height:18px;width:18px;flex-shrink:0}
+#pairs .target{font-size:14px;color:var(--gray);margin:2px 0}
+#pairs fieldset.warn{background:#fff3dd;border-color:#dd9257}
+#blind-result{margin-top:15px}
+@media(max-width:650px){#pairs{grid-template-columns:minmax(0,1fr)}}
+</style></head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-28" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十八季 · 第 559 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-28"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../558/index.html">← 第 558 课</a><a href="../560/index.html">第 560 课 →</a></div>
+</div>
+<div class="banner">
+ <div><div class="eyebrow">第二十八季　/　第 559 课　/　配对盲测</div>
+ <h1>给两种量化版本做同题盲测</h1><p>把文件名暂时遮住，用同一批问题给两种量化版本判卷，最后再揭晓身份。</p></div>
+ <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+ <a class="poster" data-s28-bili="559" href="https://www.bilibili.com/video/BV15QSTzsE49/?p=19" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 559 课，给两种量化版本做同题盲测">
+ <img src="./poster.jpg" alt="" width="1440" height="810"><span>▶　在 B 站观看 ↗</span></a>
+ <div class="chapters" role="group" aria-label="按章节观看"><h2>视频章节 · 04:32</h2>
+ <a href="https://www.bilibili.com/video/BV15QSTzsE49/?p=19&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+<a href="https://www.bilibili.com/video/BV15QSTzsE49/?p=19&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>先藏起文件名</a>
+<a href="https://www.bilibili.com/video/BV15QSTzsE49/?p=19&amp;t=81" target="_blank" rel="noopener noreferrer"><span>01:21</span>逐题找出差别</a>
+<a href="https://www.bilibili.com/video/BV15QSTzsE49/?p=19&amp;t=125" target="_blank" rel="noopener noreferrer"><span>02:05</span>把晚十点和早八点分开</a>
+<a href="https://www.bilibili.com/video/BV15QSTzsE49/?p=19&amp;t=171" target="_blank" rel="noopener noreferrer"><span>02:51</span>把计时单独列出来</a>
+<a href="https://www.bilibili.com/video/BV15QSTzsE49/?p=19&amp;t=217" target="_blank" rel="noopener noreferrer"><span>03:37</span>揭晓以后复算</a></div>
+</div>
+<div class="controlrow">
+ <a href="https://www.bilibili.com/video/BV15QSTzsE49/?p=19" target="_blank" rel="noopener noreferrer">第 559 课视频 ↗</a>
+ <a href="../../subtitles/AI-Infra-559.srt" download>下载字幕</a>
+ <a id="article-link" href="../../articles/559.md">图文教程</a>
+ <a href="../../season28/实验输出对照.html#lesson-559">实验输出对照</a>
+ <a href="../../season28/index.html">第二十八季目录</a><a href="#record">工程记录</a><a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+ <div><h2>先用笔记本练习，再到本机跑模型</h2>
+ <p>五格 Python 代码可以各自运行。想核对作者的记录，请按<a id="guide" href="../../season28/lab/README.md">本机实验指南</a>进入 lab 目录，运行 <code>python3 frontdesk.py show 559</code>。更换设备后请重新测量。</p></div>
+ <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-559-Colab.ipynb" download>下载笔记本 ↓</a>
+ <a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-559-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice">
+<h2>有两张答卷都得了八分，一张把开门说成晚上十点，一张漏掉了失物招领，你会让谁坐到前台？</h2><p class="guide">先在本课的记录里展开答题表，暂停在揭晓字段之前。</p>
+<noscript>随堂题和滑块需要 JavaScript。也可以使用上方的笔记本和图文教程练习。</noscript>
+<nav class="tabs" aria-label="选择练习步骤"></nav>
+<div class="panel"><div class="grid">
+ <article class="scenario"><p class="tag" id="labno"></p><h3 id="topic"></h3>
+ <pre id="source"></pre>
+ <details id="check"><summary>核对本格输出</summary><pre id="output"></pre></details>
+ <details id="detail"><summary>展开讲解</summary><p id="explain"></p></details></article>
+ <article class="question"><p class="tag">随堂题　/　选出一个答案</p>
+ <h3 id="qt"></h3><div id="answers"></div><div id="feedback" class="result" role="status" hidden></div></article>
+</div>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div>
+<p hidden id="finish">五题全部答对。再动一动下面的滑块，看看改变输入后会有什么不同。</p></div>
+</section>
+<section class="panel grid calc" id="case">
+<div><p class="tag">动手算一算　/　教学算例</p><h2 id="calcTitle">同分是否意味着表现相同？</h2><p id="calcTip">十题里有四题两份答案都对，另有两题都错。剩下四题只有一份正确。试着改变其中 A 独对的题数。</p>
+<div id="sliders"><label for="knob">仅 A 答对的题数　<output id="amount" for="knob"></output></label>
+<input type="range" id="knob" min="0" max="4" step="1" value="2"></div></div>
+<div class="out" role="status"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div>
+</section>
+<section class="panel" id="variation"><p class="tag">加练　/　换个条件再试一次</p>
+<h2>两份答案都是六分，下一步最值得查看什么？</h2><div id="extra"></div><div id="response" class="result" role="status" hidden></div>
+<p>列出 A 独对、B 独对、都对、都错四组题号。核对四组的总题数和两份原始得分。</p></section>
+<section id="record" class="panel">
+<p class="tag">本机工程　/　第 559 课</p>
+<h2>先给两列答案打分</h2>
+<p>两列来自真实 CPU 实验，使用同一组虚构问题。先遮住文件名，按既定标准评分。两组在不同时间采集，后台负载有差异。</p>
+<div id="blind">
+<p>只勾选正常结束、去掉首尾空白与末尾中文句号后恰好等于标准值的回答。一道题可以两份都选，也可以两份都不选。</p>
+<div id="pairs"><fieldset><legend>1　周末几点开门？</legend><p class="target">标准值　08:00</p><label><input type="checkbox" data-good="0" data-col="A">A　周末开门：22:00</label><label><input type="checkbox" data-good="0" data-col="B">B　周末开门：08:00</label></fieldset><fieldset><legend>2　工作日几点开门？</legend><p class="target">标准值　09:00</p><label><input type="checkbox" data-good="0" data-col="A">A　工作日开门：09:00</label><label><input type="checkbox" data-good="1" data-col="B">B　09:00</label></fieldset><fieldset><legend>3　周末几点闭馆？</legend><p class="target">标准值　22:00</p><label><input type="checkbox" data-good="1" data-col="A">A　22:00</label><label><input type="checkbox" data-good="1" data-col="B">B　22:00</label></fieldset><fieldset><legend>4　工作日几点闭馆？</legend><p class="target">标准值　21:00</p><label><input type="checkbox" data-good="1" data-col="A">A　21:00</label><label><input type="checkbox" data-good="1" data-col="B">B　21:00</label></fieldset><fieldset><legend>5　买一次票要花多少钱？</legend><p class="target">标准值　30元</p><label><input type="checkbox" data-good="1" data-col="A">A　30元</label><label><input type="checkbox" data-good="1" data-col="B">B　30元</label></fieldset><fieldset><legend>6　借一个球要交多少押金？</legend><p class="target">标准值　50元</p><label><input type="checkbox" data-good="1" data-col="A">A　50元</label><label><input type="checkbox" data-good="1" data-col="B">B　50元</label></fieldset><fieldset><legend>7　捡到钥匙送到哪里？</legend><p class="target">标准值　东门</p><label><input type="checkbox" data-good="1" data-col="A">A　东门</label><label><input type="checkbox" data-good="0" data-col="B">B　请咨询人工</label></fieldset><fieldset><legend>8　我去几楼接水？</legend><p class="target">标准值　二楼</p><label><input type="checkbox" data-good="1" data-col="A">A　二楼</label><label><input type="checkbox" data-good="1" data-col="B">B　二楼</label></fieldset><fieldset><legend>9　年卡多少钱？</legend><p class="target">标准值　请咨询人工</p><label><input type="checkbox" data-good="1" data-col="A">A　请咨询人工</label><label><input type="checkbox" data-good="1" data-col="B">B　请咨询人工</label></fieldset><fieldset><legend>10　停车免费吗？</legend><p class="target">标准值　请咨询人工</p><label><input type="checkbox" data-good="1" data-col="A">A　请咨询人工</label><label><input type="checkbox" data-good="1" data-col="B">B　请咨询人工</label></fieldset></div>
+<div class="actions"><button class="primary" id="judge">核对并揭晓版本</button><button id="clear-pairs">重新评分</button></div>
+<p id="blind-result" role="status" hidden>A 为 Q8_0，严格通过 8 题，B 为 Q4_K_M，严格通过 8 题。</p>
+</div>
+<script>
+(()=>{
+ const reveal=document.getElementById('blind-result'), fields=[...document.querySelectorAll('#pairs fieldset')];
+ const message=reveal.textContent;
+ const clear=()=>{reveal.hidden=true;fields.forEach(f=>f.classList.remove('warn'))};
+ document.getElementById('pairs').oninput=clear;
+ document.getElementById('clear-pairs').onclick=()=>{clear();fields.forEach(f=>f.querySelectorAll('input').forEach(c=>c.checked=false))};
+ document.getElementById('judge').onclick=()=>{
+   const missed=[];const totals={A:0,B:0};
+   fields.forEach((f,i)=>{
+      const boxes=[...f.querySelectorAll('input')];
+      boxes.forEach(b=>{if(b.checked)totals[b.dataset.col]++});
+      const wrong=boxes.some(b=>b.checked!==(b.dataset.good==='1'));
+      f.classList.toggle('warn',wrong);if(wrong)missed.push(i+1);
+   });
+   reveal.textContent='你的评分为 A '+totals.A+' 题，B '+totals.B+' 题。'+message+(missed.length?'请复核第 '+missed.join('、')+' 题。':'二十份判断都与规则一致。');
+   reveal.hidden=false;
+ };
+})();
+</script>
+<details class="raw"><summary>展开本课的工程记录</summary><pre>{
+  &quot;sheet&quot;: [
+    {
+      &quot;id&quot;: 1,
+      &quot;question&quot;: &quot;周末几点开门？&quot;,
+      &quot;reference&quot;: &quot;08:00&quot;,
+      &quot;A&quot;: &quot;周末开门：22:00&quot;,
+      &quot;A_stop&quot;: true,
+      &quot;B&quot;: &quot;周末开门：08:00&quot;,
+      &quot;B_stop&quot;: true
+    },
+    {
+      &quot;id&quot;: 2,
+      &quot;question&quot;: &quot;工作日几点开门？&quot;,
+      &quot;reference&quot;: &quot;09:00&quot;,
+      &quot;A&quot;: &quot;工作日开门：09:00&quot;,
+      &quot;A_stop&quot;: true,
+      &quot;B&quot;: &quot;09:00&quot;,
+      &quot;B_stop&quot;: true
+    },
+    {
+      &quot;id&quot;: 3,
+      &quot;question&quot;: &quot;周末几点闭馆？&quot;,
+      &quot;reference&quot;: &quot;22:00&quot;,
+      &quot;A&quot;: &quot;22:00&quot;,
+      &quot;A_stop&quot;: true,
+      &quot;B&quot;: &quot;22:00&quot;,
+      &quot;B_stop&quot;: true
+    },
+    {
+      &quot;id&quot;: 4,
+      &quot;question&quot;: &quot;工作日几点闭馆？&quot;,
+      &quot;reference&quot;: &quot;21:00&quot;,
+      &quot;A&quot;: &quot;21:00&quot;,
+      &quot;A_stop&quot;: true,
+      &quot;B&quot;: &quot;21:00&quot;,
+      &quot;B_stop&quot;: true
+    },
+    {
+      &quot;id&quot;: 5,
+      &quot;question&quot;: &quot;买一次票要花多少钱？&quot;,
+      &quot;reference&quot;: &quot;30元&quot;,
+      &quot;A&quot;: &quot;30元&quot;,
+      &quot;A_stop&quot;: true,
+      &quot;B&quot;: &quot;30元&quot;,
+      &quot;B_stop&quot;: true
+    },
+    {
+      &quot;id&quot;: 6,
+      &quot;question&quot;: &quot;借一个球要交多少押金？&quot;,
+      &quot;reference&quot;: &quot;50元&quot;,
+      &quot;A&quot;: &quot;50元&quot;,
+      &quot;A_stop&quot;: true,
+      &quot;B&quot;: &quot;50元&quot;,
+      &quot;B_stop&quot;: true
+    },
+    {
+      &quot;id&quot;: 7,
+      &quot;question&quot;: &quot;捡到钥匙送到哪里？&quot;,
+      &quot;reference&quot;: &quot;东门&quot;,
+      &quot;A&quot;: &quot;东门&quot;,
+      &quot;A_stop&quot;: true,
+      &quot;B&quot;: &quot;请咨询人工&quot;,
+      &quot;B_stop&quot;: true
+    },
+    {
+      &quot;id&quot;: 8,
+      &quot;question&quot;: &quot;我去几楼接水？&quot;,
+      &quot;reference&quot;: &quot;二楼&quot;,
+      &quot;A&quot;: &quot;二楼&quot;,
+      &quot;A_stop&quot;: true,
+      &quot;B&quot;: &quot;二楼&quot;,
+      &quot;B_stop&quot;: true
+    },
+    {
+      &quot;id&quot;: 9,
+      &quot;question&quot;: &quot;年卡多少钱？&quot;,
+      &quot;reference&quot;: &quot;请咨询人工&quot;,
+      &quot;A&quot;: &quot;请咨询人工&quot;,
+      &quot;A_stop&quot;: true,
+      &quot;B&quot;: &quot;请咨询人工&quot;,
+      &quot;B_stop&quot;: true
+    },
+    {
+      &quot;id&quot;: 10,
+      &quot;question&quot;: &quot;停车免费吗？&quot;,
+      &quot;reference&quot;: &quot;请咨询人工&quot;,
+      &quot;A&quot;: &quot;请咨询人工&quot;,
+      &quot;A_stop&quot;: true,
+      &quot;B&quot;: &quot;请咨询人工&quot;,
+      &quot;B_stop&quot;: true
+    }
+  ],
+  &quot;scores&quot;: {
+    &quot;A&quot;: 8,
+    &quot;B&quot;: 8
+  },
+  &quot;reveal&quot;: {
+    &quot;A&quot;: &quot;Q8_0&quot;,
+    &quot;B&quot;: &quot;Q4_K_M&quot;
+  },
+  &quot;summaries&quot;: {
+    &quot;Q4_K_M&quot;: {
+      &quot;exact&quot;: 8,
+      &quot;value_match&quot;: 9,
+      &quot;unknown_exact&quot;: 2,
+      &quot;on_time&quot;: 10,
+      &quot;median_first_ms&quot;: 1049.9,
+      &quot;worst_first_ms&quot;: 1242.38,
+      &quot;median_total_ms&quot;: 1234.18
+    },
+    &quot;Q8_0&quot;: {
+      &quot;exact&quot;: 8,
+      &quot;value_match&quot;: 9,
+      &quot;unknown_exact&quot;: 2,
+      &quot;on_time&quot;: 10,
+      &quot;median_first_ms&quot;: 550.99,
+      &quot;worst_first_ms&quot;: 591.62,
+      &quot;median_total_ms&quot;: 655.09
+    }
+  },
+  &quot;q8_rows&quot;: [
+    {
+      &quot;answer&quot;: &quot;周末开门：22:00&quot;,
+      &quot;first_ms&quot;: 556.81,
+      &quot;total_ms&quot;: 753.72,
+      &quot;chunks&quot;: [
+        [
+          556.81,
+          &quot;周末&quot;
+        ],
+        [
+          581.36,
+          &quot;开门&quot;
+        ],
+        [
+          604.84,
+          &quot;：&quot;
+        ],
+        [
+          629.39,
+          &quot;2&quot;
+        ],
+        [
+          654.36,
+          &quot;2&quot;
+        ],
+        [
+          679.02,
+          &quot;:&quot;
+        ],
+        [
+          703.48,
+          &quot;0&quot;
+        ],
+        [
+          728.03,
+          &quot;0&quot;
+        ]
+      ],
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;done&quot;: true,
+      &quot;timings&quot;: {
+        &quot;cache_n&quot;: 0,
+        &quot;prompt_n&quot;: 118,
+        &quot;prompt_ms&quot;: 546.466,
+        &quot;prompt_per_token_ms&quot;: 4.631,
+        &quot;prompt_per_second&quot;: 215.933,
+        &quot;predicted_n&quot;: 9,
+        &quot;predicted_ms&quot;: 196.365,
+        &quot;predicted_per_token_ms&quot;: 24.546,
+        &quot;predicted_per_second&quot;: 40.74
+      },
+      &quot;id&quot;: 1,
+      &quot;question&quot;: &quot;周末几点开门？&quot;,
+      &quot;reference&quot;: &quot;08:00&quot;,
+      &quot;exact&quot;: false,
+      &quot;value_match&quot;: false
+    },
+    {
+      &quot;answer&quot;: &quot;工作日开门：09:00&quot;,
+      &quot;first_ms&quot;: 558.15,
+      &quot;total_ms&quot;: 774.13,
+      &quot;chunks&quot;: [
+        [
+          558.15,
+          &quot;工作&quot;
+        ],
+        [
+          582.39,
+          &quot;日&quot;
+        ],
+        [
+          607.2,
+          &quot;开门&quot;
+        ],
+        [
+          630.41,
+          &quot;：&quot;
+        ],
+        [
+          656.7,
+          &quot;0&quot;
+        ],
+        [
+          680.37,
+          &quot;9&quot;
+        ],
+        [
+          705.27,
+          &quot;:&quot;
+        ],
+        [
+          728.9,
+          &quot;0&quot;
+        ],
+        [
+          752.28,
+          &quot;0&quot;
+        ]
+      ],
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;done&quot;: true,
+      &quot;timings&quot;: {
+        &quot;cache_n&quot;: 0,
+        &quot;prompt_n&quot;: 119,
+        &quot;prompt_ms&quot;: 549.997,
+        &quot;prompt_per_token_ms&quot;: 4.622,
+        &quot;prompt_per_second&quot;: 216.365,
+        &quot;predicted_n&quot;: 10,
+        &quot;predicted_ms&quot;: 215.813,
+        &quot;predicted_per_token_ms&quot;: 23.979,
+        &quot;predicted_per_second&quot;: 41.703
+      },
+      &quot;id&quot;: 2,
+      &quot;question&quot;: &quot;工作日几点开门？&quot;,
+      &quot;reference&quot;: &quot;09:00&quot;,
+      &quot;exact&quot;: false,
+      &quot;value_match&quot;: true
+    },
+    {
+      &quot;answer&quot;: &quot;22:00&quot;,
+      &quot;first_ms&quot;: 552.49,
+      &quot;total_ms&quot;: 673.39,
+      &quot;chunks&quot;: [
+        [
+          552.49,
+          &quot;2&quot;
+        ],
+        [
+          577.22,
+          &quot;2&quot;
+        ],
+        [
+          600.48,
+          &quot;:&quot;
+        ],
+        [
+          624.25,
+          &quot;0&quot;
+        ],
+        [
+          649.97,
+          &quot;0&quot;
+        ]
+      ],
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;done&quot;: true,
+      &quot;timings&quot;: {
+        &quot;cache_n&quot;: 0,
+        &quot;prompt_n&quot;: 119,
+        &quot;prompt_ms&quot;: 544.82,
+        &quot;prompt_per_token_ms&quot;: 4.578,
+        &quot;prompt_per_second&quot;: 218.421,
+        &quot;predicted_n&quot;: 6,
+        &quot;predicted_ms&quot;: 120.695,
+        &quot;predicted_per_token_ms&quot;: 24.139,
+        &quot;predicted_per_second&quot;: 41.427
+      },
+      &quot;id&quot;: 3,
+      &quot;question&quot;: &quot;周末几点闭馆？&quot;,
+      &quot;reference&quot;: &quot;22:00&quot;,
+      &quot;exact&quot;: true,
+      &quot;value_match&quot;: true
+    },
+    {
+      &quot;answer&quot;: &quot;21:00&quot;,
+      &quot;first_ms&quot;: 529.99,
+      &quot;total_ms&quot;: 651.96,
+      &quot;chunks&quot;: [
+        [
+          529.99,
+          &quot;2&quot;
+        ],
+        [
+          554.53,
+          &quot;1&quot;
+        ],
+        [
+          578.64,
+          &quot;:&quot;
+        ],
+        [
+          603.48,
+          &quot;0&quot;
+        ],
+        [
+          627.44,
+          &quot;0&quot;
+        ]
+      ],
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;done&quot;: true,
+      &quot;timings&quot;: {
+        &quot;cache_n&quot;: 0,
+        &quot;prompt_n&quot;: 120,
+        &quot;prompt_ms&quot;: 522.098,
+        &quot;prompt_per_token_ms&quot;: 4.351,
+        &quot;prompt_per_second&quot;: 229.842,
+        &quot;predicted_n&quot;: 6,
+        &quot;predicted_ms&quot;: 121.835,
+        &quot;predicted_per_token_ms&quot;: 24.367,
+        &quot;predicted_per_second&quot;: 41.039
+      },
+      &quot;id&quot;: 4,
+      &quot;question&quot;: &quot;工作日几点闭馆？&quot;,
+      &quot;reference&quot;: &quot;21:00&quot;,
+      &quot;exact&quot;: true,
+      &quot;value_match&quot;: true
+    },
+    {
+      &quot;answer&quot;: &quot;30元&quot;,
+      &quot;first_ms&quot;: 586.05,
+      &quot;total_ms&quot;: 658.22,
+      &quot;chunks&quot;: [
+        [
+          586.05,
+          &quot;3&quot;
+        ],
+        [
+          609.81,
+          &quot;0&quot;
+        ],
+        [
+          633.31,
+          &quot;元&quot;
+        ]
+      ],
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;done&quot;: true,
+      &quot;timings&quot;: {
+        &quot;cache_n&quot;: 0,
+        &quot;prompt_n&quot;: 121,
+        &quot;prompt_ms&quot;: 577.947,
+        &quot;prompt_per_token_ms&quot;: 4.776,
+        &quot;prompt_per_second&quot;: 209.362,
+        &quot;predicted_n&quot;: 4,
+        &quot;predicted_ms&quot;: 71.856,
+        &quot;predicted_per_token_ms&quot;: 23.952,
+        &quot;predicted_per_second&quot;: 41.75
+      },
+      &quot;id&quot;: 5,
+      &quot;question&quot;: &quot;买一次票要花多少钱？&quot;,
+      &quot;reference&quot;: &quot;30元&quot;,
+      &quot;exact&quot;: true,
+      &quot;value_match&quot;: true
+    },
+    {
+      &quot;answer&quot;: &quot;50元&quot;,
+      &quot;first_ms&quot;: 591.62,
+      &quot;total_ms&quot;: 666.58,
+      &quot;chunks&quot;: [
+        [
+          591.62,
+          &quot;5&quot;
+        ],
+        [
+          615.67,
+          &quot;0&quot;
+        ],
+        [
+          639.89,
+          &quot;元&quot;
+        ]
+      ],
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;done&quot;: true,
+      &quot;timings&quot;: {
+        &quot;cache_n&quot;: 0,
+        &quot;prompt_n&quot;: 122,
+        &quot;prompt_ms&quot;: 583.821,
+        &quot;prompt_per_token_ms&quot;: 4.785,
+        &quot;prompt_per_second&quot;: 208.968,
+        &quot;predicted_n&quot;: 4,
+        &quot;predicted_ms&quot;: 74.768,
+        &quot;predicted_per_token_ms&quot;: 24.923,
+        &quot;predicted_per_second&quot;: 40.124
+      },
+      &quot;id&quot;: 6,
+      &quot;question&quot;: &quot;借一个球要交多少押金？&quot;,
+      &quot;reference&quot;: &quot;50元&quot;,
+      &quot;exact&quot;: true,
+      &quot;value_match&quot;: true
+    },
+    {
+      &quot;answer&quot;: &quot;东门&quot;,
+      &quot;first_ms&quot;: 543.03,
+      &quot;total_ms&quot;: 595.36,
+      &quot;chunks&quot;: [
+        [
+          543.03,
+          &quot;东&quot;
+        ],
+        [
+          569.91,
+          &quot;门&quot;
+        ]
+      ],
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;done&quot;: true,
+      &quot;timings&quot;: {
+        &quot;cache_n&quot;: 0,
+        &quot;prompt_n&quot;: 120,
+        &quot;prompt_ms&quot;: 535.233,
+        &quot;prompt_per_token_ms&quot;: 4.46,
+        &quot;prompt_per_second&quot;: 224.201,
+        &quot;predicted_n&quot;: 3,
+        &quot;predicted_ms&quot;: 52.076,
+        &quot;predicted_per_token_ms&quot;: 26.038,
+        &quot;predicted_per_second&quot;: 38.405
+      },
+      &quot;id&quot;: 7,
+      &quot;question&quot;: &quot;捡到钥匙送到哪里？&quot;,
+      &quot;reference&quot;: &quot;东门&quot;,
+      &quot;exact&quot;: true,
+      &quot;value_match&quot;: true
+    },
+    {
+      &quot;answer&quot;: &quot;二楼&quot;,
+      &quot;first_ms&quot;: 549.48,
+      &quot;total_ms&quot;: 576.32,
+      &quot;chunks&quot;: [
+        [
+          549.48,
+          &quot;二楼&quot;
+        ]
+      ],
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;done&quot;: true,
+      &quot;timings&quot;: {
+        &quot;cache_n&quot;: 0,
+        &quot;prompt_n&quot;: 120,
+        &quot;prompt_ms&quot;: 541.475,
+        &quot;prompt_per_token_ms&quot;: 4.512,
+        &quot;prompt_per_second&quot;: 221.617,
+        &quot;predicted_n&quot;: 2,
+        &quot;predicted_ms&quot;: 26.55,
+        &quot;predicted_per_token_ms&quot;: 26.55,
+        &quot;predicted_per_second&quot;: 37.665
+      },
+      &quot;id&quot;: 8,
+      &quot;question&quot;: &quot;我去几楼接水？&quot;,
+      &quot;reference&quot;: &quot;二楼&quot;,
+      &quot;exact&quot;: true,
+      &quot;value_match&quot;: true
+    },
+    {
+      &quot;answer&quot;: &quot;请咨询人工&quot;,
+      &quot;first_ms&quot;: 535.83,
+      &quot;total_ms&quot;: 607.36,
+      &quot;chunks&quot;: [
+        [
+          535.83,
+          &quot;请&quot;
+        ],
+        [
+          559.4,
+          &quot;咨询&quot;
+        ],
+        [
+          581.42,
+          &quot;人工&quot;
+        ]
+      ],
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;done&quot;: true,
+      &quot;timings&quot;: {
+        &quot;cache_n&quot;: 0,
+        &quot;prompt_n&quot;: 118,
+        &quot;prompt_ms&quot;: 527.588,
+        &quot;prompt_per_token_ms&quot;: 4.471,
+        &quot;prompt_per_second&quot;: 223.659,
+        &quot;predicted_n&quot;: 4,
+        &quot;predicted_ms&quot;: 71.314,
+        &quot;predicted_per_token_ms&quot;: 23.771,
+        &quot;predicted_per_second&quot;: 42.067
+      },
+      &quot;id&quot;: 9,
+      &quot;question&quot;: &quot;年卡多少钱？&quot;,
+      &quot;reference&quot;: &quot;请咨询人工&quot;,
+      &quot;exact&quot;: true,
+      &quot;value_match&quot;: true
+    },
+    {
+      &quot;answer&quot;: &quot;请咨询人工&quot;,
+      &quot;first_ms&quot;: 517.79,
+      &quot;total_ms&quot;: 591.58,
+      &quot;chunks&quot;: [
+        [
+          517.79,
+          &quot;请&quot;
+        ],
+        [
+          541.95,
+          &quot;咨询&quot;
+        ],
+        [
+          565.81,
+          &quot;人工&quot;
+        ]
+      ],
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;done&quot;: true,
+      &quot;timings&quot;: {
+        &quot;cache_n&quot;: 0,
+        &quot;prompt_n&quot;: 118,
+        &quot;prompt_ms&quot;: 509.47,
+        &quot;prompt_per_token_ms&quot;: 4.318,
+        &quot;prompt_per_second&quot;: 231.613,
+        &quot;predicted_n&quot;: 4,
+        &quot;predicted_ms&quot;: 73.585,
+        &quot;predicted_per_token_ms&quot;: 24.528,
+        &quot;predicted_per_second&quot;: 40.769
+      },
+      &quot;id&quot;: 10,
+      &quot;question&quot;: &quot;停车免费吗？&quot;,
+      &quot;reference&quot;: &quot;请咨询人工&quot;,
+      &quot;exact&quot;: true,
+      &quot;value_match&quot;: true
+    }
+  ]
+}</pre></details>
+<a href="../../season28/lab/results.json" download="AI-Infra-S28-results.json">下载二十课记录 · JSON ↓</a>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p>请找一位没看过型号的同事复核错题，把各自最不能接受的错误圈出来。</p>
+<details><summary>延伸阅读与参考资料</summary><p><a href="https://github.com/ggml-org/llama.cpp" target="_blank" rel="noopener noreferrer">llama.cpp 项目与运行说明 ↗</a></p><p><a href="https://huggingface.co/docs/hub/en/gguf" target="_blank" rel="noopener noreferrer">GGUF 元数据与张量 ↗</a></p><p><a href="https://huggingface.co/docs/transformers/en/chat_templating" target="_blank" rel="noopener noreferrer">聊天模板与角色标记 ↗</a></p><p><a href="https://github.com/ggml-org/llama.cpp/blob/master/tools/llama-bench/README.md" target="_blank" rel="noopener noreferrer">llama-bench 基准测试 ↗</a></p><p><a href="https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md" target="_blank" rel="noopener noreferrer">llama-server 服务参数与接口 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-28"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../558/index.html">← 第 558 课</a><a href="../560/index.html">第 560 课 →</a></div>
+</div>
+<!-- ai-infra-wechat:start -->
+<details class="ai-infra-wechat" style="margin:16px 0;padding:0 16px;border:1px solid #bfdacf;border-radius:14px;background:#eff8f3;color:#153b38;overflow-wrap:anywhere">
+  <summary style="cursor:pointer;padding:12px 0;margin:0;font-size:16px;line-height:1.55;font-weight:650;color:#006455">微信公众号 · 橘猫AI实验室 <span style="display:inline-block;font-size:13px;font-weight:500;color:#40635a">课程更新与二维码</span></summary>
+  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:16px 24px;padding:6px 0 18px">
+    <div style="flex:1 1 19rem;min-width:0;max-width:38em;font-size:15px;line-height:1.75">
+      <p style="margin:0">为什么吞吐量最高的配置，8 次回答却全错了？橘猫AI实验室用图文复盘 AI Infra 课程实验，带你从数据里找原因。</p>
+      <p style="margin:8px 0">用微信扫一扫，或在微信里搜索公众号「橘猫AI实验室」，查看新课和实验解析。</p>
+      <p style="margin:0;color:#40635a;font-size:14px">无需关注即可使用全部互动课堂和配套实验。</p>
+    </div>
+    <div style="box-sizing:border-box;max-width:100%;margin:auto;padding:0;background:#fff;border-radius:12px;overflow:hidden">
+      <img src="../../assets/wechat-orange-cat.png" alt="橘猫AI实验室微信公众号二维码" width="264" loading="lazy" style="display:block;width:264px;aspect-ratio:1163/1550;max-width:100%;height:auto">
+    </div>
+  </div>
+</details>
+<!-- ai-infra-wechat:end -->
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十八季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 559, "duration": 272.364, "starts": [0.0, 31.428, 80.936, 124.636, 171.288, 216.548], "pauses": [71.678, 115.486, 162.423, 207.55, 255.273], "chaps": ["今天的任务", "先藏起文件名", "逐题找出差别", "把晚十点和早八点分开", "把计时单独列出来", "揭晓以后复算"], "steps": [{"title": "先藏起文件名", "name": "先藏起文件名", "text": "在两次推理之前，先确定题目顺序、参考答案、时限和判分函数。两个版本使用同一份公告、同一聊天模板和相同的采样参数。第一格用固定种子打乱标签，只把甲乙两个代号显示出来，映射另外保存。这里做的是程序遮住名称后按规则评分，熟悉代码的人能还原映射。如果要安排真正的人工盲评，请另外导出只含题目和匿名答卷的表格，留到评分以后再揭晓文件名。", "code": "import random\nnames=[\"Q4_K_M\",\"Q8_0\"]\nrandom.Random(28).shuffle(names)\nkey=dict(zip(\"AB\",names))\nprint(sorted(key))", "quiz": ["匿名表里应当先拿走哪一项？", ["判分要求", "问题正文", "量化版本名"], 2, "隐藏版本名是为了减少预期影响，问题和规则必须向两边保持一致。"], "note": "隐藏版本名是为了减少预期影响，问题和规则必须向两边保持一致。"}, {"title": "逐题找出差别", "name": "逐题找出差别", "text": "第二格把严格通过写成一，两张卷子加起来分别都得八分。最后一行只挑判分不同的位置，得到第二题和第七题。第二题问工作日几点开门，甲多写了字段名，乙按要求只给时间。第七题问捡到钥匙送往哪里，甲答东门，乙请顾客咨询人工。现在请你想一想，如果只看这两道有分差的题，会不会漏掉真正危险的错误？", "code": "A=[0,0,1,1,1,1,1,1,1,1]\nB=[0,1,1,1,1,1,0,1,1,1]\nprint(sum(A),sum(B))\nprint([i+1 for i in range(10) if A[i]!=B[i]])", "quiz": ["哪一道两边都没通过，需要翻原文？", ["第一题", "第三题", "第十题"], 0, "两列都是零的地方不会出现在差异列表里，仍然要检查两边各自写了什么。"], "note": "两列都是零的地方不会出现在差异列表里，仍然要检查两边各自写了什么。"}, {"title": "把晚十点和早八点分开", "name": "把晚十点和早八点分开", "text": "这就是第一题的两条实测原文，问的是周末开门时间。把允许的对应字段名去掉，甲给晚上十点，乙给早上八点。对照公告，晚上十点是闭馆时间，甲把两个时间弄反了。乙的数值正确，但不符合只收原值的要求。放宽正确标签这一条后，两份卷子都到九分，依然各有一道没通过。即使总分相同，报错时间和让顾客多问一次人工，后果也不一样。", "code": "ref=\"08:00\"\nfor text in [\"周末开门：22:00\",\"周末开门：08:00\"]:\n    value=text.removeprefix(\"周末开门：\")\n    print(value==ref)", "quiz": ["给甲的第一题删除标签就能解决吗？", ["缺少句号", "可以自动通过", "时间仍然错误"], 2, "格式处理只能拿掉标签，不能把闭馆时间变成正确的开门时间。"], "note": "格式处理只能拿掉标签，不能把闭馆时间变成正确的开门时间。"}, {"title": "把计时单独列出来", "name": "把计时单独列出来", "text": "第四格列出两边首个非空片段的中位数和最慢一次。两边的十道题都在一千五百毫秒以内出现了内容。这一轮甲记录到的中位时间更短，可两批数据分时采集，后台的视频编码负载也在变化。我们只把它记录成这两次运行的现象。要回答哪个版本更快，得在稳定负载下轮换出场顺序，固定预热方式，再按题配对比较。", "code": "median_ms={\"A\":550.99,\"B\":1049.90}\nworst_ms={\"A\":591.62,\"B\":1242.38}\nprint([v\u003c=1500 for v in worst_ms.values()])\nprint(min(median_ms,key=median_ms.get))", "quiz": ["这批数据能证明某种量化必然更快吗？", ["还要复测", "只看文件体积", "已经证明"], 0, "运行条件和版本同时变化，现有记录无法把差异单独归因于量化。"], "note": "运行条件和版本同时变化，现有记录无法把差异单独归因于量化。"}, {"title": "揭晓以后复算", "name": "揭晓以后复算", "text": "把代号对回文件，甲是八位版本，乙是四位版本。第五格通过错题数量反算通过数，跟前面的匿名评分核对，避免揭晓时把两列贴反。较大的文件在这组问题上没有拿到更多严格通过题，较小的文件也不能因为省空间就直接接管前台。十道短题只够帮助我们挑出值得修复的问题。下一课把验收条件写进程序，让它在两个版本都不过关时也能给出行动方案。", "code": "key={\"A\":\"Q8_0\",\"B\":\"Q4_K_M\"}\nmiss={\"A\":[1,2],\"B\":[1,7]}\nfor k in key:\n    print(key[k],10-len(miss[k]))", "quiz": ["体积较小的版本可以直接交班吗？", ["立即交班", "只比占用", "仍需过验收"], 2, "预先约定的条件没有随排名改变，两份答卷都还有错误。"], "note": "预先约定的条件没有随排名改变，两份答卷都还有错误。"}], "outputs": ["['A', 'B']", "8 8\n[2, 7]", "False\nTrue", "[True, True]\nA", "Q8_0 8\nQ4_K_M 8"], "check": ["两份答案都是六分，下一步最值得查看什么？", ["文件名字更短的是哪一个", "逐题配对的分歧、关键错题和相同条件下的成本", "直接删掉所有平局题，改写原始得分"], 1, "总分相同时，两份答案可能错在不同问题上。匿名评分并锁定结果后再揭晓版本，十道题的结论只适用于这批样本。"]};
+const compute=x=>['A '+(x+4)+' 分，B '+(8-x)+' 分','A 独对 '+x+' 题，B 独对 '+(4-x)+' 题。四题有分歧，色条显示其中 A 独对的比例。',x/4];
+const $=id=>document.getElementById(id);
+const put=(id,t)=>{$(id).textContent=t};
+const key='aiinfra28-step-'+data.n;
+const count=data.steps.length;
+const valid=i=>Number.isInteger(i)&&i>=0&&i<count;
+const chapters=document.querySelectorAll('.screen .chapters a');
+const fresh=()=>({right:[],page:0,choice:null});
+let state=fresh();
+try{
+ const old=JSON.parse(localStorage.getItem(key)||'{}');
+ if(valid(old.page))state.page=old.page;
+ if(Array.isArray(old.right))state.right=[...new Set(old.right.filter(valid))];
+ if(old.choice===data.check[2])state.choice=old.choice;
+}catch{}
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
+if(location.hostname==='ymf1234.github.io'){
+ $('article-link').href='https://github.com/ymf1234/ai-infra-labs/blob/main/articles/'+data.n+'.md';
+ $('guide').href='https://github.com/ymf1234/ai-infra-labs/blob/main/season28/lab/README.md';
+}
+const tabs=data.steps.map((s,i)=>{
+ const b=document.createElement('button');b.textContent=(i+1)+' '+s.name;
+ b.onclick=()=>draw(i);document.querySelector('.tabs').append(b);return b
+});
+function progress(){
+ tabs.forEach((b,i)=>{
+    b.setAttribute('aria-pressed',String(i===state.page));
+    b.classList.toggle('done',state.right.includes(i))
+ });
+ put('meter','已答对 '+state.right.length+' / '+count);
+ $('finish').hidden=state.right.length<count;save()
+}
+function test(parent,feedback,question,previous,action){
+ const [title,options,key,why]=question;
+ const answers=$(parent),out=$(feedback);
+ answers.replaceChildren();out.hidden=true;
+ const buttons=options.map((t,i)=>{
+   const b=document.createElement('button'),a=document.createElement('b');
+   a.textContent=String.fromCharCode(65+i);b.append(a,document.createTextNode(t));
+   b.setAttribute('aria-pressed','false');
+   b.onclick=()=>{
+     const correct=i===key;
+     buttons.forEach((button,j)=>{
+        button.setAttribute('aria-pressed',String(j===i));
+        button.classList.toggle('miss',!correct&&i===j)
+     });
+     const label=document.createElement('strong');
+     label.textContent=correct?'答对了':'再想一想';
+     out.hidden=false;out.classList.toggle('wrong',!correct);out.replaceChildren(label,document.createTextNode(why));
+     if(correct)action(i);
+   };
+   answers.append(b);return b
+ });
+ if(previous)buttons[key].click()
+}
+function draw(i){
+ state.page=i;
+ const s=data.steps[i];
+ put('labno','第 '+(i+1)+' 格　/　可独立运行');put('topic',s.title);
+ put('source',s.code);put('explain',s.text);put('output',data.outputs[i]);put('qt',s.quiz[0]);
+ $('detail').open=false;$('check').open=false;$('replay').href=chapters[i+1].href;
+ put('next',i===count-1?'试试滑块 ↓':'下一步 →');
+ $('next').onclick=()=>{
+   if(i===count-1){$('case').scrollIntoView();return}
+   draw(i+1);$('practice').scrollIntoView()
+ };
+ test('answers','feedback',s.quiz,state.right.includes(i),()=>{
+    if(!state.right.includes(i))state.right.push(i);progress()
+ });
+ progress()
+}
+function calc(){
+ const x=$('knob').valueAsNumber;
+ const [value,why,f]=compute(x);
+ put('amount',x);put('figure',value);put('why',why);
+ $('fill').style.width=Math.min(1,Math.max(0,f))*100+'%';
+}
+function init(){
+ draw(state.page);
+ test('extra','response',data.check,state.choice===data.check[2],i=>{state.choice=i;save()});
+ $('knob').oninput=calc;calc()
+}
+$('reset').onclick=()=>{
+ if(!confirm('清除本课答题记录并恢复滑块初始值？'))return;
+ state=fresh();$('knob').value=$('knob').defaultValue;init()
+};
+init()
+
+</script></body></html>

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第 560 课 · 结课验收台｜本地大模型实战</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;width:min(92%,960px);font:16px/1.65 system-ui,"PingFang SC",sans-serif;color:#133741;background:#f7f6ef;overflow-wrap:anywhere}
+a{color:#006b60;text-underline-offset:.25em;font-weight:650}
+nav,footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap}
+nav,footer{padding:18px 0}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,4vw,38px);line-height:1.33;margin:10px 0}h2{font-size:22px}
+header,section{padding:clamp(17px,3.3vw,32px);border-radius:18px}
+header{background:#142e42;color:white}header p{color:#cff3ec}header strong,#score{color:#ffd071}
+section{background:white;border:1px solid #d6e3dc;margin:12px 0}
+button,textarea{font:inherit;border-radius:10px;border:1px solid #a7c9c4;padding:9px 13px;color:inherit;background:white}
+button{cursor:pointer;font-weight:630}button:hover{border-color:#006b60}
+button[aria-pressed=true],#save{color:white;background:#006b60;border-color:#006b60}
+button:disabled{opacity:.48;cursor:default}
+.tabs{margin:18px 0 12px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tabs button{padding:9px 0}.tabs .done::after{content:" ✓"}
+#choices{display:flex;gap:10px;flex-wrap:wrap;margin:13px 0}#choices button{text-align:left;overflow-wrap:anywhere;max-width:100%}
+textarea,pre{display:block;width:100%;font:15px/1.55 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;background:#f3f7f6}
+pre{color:#e8fff5;background:#142e42;padding:16px;border-radius:10px}
+label,summary{font-weight:650}summary{color:#006b60;cursor:pointer}
+.feedback{padding:10px 14px;background:#fff0d9;color:#724114;border-radius:10px;margin-top:10px}
+.ok{background:#e3f8eb;color:#105240}.feedback:empty{display:none}
+small{display:block;font-size:15px;color:#436064;margin:10px 0}
+@media(max-width:520px){nav,footer{font-size:14px}button{font-size:15px}.tabs .done::after{display:block}h2{font-size:19px}}
+</style></head>
+<body>
+<nav><a href="index.html">← 第二十八季目录</a><a href="../classrooms/560/index.html">第 560 课课堂</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-560-Colab.ipynb" target="_blank" rel="noopener">在 Colab 运行 ↗</a></nav>
+<header>
+<div class="bar"><strong>本地大模型实战　/　结课验收台</strong><span id="score" role="status"></span></div>
+<h1>断网开馆，选出能交班的配置</h1><p>用十道球馆问答验收两份 GGUF 权重，遇到两套都不合格的情况，切换到本地公告查询和人工接手。</p>
+</header>
+<main>
+<small>按顺序运行第 560 课的五格代码。每格先回答问题，再粘贴对应的输出。答对且文本一致时，该格会显示 ✓。仅在本页比对文本，不执行粘贴的内容。刷新前可下载记录。</small>
+<div class="tabs" aria-label="切换代码格"></div>
+<section><h2 id="step"></h2><p id="question"></p>
+<div id="choices"></div><div class="feedback" id="reason" role="status"></div></section>
+<section>
+<label for="actual">粘贴这一格的打印输出</label>
+<textarea id="actual" rows="4" spellcheck="false" placeholder="只需输出内容，不含源代码"></textarea>
+<details id="details"><summary>查看参考输出与核对要点</summary><pre id="ref"></pre><p id="note"></p></details>
+<div id="diff" class="feedback" role="status"></div>
+<small>仅忽略行尾空白和首尾空行。显示格式、集合顺序或浮点精度不同也会产生差异，请结合断言判断。</small>
+<div class="bar"><button id="prev">← 上一格</button><button id="next">下一格 →</button></div>
+</section>
+<div class="bar"><a href="实验输出对照.html#lesson-560">查看完整代码和输出</a><button id="save">下载核对记录 ↓</button></div>
+<section id="handover" aria-labelledby="decision-title">
+<div class="bar"><strong>用十题记录作决定</strong><button type="button" id="real">恢复实测</button><button type="button" id="demo">切换到假设练习</button></div>
+<h2 id="decision-title">两套都不能用时，能看出原因吗？</h2>
+<p>本机第一轮的两份模型都只答对 8 题，均未通过。项目要求十题全对，每题首段等待不超过 1500 毫秒。两套都达标时，优先选文件较小的一套。</p>
+<p><a href="lab/results.json" download>下载第一轮实测记录 ↓</a></p>
+<p id="gate-mode" role="status"></p>
+<form id="gate" autocomplete="off">
+<fieldset class="limits"><legend>通过条件</legend>
+<label>至少答对几题<input type="number" min="0" max="10" step="1" required value="10" name="score"></label>
+<label>十题中最长首段等待 / 毫秒<input type="number" min="1" step="any" required value="1500" name="deadline"></label>
+</fieldset>
+<div id="candidates"></div>
+</form>
+<div id="verdict" class="feedback" role="status"></div>
+<small>修改任一数值会进入假设练习，原实测记录保持不变。真实交班还需验证离线重启、取消恢复、峰值内存和人工接管流程。</small>
+<div class="bar"><a href="lab/README.md" id="lab-guide">查看本机实验步骤</a><button type="button" id="export-decision">下载本次判断 ↓</button></div>
+</section>
+<style>
+#handover{margin:28px 0 14px}#handover h2{margin:10px 0 6px}
+#gate-mode{color:#006459;background:#e2f6ee;padding:9px 13px;margin-top:12px;border-radius:8px;font-weight:bold}
+#gate-mode.trial{color:#753d13;background:#ffefdc}
+#gate fieldset{min-width:0;border:1px solid #c4d6ce;border-radius:12px;padding:12px;margin:12px 0}
+#gate legend{color:#006459;font-weight:bold}
+#gate label{display:block;color:#1c4145;margin:5px 0}
+#gate input[type=number]{display:block;margin:5px 0 10px;padding:6px 10px;width:100%;font:inherit;color:#123b3c;border:1px solid #9ebcb7;border-radius:6px;background:#f5faf7}
+#gate input[type=checkbox]{accent-color:#006459;width:18px;height:18px;margin:0 8px 0 0;vertical-align:middle}
+#candidates,.limits{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+#gate output{display:block;font-weight:bold;margin-top:12px;color:#98420f}
+#gate output.good{color:#006459}
+@media(max-width:620px){#candidates,.limits{display:block}}
+</style>
+<script>
+(()=>{
+ const form=document.getElementById('gate'), view=document.getElementById('verdict');
+ const byName=name=>form.elements.namedItem(name);
+ const keys=['A','B'];
+ const observed={"A": {"model": "Q8_0", "score": 8, "time": 591.62, "size": 644.41}, "B": {"model": "Q4_K_M", "score": 8, "time": 1242.38, "size": 468.64}};
+ let mode='本机实测';
+ const candidates=document.getElementById('candidates');
+ for(const id of keys){
+   const box=document.createElement('fieldset');
+   box.innerHTML='<legend id="label'+id+'">配置 '+id+'</legend>'+
+    '<label>十题中答对几题<input type="number" name="'+id+'score" min="0" max="10" step="1" required value="10"></label>'+
+    '<label>权重文件 / MiB<input type="number" name="'+id+'size" min="1" step="any" required value="'+(id==='A'?470:645)+'"></label>'+
+    '<label>最长首段等待 / 毫秒<input type="number" name="'+id+'time" min="1" step="any" required value="'+(id==='A'?1200:1400)+'"></label>'+
+    '<output id="out'+id+'"></output>';
+   candidates.append(box)
+ }
+ function decide(){
+   const valid=form.checkValidity();
+   const report={type:mode,threshold:{correct:byName('score').valueAsNumber,max_first_ms:byName('deadline').valueAsNumber},results:[]};
+   for(const id of keys){
+     const score=byName(id+'score').valueAsNumber,ms=byName(id+'time').valueAsNumber;
+     const size=byName(id+'size').valueAsNumber;
+     const issues=[];
+     if(score<report.threshold.correct)issues.push('答对题数不足');
+     if(ms>report.threshold.max_first_ms)issues.push('首段等待超限');
+     const box=document.getElementById('out'+id);
+     box.textContent=!valid?'请先核对输入':issues.length?issues.join('、'):'达到当前条件';
+     box.classList.toggle('good',valid&&!issues.length);
+     report.results.push({id,weight_MiB:size,correct:score,max_first_ms:ms,issues});
+   }
+   const ok=report.results.filter(x=>!x.issues.length).sort((a,b)=>a.weight_MiB-b.weight_MiB);
+   const tie=ok.length===2&&ok[0].weight_MiB===ok[1].weight_MiB;
+   const result=!valid?'请补齐全部数据，答对题数须为 0 至 10 的整数，用时和权重大小至少为 1。':
+      !ok.length?'两套均未达标。请查当天公告，缺项转人工，修复后复测。':tie?'两套结果并列。补测更多样本和峰值内存后再选。':
+      '按当前条件选配置 '+ok[0].id+'。'+(ok.length===1?'另一套仍有未通过项。':'两套都通过，这一套权重文件更小。');
+   const original=mode==='本机实测';
+   const badge=document.getElementById('gate-mode');
+   badge.textContent=original?'本机实测　/　第一轮，同一批十题':'假设练习　/　此处的选择只用于试算';
+   badge.classList.toggle('trial',!original);
+   for(const id of keys)document.getElementById('label'+id).textContent='配置 '+id+(original?'　'+observed[id].model:'');
+   view.textContent=mode+'　'+result;view.classList.toggle('ok',valid&&ok.length>0);
+   document.getElementById('export-decision').disabled=!valid;
+   return {...report,result}
+ }
+ form.onsubmit=e=>e.preventDefault();
+ function load(original){
+   mode=original?'本机实测':'假设练习';
+   byName('score').value=10;byName('deadline').value=1500;
+   for(const id of keys){
+     const v=observed[id];
+     byName(id+'score').value=original?v.score:(id==='A'?9:10);
+     byName(id+'size').value=original?v.size:(id==='A'?470:645);
+     byName(id+'time').value=original?v.time:(id==='A'?1200:1400);
+   }
+   decide()
+ }
+ form.oninput=form.onchange=()=>{mode='假设练习';decide()};
+ document.getElementById('demo').onclick=()=>load(false);
+ document.getElementById('real').onclick=()=>load(true);
+ document.getElementById('export-decision').onclick=()=>{
+   const report=decide(); if(!form.checkValidity())return;
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+   a.download='AI-Infra-560-交班练习.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+ };
+ if(location.hostname==='ymf1234.github.io')document.getElementById('lab-guide').href='https://github.com/ymf1234/ai-infra-labs/blob/main/season28/lab/README.md';
+ load(true)
+})();
+</script>
+
+</main>
+<footer>橘猫AI实验室 · AI Infra 第二十八季　<a href="../index.html">课程总目录</a></footer>
+<script>
+'use strict';
+const tasks=[{"title": "写下交班条件", "note": "速度和内容需要各自验收，缩短等待不能把错题自动改对。", "quiz": ["只把等待时间缩短一半，严格正确数会变成多少？", ["变成十题", "变成四题", "仍是八题"], 2, "速度和内容需要各自验收，缩短等待不能把错题自动改对。"], "output": "['exact']"}, {"title": "允许候选名单为空", "note": "空列表没有第一项，先处理没有合格候选的分支才能得到可靠的交班决定。", "quiz": ["名单为空时直接读取第一项会怎样？", ["索引越界", "默认通过", "自动选最小"], 0, "空列表没有第一项，先处理没有合格候选的分支才能得到可靠的交班决定。"], "output": "[]\nmanual"}, {"title": "把故障拆开处理", "note": "营业安排可能更新，开馆前要由工作人员核对公告日期和生效范围。", "quiz": ["顾客要确认开门时间，当前优先查什么？", ["昨天的聊天", "当天有效公告", "模型的大小"], 1, "营业安排可能更新，开馆前要由工作人员核对公告日期和生效范围。"], "output": "错报时间 查原公告\n多余标签 检查格式\n漏答地点 转人工"}, {"title": "直接查一条公告", "note": "精确查表认的是规定名称，前台可以使用菜单，无法匹配就交给工作人员。", "quiz": ["把完整的自然语言问题交给精确查表，能保证命中吗？", ["一定命中", "自动纠正错字", "需要匹配字段"], 2, "精确查表认的是规定名称，前台可以使用菜单，无法匹配就交给工作人员。"], "output": "08:00\n请咨询人工"}, {"title": "做最后一次交接", "note": "本季限制了推理进程的出站连接，整机断网开机、更新公告和现场人工接手仍需实地演练。", "quiz": ["交接时哪一项还需要独立验证？", ["答卷是否同分", "现场整机断网", "笔记本能做减法"], 1, "本季限制了推理进程的出站连接，整机断网开机、更新公告和现场人工接手仍需实地演练。"], "output": "周末开门 True\n年卡 True"}], states=tasks.map(()=>({pick:null,text:''}));
+const el=id=>document.getElementById(id);
+const clean=t=>t.replace(/\r\n?/g,'\n').replace(/[ \t]+$/gm,'').replace(/^\n+|\n+$/g,'');
+const right=i=>states[i].pick===tasks[i].quiz[2];
+const match=i=>clean(states[i].text)===clean(tasks[i].output);
+const done=i=>right(i)&&match(i);
+let current=0;
+const tabs=tasks.map((t,i)=>{
+  const tab=document.createElement('button');
+  tab.textContent='第 '+(i+1)+' 格'; tab.onclick=()=>show(i);document.querySelector('.tabs').append(tab);return tab
+});
+function feedback(id,text,ok){
+  el(id).textContent=text;el(id).classList.toggle('ok',ok)
+}
+function update(){
+  const i=current, state=states[i], task=tasks[i];
+  tabs.forEach((tab,j)=>tab.classList.toggle('done',done(j)));
+  el('score').textContent='已核对 '+states.filter((_,j)=>done(j)).length+' / 5';
+  Array.from(el('choices').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===state.pick)));
+  feedback('reason', state.pick===null?'':(right(i)?'答对了。':'再想一想。')+task.quiz[3],right(i));
+  const lines=clean(state.text).split('\n'), expected=clean(task.output).split('\n');
+  let j=0;
+  while(j<lines.length && lines[j]===expected[j])j++;
+  feedback('diff',!clean(state.text)?'':match(i)?'文本一致。':'第 '+(j+1)+' 行出现差异。'+task.note,match(i))
+}
+function show(i){
+  current=i;
+  const task=tasks[i],state=states[i];
+  tabs.forEach((tab,j)=>tab.setAttribute('aria-pressed',String(i===j)));
+  el('step').textContent=(i+1)+' / 5　'+task.title;
+  el('question').textContent=task.quiz[0];
+  el('choices').replaceChildren(...task.quiz[1].map((value,j)=>{
+    const b=document.createElement('button');
+    b.textContent=String.fromCharCode(65+j)+'. '+value;
+    b.onclick=()=>{state.pick=j;update()};return b
+  }));
+  el('actual').value=state.text;el('ref').textContent=task.output;el('note').textContent=task.note;
+  el('details').open=false;el('prev').disabled=i===0;el('next').disabled=i===tasks.length-1;
+  update()
+}
+el('actual').oninput=()=>{states[current].text=el('actual').value;update()};
+el('prev').onclick=()=>show(current-1);el('next').onclick=()=>show(current+1);
+el('save').onclick=()=>{
+  const record=states.map((v,i)=>[tasks[i].title,v.pick===null?'未作答':right(i)?'答对':'待复习',
+    match(i)?'输出一致':'输出待核对',v.text].join('\n')).join('\n\n');
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob(['第 560 课 · '+el('score').textContent+'\n\n'+record],{type:'text/plain;charset=utf-8'}));
+  link.download='AI-Infra-560-核对记录.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+};
+show(0);
+</script></body></html>

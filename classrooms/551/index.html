@@ -1,0 +1,552 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>测一次冷启动和连续三次热启动 · AI Infra 第二十八季 第 551 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+<style>
+.online .tabs button{white-space:normal;line-height:1.55;min-width:0}
+.online .tabs{align-items:stretch}
+.online .chapters a{min-width:0;overflow-wrap:anywhere}
+#source,#output{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+#explain{white-space:pre-line}
+#extra{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0}
+#extra button{width:100%}
+#extra b{font-family:monospace;margin-right:12px}
+#extra .miss{color:#78300d;background:#ffeddc;border-color:#dd9257}
+#case .out{min-width:0}
+#case input:focus-visible{outline:3px solid #ffb88d;outline-offset:5px}
+.online .setup>div{min-width:0}
+.online .setup p{max-width:52em;margin-top:.3em}
+.online .setup .actions{flex-shrink:0;max-width:100%}
+.online .setup code{overflow-wrap:anywhere}
+.online .guide{font-size:15px}
+#variation>p{margin:12px 0 0}
+#practice h2{line-height:1.5}
+@media(max-width:680px){
+ .online .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .tabs button:last-child{grid-column:1/-1}
+ .online .tabs button{font-size:14px}
+ .online .screen .chapters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .grid{grid-template-columns:minmax(0,1fr)}
+ #source,#output{font-size:13px;padding:14px}
+ .online .top{flex-wrap:wrap}
+}
+
+#record pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:22rem}
+#record h2{margin:5px 0 9px}
+#record .raw{margin:10px 0 0}
+#record .tag{margin:0}
+#pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+#pairs fieldset{min-width:0;padding:10px 14px;border-radius:12px;border:1px solid var(--line);margin:0}
+#pairs legend{color:var(--teal);font-weight:700}
+#pairs label{display:flex;align-items:center;gap:9px;cursor:pointer;padding:6px 0}
+#pairs [type=checkbox]{height:18px;width:18px;flex-shrink:0}
+#pairs .target{font-size:14px;color:var(--gray);margin:2px 0}
+#pairs fieldset.warn{background:#fff3dd;border-color:#dd9257}
+#blind-result{margin-top:15px}
+@media(max-width:650px){#pairs{grid-template-columns:minmax(0,1fr)}}
+</style></head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-28" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第二十八季 · 第 551 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-28"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../550/index.html">← 第 550 课</a><a href="../552/index.html">第 552 课 →</a></div>
+</div>
+<div class="banner">
+ <div><div class="eyebrow">第二十八季　/　第 551 课　/　启动对照</div>
+ <h1>测一次冷启动和连续三次热启动</h1><p>把进程启动和连续问答分开计时，读懂首次启动与随后三次重启的记录。</p></div>
+ <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+ <a class="poster" data-s28-bili="551" href="https://www.bilibili.com/video/BV15QSTzsE49/?p=11" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 551 课，测一次冷启动和连续三次热启动">
+ <img src="./poster.jpg" alt="" width="1440" height="810"><span>▶　在 B 站观看 ↗</span></a>
+ <div class="chapters" role="group" aria-label="按章节观看"><h2>视频章节 · 04:53</h2>
+ <a href="https://www.bilibili.com/video/BV15QSTzsE49/?p=11&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+<a href="https://www.bilibili.com/video/BV15QSTzsE49/?p=11&amp;t=31" target="_blank" rel="noopener noreferrer"><span>00:31</span>先给冷启动下定义</a>
+<a href="https://www.bilibili.com/video/BV15QSTzsE49/?p=11&amp;t=82" target="_blank" rel="noopener noreferrer"><span>01:22</span>给三次重启排个序</a>
+<a href="https://www.bilibili.com/video/BV15QSTzsE49/?p=11&amp;t=131" target="_blank" rel="noopener noreferrer"><span>02:11</span>从启动算到答案</a>
+<a href="https://www.bilibili.com/video/BV15QSTzsE49/?p=11&amp;t=181" target="_blank" rel="noopener noreferrer"><span>03:01</span>进程留着再问四次</a>
+<a href="https://www.bilibili.com/video/BV15QSTzsE49/?p=11&amp;t=232" target="_blank" rel="noopener noreferrer"><span>03:52</span>给开馆预留时间</a></div>
+</div>
+<div class="controlrow">
+ <a href="https://www.bilibili.com/video/BV15QSTzsE49/?p=11" target="_blank" rel="noopener noreferrer">第 551 课视频 ↗</a>
+ <a href="../../subtitles/AI-Infra-551.srt" download>下载字幕</a>
+ <a id="article-link" href="../../articles/551.md">图文教程</a>
+ <a href="../../season28/实验输出对照.html#lesson-551">实验输出对照</a>
+ <a href="../../season28/index.html">第二十八季目录</a><a href="#record">工程记录</a><a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+ <div><h2>先用笔记本练习，再到本机跑模型</h2>
+ <p>五格 Python 代码可以各自运行。想核对作者的记录，请按<a id="guide" href="../../season28/lab/README.md">本机实验指南</a>进入 lab 目录，运行 <code>python3 frontdesk.py show 551</code>。更换设备后请重新测量。</p></div>
+ <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-551-Colab.ipynb" download>下载笔记本 ↓</a>
+ <a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-551-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice">
+<h2>前台开门后才启动服务，第一位顾客要等多久？</h2><p class="guide">在配套工程的实验目录，运行 python3 frontdesk.py show 551，对照笔记本中的两组数据。</p>
+<noscript>随堂题和滑块需要 JavaScript。也可以使用上方的笔记本和图文教程练习。</noscript>
+<nav class="tabs" aria-label="选择练习步骤"></nav>
+<div class="panel"><div class="grid">
+ <article class="scenario"><p class="tag" id="labno"></p><h3 id="topic"></h3>
+ <pre id="source"></pre>
+ <details id="check"><summary>核对本格输出</summary><pre id="output"></pre></details>
+ <details id="detail"><summary>展开讲解</summary><p id="explain"></p></details></article>
+ <article class="question"><p class="tag">随堂题　/　选出一个答案</p>
+ <h3 id="qt"></h3><div id="answers"></div><div id="feedback" class="result" role="status" hidden></div></article>
+</div>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div>
+<p hidden id="finish">五题全部答对。再动一动下面的滑块，看看改变输入后会有什么不同。</p></div>
+</section>
+<section class="panel grid calc" id="case">
+<div><p class="tag">动手算一算　/　教学算例</p><h2 id="calcTitle">第一轮有多大影响？</h2><p id="calcTip">后续三次用时 0.8、0.9、1.0 秒。改变第一轮时间，比较四次混算的均值和后续三次的中位数。</p>
+<div id="sliders"><label for="knob">首轮时间 / 秒　<output id="amount" for="knob"></output></label>
+<input type="range" id="knob" min="1" max="8" step="0.5" value="4"></div></div>
+<div class="out" role="status"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div>
+</section>
+<section class="panel" id="variation"><p class="tag">加练　/　换个条件再试一次</p>
+<h2>关掉进程再启动一次，是否已经证明磁盘缓存是冷的？</h2><div id="extra"></div><div id="response" class="result" role="status" hidden></div>
+<p>将首次启动和随后的三次启动分两行报告。说明计时终点是健康检查成功还是拿到第一段文字。</p></section>
+<section id="record" class="panel">
+<p class="tag">本机工程　/　第 551 课</p>
+<h2>把这条记录和你的结果对照</h2>
+<p>先看四次进程启动，再看同一进程里的四次提问。首轮之前已经读过文件，未清理系统文件缓存。</p>
+
+<details class="raw"><summary>展开本课的工程记录</summary><pre>{
+  &quot;process_launches&quot;: [
+    {
+      &quot;quant&quot;: &quot;Q4_K_M&quot;,
+      &quot;ctx&quot;: 2048,
+      &quot;threads&quot;: 4,
+      &quot;ready_ms&quot;: 1310.72,
+      &quot;first_ms&quot;: 579.14,
+      &quot;answer&quot;: &quot;周末开门：08:00&quot;,
+      &quot;boot_to_answer_ms&quot;: 2081.7
+    },
+    {
+      &quot;quant&quot;: &quot;Q4_K_M&quot;,
+      &quot;ctx&quot;: 2048,
+      &quot;threads&quot;: 4,
+      &quot;ready_ms&quot;: 1374.42,
+      &quot;first_ms&quot;: 630.25,
+      &quot;answer&quot;: &quot;周末开门：08:00&quot;,
+      &quot;boot_to_answer_ms&quot;: 2224.35
+    },
+    {
+      &quot;quant&quot;: &quot;Q4_K_M&quot;,
+      &quot;ctx&quot;: 2048,
+      &quot;threads&quot;: 4,
+      &quot;ready_ms&quot;: 1708.15,
+      &quot;first_ms&quot;: 992.95,
+      &quot;answer&quot;: &quot;周末开门：08:00&quot;,
+      &quot;boot_to_answer_ms&quot;: 2910.61
+    },
+    {
+      &quot;quant&quot;: &quot;Q4_K_M&quot;,
+      &quot;ctx&quot;: 2048,
+      &quot;threads&quot;: 4,
+      &quot;ready_ms&quot;: 1484.73,
+      &quot;first_ms&quot;: 1078.68,
+      &quot;answer&quot;: &quot;周末开门：08:00&quot;,
+      &quot;boot_to_answer_ms&quot;: 2909.27
+    }
+  ],
+  &quot;same_process&quot;: [
+    {
+      &quot;answer&quot;: &quot;周末开门：08:00&quot;,
+      &quot;first_ms&quot;: 1073.28,
+      &quot;total_ms&quot;: 1505.86,
+      &quot;chunks&quot;: [
+        [
+          1073.28,
+          &quot;周末&quot;
+        ],
+        [
+          1130.1,
+          &quot;开门&quot;
+        ],
+        [
+          1191.04,
+          &quot;：&quot;
+        ],
+        [
+          1255.04,
+          &quot;0&quot;
+        ],
+        [
+          1299.84,
+          &quot;8&quot;
+        ],
+        [
+          1343.68,
+          &quot;:&quot;
+        ],
+        [
+          1391.32,
+          &quot;0&quot;
+        ],
+        [
+          1441.05,
+          &quot;0&quot;
+        ]
+      ],
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;done&quot;: true,
+      &quot;timings&quot;: {
+        &quot;cache_n&quot;: 0,
+        &quot;prompt_n&quot;: 118,
+        &quot;prompt_ms&quot;: 1061.501,
+        &quot;prompt_per_token_ms&quot;: 8.996,
+        &quot;prompt_per_second&quot;: 111.163,
+        &quot;predicted_n&quot;: 9,
+        &quot;predicted_ms&quot;: 432.644,
+        &quot;predicted_per_token_ms&quot;: 54.081,
+        &quot;predicted_per_second&quot;: 18.491
+      }
+    },
+    {
+      &quot;answer&quot;: &quot;周末开门：08:00&quot;,
+      &quot;first_ms&quot;: 1124.07,
+      &quot;total_ms&quot;: 1558.37,
+      &quot;chunks&quot;: [
+        [
+          1124.07,
+          &quot;周末&quot;
+        ],
+        [
+          1200.51,
+          &quot;开门&quot;
+        ],
+        [
+          1249.53,
+          &quot;：&quot;
+        ],
+        [
+          1296.67,
+          &quot;0&quot;
+        ],
+        [
+          1345.6,
+          &quot;8&quot;
+        ],
+        [
+          1389.92,
+          &quot;:&quot;
+        ],
+        [
+          1436.12,
+          &quot;0&quot;
+        ],
+        [
+          1508.65,
+          &quot;0&quot;
+        ]
+      ],
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;done&quot;: true,
+      &quot;timings&quot;: {
+        &quot;cache_n&quot;: 0,
+        &quot;prompt_n&quot;: 118,
+        &quot;prompt_ms&quot;: 1114.549,
+        &quot;prompt_per_token_ms&quot;: 9.445,
+        &quot;prompt_per_second&quot;: 105.872,
+        &quot;predicted_n&quot;: 9,
+        &quot;predicted_ms&quot;: 434.047,
+        &quot;predicted_per_token_ms&quot;: 54.256,
+        &quot;predicted_per_second&quot;: 18.431
+      }
+    },
+    {
+      &quot;answer&quot;: &quot;周末开门：08:00&quot;,
+      &quot;first_ms&quot;: 1207.9,
+      &quot;total_ms&quot;: 1686.0,
+      &quot;chunks&quot;: [
+        [
+          1207.9,
+          &quot;周末&quot;
+        ],
+        [
+          1264.06,
+          &quot;开门&quot;
+        ],
+        [
+          1336.94,
+          &quot;：&quot;
+        ],
+        [
+          1411.58,
+          &quot;0&quot;
+        ],
+        [
+          1458.87,
+          &quot;8&quot;
+        ],
+        [
+          1509.97,
+          &quot;:&quot;
+        ],
+        [
+          1561.94,
+          &quot;0&quot;
+        ],
+        [
+          1627.06,
+          &quot;0&quot;
+        ]
+      ],
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;done&quot;: true,
+      &quot;timings&quot;: {
+        &quot;cache_n&quot;: 0,
+        &quot;prompt_n&quot;: 118,
+        &quot;prompt_ms&quot;: 1190.676,
+        &quot;prompt_per_token_ms&quot;: 10.09,
+        &quot;prompt_per_second&quot;: 99.103,
+        &quot;predicted_n&quot;: 9,
+        &quot;predicted_ms&quot;: 477.399,
+        &quot;predicted_per_token_ms&quot;: 59.675,
+        &quot;predicted_per_second&quot;: 16.757
+      }
+    },
+    {
+      &quot;answer&quot;: &quot;周末开门：08:00&quot;,
+      &quot;first_ms&quot;: 980.99,
+      &quot;total_ms&quot;: 1479.96,
+      &quot;chunks&quot;: [
+        [
+          980.99,
+          &quot;周末&quot;
+        ],
+        [
+          1057.43,
+          &quot;开门&quot;
+        ],
+        [
+          1110.29,
+          &quot;：&quot;
+        ],
+        [
+          1206.91,
+          &quot;0&quot;
+        ],
+        [
+          1243.44,
+          &quot;8&quot;
+        ],
+        [
+          1278.4,
+          &quot;:&quot;
+        ],
+        [
+          1329.85,
+          &quot;0&quot;
+        ],
+        [
+          1418.42,
+          &quot;0&quot;
+        ]
+      ],
+      &quot;finish&quot;: &quot;stop&quot;,
+      &quot;done&quot;: true,
+      &quot;timings&quot;: {
+        &quot;cache_n&quot;: 0,
+        &quot;prompt_n&quot;: 118,
+        &quot;prompt_ms&quot;: 969.25,
+        &quot;prompt_per_token_ms&quot;: 8.214,
+        &quot;prompt_per_second&quot;: 121.744,
+        &quot;predicted_n&quot;: 9,
+        &quot;predicted_ms&quot;: 498.79,
+        &quot;predicted_per_token_ms&quot;: 62.349,
+        &quot;predicted_per_second&quot;: 16.039
+      }
+    }
+  ],
+  &quot;median_relaunch_ms&quot;: 1484.73
+}</pre></details>
+<a href="../../season28/lab/results.json" download="AI-Infra-S28-results.json">下载二十课记录 · JSON ↓</a>
+</section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p>换到你自己的电脑，重复四轮，分别记下启动到就绪、发问到首段、发问到完整结束的时间。</p>
+<details><summary>延伸阅读与参考资料</summary><p><a href="https://github.com/ggml-org/llama.cpp" target="_blank" rel="noopener noreferrer">llama.cpp 项目与运行说明 ↗</a></p><p><a href="https://huggingface.co/docs/hub/en/gguf" target="_blank" rel="noopener noreferrer">GGUF 元数据与张量 ↗</a></p><p><a href="https://huggingface.co/docs/transformers/en/chat_templating" target="_blank" rel="noopener noreferrer">聊天模板与角色标记 ↗</a></p><p><a href="https://github.com/ggml-org/llama.cpp/blob/master/tools/llama-bench/README.md" target="_blank" rel="noopener noreferrer">llama-bench 基准测试 ↗</a></p><p><a href="https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md" target="_blank" rel="noopener noreferrer">llama-server 服务参数与接口 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-28"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../550/index.html">← 第 550 课</a><a href="../552/index.html">第 552 课 →</a></div>
+</div>
+<!-- ai-infra-wechat:start -->
+<details class="ai-infra-wechat" style="margin:16px 0;padding:0 16px;border:1px solid #bfdacf;border-radius:14px;background:#eff8f3;color:#153b38;overflow-wrap:anywhere">
+  <summary style="cursor:pointer;padding:12px 0;margin:0;font-size:16px;line-height:1.55;font-weight:650;color:#006455">微信公众号 · 橘猫AI实验室 <span style="display:inline-block;font-size:13px;font-weight:500;color:#40635a">课程更新与二维码</span></summary>
+  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:16px 24px;padding:6px 0 18px">
+    <div style="flex:1 1 19rem;min-width:0;max-width:38em;font-size:15px;line-height:1.75">
+      <p style="margin:0">为什么吞吐量最高的配置，8 次回答却全错了？橘猫AI实验室用图文复盘 AI Infra 课程实验，带你从数据里找原因。</p>
+      <p style="margin:8px 0">用微信扫一扫，或在微信里搜索公众号「橘猫AI实验室」，查看新课和实验解析。</p>
+      <p style="margin:0;color:#40635a;font-size:14px">无需关注即可使用全部互动课堂和配套实验。</p>
+    </div>
+    <div style="box-sizing:border-box;max-width:100%;margin:auto;padding:0;background:#fff;border-radius:12px;overflow:hidden">
+      <img src="../../assets/wechat-orange-cat.png" alt="橘猫AI实验室微信公众号二维码" width="264" loading="lazy" style="display:block;width:264px;aspect-ratio:1163/1550;max-width:100%;height:auto">
+    </div>
+  </div>
+</details>
+<!-- ai-infra-wechat:end -->
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第二十八季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 551, "duration": 293.244, "starts": [0.0, 30.9, 82.304, 130.9, 181.296, 231.524], "pauses": [73.913, 123.854, 173.3, 223.646, 274.224], "chaps": ["今天的任务", "先给冷启动下定义", "给三次重启排个序", "从启动算到答案", "进程留着再问四次", "给开馆预留时间"], "steps": [{"title": "先给冷启动下定义", "name": "先给冷启动下定义", "text": "先把模型服务停下来，让前台程序从头拉起一个新进程。配套工程从创建进程前开始计时，直到健康检查第一次报告就绪才停表。第一格抄下四次实测的毫秒数，列表开头是第一轮，后面三轮每次也都重新创建了进程。这里把首轮称作进程冷启动，后面三轮当作可能受缓存影响的重启对照。实验没有清空系统文件缓存，连第一轮也可能从内存读到权重。报告时要把这个限制写清楚。", "code": "ready = [1310.72, 1374.42,\n         1708.15, 1484.73]\nprint(ready[0])\nprint(len(ready[1:]))", "quiz": ["第一轮能证明权重全从磁盘读取吗？", ["当然可以", "全部来自缓存", "无法证明"], 2, "没有控制文件缓存，进程刚创建这一件事只能说明启动边界。"], "note": "没有控制文件缓存，进程刚创建这一件事只能说明启动边界。"}, {"title": "给三次重启排个序", "name": "给三次重启排个序", "text": "第二格暂时拿走第一轮，只留下后面三次重启。先用排序函数把三个数从小到大摆好，再让统计模块算中位数。中间那个数是一千四百八十四点七三毫秒，恰好来自最后一次启动。现在回头看第一格，第一轮反而只花了一千三百多毫秒。这组记录提醒我们，后面三次有机会复用文件缓存，却没有保证更快。保留原始顺序，才能继续对照每轮负载，找出波动可能发生在哪里。", "code": "from statistics import median\nr = [1374.42, 1708.15, 1484.73]\nprint(sorted(r))\nprint(median(r))", "quiz": ["把最慢的一次改为三千毫秒，中位数会怎样？", ["保持不变", "跟着翻倍", "也变成三千"], 0, "最大的值仍然排在最后，中间位置没有改变。"], "note": "最大的值仍然排在最后，中间位置没有改变。"}, {"title": "从启动算到答案", "name": "从启动算到答案", "text": "假设服务一就绪，前台立即发问，周末几点开门。第三格用第一轮的数据，分别算从拉起模型进程到看到第一段正文、到拿到完整答案有多久。启动用了一千三百多毫秒，第一段再等五百多毫秒，合起来接近一点九秒。完整请求用时已经包含等待第一段的时间，所以只和启动时间相加，得到两千零八十一点七毫秒。这个加法忽略两段之间的调度间隙，也没有计算电脑从关机到开机的时间。", "code": "ready = 1310.72\nfirst = 579.14\ncomplete = 770.98\nprint(round(ready + first, 2))\nprint(round(ready + complete, 2))", "quiz": ["把三个时间全部相加，会重复计算哪一段？", ["发问到首段", "关机到开机", "进程启动"], 0, "完整请求涵盖首段等待，再加首段时间就多算了一次。"], "note": "完整请求涵盖首段等待，再加首段时间就多算了一次。"}, {"title": "进程留着再问四次", "name": "进程留着再问四次", "text": "再看工程里同一个进程连续问答的记录。这回先把服务启动好，此后连续问四遍相同的问题，中间没有重启。第四格列出每次从发问到完整结束的时间，最短接近一千四百八十毫秒，最长一千六百八十六毫秒。两次相差两百多毫秒，说明复用进程也会有波动。注意别拿这四个数和第一格的就绪时间直接比快慢，一组在等完整回答，另一组在等模型服务准备好接单。", "code": "times = [1505.86, 1558.37,\n         1686.00, 1479.96]\nprint(min(times), max(times))\nprint(round(max(times)-min(times),2))", "quiz": ["同一进程已经就绪，连续问四次需要重复计入几次启动时间？", ["一次", "四次", "零次"], 2, "计时从每次发问开始，进程在四次发问前已经就绪。"], "note": "计时从每次发问开始，进程在四次发问前已经就绪。"}, {"title": "给开馆预留时间", "name": "给开馆预留时间", "text": "店长要决定提前多久把服务拉起来。第五格用刚才四轮里最慢的就绪时间做一次排班练习，假设早一秒启动，顾客到店后还要等七百多毫秒，前台才能接单。再把提前量改成两秒，剩余等待变成零。这里归零的只是服务准备这一段，顾客仍然要等模型组织回答。这四次记录来自同一台电脑，样本很少，真实开馆时要先看健康检查，再发一道试问，失败就查公告或转人工。", "code": "r = [1310.72,1374.42,1708.15,1484.73]\nfor lead in [1000, 2000]:\n    wait = max(0, max(r) - lead)\n    print(lead, round(wait, 2))", "quiz": ["提前两秒启动，能承诺所有顾客都立刻拿到答案吗？", ["可以承诺", "只看硬盘", "不能承诺"], 2, "样本外仍有波动，服务准备好之后还有问答本身的耗时。"], "note": "样本外仍有波动，服务准备好之后还有问答本身的耗时。"}], "outputs": ["1310.72\n3", "[1374.42, 1484.73, 1708.15]\n1484.73", "1889.86\n2081.7", "1479.96 1686.0\n206.04", "1000 708.15\n2000 0"], "check": ["关掉进程再启动一次，是否已经证明磁盘缓存是冷的？", ["是，退出进程会清空所有缓存", "是，后启动的一定更快", "还要说明操作系统文件缓存和预热状态"], 2, "进程重启和缓存清空是两件事。只测到首轮与后续轮次时，保留这个描述，并列出每一次的计时边界。"]};
+const compute=x=>[((x+2.7)/4).toFixed(2)+' 秒','四轮均值受首轮影响。仅看后三轮，中位数始终为 0.90 秒。',(x+2.7)/10.7];
+const $=id=>document.getElementById(id);
+const put=(id,t)=>{$(id).textContent=t};
+const key='aiinfra28-step-'+data.n;
+const count=data.steps.length;
+const valid=i=>Number.isInteger(i)&&i>=0&&i<count;
+const chapters=document.querySelectorAll('.screen .chapters a');
+const fresh=()=>({right:[],page:0,choice:null});
+let state=fresh();
+try{
+ const old=JSON.parse(localStorage.getItem(key)||'{}');
+ if(valid(old.page))state.page=old.page;
+ if(Array.isArray(old.right))state.right=[...new Set(old.right.filter(valid))];
+ if(old.choice===data.check[2])state.choice=old.choice;
+}catch{}
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
+if(location.hostname==='ymf1234.github.io'){
+ $('article-link').href='https://github.com/ymf1234/ai-infra-labs/blob/main/articles/'+data.n+'.md';
+ $('guide').href='https://github.com/ymf1234/ai-infra-labs/blob/main/season28/lab/README.md';
+}
+const tabs=data.steps.map((s,i)=>{
+ const b=document.createElement('button');b.textContent=(i+1)+' '+s.name;
+ b.onclick=()=>draw(i);document.querySelector('.tabs').append(b);return b
+});
+function progress(){
+ tabs.forEach((b,i)=>{
+    b.setAttribute('aria-pressed',String(i===state.page));
+    b.classList.toggle('done',state.right.includes(i))
+ });
+ put('meter','已答对 '+state.right.length+' / '+count);
+ $('finish').hidden=state.right.length<count;save()
+}
+function test(parent,feedback,question,previous,action){
+ const [title,options,key,why]=question;
+ const answers=$(parent),out=$(feedback);
+ answers.replaceChildren();out.hidden=true;
+ const buttons=options.map((t,i)=>{
+   const b=document.createElement('button'),a=document.createElement('b');
+   a.textContent=String.fromCharCode(65+i);b.append(a,document.createTextNode(t));
+   b.setAttribute('aria-pressed','false');
+   b.onclick=()=>{
+     const correct=i===key;
+     buttons.forEach((button,j)=>{
+        button.setAttribute('aria-pressed',String(j===i));
+        button.classList.toggle('miss',!correct&&i===j)
+     });
+     const label=document.createElement('strong');
+     label.textContent=correct?'答对了':'再想一想';
+     out.hidden=false;out.classList.toggle('wrong',!correct);out.replaceChildren(label,document.createTextNode(why));
+     if(correct)action(i);
+   };
+   answers.append(b);return b
+ });
+ if(previous)buttons[key].click()
+}
+function draw(i){
+ state.page=i;
+ const s=data.steps[i];
+ put('labno','第 '+(i+1)+' 格　/　可独立运行');put('topic',s.title);
+ put('source',s.code);put('explain',s.text);put('output',data.outputs[i]);put('qt',s.quiz[0]);
+ $('detail').open=false;$('check').open=false;$('replay').href=chapters[i+1].href;
+ put('next',i===count-1?'试试滑块 ↓':'下一步 →');
+ $('next').onclick=()=>{
+   if(i===count-1){$('case').scrollIntoView();return}
+   draw(i+1);$('practice').scrollIntoView()
+ };
+ test('answers','feedback',s.quiz,state.right.includes(i),()=>{
+    if(!state.right.includes(i))state.right.push(i);progress()
+ });
+ progress()
+}
+function calc(){
+ const x=$('knob').valueAsNumber;
+ const [value,why,f]=compute(x);
+ put('amount',x);put('figure',value);put('why',why);
+ $('fill').style.width=Math.min(1,Math.max(0,f))*100+'%';
+}
+function init(){
+ draw(state.page);
+ test('extra','response',data.check,state.choice===data.check[2],i=>{state.choice=i;save()});
+ $('knob').oninput=calc;calc()
+}
+$('reset').onclick=()=>{
+ if(!confirm('清除本课答题记录并恢复滑块初始值？'))return;
+ state=fresh();$('knob').value=$('knob').defaultValue;init()
+};
+init()
+
+</script></body></html>
