@@ -1,0 +1,627 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第三十七季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第三十七季目录</a>
+<h1>实验输出对照</h1>
+<p>这里对照 20 课的 100 格 Python 算例。先运行对应笔记本，再展开代码。完整实验条件请阅读配套工程指南。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-721">第 721 课　列出离线可答与必须联网的业务</option><option value="lesson-722">第 722 课　为一台前台电脑分配内存预算</option><option value="lesson-723">第 723 课　把模型索引和语音包做成版本清单</option><option value="lesson-724">第 724 课　接入咨询分类器与文字输入</option><option value="lesson-725">第 725 课　完成第一次带出处的本地问答</option><option value="lesson-726">第 726 课　把流式识别接入公告检索</option><option value="lesson-727">第 727 课　用本地模型从候选公告生成答复</option><option value="lesson-728">第 728 课　遇到团体票报价调用独立计价器</option><option value="lesson-729">第 729 课　让顾客在播报中改口</option><option value="lesson-730">第 730 课　用一条追踪记录串起整段对话</option><option value="lesson-731">第 731 课　断网冷启动找出遗漏的在线依赖</option><option value="lesson-732">第 732 课　过期公告能不能继续作答</option><option value="lesson-733">第 733 课　查不到实时余位时怎样避免误承诺</option><option value="lesson-734">第 734 课　模型内存不足时退回检索原文</option><option value="lesson-735">第 735 课　语音组件退出后保留文字服务</option><option value="lesson-736">第 736 课　恢复网络后核对公告版本</option><option value="lesson-737">第 737 课　索引更新到一半断电如何回退</option><option value="lesson-738">第 738 课　回放两位顾客交替咨询的记录</option><option value="lesson-739">第 739 课　让另一台电脑照着手册复现演示</option><option value="lesson-740">第 740 课　第三十七季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-721"><div class="eyebrow">第 721 课　列出离线可答与必须联网的业务</div><h2>列出离线可答与必须联网的业务</h2><p>给前台写一份离线业务清单，明确每项答复需要什么证据，谁能确认业务完成。</p><a href="../classrooms/721/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-721-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先把请求按后果分开</h3><details><summary>查看第 1 格代码</summary><pre class="code">items=[&quot;闭馆&quot;,&quot;报价&quot;,&quot;余位&quot;,
+       &quot;预约&quot;,&quot;支付&quot;,&quot;年卡&quot;]
+local={&quot;闭馆&quot;,&quot;报价&quot;}
+for name in items[:3]:
+    print(name,name in local)</pre></details><pre>闭馆 True
+报价 True
+余位 False</pre><p><strong>随堂题解析</strong>　营业时间说明球馆何时开放，只有能反映最新分配情况的库存记录才支持余量判断。</p></section>
+<section><h3><b>02</b>给试算单留一句提醒</h3><details><summary>查看第 2 格代码</summary><pre class="code">adult,student=5,5
+gross=30*adult+15*student
+off=3*(adult+student)
+print(gross-off,&quot;元&quot;)
+print(&quot;未核实余位，未出票&quot;)</pre></details><pre>195 元
+未核实余位，未出票</pre><p><strong>随堂题解析</strong>　计算正确只能说明这组人数按示例规则要多少钱，无法证明售票系统已经分配场地或收到款项。</p></section>
+<section><h3><b>03</b>把余位和交易分开看</h3><details><summary>查看第 3 格代码</summary><pre class="code">rw={&quot;余位&quot;:&quot;读取&quot;,
+    &quot;预约&quot;:&quot;占用&quot;,
+    &quot;支付&quot;:&quot;扣款&quot;}
+for k,v in rw.items():
+    print(k,v)</pre></details><pre>余位 读取
+预约 占用
+支付 扣款</pre><p><strong>随堂题解析</strong>　本季服务没有交易写入功能，也没有待发送订单，恢复网络后只能按流程另行核实顾客需求。</p></section>
+<section><h3><b>04</b>留出没有资料的一类</h3><details><summary>查看第 4 格代码</summary><pre class="code">supported={&quot;周末闭馆&quot;,&quot;团体报价&quot;}
+q=&quot;年卡价格&quot;
+online=True
+print(q in supported,online)</pre></details><pre>False True</pre><p><strong>随堂题解析</strong>　年卡与单次票有不同的定价依据，修好网络本身不会给本地资料库增加一条年卡公告。</p></section>
+<section><h3><b>05</b>核对六次实际回放</h3><details><summary>查看第 5 格代码</summary><pre class="code">states=[&quot;原文&quot;,&quot;试算&quot;,&quot;待核实&quot;,
+        &quot;待核实&quot;,&quot;待核实&quot;,&quot;未覆盖&quot;]
+print(states.count(&quot;待核实&quot;))
+print(len(states))</pre></details><pre>3
+6</pre><p><strong>随堂题解析</strong>　先检查完整请求能保留后半句的交易意图，避免顾客听到一个肯定回答就误以为已经订好了。</p></section>
+</article>
+<article id="lesson-722"><div class="eyebrow">第 722 课　为一台前台电脑分配内存预算</div><h2>为一台前台电脑分配内存预算</h2><p>把硬盘文件、进程驻留和预留空间分开记，算出哪一步应该保留文字服务、暂缓加载生成模型。</p><a href="../classrooms/722/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-722-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从字节换回同一种单位</h3><details><summary>查看第 1 格代码</summary><pre class="code">n=491400032
+print(round(n/10**6,2))
+print(round(n/2**20,2))</pre></details><pre>491.4
+468.64</pre><p><strong>随堂题解析</strong>　它们描述同一份模型文件，统一计量方式才能与后面的内存额度比较，累加会把文件算两次。</p></section>
+<section><h3><b>02</b>算齐语音组件的材料</h3><details><summary>查看第 2 格代码</summary><pre class="code">sizes=[26342340,13366,
+       53517430,655,6837671]
+print(sum(sizes))
+print(round(sum(sizes)/2**20,2))</pre></details><pre>86711462
+82.69</pre><p><strong>随堂题解析</strong>　这套合成配置显式使用词典，识别和合成各自加载不同文件，要分开做测试才能定位缺失项。</p></section>
+<section><h3><b>03</b>先给系统留出余量</h3><details><summary>查看第 3 格代码</summary><pre class="code">total=4096
+system=2048
+reserve=512
+print(total-system-reserve)</pre></details><pre>1536</pre><p><strong>随堂题解析</strong>　在总量固定的课堂预算里，每多留一个单位给突发任务，常驻服务可以提前占用的空间就少一个单位。</p></section>
+<section><h3><b>04</b>安排必要功能的启动顺序</h3><details><summary>查看第 4 格代码</summary><pre class="code">pool=1536
+speech,app=512,256
+room=pool-speech-app
+print(room,room&gt;=768)
+print(room-1&gt;=768)</pre></details><pre>768 True
+False</pre><p><strong>随堂题解析</strong>　从一千五百三十六里依次扣除六百四十和二百五十六，剩下的额度已经低于示例加载门槛。</p></section>
+<section><h3><b>05</b>验收时寻找真正的峰值</h3><details><summary>查看第 5 格代码</summary><pre class="code">samples=[420,630,580]
+print(samples[-1],max(samples))
+print(768-max(samples))</pre></details><pre>580 630
+138</pre><p><strong>随堂题解析</strong>　峰值可能在初始化或生成期间出现，结束后缓冲区可能已释放，单点观测不能说明整个运行周期的最高需求。</p></section>
+</article>
+<article id="lesson-723"><div class="eyebrow">第 723 课　把模型索引和语音包做成版本清单</div><h2>把模型、索引和语音包做成版本清单</h2><p>制作带相对路径、字节数和内容摘要的交接清单，在模型启动前发现缺件、错件和混用旧版本。</p><a href="../classrooms/723/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-723-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>检查同名文件的目录</h3><details><summary>查看第 1 格代码</summary><pre class="code">names=[&quot;asr/model.int8.onnx&quot;,
+       &quot;tts/model.int8.onnx&quot;]
+base=[p.split(&quot;/&quot;)[-1] for p in names]
+print(len(set(names)),len(set(base)))</pre></details><pre>2 1</pre><p><strong>随堂题解析</strong>　两条路径的目录部分不同，保留目录才能让两个组件各自找到对应的文件。</p></section>
+<section><h3><b>02</b>先查缺件再启动</h3><details><summary>查看第 2 格代码</summary><pre class="code">need={&quot;模型&quot;,&quot;符号表&quot;,&quot;词典&quot;}
+have={&quot;模型&quot;,&quot;符号表&quot;}
+print(sorted(need-have))
+print(need&lt;=have)</pre></details><pre>[&#x27;词典&#x27;]
+False</pre><p><strong>随堂题解析</strong>　存在性检查能发现漏带的文件，同名旧文件也能通过这一关，后面还要验证长度和内容。</p></section>
+<section><h3><b>03</b>造一个等长的错件</h3><details><summary>查看第 3 格代码</summary><pre class="code">a=&quot;周末十点&quot;.encode()
+b=&quot;周末九点&quot;.encode()
+print(len(a),len(b))
+print(a==b)</pre></details><pre>12 12
+False</pre><p><strong>随堂题解析</strong>　这两个汉字编码后的长度相同，替换后整个短句的字节总数也相同，按长度无法区别。</p></section>
+<section><h3><b>04</b>核对整份内容的摘要</h3><details><summary>查看第 4 格代码</summary><pre class="code">import hashlib
+def mark(s):
+    b=s.encode()
+    return hashlib.sha256(b).hexdigest()
+print(mark(&quot;十点&quot;)==mark(&quot;九点&quot;))
+print(len(mark(&quot;十点&quot;)))</pre></details><pre>False
+64</pre><p><strong>随堂题解析</strong>　先从独立可信渠道取得期望值，才能用它检查搬运过来的内容是否与交接时一致。</p></section>
+<section><h3><b>05</b>分开清点三组材料</h3><details><summary>查看第 5 格代码</summary><pre class="code">groups={&quot;核心&quot;:10,&quot;语音&quot;:5,&quot;生成&quot;:1}
+print(sum(groups.values()))
+print(groups[&quot;核心&quot;]+groups[&quot;语音&quot;])</pre></details><pre>16
+15</pre><p><strong>随堂题解析</strong>　核心回放和神经模型联测依赖不同，完整联测所需的外部权重也要逐一核实。</p></section>
+</article>
+<article id="lesson-724"><div class="eyebrow">第 724 课　接入咨询分类器与文字输入</div><h2>接入咨询分类器与文字输入</h2><p>接入前季训练的小分类器，用完整请求、可支持的问法和模型提示共同决定去哪里查资料。</p><a href="../classrooms/724/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-724-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>保留清洗前后的句子</h3><details><summary>查看第 1 格代码</summary><pre class="code">import re
+raw=&quot;请问 周末几点关门？&quot;
+q=re.sub(r&quot;[ ？]&quot;,&quot;&quot;,raw)
+print(q,len(q))</pre></details><pre>请问周末几点关门 8</pre><p><strong>随堂题解析</strong>　去掉空格与问号后，礼貌用语请问仍然保留，加上周末几点关门一共八个字。</p></section>
+<section><h3><b>02</b>辨认未知字与补齐位置</h3><details><summary>查看第 2 格代码</summary><pre class="code">ids=[1,1,25,48,16,54,15,71]
+ids+= [0]*(12-len(ids))
+print(len(ids))
+print(ids.count(1),ids.count(0))</pre></details><pre>12
+2 4</pre><p><strong>随堂题解析</strong>　一表示输入里确有一个词表未收录的字，零表示这个位置已经没有输入文字。</p></section>
+<section><h3><b>03</b>从四个分数中找建议</h3><details><summary>查看第 3 格代码</summary><pre class="code">labels=[&quot;营业时间&quot;,&quot;票务&quot;,
+        &quot;预约&quot;,&quot;失物招领&quot;]
+y=[6.8075,-1.8992,-1.7033,-1.2235]
+i=y.index(max(y))
+print(i,labels[i])</pre></details><pre>0 营业时间</pre><p><strong>随堂题解析</strong>　最大值只提供位置编号，最后显示哪个名称取决于当前标签表在那个位置放了什么。</p></section>
+<section><h3><b>04</b>让完整请求先过一遍</h3><details><summary>查看第 4 格代码</summary><pre class="code">s=&quot;周末几点关门顺便订个场&quot;
+hint=&quot;营业时间&quot;
+route=&quot;实时&quot; if &quot;订&quot; in s else hint
+print(hint,route)</pre></details><pre>营业时间 实时</pre><p><strong>随堂题解析</strong>　先检查完整输入可以保留尾部要求，截断后的模型输入已经无法恢复被剪掉的部分。</p></section>
+<section><h3><b>05</b>给不支持的问法留出口</h3><details><summary>查看第 5 格代码</summary><pre class="code">known={&quot;周末几点关门&quot;,&quot;失物招领在哪里&quot;}
+q=&quot;十七号场地在哪里&quot;
+print(&quot;票务&quot;)
+print(&quot;查公告&quot; if q in known else &quot;人工&quot;)</pre></details><pre>票务
+人工</pre><p><strong>随堂题解析</strong>　分类器能输出标签不代表资料库有对应事实，只有明确收录并且编号相符的公告才可直接使用。</p></section>
+</article>
+<article id="lesson-725"><div class="eyebrow">第 725 课　完成第一次带出处的本地问答</div><h2>完成第一次带出处的本地问答</h2><p>从文字请求查到唯一适用的公告，让顾客听见完整原文，也让值班员能找到对应版本和出处。</p><a href="../classrooms/725/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-725-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把顾客的词换成检索词</h3><details><summary>查看第 1 格代码</summary><pre class="code">days={&quot;周六&quot;:&quot;周末&quot;,&quot;周日&quot;:&quot;周末&quot;}
+verbs={&quot;关门&quot;:&quot;闭馆&quot;,&quot;打烊&quot;:&quot;闭馆&quot;}
+key=days[&quot;周六&quot;]+verbs[&quot;关门&quot;]
+print(key)</pre></details><pre>周末闭馆</pre><p><strong>随堂题解析</strong>　工作日和周末各有一张作息表，日期条件会改变答案，需要先向顾客问清楚。</p></section>
+<section><h3><b>02</b>从索引取出两条编号</h3><details><summary>查看第 2 格代码</summary><pre class="code">index={&quot;周末闭馆&quot;:[&quot;N01&quot;,&quot;N12&quot;],
+       &quot;工作日闭馆&quot;:[&quot;N06&quot;]}
+print(index.get(&quot;周末闭馆&quot;,[]))
+print(index.get(&quot;周末开门&quot;,[]))</pre></details><pre>[&#x27;N01&#x27;, &#x27;N12&#x27;]
+[]</pre><p><strong>随堂题解析</strong>　没有记录和明确写着不开放有不同含义，资料未覆盖时必须另找依据。</p></section>
+<section><h3><b>03</b>用前台所属场馆筛选</h3><details><summary>查看第 3 格代码</summary><pre class="code">rows=[(&quot;N12&quot;,&quot;西馆&quot;,20),
+      (&quot;N01&quot;,&quot;东馆&quot;,22)]
+east=[r for r in rows if r[1]==&quot;东馆&quot;]
+print(rows[0][2],east[0][2])</pre></details><pre>20 22</pre><p><strong>随堂题解析</strong>　限制场馆是业务条件，时间更晚或位置靠前都只是当前样例的巧合。</p></section>
+<section><h3><b>04</b>遇到冲突先停下来</h3><details><summary>查看第 4 格代码</summary><pre class="code">for ids in [[],[&quot;N01&quot;],
+            [&quot;N01&quot;,&quot;N13&quot;]]:
+    ok=len(ids)==1
+    print(len(ids),ok)</pre></details><pre>0 False
+1 True
+2 False</pre><p><strong>随堂题解析</strong>　当前程序没有定义多份公告谁优先，候选数不等于一就不能自行选定一份。</p></section>
+<section><h3><b>05</b>把依据随答复一起交出</h3><details><summary>查看第 5 格代码</summary><pre class="code">reply={&quot;source&quot;:&quot;N01&quot;,&quot;version&quot;:7,
+       &quot;minute&quot;:30,&quot;time&quot;:&quot;22:00&quot;}
+print(reply[&quot;source&quot;],reply[&quot;version&quot;])
+print(reply[&quot;minute&quot;],reply[&quot;time&quot;])</pre></details><pre>N01 7
+30 22:00</pre><p><strong>随堂题解析</strong>　编号定位到具体条目，版本才能把这条记录固定到回答时所用的那一次发布。</p></section>
+</article>
+<article id="lesson-726"><div class="eyebrow">第 726 课　把流式识别接入公告检索</div><h2>把流式识别接入公告检索</h2><p>将本地语音识别接到文字前台，区分音频位置、中间识别和最终提交三个概念。</p><a href="../classrooms/726/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-726-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从文件取得采样数据</h3><details><summary>查看第 1 格代码</summary><pre class="code">rate=16000
+samples=64160
+width=2
+pcm=samples*width
+print(pcm,128364-pcm)</pre></details><pre>128320 44</pre><p><strong>随堂题解析</strong>　文件还有描述格式等额外内容，按格式读取才能取得正确的采样序列。</p></section>
+<section><h3><b>02</b>把声音切成小包</h3><details><summary>查看第 2 格代码</summary><pre class="code">samples=16000*20//1000
+size=samples*2
+print(samples,size)
+print(divmod(128320,size))</pre></details><pre>320 640
+(200, 320)</pre><p><strong>随堂题解析</strong>　六百四十是每包字节数，除以每个采样点占用的两个字节得到三百二十。</p></section>
+<section><h3><b>03</b>把变化点标在输入上</h3><details><summary>查看第 3 格代码</summary><pre class="code">points=[800,1440,2080]
+for t in points:
+    print(t,t//20)</pre></details><pre>800 40
+1440 72
+2080 104</pre><p><strong>随堂题解析</strong>　回放根据累计采样数换算输入位置，若要测真实等待还需要单独记录时钟。</p></section>
+<section><h3><b>04</b>等到识别器明确结束</h3><details><summary>查看第 4 格代码</summary><pre class="code">events=[(&quot;变化&quot;,&quot;请问周末几&quot;),
+        (&quot;变化&quot;,&quot;请问周末几点关门&quot;),
+        (&quot;结束&quot;,&quot;请问周末几点关门&quot;)]
+sent=[s for tag,s in events if tag==&quot;结束&quot;]
+print(len(sent),sent[0])</pre></details><pre>1 请问周末几点关门</pre><p><strong>随堂题解析</strong>　中间文字允许修订，结束事件才产生一条正式请求，能避免重复查询或提前选择动作。</p></section>
+<section><h3><b>05</b>复用文字入口和出处</h3><details><summary>查看第 5 格代码</summary><pre class="code">q=&quot;请问周末几点关门&quot;
+key=&quot;周末闭馆&quot; if q.endswith(&quot;关门&quot;) else &quot;&quot;
+index={&quot;周末闭馆&quot;:&quot;N01&quot;}
+print(index.get(key,&quot;人工&quot;))</pre></details><pre>N01</pre><p><strong>随堂题解析</strong>　输入文字已经一致，接下来要比较场馆、资料版本和实际选择路径，播放设备无法改变检索结果。</p></section>
+</article>
+<article id="lesson-727"><div class="eyebrow">第 727 课　用本地模型从候选公告生成答复</div><h2>用本地模型从候选公告生成答复</h2><p>把量化模型接在候选公告之后，检查实际生成内容、结束原因和最终采用的文字。</p><a href="../classrooms/727/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-727-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>只发送选中的材料</h3><details><summary>查看第 1 格代码</summary><pre class="code">docs={&quot;N01&quot;:&quot;东馆周末晚上十点闭馆。&quot;,
+      &quot;N12&quot;:&quot;西馆周末晚上八点闭馆。&quot;}
+selected=&quot;N01&quot;
+msg=&quot;完整抄写公告：&quot;+docs[selected]
+print(&quot;东馆&quot; in msg,&quot;西馆&quot; in msg)</pre></details><pre>True False</pre><p><strong>随堂题解析</strong>　模型接收到的依据已经错了，只有追到选材环节才能判断为什么使用了另一家场馆的作息表。</p></section>
+<section><h3><b>02</b>读懂一次真实请求</h3><details><summary>查看第 2 格代码</summary><pre class="code">prompt=48
+output=9
+limit=40
+print(prompt+output,output&lt;limit)</pre></details><pre>57 True</pre><p><strong>随堂题解析</strong>　程序给生成部分单独设了上限，提示消息已经占用的词元另外记录。</p></section>
+<section><h3><b>03</b>找出改写发生的位置</h3><details><summary>查看第 3 格代码</summary><pre class="code">doc=&quot;东馆周末晚上十点闭馆。&quot;
+raw=&quot;东馆周末晚上十点关门。&quot;
+print(doc==raw)
+print(doc[-3:],raw[-3:])</pre></details><pre>False
+闭馆。 关门。</pre><p><strong>随堂题解析</strong>　本课检查的是逐字引用，近义词也属于改写，最终展示的原文仍保留公告里的闭馆二字。</p></section>
+<section><h3><b>04</b>核对服务的结束标记</h3><details><summary>查看第 4 格代码</summary><pre class="code">doc=&quot;东馆失物招领在东门。&quot;
+for end in [&quot;stop&quot;,&quot;length&quot;]:
+    text=doc
+    ok=end==&quot;stop&quot; and text==doc
+    print(end,ok)</pre></details><pre>stop True
+length False</pre><p><strong>随堂题解析</strong>　长度限制提示生成可能被截断，已知原文可以直接使用，没有必要继续拼接猜测内容。</p></section>
+<section><h3><b>05</b>逐条核对收益和代价</h3><details><summary>查看第 5 格代码</summary><pre class="code">accepted=[False,True,True]
+latency=[724.58,755.26,1369.04]
+print(sum(accepted),len(accepted))
+print(round(sum(latency),2))</pre></details><pre>2 3
+2848.88</pre><p><strong>随堂题解析</strong>　原文在检索时已经拿到，重复生成也不能增加这项任务允许交付的事实。</p></section>
+</article>
+<article id="lesson-728"><div class="eyebrow">第 728 课　遇到团体票报价调用独立计价器</div><h2>遇到团体票报价，调用独立计价器</h2><p>把团体票交给独立计价函数，逐项检查人数、优惠门槛、票种和金额，防止用总价代替验收。</p><a href="../classrooms/728/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-728-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先检查名单格式</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows=[[9,0,1],[True,0,1],[9,-1,0]]
+for row in rows:
+    ok=all(type(x) is int and x&gt;=0
+           for x in row)
+    print(ok)</pre></details><pre>True
+False
+False</pre><p><strong>随堂题解析</strong>　在这门语言里真假值能参与一些整数运算，明确限定整数类型才能避免误把界面开关当成人数。</p></section>
+<section><h3><b>02</b>分开计算进场和付费</h3><details><summary>查看第 2 格代码</summary><pre class="code">adult,student,free=7,4,2
+paid=adult+student
+face=30*adult+15*student
+print(paid+free,paid)
+print(face)</pre></details><pre>13 11
+270</pre><p><strong>随堂题解析</strong>　成人和学生都付费，两位免票者虽然入场，却不计入团体优惠的人数。</p></section>
+<section><h3><b>03</b>把第十个人单独测一次</h3><details><summary>查看第 3 格代码</summary><pre class="code">for n in [9,10,11]:
+    off=3*n if n&gt;=10 else 0
+    kind=&quot;G&quot; if n&gt;=10 else &quot;S&quot;
+    print(kind,n,off)</pre></details><pre>S 9 0
+G 10 30
+G 11 33</pre><p><strong>随堂题解析</strong>　恰好等于门槛时两种写法给出不同判断，门槛两边的结果仍可能正确。</p></section>
+<section><h3><b>04</b>逐栏核实相同的金额</h3><details><summary>查看第 4 格代码</summary><pre class="code">a=(&quot;S&quot;,9,270,0,270)
+b=(&quot;G&quot;,10,300,30,270)
+print(a[-1]==b[-1])
+print([i for i in range(5) if a[i]!=b[i]])</pre></details><pre>True
+[0, 1, 2, 3]</pre><p><strong>随堂题解析</strong>　五个字段里只有最终金额碰巧相等，票种、付费人数、原价和优惠金额都不同。</p></section>
+<section><h3><b>05</b>把报价与出票拆开</h3><details><summary>查看第 5 格代码</summary><pre class="code">face,discount=270,33
+due=face-discount
+writes=0
+print(&quot;预估&quot;,due,&quot;元&quot;)
+print(&quot;写入&quot;,writes)</pre></details><pre>预估 237 元
+写入 0</pre><p><strong>随堂题解析</strong>　试算没有写入订单或收款系统，报价金额和真实成交状态需要分别核实。</p></section>
+</article>
+<article id="lesson-729"><div class="eyebrow">第 729 课　让顾客在播报中改口</div><h2>让顾客在播报中改口</h2><p>用会话和轮次控制声音出口，验证改口之前的声音能留下，改口以后的旧包不会再插进新答案。</p><a href="../classrooms/729/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-729-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先画两条声音的长度</h3><details><summary>查看第 1 格代码</summary><pre class="code">first=66132
+second=96082
+print(first/32000)
+print(round(second/32000,3))</pre></details><pre>2.066625
+3.003</pre><p><strong>随堂题解析</strong>　单声道每秒消耗三万二千个字节，九万六千多字节换算后约为三秒。</p></section>
+<section><h3><b>02</b>找出已经送出的前缀</h3><details><summary>查看第 2 格代码</summary><pre class="code">cut_ms=400
+size=cut_ms*32
+print(size,size//640)
+print(66132-size)</pre></details><pre>12800 20
+53332</pre><p><strong>随堂题解析</strong>　从第一段采样总量扣掉前四百毫秒已经送出的部分，余下的才是准备丢弃的旧声音。</p></section>
+<section><h3><b>03</b>为改口分配下一轮号码</h3><details><summary>查看第 3 格代码</summary><pre class="code">latest={&quot;甲&quot;:1}
+old=(&quot;甲&quot;,1)
+latest[&quot;甲&quot;]+=1
+new=(&quot;甲&quot;,2)
+for who,n in [old,new]:
+    print(n==latest[who])</pre></details><pre>False
+True</pre><p><strong>随堂题解析</strong>　尚未完成的任务仍能在清空之后送来旧内容，在真正写入前检查所属轮次才能挡住它。</p></section>
+<section><h3><b>04</b>重建改口后的实际录音</h3><details><summary>查看第 4 格代码</summary><pre class="code">kept=12800
+late=53332
+fresh=96082
+out=kept+fresh
+print(out)
+print(out+late)</pre></details><pre>108882
+162214</pre><p><strong>随堂题解析</strong>　长度无法描述每一个片段放在什么位置，用旧前缀加完整新回答作为参照才能检查顺序。</p></section>
+<section><h3><b>05</b>分开记录合成和播放</h3><details><summary>查看第 5 格代码</summary><pre class="code">build_ms=[6482.67,11917.1]
+play_ms=108882/32
+print(round(sum(build_ms),2))
+print(round(play_ms,2))</pre></details><pre>18399.77
+3402.56</pre><p><strong>随堂题解析</strong>　提前准备的两段声音省略了实时识别和合成等待，现场设备还会引入缓冲与回声。</p></section>
+</article>
+<article id="lesson-730"><div class="eyebrow">第 730 课　用一条追踪记录串起整段对话</div><h2>用一条追踪记录串起整段对话</h2><p>把同一轮对话的音频、文字、公告、合成和实际写入串起来，找到内容在哪一步发生变化。</p><a href="../classrooms/730/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-730-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先确定是哪位顾客哪一轮</h3><details><summary>查看第 1 格代码</summary><pre class="code">events=[(&quot;A&quot;,1,&quot;输入&quot;),(&quot;B&quot;,1,&quot;输入&quot;),
+        (&quot;A&quot;,2,&quot;改口&quot;),(&quot;A&quot;,1,&quot;旧尾包&quot;)]
+for who,n,event in events:
+    if (who,n)==(&quot;A&quot;,1):
+        print(event)</pre></details><pre>输入
+旧尾包</pre><p><strong>随堂题解析</strong>　轮次只在各自的会话里递增，必须把会话身份和轮次组合起来才能定位这一轮。</p></section>
+<section><h3><b>02</b>从声音查到选择的路线</h3><details><summary>查看第 2 格代码</summary><pre class="code">reference=&quot;请问周末几点关门&quot;
+final=&quot;请问周末几点关门&quot;
+hint=&quot;营业时间&quot;
+route=&quot;周末闭馆&quot;
+print(reference==final)
+print(hint,route)</pre></details><pre>True
+营业时间 周末闭馆</pre><p><strong>随堂题解析</strong>　开门和关门属于同一个时间大类，必须比较动作词才能区分顾客实际想问哪件事。</p></section>
+<section><h3><b>03</b>检查采用了哪份输出</h3><details><summary>查看第 3 格代码</summary><pre class="code">raw=&quot;东馆周末晚上十点关门。&quot;
+shown=&quot;东馆周末晚上十点闭馆。&quot;
+spoken=&quot;东馆周末晚上十点闭馆。&quot;
+print(raw==shown,shown==spoken)</pre></details><pre>False True</pre><p><strong>随堂题解析</strong>　系统可能在候选生成后退回原文，只有最终答复才是语音组件应当朗读的内容。</p></section>
+<section><h3><b>04</b>核实出口交付的声音</h3><details><summary>查看第 4 格代码</summary><pre class="code">made=66132
+sent=12800
+print(round(sent/made*100,1))
+print(sent/32000)</pre></details><pre>19.4
+0.4</pre><p><strong>随堂题解析</strong>　合成完成和出口接收是两件事，真实设备还要检查播放队列及扬声器。</p></section>
+<section><h3><b>05</b>决定交班时保留哪些字段</h3><details><summary>查看第 5 格代码</summary><pre class="code">row={&quot;trace&quot;:&quot;A-1&quot;,&quot;source&quot;:&quot;N01&quot;,
+     &quot;version&quot;:7,&quot;raw&quot;:&quot;模拟对白&quot;}
+keep=[&quot;trace&quot;,&quot;source&quot;,&quot;version&quot;]
+safe={k:row[k] for k in keep}
+print(list(safe))</pre></details><pre>[&#x27;trace&#x27;, &#x27;source&#x27;, &#x27;version&#x27;]</pre><p><strong>随堂题解析</strong>　程序只复制保留清单中明确列出的字段，新增项要经过选择才会出现在摘要里。</p></section>
+</article>
+<article id="lesson-731"><div class="eyebrow">第 731 课　断网冷启动找出遗漏的在线依赖</div><h2>断网冷启动，找出遗漏的在线依赖</h2><p>在单个实验进程和它的子进程上限制外连，从新进程开始验证本地组件，并记录仍然没有覆盖的条件。</p><a href="../classrooms/731/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-731-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>定义冷启动的范围</h3><details><summary>查看第 1 格代码</summary><pre class="code">steps=[&quot;新进程&quot;,&quot;新服务&quot;,&quot;新输出目录&quot;]
+untested=[&quot;整机重启&quot;,&quot;清空系统文件缓存&quot;]
+print(len(steps),len(untested))</pre></details><pre>3 2</pre><p><strong>随堂题解析</strong>　新进程会重建服务状态，系统仍可能保留文件缓存，连开机条件都不同就不能直接比较速度。</p></section>
+<section><h3><b>02</b>保留组件之间的本机连接</h3><details><summary>查看第 2 格代码</summary><pre class="code">targets=[&quot;127.0.0.1&quot;,&quot;192.0.2.1&quot;]
+for host in targets:
+    print(host,host==&quot;127.0.0.1&quot;)</pre></details><pre>127.0.0.1 True
+192.0.2.1 False</pre><p><strong>随堂题解析</strong>　两个本地进程通过回环接口交换问题和回答，限制外连时仍需保留这条通路。</p></section>
+<section><h3><b>03</b>检查限制确实生效</h3><details><summary>查看第 3 格代码</summary><pre class="code">import errno
+code=1
+print(errno.errorcode[code])
+print(code in (errno.EPERM,errno.EACCES))</pre></details><pre>EPERM
+True</pre><p><strong>随堂题解析</strong>　超时可能有多种原因，权限错误与本机访问成功一起出现，才更清楚地说明本次限制的范围。</p></section>
+<section><h3><b>04</b>让附加采样失败时仍可回答</h3><details><summary>查看第 4 格代码</summary><pre class="code">raw=&quot;七十号场地在二楼。&quot;
+rss=None
+print(bool(raw))
+print(rss is None)</pre></details><pre>True
+True</pre><p><strong>随堂题解析</strong>　辅助观测失败不等于模型未工作，保留空值和对应环境才能避免混淆不同轮次的测量结果。</p></section>
+<section><h3><b>05</b>查看整轮实测的范围</h3><details><summary>查看第 5 格代码</summary><pre class="code">elapsed_ms=35614.54
+generated=3
+spoken=2
+print(round(elapsed_ms/1000,2))
+print(generated,spoken)</pre></details><pre>35.61
+3 2</pre><p><strong>随堂题解析</strong>　计时覆盖多个阶段和故障练习，只有逐次记录服务请求才能估算现场顾客的等待。</p></section>
+</article>
+<article id="lesson-732"><div class="eyebrow">第 732 课　过期公告能不能继续作答</div><h2>过期公告能不能继续作答</h2><p>给公告版本设置可核对的生效和失效边界，在没有新材料时也能明确停止引用旧结论。</p><a href="../classrooms/732/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-732-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>决定哪一端包含等号</h3><details><summary>查看第 1 格代码</summary><pre class="code">start,end=0,60
+for minute in [-1,0,59,60]:
+    print(minute,start&lt;=minute&lt;end)</pre></details><pre>-1 False
+0 True
+59 True
+60 False</pre><p><strong>随堂题解析</strong>　这里采用起点包含、终点排除的区间，到达终点的一刻就必须停止引用。</p></section>
+<section><h3><b>02</b>别把两个时间混为一谈</h3><details><summary>查看第 2 格代码</summary><pre class="code">minute=59
+expires=60
+closing=22
+print(expires-minute)
+print(str(closing)+&quot;:00&quot;)</pre></details><pre>1
+22:00</pre><p><strong>随堂题解析</strong>　材料的有效期限和材料描述的营业时刻属于不同含义，查询时必须使用相同的时钟口径比较。</p></section>
+<section><h3><b>03</b>检查到期时返回的字段</h3><details><summary>查看第 3 格代码</summary><pre class="code">before={&quot;source&quot;:&quot;N01&quot;,&quot;state&quot;:&quot;原文&quot;}
+after={&quot;state&quot;:&quot;资料失效&quot;}
+for row in [before,after]:
+    print(row.get(&quot;source&quot;,&quot;无出处&quot;))</pre></details><pre>N01
+无出处</pre><p><strong>随堂题解析</strong>　版本号用于定位故障材料，只有重新获得有效的公告才能恢复对顾客的时间答复。</p></section>
+<section><h3><b>04</b>把语音缓存纳入检查</h3><details><summary>查看第 4 格代码</summary><pre class="code">cache={(7,&quot;N01&quot;):&quot;十点录音&quot;}
+for version,minute in [(7,59),(7,60),(8,60)]:
+    end={7:60,8:120}[version]
+    key=(version,&quot;N01&quot;)
+    print(minute&lt;end and key in cache)</pre></details><pre>True
+False
+False</pre><p><strong>随堂题解析</strong>　新旧作息可能不同，取缓存前至少要检查适用版本、原文和有效期。</p></section>
+<section><h3><b>05</b>留出时钟异常的出口</h3><details><summary>查看第 5 格代码</summary><pre class="code">def valid(t):
+    return type(t) is int and 0&lt;=t&lt;60
+for t in [30,None,True,&quot;30&quot;]:
+    print(valid(t))</pre></details><pre>True
+False
+False
+False</pre><p><strong>随堂题解析</strong>　一个格式正确的旧时间也能落进允许区间，单靠输入值无法分辨时钟是否已经偏离实际。</p></section>
+</article>
+<article id="lesson-733"><div class="eyebrow">第 733 课　查不到实时余位时怎样避免误承诺</div><h2>查不到实时余位时怎样避免误承诺</h2><p>区分上次观测、当前可用和已获预约，让缺少实时证据的请求停在可解释的人工核实状态。</p><a href="../classrooms/733/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-733-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>用两份账看见不确定性</h3><details><summary>查看第 1 格代码</summary><pre class="code">cached=3
+for taken in [0,2,3]:
+    actual=cached-taken
+    print(cached,actual)</pre></details><pre>3 3
+3 1
+3 0</pre><p><strong>随堂题解析</strong>　相同的旧记录可以对应多个现场状态，只说明上次读取时观察到了什么。</p></section>
+<section><h3><b>02</b>用空值保留未知含义</h3><details><summary>查看第 2 格代码</summary><pre class="code">for count in [None,0,3]:
+    if count is None:
+        print(&quot;未核实&quot;)
+    else:
+        print(&quot;已知&quot;,count)</pre></details><pre>未核实
+已知 0
+已知 3</pre><p><strong>随堂题解析</strong>　零和正数都是对当前数量的明确判断，缺少证据时不能任意选择其中一个。</p></section>
+<section><h3><b>03</b>识别夹在后半句的交易</h3><details><summary>查看第 3 格代码</summary><pre class="code">tests=[&quot;周末几点关门顺便订个场&quot;,
+       &quot;还有几个空场&quot;,&quot;能付款吗&quot;,&quot;今日余位&quot;]
+words=[&quot;订&quot;,&quot;空场&quot;,&quot;付款&quot;,&quot;余位&quot;]
+print([any(w in q for w in words)
+       for q in tests])</pre></details><pre>[True, True, True, True]</pre><p><strong>随堂题解析</strong>　前半句仍在询问营业时间，只有后半句表达了希望系统代为订场的要求。</p></section>
+<section><h3><b>04</b>检查回复中承诺了什么</h3><details><summary>查看第 4 格代码</summary><pre class="code">text=&quot;实时状态未核实，未预约，未收款。&quot;
+needed=[&quot;未核实&quot;,&quot;未预约&quot;,&quot;未收款&quot;]
+print(all(s in text for s in needed))
+print(&quot;已预约&quot; in text)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　稍后自动办理也会让顾客期待业务发生，检查一个词无法覆盖所有可能误导的表达。</p></section>
+<section><h3><b>05</b>核对程序有没有写入</h3><details><summary>查看第 5 格代码</summary><pre class="code">states=[&quot;待核实&quot;]*4
+writes=[0,0,0,0]
+print(states.count(&quot;待核实&quot;))
+print(sum(writes))</pre></details><pre>4
+0</pre><p><strong>随堂题解析</strong>　真正的写入可能由其他进程完成，要从权威记录和任务执行结果共同核实。</p></section>
+</article>
+<article id="lesson-734"><div class="eyebrow">第 734 课　模型内存不足时退回检索原文</div><h2>模型内存不足时退回检索原文</h2><p>把启动前的预算判断、生成异常和内容核对分开处理，让每条回退都带有可追查的原因与出处。</p><a href="../classrooms/734/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-734-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先画出不可跳过的步骤</h3><details><summary>查看第 1 格代码</summary><pre class="code">def safe(current,count):
+    return current and count==1
+for ok,n in [(True,1),(False,1),(True,2)]:
+    print(safe(ok,n))</pre></details><pre>True
+False
+False</pre><p><strong>随堂题解析</strong>　回退只能使用已知有效的出处，缺少依据时要停止给出具体时间。</p></section>
+<section><h3><b>02</b>在调用之前算额度</h3><details><summary>查看第 2 格代码</summary><pre class="code">threshold=768
+for room in [767,768,769]:
+    print(room,room&gt;=threshold)</pre></details><pre>767 False
+768 True
+769 True</pre><p><strong>随堂题解析</strong>　事前预算只决定是否尝试，实际运行时其他程序仍可能消耗空间。</p></section>
+<section><h3><b>03</b>在运行中注入异常</h3><details><summary>查看第 3 格代码</summary><pre class="code">def generate():
+    raise MemoryError()
+try:
+    reply=generate()
+except MemoryError:
+    reply=&quot;东馆周末晚上十点闭馆。&quot;
+print(reply)</pre></details><pre>东馆周末晚上十点闭馆。</pre><p><strong>随堂题解析</strong>　主动抛出异常可以重复检查控制流程，无法模拟操作系统在资源极度紧张时的全部行为。</p></section>
+<section><h3><b>04</b>区分没生成和生成错</h3><details><summary>查看第 4 格代码</summary><pre class="code">doc=&quot;东馆周末晚上十点闭馆。&quot;
+wrong=&quot;晚上九点&quot;
+reply=wrong if wrong==doc else doc
+print(wrong==doc)
+print(reply)</pre></details><pre>False
+东馆周末晚上十点闭馆。</pre><p><strong>随堂题解析</strong>　服务正常结束只说明拿到了候选，候选是否与公告相符还需要单独判断。</p></section>
+<section><h3><b>05</b>验证回退保留的证据</h3><details><summary>查看第 5 格代码</summary><pre class="code">reasons=[&quot;预算不足&quot;,&quot;生成不可用&quot;,&quot;生成未通过&quot;]
+sources=[&quot;N01&quot;]*3
+print(len(set(reasons)))
+print(len(set(sources)))</pre></details><pre>3
+1</pre><p><strong>随堂题解析</strong>　触发回退的故障可以不同，恢复出来的业务事实应与同一份已核实材料相符。</p></section>
+</article>
+<article id="lesson-735"><div class="eyebrow">第 735 课　语音组件退出后保留文字服务</div><h2>语音组件退出后保留文字服务</h2><p>隔离语音进程的故障，用一条退出后的真实文字请求检查前台还能提供哪些服务。</p><a href="../classrooms/735/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-735-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>画出文字服务的依赖</h3><details><summary>查看第 1 格代码</summary><pre class="code">voice={&quot;前台&quot;,&quot;识别&quot;,&quot;检索&quot;,&quot;合成&quot;}
+text={&quot;前台&quot;,&quot;检索&quot;}
+print(sorted(voice-text))
+print(&quot;识别&quot; in text)</pre></details><pre>[&#x27;合成&#x27;, &#x27;识别&#x27;]
+False</pre><p><strong>随堂题解析</strong>　输入和输出形式改变了，能够回答什么仍由有效的本地材料决定。</p></section>
+<section><h3><b>02</b>只结束自己的测试子进程</h3><details><summary>查看第 2 格代码</summary><pre class="code">import subprocess,sys
+cmd=[sys.executable,&quot;-c&quot;,
+     &quot;import os; os._exit(35)&quot;]
+r=subprocess.run(cmd)
+print(r.returncode)</pre></details><pre>35</pre><p><strong>随堂题解析</strong>　这个号码只在本实验里用于区分主动触发的语音退出，其他进程是否正常还需另外检查。</p></section>
+<section><h3><b>03</b>把下一条问题改成文字</h3><details><summary>查看第 3 格代码</summary><pre class="code">q=&quot;失物招领在哪里&quot;
+index={&quot;失物招领&quot;:&quot;N07&quot;}
+key=q.removesuffix(&quot;在哪里&quot;)
+print(key,index.get(key))</pre></details><pre>失物招领 N07</pre><p><strong>随堂题解析</strong>　新的查询需要找到另一份公告，旧的时间答复无法冒充正确的位置答复。</p></section>
+<section><h3><b>04</b>分开检查退出和可用性</h3><details><summary>查看第 4 格代码</summary><pre class="code">voice_exit=35
+reply={&quot;source&quot;:&quot;N07&quot;,&quot;writes&quot;:0}
+ok=reply.get(&quot;source&quot;)==&quot;N07&quot;
+print(voice_exit==35,ok)
+print(reply[&quot;writes&quot;])</pre></details><pre>True True
+0</pre><p><strong>随堂题解析</strong>　进程活着时也可能返回旧数据或错误提示，实际业务请求才能证明这一条文字路径仍然有效。</p></section>
+<section><h3><b>05</b>恢复时拦下迟到的结果</h3><details><summary>查看第 5 格代码</summary><pre class="code">old=(&quot;甲&quot;,1)
+keyboard=(&quot;甲&quot;,2)
+latest={&quot;甲&quot;:2}
+for who,n in [old,keyboard]:
+    print(n==latest[who])</pre></details><pre>False
+True</pre><p><strong>随堂题解析</strong>　实测有退出码和随后的文字响应，恢复流程的轮次判断是课堂扩展，还没有连接实际音频设备。</p></section>
+</article>
+<article id="lesson-736"><div class="eyebrow">第 736 课　恢复网络后核对公告版本</div><h2>恢复网络后核对公告版本</h2><p>从回环服务取得候选公告，对照可信清单、版本次序和适用时间，核对切换前后的顾客答复。</p><a href="../classrooms/736/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-736-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把联网和更新分开</h3><details><summary>查看第 1 格代码</summary><pre class="code">reachable=True
+fetched=True
+checked=False
+print(reachable and fetched)
+print(reachable and fetched and checked)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　传输成功只能说明取得了数据，还要检查来源、内容和适用范围。</p></section>
+<section><h3><b>02</b>逐字节对照预期文件</h3><details><summary>查看第 2 格代码</summary><pre class="code">import hashlib
+def mark(b):
+    return hashlib.sha256(b).digest()
+expected=mark(b&quot;v8&quot;)
+for b in [b&quot;v8&quot;,b&quot;v8 &quot;]:
+    print(mark(b)==expected)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　在确认差异原因之前，候选还没有达到切换要求，已生效的旧版仍要独立判断有效期。</p></section>
+<section><h3><b>03</b>防止重复安装和倒退</h3><details><summary>查看第 3 格代码</summary><pre class="code">active=7
+for candidate in [6,7,8]:
+    print(candidate,candidate&gt;active)</pre></details><pre>6 False
+7 False
+8 True</pre><p><strong>随堂题解析</strong>　严格递增的版本规则防止重复和倒退，收到相同内容时没有必要再切换。</p></section>
+<section><h3><b>04</b>比较两版的时间窗口</h3><details><summary>查看第 4 格代码</summary><pre class="code">t=55
+spans={7:(0,60),8:(50,120)}
+for v,(a,b) in spans.items():
+    print(v,a&lt;=t&lt;b)
+print(60-50)</pre></details><pre>7 True
+8 True
+10</pre><p><strong>随堂题解析</strong>　在重叠区间内需要结合可信的发布顺序决定切换，单看有效期会得到两个候选。</p></section>
+<section><h3><b>05</b>在同一时刻重查同一道题</h3><details><summary>查看第 5 格代码</summary><pre class="code">rows=[(7,&quot;N01&quot;,22),(8,&quot;N01&quot;,20)]
+for version,source,hour in rows:
+    print(version,source,hour)
+print(rows[0][2]-rows[1][2])</pre></details><pre>7 N01 22
+8 N01 20
+2</pre><p><strong>随堂题解析</strong>　服务可能持有启动时读入的旧资料，磁盘版本和实际提供查询的版本必须分别核对。</p></section>
+</article>
+<article id="lesson-737"><div class="eyebrow">第 737 课　索引更新到一半断电如何回退</div><h2>索引更新到一半断电如何回退</h2><p>用独立暂存文件和最后一次替换缩短中断风险，验证写到半程退出后保留了哪份材料。</p><a href="../classrooms/737/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-737-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先看直接覆盖的代价</h3><details><summary>查看第 1 格代码</summary><pre class="code">old=b&quot;weekend 22&quot;
+new=b&quot;weekend 20&quot;
+disk=new[:len(new)//2]
+print(disk)
+print(disk==old,disk==new)</pre></details><pre>b&#x27;weeke&#x27;
+False False</pre><p><strong>随堂题解析</strong>　原文件被截断后，后续写入还没有完成，任何中途退出都可能留下无法使用的内容。</p></section>
+<section><h3><b>02</b>给候选单独找个位置</h3><details><summary>查看第 2 格代码</summary><pre class="code">active={&quot;version&quot;:7,&quot;size&quot;:817}
+incoming=819
+partial=incoming//2
+print(active[&quot;version&quot;],partial)
+print(incoming-partial)</pre></details><pre>7 409
+410</pre><p><strong>随堂题解析</strong>　暂存过程还没有完成校验，时间戳只能说明发生过修改，无法证明候选已经可以使用。</p></section>
+<section><h3><b>03</b>核对真实子进程退出</h3><details><summary>查看第 3 格代码</summary><pre class="code">code=37
+staged=409
+total=819
+print(code==37,staged&lt;total)
+print(staged*2+1==total)</pre></details><pre>True True
+True</pre><p><strong>随堂题解析</strong>　相同的失败表象可能来自不同环节，半份文件是写入已经开始但尚未完成的直接证据。</p></section>
+<section><h3><b>04</b>让旧版重新经过时效检查</h3><details><summary>查看第 4 格代码</summary><pre class="code">retained=7
+for t in [55,60]:
+    ok=0&lt;=t&lt;60
+    print(t,retained if ok else &quot;人工&quot;)</pre></details><pre>55 7
+60 人工</pre><p><strong>随堂题解析</strong>　文件完整只能证明内容没被半次更新破坏，有效期限仍受原公告约束。</p></section>
+<section><h3><b>05</b>完整重试后再切换</h3><details><summary>查看第 5 格代码</summary><pre class="code">before=7
+expected=819
+for written in [409,819]:
+    ready=written==expected
+    print(8 if ready else before)</pre></details><pre>7
+8</pre><p><strong>随堂题解析</strong>　实验控制的是指定进程退出时机，整机断电和存储损坏需要不同的设备与恢复测试。</p></section>
+</article>
+<article id="lesson-738"><div class="eyebrow">第 738 课　回放两位顾客交替咨询的记录</div><h2>回放两位顾客交替咨询的记录</h2><p>用交替事件回放检验每位顾客的最新轮次，找出误删别人的答复和重复播放旧答案的风险。</p><a href="../classrooms/738/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-738-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先区分提问与交付顺序</h3><details><summary>查看第 1 格代码</summary><pre class="code">asks=[&quot;甲问时间&quot;,&quot;乙问失物&quot;,&quot;甲问场地&quot;]
+deliver=[1,0,2]
+for i in deliver:
+    print(asks[i])</pre></details><pre>乙问失物
+甲问时间
+甲问场地</pre><p><strong>随堂题解析</strong>　交付列表第一项是一，对应从零开始编号的第二个问题，答复到来的顺序可以不同于输入顺序。</p></section>
+<section><h3><b>02</b>故意共用一个计数器</h3><details><summary>查看第 2 格代码</summary><pre class="code">last=0
+last+=1
+a=last
+last+=1
+b=last
+print(a==last,b==last)</pre></details><pre>False True</pre><p><strong>随堂题解析</strong>　全局最新值每来一位顾客就改变，先提问的人会被后来的独立请求错误覆盖。</p></section>
+<section><h3><b>03</b>把每个人的轮次分开</h3><details><summary>查看第 3 格代码</summary><pre class="code">latest={&quot;甲&quot;:1,&quot;乙&quot;:1}
+latest[&quot;甲&quot;]+=1
+for who in [&quot;甲&quot;,&quot;乙&quot;]:
+    print(who,latest[who])</pre></details><pre>甲 2
+乙 1</pre><p><strong>随堂题解析</strong>　计数器只随各自的新提问改变，其他会话发生的改口不会影响乙的轮次。</p></section>
+<section><h3><b>04</b>复核三次实际出口决定</h3><details><summary>查看第 4 格代码</summary><pre class="code">events=[(&quot;乙&quot;,1,&quot;N07&quot;),(&quot;甲&quot;,1,&quot;N01&quot;),
+        (&quot;甲&quot;,2,&quot;C70&quot;)]
+latest={&quot;甲&quot;:2,&quot;乙&quot;:1}
+for who,n,src in events:
+    print(src,n==latest[who])</pre></details><pre>N07 True
+N01 False
+C70 True</pre><p><strong>随堂题解析</strong>　出入口还要确认回答属于当前轮次，事实正确的旧回答也可能不再符合当前需求。</p></section>
+<section><h3><b>05</b>找出轮次检查的盲点</h3><details><summary>查看第 5 格代码</summary><pre class="code">current=(&quot;甲&quot;,2)
+packets=[(&quot;甲&quot;,2),(&quot;甲&quot;,2)]
+passed=[p for p in packets if p==current]
+print(len(passed))
+print(len(set(passed)))</pre></details><pre>2
+1</pre><p><strong>随堂题解析</strong>　同一个问题可以有连续多段声音，给片段单独编号才有机会辨别重复投递和正常的后续内容。</p></section>
+</article>
+<article id="lesson-739"><div class="eyebrow">第 739 课　让另一台电脑照着手册复现演示</div><h2>让另一台电脑照着手册复现演示</h2><p>按交接手册分别验收标准库回放和完整模型联测，明确本机换目录与真正跨电脑复现各能说明什么。</p><a href="../classrooms/739/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-739-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先辨认两档验收</h3><details><summary>查看第 1 格代码</summary><pre class="code">basic={&quot;解释器&quot;,&quot;工程文件&quot;}
+full=basic.union({&quot;语音模型&quot;,&quot;分类运行库&quot;,
+                  &quot;生成服务&quot;,&quot;量化权重&quot;})
+print(len(basic),len(full))
+print(&quot;语音模型&quot; in basic)</pre></details><pre>2 6
+False</pre><p><strong>随堂题解析</strong>　文字回放直接使用教学规则和索引，完整的识别、生成和合成还需要外部程序与权重。</p></section>
+<section><h3><b>02</b>让路径跟着接收方变化</h3><details><summary>查看第 2 格代码</summary><pre class="code">from pathlib import PurePosixPath as P
+for base in [&quot;旧桌面&quot;,&quot;新电脑/演示 工程&quot;]:
+    path=P(base)/&quot;asr&quot;/&quot;tokens.txt&quot;
+    print(path.name,len(path.parts))</pre></details><pre>tokens.txt 3
+tokens.txt 4</pre><p><strong>随堂题解析</strong>　机器上的安装位置可以不同，模型内部配套文件的相对关系和编号语义需要保持一致。</p></section>
+<section><h3><b>03</b>核对基础回放的覆盖范围</h3><details><summary>查看第 3 格代码</summary><pre class="code">parts=[721,722,723,725,728,732,
+       733,734,736,737,738]
+print(len(parts))
+print(726 in parts,727 in parts)</pre></details><pre>11
+False False</pre><p><strong>随堂题解析</strong>　基础回放只覆盖标准库可执行的部分，重新推理需要准备模型并执行完整联测。</p></section>
+<section><h3><b>04</b>用可核对的事实比较复测</h3><details><summary>查看第 4 格代码</summary><pre class="code">expected=[&quot;N01&quot;,&quot;C70&quot;,&quot;N07&quot;]
+actual=[&quot;N01&quot;,&quot;C70&quot;,&quot;N07&quot;]
+sizes=[96082,96000]
+print(actual==expected)
+print(sizes[0]==sizes[1])</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　出处发生变化可能意味着选错场馆或问题，时间和波形长度有差异则要结合实际内容继续判断。</p></section>
+<section><h3><b>05</b>给复现结论加上地点</h3><details><summary>查看第 5 格代码</summary><pre class="code">new_path=True
+new_process=True
+different_host=False
+print(new_path and new_process)
+print(different_host)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　硬件、系统与依赖环境在本次测试中没有真正更换，跨电脑兼容性还要通过独立执行确认。</p></section>
+</article>
+<article id="lesson-740"><div class="eyebrow">第 740 课　第三十七季综合实战</div><h2>断网比赛日，完成一次前台交接</h2><p>独立完成一次断网比赛日演练，按顾客需求、故障恢复和证据范围决定能交付哪些功能。</p><a href="../classrooms/740/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-740-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先交出两条有出处的回答</h3><details><summary>查看第 1 格代码</summary><pre class="code">questions=[&quot;周末几点关门&quot;,&quot;七十号场地在哪里&quot;]
+sources=[&quot;N01&quot;,&quot;C70&quot;]
+for i in range(2):
+    print(i+1,sources[i])
+print(sources[-1])</pre></details><pre>1 N01
+2 C70
+C70</pre><p><strong>随堂题解析</strong>　最新一轮问的是七十号场地，作息和失物招领都不能说明这块场地的位置。</p></section>
+<section><h3><b>02</b>给领队报价但不确认订单</h3><details><summary>查看第 2 格代码</summary><pre class="code">adult,student=5,5
+paid=adult+student
+off=3*paid if paid&gt;=10 else 0
+due=30*adult+15*student-off
+print(paid,due)
+print(&quot;未预约，未收款&quot;)</pre></details><pre>10 195
+未预约，未收款</pre><p><strong>随堂题解析</strong>　名单足以验证示例报价，库存分配和支付完成还需要各自的业务回执。</p></section>
+<section><h3><b>03</b>逐个撤掉可选组件</h3><details><summary>查看第 3 格代码</summary><pre class="code">checks={&quot;生成异常&quot;:&quot;公告原文&quot;,
+        &quot;语音退出&quot;:&quot;键盘文字&quot;,
+        &quot;资料失效&quot;:&quot;人工核实&quot;}
+for state,action in checks.items():
+    print(action)</pre></details><pre>公告原文
+键盘文字
+人工核实</pre><p><strong>随堂题解析</strong>　模型负责处理文字，无法给失效的材料补充新的发布依据。</p></section>
+<section><h3><b>04</b>核实恢复后的实际版本</h3><details><summary>查看第 4 格代码</summary><pre class="code">staged,total=409,819
+print(staged==total)
+versions=[7,8]
+times={7:22,8:20}
+for v in versions:
+    print(v,times[v])</pre></details><pre>False
+7 22
+8 20</pre><p><strong>随堂题解析</strong>　第七版是晚上十点，第八版是晚上八点，同一个公告编号在新版本中修改了时间。</p></section>
+<section><h3><b>05</b>给接班人留下可复核的边界</h3><details><summary>查看第 5 格代码</summary><pre class="code">passed=[True]*10
+onsite=[&quot;真实断网&quot;,&quot;设备播放&quot;,&quot;跨机复现&quot;]
+print(sum(passed),len(passed))
+print(len(onsite))</pre></details><pre>10 10
+3</pre><p><strong>随堂题解析</strong>　检查对应的是本地程序、合成录音与模拟业务条件，现场设备和实际交易系统没有参加这次验收。</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>
