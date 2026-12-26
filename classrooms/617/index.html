@@ -1,0 +1,322 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>测一次编译缓存复用 · AI Infra 第三十一季 第 617 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+<style>
+.online .tabs button{white-space:normal;line-height:1.55;min-width:0}
+.online .screen .poster{flex-direction:column;justify-content:center;background:#142843}
+.online .screen .poster span{position:static;display:block;width:100%;text-align:center;padding:11px;font-size:15px;border-radius:0}
+.online .tabs{align-items:stretch}
+.online .chapters a{min-width:0;overflow-wrap:anywhere}
+#source,#output{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+#explain{white-space:pre-line}
+#extra{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0}
+#extra button{width:100%}
+#extra b{font-family:monospace;margin-right:12px}
+#extra .miss{color:#78300d;background:#ffeddc;border-color:#dd9257}
+#case .out{min-width:0}
+#case input:focus-visible{outline:3px solid #ffb88d;outline-offset:5px}
+.online .setup>div{min-width:0}
+.online .setup p{max-width:52em;margin-top:.3em}
+.online .setup .actions{flex-shrink:0;max-width:100%}
+.online .setup code{overflow-wrap:anywhere}
+.online .guide{font-size:15px}
+#variation>p{margin:12px 0 0}
+#practice h2{line-height:1.5}
+@media(max-width:680px){
+ .online .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .tabs button:last-child{grid-column:1/-1}
+ .online .tabs button{font-size:14px}
+ .online .screen .chapters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .grid{grid-template-columns:minmax(0,1fr)}
+ #source,#output{font-size:13px;padding:14px}
+ .online .top{flex-wrap:wrap}
+}
+
+#record pre,#handover pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:23rem;overflow:auto}
+#record details{margin-top:14px}
+#record .field,.field table{min-width:0;max-width:100%;width:100%;overflow-wrap:anywhere}
+#record .field table{table-layout:fixed;border-collapse:collapse;margin:12px 0;color:#213e46}
+#record .field :is(th,td){padding:10px 8px;text-align:left;vertical-align:top;border-bottom:1px solid #d4e2de}
+#record .field th{width:40%;font-size:14px}
+#record .tag{margin:0}
+#record h2{margin:5px 0 9px}
+#record .intro{margin:8px 0}
+#record summary{cursor:pointer;color:#076459}
+</style></head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-31" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第三十一季 · 第 617 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-31"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../616/index.html">← 第 616 课</a><a href="../618/index.html">第 618 课 →</a></div>
+</div>
+<div class="banner">
+ <div><div class="eyebrow">第三十一季　/　第 617 课　/　测一次编译缓存复用</div>
+ <h1>测一次编译缓存复用</h1><p>对照空目录和已使用的目录，同时检查文件变化、首次用时和计算结果。</p></div>
+ <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+ <a class="poster" data-s31-bili="617" href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=17" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 617 课，测一次编译缓存复用">
+ <img src="./poster.jpg" alt="" width="1440" height="810"><span>▶　在 B 站观看第 617 课 ↗</span></a>
+ <div class="chapters" role="group" aria-label="按章节观看"><h2>视频章节 · 05:25</h2>
+ <a href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=17&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+<a href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=17&amp;t=36" target="_blank" rel="noopener noreferrer"><span>00:36</span>准备一份可比较的目录</a>
+<a href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=17&amp;t=89" target="_blank" rel="noopener noreferrer"><span>01:29</span>找出没有重写的文件</a>
+<a href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=17&amp;t=148" target="_blank" rel="noopener noreferrer"><span>02:28</span>计算这一次少等了多久</a>
+<a href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=17&amp;t=203" target="_blank" rel="noopener noreferrer"><span>03:23</span>第二轮为什么省得更多</a>
+<a href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=17&amp;t=256" target="_blank" rel="noopener noreferrer"><span>04:16</span>给复用加一道结果检查</a></div>
+</div>
+<div class="controlrow">
+ <a href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=17" target="_blank" rel="noopener noreferrer">第 617 课视频 ↗</a>
+ <a href="../../subtitles/AI-Infra-617.srt" download>下载字幕</a>
+ <a id="article-link" href="../../articles/617.md">图文教程</a>
+ <a href="../../season31/实验输出对照.html#lesson-617">实验输出对照</a>
+ <a href="../../season31/index.html">第三十一季目录</a><a href="#record">工程记录</a><a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+ <div><h2>在笔记本练习，再核对实验记录</h2>
+ <p>五格 Python 代码可以各自运行。想核对作者的记录，请按<a id="guide" href="../../season31/lab/README.md">本机实验指南</a>进入 lab 目录，运行 <code>python3 lab.py show 617</code>。更换设备后请重新测量。</p></div>
+ <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-617-Colab.ipynb" download>下载笔记本 ↓</a>
+ <a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-617-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice">
+<h2>第一次编译生成的文件还在磁盘上。换一个全新进程，能不能把这几秒钟的准备省下来？</h2><p class="guide">先看工程记录里的首次和下一次两组数据。两者是独立进程，本课只让它们使用相同的编译缓存目录。</p>
+<noscript>随堂题和滑块需要 JavaScript。也可以使用上方的笔记本和图文教程练习。</noscript>
+<nav class="tabs" aria-label="选择练习步骤"></nav>
+<div class="panel"><div class="grid">
+ <article class="scenario"><p class="tag" id="labno"></p><h3 id="topic"></h3>
+ <pre id="source"></pre>
+ <details id="check"><summary>核对本格输出</summary><pre id="output"></pre></details>
+ <details id="detail"><summary>展开讲解</summary><p id="explain"></p></details></article>
+ <article class="question"><p class="tag">随堂题　/　选出一个答案</p>
+ <h3 id="qt"></h3><div id="answers"></div><div id="feedback" class="result" role="status" hidden></div></article>
+</div>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div>
+<p hidden id="finish">五题全部答对。再动一动下面的滑块，看看改变输入后会有什么不同。</p></div>
+</section>
+<section class="panel grid calc" id="case">
+<div><p class="tag">动手算一算　/　教学算例</p><h2 id="calcTitle">相较于第一次，新进程少等了多久？</h2><p id="calcTip">第一次启动用 1200 毫秒，下一次保持相同配置并保留磁盘缓存。这里只比较两次观测。</p>
+<div id="sliders"><label for="knob">第二次用时，单位为十毫秒　<output id="amount" for="knob"></output></label>
+<input type="range" id="knob" min="1" max="120" step="1" value="60"></div></div>
+<div class="out" role="status"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div>
+</section>
+<section class="panel" id="variation"><p class="tag">加练　/　换个条件再试一次</p>
+<h2>沿用上面的算例，第二次用时，单位为十毫秒取 36，相较于第一次，新进程少等了多久？</h2><div id="extra"></div><div id="response" class="result" role="status" hidden></div>
+<p>先在纸上算，再把滑块拖到题目中的数值，核对结果。小数最多保留四位。</p></section>
+<section id="record" class="panel"><p class="tag">配套工程　/　第 617 课</p>
+<h2>测一次编译缓存复用的实验记录</h2>
+<p class="intro">请先核对输入和运行条件。完整实验条件为「CPU 实跑，固定编译环境」。教学算例、回放和具体设备的测量需分开解读，按本季实验指南核对适用范围。</p>
+<div class="field"><table aria-label="记录摘要"><tbody><tr><th scope="row">difference_ms</th><td>1368.6763</td></tr></tbody></table></div><details><summary>展开本课记录</summary><pre id="raw">{
+  &quot;first&quot;: {
+    &quot;wall_ms&quot;: 11806.2158,
+    &quot;warmup_ms&quot;: 7875.3421,
+    &quot;binaries_before&quot;: 0,
+    &quot;binaries_after&quot;: 1,
+    &quot;reused&quot;: 0,
+    &quot;max_abs&quot;: 0.0,
+    &quot;labels_ok&quot;: 16,
+    &quot;rows&quot;: 16,
+    &quot;close&quot;: true
+  },
+  &quot;next&quot;: {
+    &quot;wall_ms&quot;: 10424.9983,
+    &quot;warmup_ms&quot;: 6506.6658,
+    &quot;binaries_before&quot;: 1,
+    &quot;binaries_after&quot;: 1,
+    &quot;reused&quot;: 1,
+    &quot;max_abs&quot;: 0.0,
+    &quot;labels_ok&quot;: 16,
+    &quot;rows&quot;: 16,
+    &quot;close&quot;: true
+  },
+  &quot;difference_ms&quot;: 1368.6763
+}</pre></details>
+<p><a href="../../season31/lab/results.json" download>下载本季记录 ↓</a>　<a href="../../season31/实验输出对照.html#lesson-617">对照五格练习</a></p></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p>用新的输出目录重复整套实验，记录已有文件数量和两段耗时，观察节省幅度能不能复现。</p>
+<details><summary>延伸阅读与参考资料</summary><p><a href="https://docs.pytorch.org/docs/stable/torch.compiler_troubleshooting.html" target="_blank" rel="noopener noreferrer">PyTorch 编译排障 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-31"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../616/index.html">← 第 616 课</a><a href="../618/index.html">第 618 课 →</a></div>
+</div>
+<!-- ai-infra-wechat:start -->
+<details class="ai-infra-wechat" style="margin:16px 0;padding:0 16px;border:1px solid #bfdacf;border-radius:14px;background:#eff8f3;color:#153b38;overflow-wrap:anywhere">
+  <summary style="cursor:pointer;padding:12px 0;margin:0;font-size:16px;line-height:1.55;font-weight:650;color:#006455">微信公众号 · 橘猫AI实验室 <span style="display:inline-block;font-size:13px;font-weight:500;color:#40635a">课程更新与二维码</span></summary>
+  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:16px 24px;padding:6px 0 18px">
+    <div style="flex:1 1 19rem;min-width:0;max-width:38em;font-size:15px;line-height:1.75">
+      <p style="margin:0">为什么吞吐量最高的配置，8 次回答却全错了？橘猫AI实验室用图文复盘 AI Infra 课程实验，带你从数据里找原因。</p>
+      <p style="margin:8px 0">用微信扫一扫，或在微信里搜索公众号「橘猫AI实验室」，查看新课和实验解析。</p>
+      <p style="margin:0;color:#40635a;font-size:14px">无需关注即可使用全部互动课堂和配套实验。</p>
+    </div>
+    <div style="box-sizing:border-box;max-width:100%;margin:auto;padding:0;background:#fff;border-radius:12px;overflow:hidden">
+      <img src="../../assets/wechat-orange-cat.png" alt="橘猫AI实验室微信公众号二维码" width="264" loading="lazy" style="display:block;width:264px;aspect-ratio:1163/1550;max-width:100%;height:auto">
+    </div>
+  </div>
+</details>
+<!-- ai-infra-wechat:end -->
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第三十一季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 617, "duration": 325.476, "starts": [0.0, 35.844, 89.192, 148.18, 202.944, 255.788], "pauses": [79.601, 137.194, 193.682, 245.425, 302.319], "chaps": ["今天的任务", "准备一份可比较的目录", "找出没有重写的文件", "计算这一次少等了多久", "第二轮为什么省得更多", "给复用加一道结果检查"], "steps": [{"title": "准备一份可比较的目录", "name": "准备一份可比较的目录", "text": "延续上一课，甲从空目录开始，乙另用一份空目录。现在再启动第三个独立进程丙，把缓存位置指回甲使用过的目录。第一格检查两个条件，甲和丙的目录一样，进程名字不同。这个设置能把跨进程的文件复用和同一个进程里的再次调用分开。工程每次完整重跑都会要求一个新目录，保留上一轮测量的文件。不要为了做一次冷启动实验，把正在使用的服务缓存整批清理掉。", "code": "runs=[(\"甲\",\"A\"),(\"乙\",\"B\"),(\"丙\",\"A\")]\nprint(runs[0][1]==runs[2][1])\nprint(runs[0][0]==runs[2][0])", "quiz": ["想观察跨进程的磁盘缓存复用，哪两个进程应该放在一起比较？", ["甲和丙", "甲和乙", "乙和丙"], 0, "甲先生成文件，丙重新使用同一路径。乙使用的是另一份独立目录。"], "note": "甲先生成文件，丙重新使用同一路径。乙使用的是另一份独立目录。"}, {"title": "找出没有重写的文件", "name": "找出没有重写的文件", "text": "实际工程在启动编译之前和拿到输出之后，各扫描一次缓存目录。记录动态库文件名、最后修改时间和大小。第二格用一个简化样本演示判断，名称相同，后面两个数也相同，就把它记成没有观察到重写的文件。首轮甲启动前没有这类文件，运行后有一个。丙开始时看到一个，结束以后仍有一个，同名记录的大小和修改时间都没变。这个证据显示文件得以保留，但单凭元数据不能证明每个内部步骤都命中了缓存。", "code": "old={\"kernel\":(3000,128)}\nnew={\"kernel\":(3000,128)}\nsame=[k for k in new if old.get(k)==new[k]]\nprint(len(same))", "quiz": ["时间戳和大小没变，能精确算出编译器命中率吗？", ["命中率必为百分百", "证据还不够", "命中率必为零"], 1, "文件属性只描述磁盘上的变化，具体命中情况还要结合编译日志与缓存事件核实。"], "note": "文件属性只描述磁盘上的变化，具体命中情况还要结合编译日志与缓存事件核实。"}, {"title": "计算这一次少等了多久", "name": "计算这一次少等了多久", "text": "第三格使用的是两个进程内部的计时段。甲从创建编译入口到第一批返回，花了约七千八百七十五毫秒。丙重新使用原目录，观察到约六千五百零七毫秒。相减得到大约一千三百六十九毫秒，再除以甲的时间，就是这一轮观测到的下降比例。丙仍然需要六秒多，说明把已有文件留在磁盘上，并没有消除所有启动工作。请把这两次内部时间和外层的完整进程时间分栏，避免把不同起点混在一起。", "code": "first=7875.3421\nnext_run=6506.6658\nsaved=first-next_run\nprint(round(saved,3))\nprint(round(100*saved/first,1))", "quiz": ["如果展示跨进程首次调用的内部差额，应该选哪个？", ["约 1369 毫秒", "约 6507 毫秒", "约 7875 毫秒"], 0, "差额来自两次内部时间相减，另外两个值分别是各自观察到的等待。"], "note": "差额来自两次内部时间相减，另外两个值分别是各自观察到的等待。"}, {"title": "第二轮为什么省得更多", "name": "第二轮为什么省得更多", "text": "再看第二轮的记录，空目录和已使用目录之间相差约三点零三秒。第四格把两次节省量都换成秒，第一轮约一点三七，第二轮约三点零三。两轮的执行次序固定，电脑的负载和操作系统文件缓存并没有恢复成完全相同的状态。所以我们只能说，两次重用目录的进程都观察到了更短的准备时间。要分离缓存本身的作用，还需要更多交错的对照，配合实际命中日志核对。", "code": "runs=[(7875.3421,6506.6658),\n      (8656.9506,5626.4579)]\nfor a,b in runs:\n    print(round((a-b)/1000,3))", "quiz": ["两轮下降幅度不同，报告时应留下什么？", ["只留更大值", "只留较小值", "两轮原始时间和条件"], 2, "原始值才能说明基线本身也在波动，后续复测还可以按相同口径重新分析。"], "note": "原始值才能说明基线本身也在波动，后续复测还可以按相同口径重新分析。"}, {"title": "给复用加一道结果检查", "name": "给复用加一道结果检查", "text": "第五格故意给第二份输出调换两个位置，验证检查程序能把它拦下来。真实工程每个子进程都会先准备一份普通执行结果，再检验编译后的输出。丙返回的十六条编号全部相同，原始分数也通过了容差检查。以后更换框架、编译器或者机器，先按版本和设备隔离缓存，避免随意复制陌生的可执行文件。对新环境重新生成并验收，记录启动时间和结果。下一课继续处理那些没有提前准备过的输入。", "code": "ref=[3,1,0,0]\nfor got in ([3,1,0,0],[3,0,1,0]):\n    print(got==ref)", "quiz": ["能在新机器上只看启动更快就复用旧产物吗？", ["直接当作成功", "只看文件名", "还要重新验证兼容性"], 2, "编译产物与生成时的软件和硬件有关，启动速度不能代替来源、兼容性和数值检查。"], "note": "编译产物与生成时的软件和硬件有关，启动速度不能代替来源、兼容性和数值检查。"}], "outputs": ["True\nFalse", "1", "1368.676\n17.4", "1.369\n3.03", "True\nFalse"], "check": ["沿用上面的算例，第二次用时，单位为十毫秒取 36，相较于第一次，新进程少等了多久？", ["850毫秒", "840毫秒", "830毫秒"], 1, "第一次的时间减去第二次的时间。是否来自缓存还需查日志和其他条件。代入 36，得到 840毫秒。"]};
+const compute=x=>{const t={"values": ["1190毫秒", "1180毫秒", "1170毫秒", "1160毫秒", "1150毫秒", "1140毫秒", "1130毫秒", "1120毫秒", "1110毫秒", "1100毫秒", "1090毫秒", "1080毫秒", "1070毫秒", "1060毫秒", "1050毫秒", "1040毫秒", "1030毫秒", "1020毫秒", "1010毫秒", "1000毫秒", "990毫秒", "980毫秒", "970毫秒", "960毫秒", "950毫秒", "940毫秒", "930毫秒", "920毫秒", "910毫秒", "900毫秒", "890毫秒", "880毫秒", "870毫秒", "860毫秒", "850毫秒", "840毫秒", "830毫秒", "820毫秒", "810毫秒", "800毫秒", "790毫秒", "780毫秒", "770毫秒", "760毫秒", "750毫秒", "740毫秒", "730毫秒", "720毫秒", "710毫秒", "700毫秒", "690毫秒", "680毫秒", "670毫秒", "660毫秒", "650毫秒", "640毫秒", "630毫秒", "620毫秒", "610毫秒", "600毫秒", "590毫秒", "580毫秒", "570毫秒", "560毫秒", "550毫秒", "540毫秒", "530毫秒", "520毫秒", "510毫秒", "500毫秒", "490毫秒", "480毫秒", "470毫秒", "460毫秒", "450毫秒", "440毫秒", "430毫秒", "420毫秒", "410毫秒", "400毫秒", "390毫秒", "380毫秒", "370毫秒", "360毫秒", "350毫秒", "340毫秒", "330毫秒", "320毫秒", "310毫秒", "300毫秒", "290毫秒", "280毫秒", "270毫秒", "260毫秒", "250毫秒", "240毫秒", "230毫秒", "220毫秒", "210毫秒", "200毫秒", "190毫秒", "180毫秒", "170毫秒", "160毫秒", "150毫秒", "140毫秒", "130毫秒", "120毫秒", "110毫秒", "100毫秒", "90毫秒", "80毫秒", "70毫秒", "60毫秒", "50毫秒", "40毫秒", "30毫秒", "20毫秒", "10毫秒", "0毫秒"], "why": "第一次的时间减去第二次的时间。是否来自缓存还需查日志和其他条件。"};return [t.values[x-1],t.why,(x-1)/(t.values.length-1)]};
+const $=id=>document.getElementById(id);
+const put=(id,t)=>{$(id).textContent=t};
+const key='aiinfra'+Math.ceil(data.n/20)+'-step-'+data.n;
+const count=data.steps.length;
+const valid=i=>Number.isInteger(i)&&i>=0&&i<count;
+const chapters=document.querySelectorAll('.screen .chapters a');
+const fresh=()=>({right:[],page:0,choice:null});
+let state=fresh();
+try{
+ const old=JSON.parse(localStorage.getItem(key)||'{}');
+ if(valid(old.page))state.page=old.page;
+ if(Array.isArray(old.right))state.right=[...new Set(old.right.filter(valid))];
+ if(old.choice===data.check[2])state.choice=old.choice;
+}catch{}
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
+if(location.hostname==='ymf1234.github.io'){
+ $('article-link').href='https://github.com/ymf1234/ai-infra-labs/blob/main/articles/'+data.n+'.md';
+ $('guide').href='https://github.com/ymf1234/ai-infra-labs/blob/main/season'+Math.ceil(data.n/20)+'/lab/README.md';
+}
+const tabs=data.steps.map((s,i)=>{
+ const b=document.createElement('button');b.textContent=(i+1)+' '+s.name;
+ b.onclick=()=>draw(i);document.querySelector('.tabs').append(b);return b
+});
+function progress(){
+ tabs.forEach((b,i)=>{
+    b.setAttribute('aria-pressed',String(i===state.page));
+    b.classList.toggle('done',state.right.includes(i))
+ });
+ put('meter','已答对 '+state.right.length+' / '+count);
+ $('finish').hidden=state.right.length<count;save()
+}
+function test(parent,feedback,question,previous,action){
+ const [title,options,key,why]=question;
+ const answers=$(parent),out=$(feedback);
+ answers.replaceChildren();out.hidden=true;
+ const buttons=options.map((t,i)=>{
+   const b=document.createElement('button'),a=document.createElement('b');
+   a.textContent=String.fromCharCode(65+i);b.append(a,document.createTextNode(t));
+   b.setAttribute('aria-pressed','false');
+   b.onclick=()=>{
+     const correct=i===key;
+     buttons.forEach((button,j)=>{
+        button.setAttribute('aria-pressed',String(j===i));
+        button.classList.toggle('miss',!correct&&i===j)
+     });
+     const label=document.createElement('strong');
+     label.textContent=correct?'答对了':'再想一想';
+     out.hidden=false;out.classList.toggle('wrong',!correct);out.replaceChildren(label,document.createTextNode(why));
+     if(correct)action(i);
+   };
+   answers.append(b);return b
+ });
+ if(previous)buttons[key].click()
+}
+function draw(i){
+ state.page=i;
+ const s=data.steps[i];
+ put('labno','第 '+(i+1)+' 格　/　可独立运行');put('topic',s.title);
+ put('source',s.code);put('explain',s.text);put('output',data.outputs[i]);put('qt',s.quiz[0]);
+ $('detail').open=false;$('check').open=false;$('replay').href=chapters[i+1].href;
+ put('next',i===count-1?'试试滑块 ↓':'下一步 →');
+ $('next').onclick=()=>{
+   if(i===count-1){$('case').scrollIntoView();return}
+   draw(i+1);$('practice').scrollIntoView()
+ };
+ test('answers','feedback',s.quiz,state.right.includes(i),()=>{
+    if(!state.right.includes(i))state.right.push(i);progress()
+ });
+ progress()
+}
+function calc(){
+ const x=$('knob').valueAsNumber;
+ const [value,why,f]=compute(x);
+ put('amount',x);put('figure',value);put('why',why);
+ $('fill').style.width=Math.min(1,Math.max(0,f))*100+'%';
+}
+function init(){
+ draw(state.page);
+ test('extra','response',data.check,state.choice===data.check[2],i=>{state.choice=i;save()});
+ $('knob').oninput=calc;calc()
+}
+$('reset').onclick=()=>{
+ if(!confirm('清除本课答题记录并恢复滑块初始值？'))return;
+ state=fresh();$('knob').value=$('knob').defaultValue;init()
+};
+init()
+
+</script></body></html>

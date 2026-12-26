@@ -1,0 +1,716 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拆开编译成本和稳态收益 · AI Infra 第三十一季 第 607 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+<style>
+.online .tabs button{white-space:normal;line-height:1.55;min-width:0}
+.online .screen .poster{flex-direction:column;justify-content:center;background:#142843}
+.online .screen .poster span{position:static;display:block;width:100%;text-align:center;padding:11px;font-size:15px;border-radius:0}
+.online .tabs{align-items:stretch}
+.online .chapters a{min-width:0;overflow-wrap:anywhere}
+#source,#output{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+#explain{white-space:pre-line}
+#extra{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0}
+#extra button{width:100%}
+#extra b{font-family:monospace;margin-right:12px}
+#extra .miss{color:#78300d;background:#ffeddc;border-color:#dd9257}
+#case .out{min-width:0}
+#case input:focus-visible{outline:3px solid #ffb88d;outline-offset:5px}
+.online .setup>div{min-width:0}
+.online .setup p{max-width:52em;margin-top:.3em}
+.online .setup .actions{flex-shrink:0;max-width:100%}
+.online .setup code{overflow-wrap:anywhere}
+.online .guide{font-size:15px}
+#variation>p{margin:12px 0 0}
+#practice h2{line-height:1.5}
+@media(max-width:680px){
+ .online .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .tabs button:last-child{grid-column:1/-1}
+ .online .tabs button{font-size:14px}
+ .online .screen .chapters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .grid{grid-template-columns:minmax(0,1fr)}
+ #source,#output{font-size:13px;padding:14px}
+ .online .top{flex-wrap:wrap}
+}
+
+#record pre,#handover pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:23rem;overflow:auto}
+#record details{margin-top:14px}
+#record .field,.field table{min-width:0;max-width:100%;width:100%;overflow-wrap:anywhere}
+#record .field table{table-layout:fixed;border-collapse:collapse;margin:12px 0;color:#213e46}
+#record .field :is(th,td){padding:10px 8px;text-align:left;vertical-align:top;border-bottom:1px solid #d4e2de}
+#record .field th{width:40%;font-size:14px}
+#record .tag{margin:0}
+#record h2{margin:5px 0 9px}
+#record .intro{margin:8px 0}
+#record summary{cursor:pointer;color:#076459}
+</style></head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-31" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第三十一季 · 第 607 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-31"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../606/index.html">← 第 606 课</a><a href="../608/index.html">第 608 课 →</a></div>
+</div>
+<div class="banner">
+ <div><div class="eyebrow">第三十一季　/　第 607 课　/　观察编译过程</div>
+ <h1>拆开编译成本和稳态收益</h1><p>先量普通方式与编译方式每次分别花多久，再算一次性成本有没有机会被抵消。</p></div>
+ <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+ <a class="poster" data-s31-bili="607" href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=7" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 607 课，拆开编译成本和稳态收益">
+ <img src="./poster.jpg" alt="" width="1440" height="810"><span>▶　在 B 站观看第 607 课 ↗</span></a>
+ <div class="chapters" role="group" aria-label="按章节观看"><h2>视频章节 · 05:17</h2>
+ <a href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=7&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+<a href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=7&amp;t=35" target="_blank" rel="noopener noreferrer"><span>00:35</span>统一两条路径的起点</a>
+<a href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=7&amp;t=87" target="_blank" rel="noopener noreferrer"><span>01:27</span>算额外的首次成本</a>
+<a href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=7&amp;t=141" target="_blank" rel="noopener noreferrer"><span>02:21</span>没有正收益时停下</a>
+<a href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=7&amp;t=196" target="_blank" rel="noopener noreferrer"><span>03:16</span>换一组确实更快的假设</a>
+<a href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=7&amp;t=248" target="_blank" rel="noopener noreferrer"><span>04:08</span>换一轮看方向</a></div>
+</div>
+<div class="controlrow">
+ <a href="https://www.bilibili.com/video/BV1kdSLz9Ec3/?p=7" target="_blank" rel="noopener noreferrer">第 607 课视频 ↗</a>
+ <a href="../../subtitles/AI-Infra-607.srt" download>下载字幕</a>
+ <a id="article-link" href="../../articles/607.md">图文教程</a>
+ <a href="../../season31/实验输出对照.html#lesson-607">实验输出对照</a>
+ <a href="../../season31/index.html">第三十一季目录</a><a href="#record">工程记录</a><a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+ <div><h2>在笔记本练习，再核对实验记录</h2>
+ <p>五格 Python 代码可以各自运行。想核对作者的记录，请按<a id="guide" href="../../season31/lab/README.md">本机实验指南</a>进入 lab 目录，运行 <code>python3 lab.py show 607</code>。更换设备后请重新测量。</p></div>
+ <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-607-Colab.ipynb" download>下载笔记本 ↓</a>
+ <a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-607-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice">
+<h2>编译花了将近五秒，多接几万次请求就一定能把这笔时间省回来吗？</h2><p class="guide">本课沿用十六条一批的打分函数。先把时间单位写在纸上，凡是按一次调用计算的数字都对应整批十六条。</p>
+<noscript>随堂题和滑块需要 JavaScript。也可以使用上方的笔记本和图文教程练习。</noscript>
+<nav class="tabs" aria-label="选择练习步骤"></nav>
+<div class="panel"><div class="grid">
+ <article class="scenario"><p class="tag" id="labno"></p><h3 id="topic"></h3>
+ <pre id="source"></pre>
+ <details id="check"><summary>核对本格输出</summary><pre id="output"></pre></details>
+ <details id="detail"><summary>展开讲解</summary><p id="explain"></p></details></article>
+ <article class="question"><p class="tag">随堂题　/　选出一个答案</p>
+ <h3 id="qt"></h3><div id="answers"></div><div id="feedback" class="result" role="status" hidden></div></article>
+</div>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div>
+<p hidden id="finish">五题全部答对。再动一动下面的滑块，看看改变输入后会有什么不同。</p></div>
+</section>
+<section class="panel grid calc" id="case">
+<div><p class="tag">动手算一算　/　教学算例</p><h2 id="calcTitle">至少多少次调用能抵消这笔成本？</h2><p id="calcTip">假设一次性额外成本 2000 毫秒，每次预计能节省若干毫秒，刚好持平也算抵消。</p>
+<div id="sliders"><label for="knob">每次节省的毫秒数　<output id="amount" for="knob"></output></label>
+<input type="range" id="knob" min="1" max="40" step="1" value="20"></div></div>
+<div class="out" role="status"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div>
+</section>
+<section class="panel" id="variation"><p class="tag">加练　/　换个条件再试一次</p>
+<h2>沿用上面的算例，每次节省的毫秒数取 38，至少多少次调用能抵消这笔成本？</h2><div id="extra"></div><div id="response" class="result" role="status" hidden></div>
+<p>先在纸上算，再把滑块拖到题目中的数值，核对结果。小数最多保留四位。</p></section>
+<section id="record" class="panel"><p class="tag">配套工程　/　第 607 课</p>
+<h2>观察编译过程的实验记录</h2>
+<p class="intro">请先核对输入和运行条件。完整实验条件为「CPU 实跑，固定编译环境」。教学算例、回放和具体设备的测量需分开解读，按本季实验指南核对适用范围。</p>
+<div class="field"><table aria-label="记录摘要"><tbody><tr><th scope="row">first_extra_us</th><td>4965839.8685</td></tr><tr><th scope="row">saved_us</th><td>-43.443</td></tr><tr><th scope="row">amortize_after_first</th><td>null</td></tr></tbody></table></div><details><summary>展开本课记录</summary><pre id="raw">{
+  &quot;eager&quot;: {
+    &quot;calls&quot;: 200,
+    &quot;median_us&quot;: 21.8315,
+    &quot;p95_us&quot;: 22.794,
+    &quot;ns&quot;: [
+      22315,
+      21651,
+      21716,
+      22108,
+      21886,
+      21713,
+      21744,
+      21752,
+      21864,
+      21898,
+      21748,
+      21791,
+      21946,
+      21737,
+      21790,
+      21902,
+      21682,
+      22179,
+      21834,
+      21435,
+      21941,
+      21926,
+      21525,
+      21629,
+      21724,
+      21807,
+      21658,
+      21770,
+      21419,
+      21642,
+      21783,
+      21814,
+      21664,
+      21859,
+      21444,
+      23277,
+      21699,
+      21305,
+      21540,
+      21595,
+      21447,
+      21762,
+      21867,
+      21860,
+      21878,
+      21734,
+      21848,
+      21628,
+      21681,
+      21715,
+      22055,
+      21791,
+      21624,
+      21867,
+      21710,
+      21685,
+      21761,
+      21779,
+      21606,
+      21830,
+      21814,
+      21640,
+      21695,
+      21495,
+      21526,
+      21948,
+      21842,
+      21592,
+      21672,
+      21622,
+      21698,
+      21625,
+      21746,
+      22053,
+      22042,
+      21782,
+      21605,
+      21745,
+      21918,
+      21365,
+      23340,
+      22018,
+      21567,
+      21505,
+      21673,
+      22156,
+      21742,
+      21423,
+      21564,
+      21489,
+      21437,
+      21572,
+      21439,
+      21958,
+      21377,
+      21531,
+      21584,
+      21584,
+      21635,
+      21442,
+      21428,
+      21477,
+      21519,
+      21743,
+      21645,
+      21494,
+      22040,
+      45874,
+      23864,
+      24120,
+      22262,
+      21782,
+      21777,
+      21996,
+      21833,
+      21964,
+      21870,
+      21804,
+      22208,
+      23582,
+      21929,
+      21454,
+      22029,
+      21695,
+      21687,
+      21690,
+      21842,
+      21801,
+      21966,
+      22231,
+      21848,
+      21709,
+      21797,
+      21787,
+      21752,
+      21902,
+      21737,
+      21725,
+      21906,
+      21854,
+      21905,
+      21942,
+      21712,
+      21736,
+      22024,
+      21987,
+      22728,
+      22365,
+      22424,
+      21933,
+      22453,
+      22006,
+      22060,
+      24100,
+      23227,
+      22947,
+      22511,
+      21957,
+      22110,
+      22777,
+      22372,
+      22374,
+      21862,
+      21550,
+      22066,
+      22374,
+      23044,
+      21971,
+      21977,
+      22211,
+      22034,
+      21937,
+      21738,
+      22511,
+      22132,
+      21777,
+      22103,
+      22144,
+      22704,
+      21929,
+      21925,
+      21767,
+      22045,
+      22259,
+      22408,
+      21962,
+      22285,
+      22222,
+      21779,
+      21733,
+      22275,
+      22330,
+      22203,
+      22541,
+      22443,
+      22636,
+      22420,
+      22073,
+      22361,
+      22794
+    ]
+  },
+  &quot;compiled&quot;: {
+    &quot;calls&quot;: 200,
+    &quot;median_us&quot;: 65.2745,
+    &quot;p95_us&quot;: 71.773,
+    &quot;ns&quot;: [
+      72155,
+      66323,
+      65835,
+      65933,
+      70838,
+      66148,
+      65435,
+      66015,
+      66559,
+      66257,
+      70796,
+      66583,
+      66117,
+      66081,
+      65398,
+      65076,
+      70762,
+      66674,
+      65602,
+      70443,
+      65519,
+      65600,
+      65545,
+      66464,
+      65833,
+      65704,
+      65581,
+      66082,
+      65976,
+      64916,
+      65064,
+      65226,
+      65808,
+      72303,
+      71656,
+      66720,
+      65938,
+      66349,
+      66035,
+      65984,
+      65944,
+      66685,
+      66722,
+      66261,
+      66247,
+      65923,
+      66509,
+      65916,
+      65133,
+      71773,
+      70931,
+      66398,
+      67000,
+      66795,
+      66783,
+      66346,
+      66008,
+      65697,
+      65948,
+      65694,
+      66281,
+      66451,
+      65683,
+      65967,
+      65676,
+      82605,
+      63349,
+      64295,
+      63812,
+      64300,
+      63668,
+      64135,
+      64006,
+      69798,
+      64154,
+      64663,
+      65185,
+      64948,
+      63858,
+      63381,
+      63264,
+      63399,
+      64364,
+      63595,
+      63808,
+      63554,
+      62888,
+      63736,
+      69278,
+      68852,
+      63826,
+      64199,
+      63909,
+      64486,
+      69058,
+      63726,
+      63407,
+      63815,
+      63200,
+      69384,
+      63558,
+      64123,
+      64155,
+      63954,
+      64007,
+      69652,
+      63574,
+      63866,
+      69037,
+      65738,
+      65323,
+      64600,
+      69421,
+      63544,
+      63869,
+      69059,
+      63815,
+      63645,
+      63719,
+      64296,
+      84658,
+      104690,
+      66314,
+      65748,
+      65544,
+      64673,
+      64690,
+      64824,
+      67187,
+      65402,
+      64855,
+      67770,
+      105638,
+      74589,
+      65216,
+      64960,
+      74984,
+      71222,
+      64889,
+      68188,
+      65540,
+      68576,
+      67274,
+      65349,
+      64528,
+      64299,
+      64605,
+      64248,
+      66198,
+      64153,
+      64122,
+      64818,
+      64094,
+      63742,
+      63826,
+      64670,
+      64583,
+      65064,
+      64182,
+      70869,
+      64771,
+      64101,
+      65189,
+      65713,
+      66199,
+      64360,
+      64505,
+      63318,
+      63739,
+      64141,
+      64015,
+      63853,
+      64205,
+      66801,
+      64868,
+      64235,
+      71717,
+      64235,
+      64122,
+      72498,
+      64554,
+      64911,
+      70812,
+      64837,
+      63912,
+      64622,
+      64095,
+      64769,
+      70876,
+      65173,
+      66657,
+      64935,
+      64145,
+      63660,
+      63625,
+      63950,
+      64093,
+      65025,
+      64597,
+      78513
+    ]
+  },
+  &quot;first_extra_us&quot;: 4965839.8685,
+  &quot;saved_us&quot;: -43.443,
+  &quot;amortize_after_first&quot;: null
+}</pre></details>
+<p><a href="../../season31/lab/results.json" download>下载本季记录 ↓</a>　<a href="../../season31/实验输出对照.html#lesson-607">对照五格练习</a></p></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p>自己给一组更大模型填入准备时间和两种稳态耗时，先判断方向，再计算需要多少次调用。</p>
+<details><summary>延伸阅读与参考资料</summary><p><a href="https://docs.pytorch.org/docs/stable/torch.compiler_troubleshooting.html" target="_blank" rel="noopener noreferrer">PyTorch 编译排障 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-31"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../606/index.html">← 第 606 课</a><a href="../608/index.html">第 608 课 →</a></div>
+</div>
+<!-- ai-infra-wechat:start -->
+<details class="ai-infra-wechat" style="margin:16px 0;padding:0 16px;border:1px solid #bfdacf;border-radius:14px;background:#eff8f3;color:#153b38;overflow-wrap:anywhere">
+  <summary style="cursor:pointer;padding:12px 0;margin:0;font-size:16px;line-height:1.55;font-weight:650;color:#006455">微信公众号 · 橘猫AI实验室 <span style="display:inline-block;font-size:13px;font-weight:500;color:#40635a">课程更新与二维码</span></summary>
+  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:16px 24px;padding:6px 0 18px">
+    <div style="flex:1 1 19rem;min-width:0;max-width:38em;font-size:15px;line-height:1.75">
+      <p style="margin:0">为什么吞吐量最高的配置，8 次回答却全错了？橘猫AI实验室用图文复盘 AI Infra 课程实验，带你从数据里找原因。</p>
+      <p style="margin:8px 0">用微信扫一扫，或在微信里搜索公众号「橘猫AI实验室」，查看新课和实验解析。</p>
+      <p style="margin:0;color:#40635a;font-size:14px">无需关注即可使用全部互动课堂和配套实验。</p>
+    </div>
+    <div style="box-sizing:border-box;max-width:100%;margin:auto;padding:0;background:#fff;border-radius:12px;overflow:hidden">
+      <img src="../../assets/wechat-orange-cat.png" alt="橘猫AI实验室微信公众号二维码" width="264" loading="lazy" style="display:block;width:264px;aspect-ratio:1163/1550;max-width:100%;height:auto">
+    </div>
+  </div>
+</details>
+<!-- ai-infra-wechat:end -->
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第三十一季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 607, "duration": 317.196, "starts": [0.0, 35.1, 87.392, 141.292, 195.72, 248.108], "pauses": [78.05, 131.332, 187.211, 238.722, 293.975], "chaps": ["今天的任务", "统一两条路径的起点", "算额外的首次成本", "没有正收益时停下", "换一组确实更快的假设", "换一轮看方向"], "steps": [{"title": "统一两条路径的起点", "name": "统一两条路径的起点", "text": "先打开第六百零七课记录，找到两组各两百次的时间样本。原执行方式的中位数约二十一点八三微秒，编译后的中位数约六十五点二七微秒。第一格把前者减去后者，得到负四十三点四四三微秒。负号很关键，这一批工作用编译路径反而多花了时间。第二行算的是编译用时相当于原用时的几倍，结果接近三。这个比值表示用时变长，不能把它写成加速三倍。", "code": "ordinary=21.8315\ncompiled=65.2745\nprint(round(ordinary-compiled,3))\nprint(round(compiled/ordinary,2))", "quiz": ["每次节省量为负，说明哪一条路径在这组样本里更慢？", ["原执行路径", "两者一样", "编译路径"], 2, "我们按原用时减编译用时定义节省量，得到负值表示后者更耗时。"], "note": "我们按原用时减编译用时定义节省量，得到负值表示后者更耗时。"}, {"title": "算额外的首次成本", "name": "算额外的首次成本", "text": "准备成本该不该减去一次普通执行？先想象两位同事都要交出第一批结果。走编译路径的同事需要先包装，再做第一次执行。另一位同事也得算一次。第二格用普通方式的稳态中位数代表这一批基准工作，换算后相减，得到约四百九十六万五千八百四十微秒的额外成本。这里假定普通函数已经准备好。若两套系统都要从完全停止的状态开始，应分别计量启动全程，再重新计算差额。", "code": "wrap,first=11.7934,4954.0683\nbase_us=21.8315\nextra=(wrap+first)*1000-base_us\nprint(round(extra,2))", "quiz": ["第二格为什么扣掉一次普通执行？", ["双方都交一批结果", "去掉所有预热", "扣除框架导入"], 0, "比较的是完成相同工作时多出来的那笔时间，基准路径也承担一次打分。"], "note": "比较的是完成相同工作时多出来的那笔时间，基准路径也承担一次打分。"}, {"title": "没有正收益时停下", "name": "没有正收益时停下", "text": "第三格把首次之后还要处理的调用次数分别设成零、一百和一万。每一次都从尚未抵消的费用里减去节省量。由于本机节省量是负数，成本反而随着调用次数增加。请在纸上先写出第三个结果会比第一个大还是小，再运行代码确认。很多表格直接用首次成本除以节省量，遇到负数就会给出一个负的次数。这样的次数没有业务意义，这组条件下应当记录为无法抵消。", "code": "extra=4965839.8685\ngain=-43.443\nfor n in (0,100,10000):\n    print(n,round(extra-n*gain))", "quiz": ["如果两条路径稳态时间恰好相同，额外启动成本仍然大于零，会发生什么？", ["零除得到零", "无法抵消", "一次就抵消"], 1, "每次没有留下可用于抵扣的时间，正的额外成本会一直保留。"], "note": "每次没有留下可用于抵扣的时间，正的额外成本会一直保留。"}, {"title": "换一组确实更快的假设", "name": "换一组确实更快的假设", "text": "下面换成一组明确标注的教学数字。额外准备花一千微秒，原来每次九十微秒，改进后每次六十微秒。每次能省三十，把一千除以三十再向上取整，得到三十四次。第四格同时检查三十三次和三十四次的余额。前者还差十微秒，后者已经多省了二十微秒。注意三十四次是第一批之后的额外调用次数，如果填写从开机开始的总批次数，记得把已经完成的第一批也算进去。", "code": "from math import ceil\nextra,old,new=1000,90,60\ngain=old-new\nn=ceil(extra/gain)\nprint(n,extra-(n-1)*gain,extra-n*gain)", "quiz": ["按这个例子，总共至少要完成多少批？", ["35 批", "33 批", "34 批"], 0, "第一批产生额外成本，再完成三十四批才抵消，合起来是三十五批。"], "note": "第一批产生额外成本，再完成三十四批才抵消，合起来是三十五批。"}, {"title": "换一轮看方向", "name": "换一轮看方向", "text": "最后对照第二轮完整测量，普通方式约三十七微秒，编译路径约一百一十一微秒。绝对数值变化了，节省量仍为负。两轮都使用同一台机器，运行时的后台负载没有隔离，输入也只是一小块矩阵。所以现阶段这份配置保留普通方式，同时继续查清楚编译器究竟做了哪些工作。后面还会换批量和内存布局，检查结论能不能保持。只在有稳定正收益的条件下，再把抵消次数写进开关策略。", "code": "runs=[(21.8315,65.2745),\n      (37.005,110.846)]\nfor a,b in runs:\n    print(round(a-b,3),a>b)", "quiz": ["两轮都慢，能推断所有模型开编译都会慢吗？", ["只覆盖这组条件", "与输入无关", "可以推断全部"], 0, "模型计算量、设备、后端和运行环境都会改变成本分布，这次证据只覆盖指定条件。"], "note": "模型计算量、设备、后端和运行环境都会改变成本分布，这次证据只覆盖指定条件。"}], "outputs": ["-43.443\n2.99", "4965839.87", "0 4965840\n100 4970184\n10000 5400270", "34 10 -20", "-43.443 False\n-73.841 False"], "check": ["沿用上面的算例，每次节省的毫秒数取 38，至少多少次调用能抵消这笔成本？", ["53次", "55次", "52次"], 0, "一次性成本除以每次节省时间，然后向上取整。代入 38，得到 53次。"]};
+const compute=x=>{const t={"values": ["2000次", "1000次", "667次", "500次", "400次", "334次", "286次", "250次", "223次", "200次", "182次", "167次", "154次", "143次", "134次", "125次", "118次", "112次", "106次", "100次", "96次", "91次", "87次", "84次", "80次", "77次", "75次", "72次", "69次", "67次", "65次", "63次", "61次", "59次", "58次", "56次", "55次", "53次", "52次", "50次"], "why": "一次性成本除以每次节省时间，然后向上取整。"};return [t.values[x-1],t.why,(x-1)/(t.values.length-1)]};
+const $=id=>document.getElementById(id);
+const put=(id,t)=>{$(id).textContent=t};
+const key='aiinfra'+Math.ceil(data.n/20)+'-step-'+data.n;
+const count=data.steps.length;
+const valid=i=>Number.isInteger(i)&&i>=0&&i<count;
+const chapters=document.querySelectorAll('.screen .chapters a');
+const fresh=()=>({right:[],page:0,choice:null});
+let state=fresh();
+try{
+ const old=JSON.parse(localStorage.getItem(key)||'{}');
+ if(valid(old.page))state.page=old.page;
+ if(Array.isArray(old.right))state.right=[...new Set(old.right.filter(valid))];
+ if(old.choice===data.check[2])state.choice=old.choice;
+}catch{}
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
+if(location.hostname==='ymf1234.github.io'){
+ $('article-link').href='https://github.com/ymf1234/ai-infra-labs/blob/main/articles/'+data.n+'.md';
+ $('guide').href='https://github.com/ymf1234/ai-infra-labs/blob/main/season'+Math.ceil(data.n/20)+'/lab/README.md';
+}
+const tabs=data.steps.map((s,i)=>{
+ const b=document.createElement('button');b.textContent=(i+1)+' '+s.name;
+ b.onclick=()=>draw(i);document.querySelector('.tabs').append(b);return b
+});
+function progress(){
+ tabs.forEach((b,i)=>{
+    b.setAttribute('aria-pressed',String(i===state.page));
+    b.classList.toggle('done',state.right.includes(i))
+ });
+ put('meter','已答对 '+state.right.length+' / '+count);
+ $('finish').hidden=state.right.length<count;save()
+}
+function test(parent,feedback,question,previous,action){
+ const [title,options,key,why]=question;
+ const answers=$(parent),out=$(feedback);
+ answers.replaceChildren();out.hidden=true;
+ const buttons=options.map((t,i)=>{
+   const b=document.createElement('button'),a=document.createElement('b');
+   a.textContent=String.fromCharCode(65+i);b.append(a,document.createTextNode(t));
+   b.setAttribute('aria-pressed','false');
+   b.onclick=()=>{
+     const correct=i===key;
+     buttons.forEach((button,j)=>{
+        button.setAttribute('aria-pressed',String(j===i));
+        button.classList.toggle('miss',!correct&&i===j)
+     });
+     const label=document.createElement('strong');
+     label.textContent=correct?'答对了':'再想一想';
+     out.hidden=false;out.classList.toggle('wrong',!correct);out.replaceChildren(label,document.createTextNode(why));
+     if(correct)action(i);
+   };
+   answers.append(b);return b
+ });
+ if(previous)buttons[key].click()
+}
+function draw(i){
+ state.page=i;
+ const s=data.steps[i];
+ put('labno','第 '+(i+1)+' 格　/　可独立运行');put('topic',s.title);
+ put('source',s.code);put('explain',s.text);put('output',data.outputs[i]);put('qt',s.quiz[0]);
+ $('detail').open=false;$('check').open=false;$('replay').href=chapters[i+1].href;
+ put('next',i===count-1?'试试滑块 ↓':'下一步 →');
+ $('next').onclick=()=>{
+   if(i===count-1){$('case').scrollIntoView();return}
+   draw(i+1);$('practice').scrollIntoView()
+ };
+ test('answers','feedback',s.quiz,state.right.includes(i),()=>{
+    if(!state.right.includes(i))state.right.push(i);progress()
+ });
+ progress()
+}
+function calc(){
+ const x=$('knob').valueAsNumber;
+ const [value,why,f]=compute(x);
+ put('amount',x);put('figure',value);put('why',why);
+ $('fill').style.width=Math.min(1,Math.max(0,f))*100+'%';
+}
+function init(){
+ draw(state.page);
+ test('extra','response',data.check,state.choice===data.check[2],i=>{state.choice=i;save()});
+ $('knob').oninput=calc;calc()
+}
+$('reset').onclick=()=>{
+ if(!confirm('清除本课答题记录并恢复滑块初始值？'))return;
+ state=fresh();$('knob').value=$('knob').defaultValue;init()
+};
+init()
+
+</script></body></html>
