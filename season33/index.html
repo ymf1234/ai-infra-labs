@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Infra 第三十三季｜推理时计算与答案验证</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123640;font:16px/1.65 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:auto}header,nav,.start,.buttons,footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px}
+a{color:#006e61;text-underline-offset:4px;font-weight:650}nav,footer{font-size:15px}a:hover{text-decoration:underline}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;padding:clamp(22px,4vw,44px);border-radius:24px;background:#0e1d39;color:#fff;align-items:center;gap:1%}
+.intro>div{z-index:1}.intro img{width:100%;display:block}.intro p{color:#cce3db;max-width:39em}.intro a{color:#fff}.intro .cta{background:#ffc089;padding:10px 16px;color:#0c2932;border-radius:10px;text-decoration:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.5vw,55px);line-height:1.23;margin:14px 0 17px;letter-spacing:-1.5px}h1 span{color:#ffd37e}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.38;margin:7px 0}h3{font-size:19px;line-height:1.5}h3 a{color:#163b43;text-decoration:none}
+.start{margin-top:22px;font-size:15px}section{margin:42px 0;scroll-margin-top:18px}.unit{font-size:14px;color:#057265;font-weight:bold;letter-spacing:1px}.intro .unit{color:#b2e9d7;font-size:14px}
+section>p{margin-bottom:18px;color:#46616a}article{display:grid;grid-template-columns:max-content minmax(0,1fr) 225px;gap:18px;border-top:1px solid #cdd9d5;padding:19px 0;align-items:center}
+.number{white-space:nowrap;min-width:2.2em;font-variant-numeric:tabular-nums;font-size:32px;font-weight:750;color:#006657;text-align:center;line-height:1.25}.number small{display:block;font:13px monospace;color:#44636a;margin-top:6px}
+article p{color:#506970;font-size:15px;margin-top:6px}.buttons{font-size:14px;gap:6px 11px;justify-content:flex-end}.buttons a{padding:3px 0;text-decoration:none}.buttons .enter{background:#d5ede4;border-radius:9px;padding:6px 11px}.buttons a:hover{color:#a03e15;text-decoration:underline}
+.report{padding:24px;background:#fff;border-radius:18px}.report a{display:inline-block;margin-right:19px}footer{border-top:1px solid #c4d5d2;padding:16px 0 36px;justify-content:space-between}
+@media(max-width:780px){article{grid-template-columns:max-content minmax(0,1fr);gap:10px}.buttons{grid-column:2;justify-content:flex-start}h3{font-size:17px}.number{font-size:26px}.intro{grid-template-columns:1fr}.intro img{display:none}nav{font-size:14px}.start{font-size:14px;gap:13px}.intro .unit{font-size:13px}.buttons{gap:6px 12px}.text p{font-size:14px}.number{align-self:start}.unit{font-size:13px}}
+
+.intro .bili-full,.buttons a,.intro .runtime{white-space:nowrap}
+.intro .bili-full{color:#ffd59d}
+.buttons .bili-part{background:#e5f2ed;padding:6px 9px;border-radius:9px}
+.buttons .local-files{display:flex;align-items:center;justify-content:flex-end;gap:6px 11px;flex-wrap:wrap;flex-basis:100%}
+@media(max-width:780px){.buttons .local-files{justify-content:flex-start}.buttons a{padding-top:6px;padding-bottom:6px}}
+@media(max-width:485px){.intro .unit{letter-spacing:0}.intro .runtime{display:inline-block}.intro .start{column-gap:17px}}
+@media(max-width:365px){.buttons{font-size:13px}}
+
+nav[id^="plan"]{margin:24px 0;gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav[id^="plan"] a{background:#e5f2ed;padding:11px;border-radius:10px;text-decoration:none;text-align:center}
+nav[id^="plan"] a:hover{background:#c9e9dc}
+article:target{background:#e7f3eb;outline:2px solid #008174;border-radius:12px;padding-inline:10px}
+article{scroll-margin-top:10px}
+@media(max-width:900px){nav[id^="plan"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:415px){nav[id^="plan"] a{padding:9px 5px;font-size:13px}header nav{gap:10px}}
+@media(max-width:370px){nav[id^="plan"]{grid-template-columns:1fr}}
+.intro img{height:auto;border-radius:14px}
+.intro h1{text-wrap:balance}
+.intro h1 span{display:block;text-wrap:balance}
+.intro>div{min-width:0}
+.report p{margin:8px 0 14px}
+.report .files{display:flex;flex-wrap:wrap;gap:8px 0;font-size:14px;margin-top:12px}
+</style></head><body><main id="top">
+<header><strong>AI Infra　/　推理时计算与答案验证</strong><nav><a href="../index.html#season-33">← 第三十三季筛选</a><a href="../index.html">课程总目录</a><a href="实验输出对照.html">实验输出对照</a><a href="结课验收台.html">结课验收台</a></nav></header>
+<div class="intro"><div><div class="unit">第三十三季 · 第 641–660 课　/　20 课　/　<span class="runtime">1 小时 41 分 7 秒</span></div>
+<h1>推理时计算与答案验证<span>在固定预算内选报价策略</span></h1>
+<p>多花四倍生成预算，真的能算对更多团体票吗？用有标准答案的票务算例比较单次生成、多数表决和程序验算，让每次额外计算都有记录。</p>
+<div class="start" id="plan"><a class="cta" href="../classrooms/641/index.html">从第 641 课开始</a><a class="bili-full" href="https://www.bilibili.com/video/BV1hESEz2EXs/" target="_blank" rel="noopener noreferrer">B 站全集 ↗</a><a href="#practice">本季工程</a><a href="#results">结课实验</a></div>
+</div><img src="../classrooms/641/poster.jpg" alt="第 641 课封面"></div>
+<section class="report" id="practice">
+<h2>先复算，再运行配套工程</h2>
+<p>每课有五格 Python 练习。在配套工程的 lab 目录运行 <code>python3 lab.py show 641</code> 可查看首课记录，把数字换成当前课号即可。</p>
+<a href="lab/README.md" id="guide">本季实验指南 →</a>
+<a href="https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip">下载系列资料 ↓</a>
+<p>完整实验条件　CPU 小模型与规则验算。滑块使用教学算例，请在指南里核对记录的来源和适用范围。</p>
+</section>
+<script>if(location.hostname==='ymf1234.github.io')document.getElementById('guide').href="https://github.com/ymf1234/ai-infra-labs/blob/main/season33/lab/README.md";</script>
+<nav id="plan33" aria-label="本季单元"><a href="#g1">01 建立可验算的任务</a><a href="#g2">02 产生多个候选</a><a href="#g3">03 让程序挑答案</a><a href="#g4">04 把计算花在难题上</a></nav>
+<section id="g1"><div class="unit">单元 01　 /　 第 641–645 课</div>
+<h2>建立可验算的任务</h2><p>把团体票规则写成算例　·　先写独立计价器再让模型答题　·　把格式错和算术错分开统计　·　记录一次生成的成本与答案　·　防止测试题泄漏进示例提示</p>
+<article id="lesson-641">
+<div class="number">641<small>04:58</small></div>
+<div class="text"><h3><a href="../classrooms/641/index.html">把团体票规则写成算例</a></h3><p>把团体票的条件写成可以重复运行的算例，留下一张能逐行核对的报价单。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/641/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=1" target="_blank" rel="noopener noreferrer">B 站 P1 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/641.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-641-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-641">笔记本输出</a><a href="../labs/AI-Infra-641-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-641.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-642">
+<div class="number">642<small>05:10</small></div>
+<div class="text"><h3><a href="../classrooms/642/index.html">先写独立计价器，再让模型答题</a></h3><p>把规则写成独立的计价函数，再用逐张票累加的办法交叉复核。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/642/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=2" target="_blank" rel="noopener noreferrer">B 站 P2 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/642.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-642-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-642">笔记本输出</a><a href="../labs/AI-Infra-642-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-642.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-643">
+<div class="number">643<small>05:15</small></div>
+<div class="text"><h3><a href="../classrooms/643/index.html">把格式错和算术错分开统计</a></h3><p>把输出不完整、格式不合格和业务算错分开，给每一条候选标注第一处失败原因。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/643/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=3" target="_blank" rel="noopener noreferrer">B 站 P3 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/643.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-643-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-643">笔记本输出</a><a href="../labs/AI-Infra-643-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-643.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-644">
+<div class="number">644<small>05:04</small></div>
+<div class="text"><h3><a href="../classrooms/644/index.html">记录一次生成的成本与答案</a></h3><p>把一次生成的原始回答、词元用量、停止原因和时间连在一起，再汇总成整套题的成本。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/644/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=4" target="_blank" rel="noopener noreferrer">B 站 P4 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/644.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-644-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-644">笔记本输出</a><a href="../labs/AI-Infra-644-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-644.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-645">
+<div class="number">645<small>04:49</small></div>
+<div class="text"><h3><a href="../classrooms/645/index.html">防止测试题泄漏进示例提示</a></h3><p>在采样之前把示例和测试题分开，检查换了题号、换了表达却沿用同一组人数的情况。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/645/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=5" target="_blank" rel="noopener noreferrer">B 站 P5 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/645.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-645-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-645">笔记本输出</a><a href="../labs/AI-Infra-645-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-645.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g2"><div class="unit">单元 02　 /　 第 646–650 课</div>
+<h2>产生多个候选</h2><p>同一题抽样四次会得到什么　·　调温度数一数不同答案　·　四个候选相同代表更可靠吗　·　比较逐个采样和成批采样　·　一组里至少答对一次怎么算</p>
+<article id="lesson-646">
+<div class="number">646<small>04:51</small></div>
+<div class="text"><h3><a href="../classrooms/646/index.html">同一题抽样四次会得到什么</a></h3><p>固定题目、模型和提示，只换随机种子，把每次尝试都留下来再逐项打分。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/646/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=6" target="_blank" rel="noopener noreferrer">B 站 P6 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/646.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-646-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-646">笔记本输出</a><a href="../labs/AI-Infra-646-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-646.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-647">
+<div class="number">647<small>04:54</small></div>
+<div class="text"><h3><a href="../classrooms/647/index.html">调温度，数一数不同答案</a></h3><p>在同一道九人票问题上固定四个种子，对照三档采样温度的不同答案数和正确数。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/647/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=7" target="_blank" rel="noopener noreferrer">B 站 P7 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/647.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-647-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-647">笔记本输出</a><a href="../labs/AI-Infra-647-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-647.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-648">
+<div class="number">648<small>04:59</small></div>
+<div class="text"><h3><a href="../classrooms/648/index.html">四个候选相同代表更可靠吗</a></h3><p>把模型内部的一致程度和外部规则的正确性摆在同一张表上，识别系统性错误。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/648/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=8" target="_blank" rel="noopener noreferrer">B 站 P8 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/648.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-648-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-648">笔记本输出</a><a href="../labs/AI-Infra-648-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-648.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-649">
+<div class="number">649<small>05:10</small></div>
+<div class="text"><h3><a href="../classrooms/649/index.html">比较逐个采样和成批采样</a></h3><p>给同一道报价题做串行和并发对照，用整组完成时间检查真实收益。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/649/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=9" target="_blank" rel="noopener noreferrer">B 站 P9 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/649.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-649-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-649">笔记本输出</a><a href="../labs/AI-Infra-649-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-649.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-650">
+<div class="number">650<small>05:05</small></div>
+<div class="text"><h3><a href="../classrooms/650/index.html">一组里至少答对一次怎么算</a></h3><p>分开统计单次正确、候选里至少有一份正确，以及最后真的选对了多少。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/650/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=10" target="_blank" rel="noopener noreferrer">B 站 P10 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/650.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-650-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-650">笔记本输出</a><a href="../labs/AI-Infra-650-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-650.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g3"><div class="unit">单元 03　 /　 第 651–655 课</div>
+<h2>让程序挑答案</h2><p>用多数票选出报价　·　金额相同但票种不合法怎么办　·　从计算步骤中找出第一处矛盾　·　用故意写错的算例测试验算器　·　量出能答对却没被选中的损失</p>
+<article id="lesson-651">
+<div class="number">651<small>04:59</small></div>
+<div class="text"><h3><a href="../classrooms/651/index.html">用多数票选出报价</a></h3><p>把哪些答案可以投票、按什么字段投票、平局怎么办写成明确程序。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/651/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=11" target="_blank" rel="noopener noreferrer">B 站 P11 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/651.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-651-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-651">笔记本输出</a><a href="../labs/AI-Infra-651-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-651.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-652">
+<div class="number">652<small>04:56</small></div>
+<div class="text"><h3><a href="../classrooms/652/index.html">金额相同但票种不合法怎么办</a></h3><p>用同额反例验证票种资格、原价、折扣之间的约束，区分数值命中和整单通过。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/652/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=12" target="_blank" rel="noopener noreferrer">B 站 P12 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/652.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-652-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-652">笔记本输出</a><a href="../labs/AI-Infra-652-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-652.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-653">
+<div class="number">653<small>05:12</small></div>
+<div class="text"><h3><a href="../classrooms/653/index.html">从计算步骤中找出第一处矛盾</a></h3><p>把验算顺序变成一条可执行的检查路径，为每张候选报告第一处可以确定的矛盾。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/653/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=13" target="_blank" rel="noopener noreferrer">B 站 P13 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/653.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-653-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-653">笔记本输出</a><a href="../labs/AI-Infra-653-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-653.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-654">
+<div class="number">654<small>04:56</small></div>
+<div class="text"><h3><a href="../classrooms/654/index.html">用故意写错的算例测试验算器</a></h3><p>准备一份必须通过的正确单，逐次只改一个字段，测试每一道检查能否拦住指定错误。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/654/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=14" target="_blank" rel="noopener noreferrer">B 站 P14 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/654.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-654-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-654">笔记本输出</a><a href="../labs/AI-Infra-654-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-654.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-655">
+<div class="number">655<small>05:09</small></div>
+<div class="text"><h3><a href="../classrooms/655/index.html">量出能答对却没被选中的损失</a></h3><p>把候选里没有正确单和有正确单却没被选中分开，计算能靠改选择方法追回多少题。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/655/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=15" target="_blank" rel="noopener noreferrer">B 站 P15 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/655.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-655-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-655">笔记本输出</a><a href="../labs/AI-Infra-655-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-655.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g4"><div class="unit">单元 04　 /　 第 656–660 课</div>
+<h2>把计算花在难题上</h2><p>给简单题设置提前停止条件　·　预算只够再算一次时选哪道题　·　到达时限后怎样保留已验算结果　·　按题型画出成本与答对率曲线　·　第三十三季综合实战</p>
+<article id="lesson-656">
+<div class="number">656<small>05:02</small></div>
+<div class="text"><h3><a href="../classrooms/656/index.html">给简单题设置提前停止条件</a></h3><p>给每道题设定最多四次的预算，找到第一份合格单就停止，再用原始记录计算可省下的调用。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/656/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=16" target="_blank" rel="noopener noreferrer">B 站 P16 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/656.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-656-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-656">笔记本输出</a><a href="../labs/AI-Infra-656-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-656.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-657">
+<div class="number">657<small>05:05</small></div>
+<div class="text"><h3><a href="../classrooms/657/index.html">预算只够再算一次时选哪道题</a></h3><p>从独立练习数据估计再试一次的收益，结合成本和剩余时间做出选择。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/657/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=17" target="_blank" rel="noopener noreferrer">B 站 P17 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/657.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-657-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-657">笔记本输出</a><a href="../labs/AI-Infra-657-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-657.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-658">
+<div class="number">658<small>04:55</small></div>
+<div class="text"><h3><a href="../classrooms/658/index.html">到达时限后怎样保留已验算结果</a></h3><p>给每个候选记到达时间，在期限内保存通过验算的结果，并让迟到的回复无法覆盖它。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/658/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=18" target="_blank" rel="noopener noreferrer">B 站 P18 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/658.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-658-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-658">笔记本输出</a><a href="../labs/AI-Infra-658-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-658.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-659">
+<div class="number">659<small>05:13</small></div>
+<div class="text"><h3><a href="../classrooms/659/index.html">按题型画出成本与答对率曲线</a></h3><p>把四档预算放到同一张成本和通过率对照表里，再按题型寻找被平均数遮住的问题。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/659/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=19" target="_blank" rel="noopener noreferrer">B 站 P19 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/659.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-659-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-659">笔记本输出</a><a href="../labs/AI-Infra-659-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-659.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-660">
+<div class="number">660<small>05:22</small></div>
+<div class="text"><h3><a href="../classrooms/660/index.html">在固定预算内选报价策略</a></h3><p>把一季的实测结果写成一份选择报告，给出首选、拒绝条件和出错后的备用操作。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/660/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1hESEz2EXs/?p=20" target="_blank" rel="noopener noreferrer">B 站 P20 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/660.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-660-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-660">笔记本输出</a><a href="../labs/AI-Infra-660-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-660.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="results" class="report"><div id="report33"><div class="unit">第 660 课　 /　综合实战</div>
+<h2>在固定预算内选报价策略</h2><p>把一季的实测结果写成一份选择报告，给出首选、拒绝条件和出错后的备用操作。</p>
+<a href="../classrooms/660/index.html">进入结课实验 →</a><a href="结课验收台.html">试一试结课验收台 →</a></div></section>
+
+<footer>橘猫AI实验室　·　AI Infra 第三十三季　·　含 AI 辅助制作内容 <a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>
