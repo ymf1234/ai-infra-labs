@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Infra 第三十季｜混合检索与向量索引</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123640;font:16px/1.65 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:auto}header,nav,.start,.buttons,footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px}
+a{color:#006e61;text-underline-offset:4px;font-weight:650}nav,footer{font-size:15px}a:hover{text-decoration:underline}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;padding:clamp(22px,4vw,44px);border-radius:24px;background:#0e1d39;color:#fff;align-items:center;gap:1%}
+.intro>div{z-index:1}.intro img{width:100%;display:block}.intro p{color:#cce3db;max-width:39em}.intro a{color:#fff}.intro .cta{background:#ffc089;padding:10px 16px;color:#0c2932;border-radius:10px;text-decoration:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.5vw,55px);line-height:1.23;margin:14px 0 17px;letter-spacing:-1.5px}h1 span{color:#ffd37e}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.38;margin:7px 0}h3{font-size:19px;line-height:1.5}h3 a{color:#163b43;text-decoration:none}
+.start{margin-top:22px;font-size:15px}section{margin:42px 0;scroll-margin-top:18px}.unit{font-size:14px;color:#057265;font-weight:bold;letter-spacing:1px}.intro .unit{color:#b2e9d7;font-size:14px}
+section>p{margin-bottom:18px;color:#46616a}article{display:grid;grid-template-columns:max-content minmax(0,1fr) 225px;gap:18px;border-top:1px solid #cdd9d5;padding:19px 0;align-items:center}
+.number{white-space:nowrap;min-width:2.2em;font-variant-numeric:tabular-nums;font-size:32px;font-weight:750;color:#006657;text-align:center;line-height:1.25}.number small{display:block;font:13px monospace;color:#44636a;margin-top:6px}
+article p{color:#506970;font-size:15px;margin-top:6px}.buttons{font-size:14px;gap:6px 11px;justify-content:flex-end}.buttons a{padding:3px 0;text-decoration:none}.buttons .enter{background:#d5ede4;border-radius:9px;padding:6px 11px}.buttons a:hover{color:#a03e15;text-decoration:underline}
+.report{padding:24px;background:#fff;border-radius:18px}.report a{display:inline-block;margin-right:19px}footer{border-top:1px solid #c4d5d2;padding:16px 0 36px;justify-content:space-between}
+@media(max-width:780px){article{grid-template-columns:max-content minmax(0,1fr);gap:10px}.buttons{grid-column:2;justify-content:flex-start}h3{font-size:17px}.number{font-size:26px}.intro{grid-template-columns:1fr}.intro img{display:none}nav{font-size:14px}.start{font-size:14px;gap:13px}.intro .unit{font-size:13px}.buttons{gap:6px 12px}.text p{font-size:14px}.number{align-self:start}.unit{font-size:13px}}
+
+.intro .bili-full,.buttons a,.intro .runtime{white-space:nowrap}
+.intro .bili-full{color:#ffd59d}
+.buttons .bili-part{background:#e5f2ed;padding:6px 9px;border-radius:9px}
+.buttons .local-files{display:flex;align-items:center;justify-content:flex-end;gap:6px 11px;flex-wrap:wrap;flex-basis:100%}
+@media(max-width:780px){.buttons .local-files{justify-content:flex-start}.buttons a{padding-top:6px;padding-bottom:6px}}
+@media(max-width:485px){.intro .unit{letter-spacing:0}.intro .runtime{display:inline-block}.intro .start{column-gap:17px}}
+@media(max-width:365px){.buttons{font-size:13px}}
+
+nav[id^="plan"]{margin:24px 0;gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav[id^="plan"] a{background:#e5f2ed;padding:11px;border-radius:10px;text-decoration:none;text-align:center}
+nav[id^="plan"] a:hover{background:#c9e9dc}
+article:target{background:#e7f3eb;outline:2px solid #008174;border-radius:12px;padding-inline:10px}
+article{scroll-margin-top:10px}
+@media(max-width:900px){nav[id^="plan"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:415px){nav[id^="plan"] a{padding:9px 5px;font-size:13px}header nav{gap:10px}}
+@media(max-width:370px){nav[id^="plan"]{grid-template-columns:1fr}}
+.intro img{height:auto;border-radius:14px}
+.intro h1{text-wrap:balance}
+.intro h1 span{display:block;text-wrap:balance}
+.intro>div{min-width:0}
+.report p{margin:8px 0 14px}
+.report .files{display:flex;flex-wrap:wrap;gap:8px 0;font-size:14px;margin-top:12px}
+</style></head><body><main id="top">
+<header><strong>AI Infra　/　混合检索与向量索引</strong><nav><a href="../index.html#season-30">← 第三十季筛选</a><a href="../index.html">课程总目录</a><a href="实验输出对照.html">实验输出对照</a><a href="结课验收台.html">结课验收台</a></nav></header>
+<div class="intro"><div><div class="unit">第三十季 · 第 581–600 课　/　20 课　/　<span class="runtime">1 小时 48 分 38 秒</span></div>
+<h1>混合检索与向量索引<span>用一批新旧问题验收公告库</span></h1>
+<p>搜“周末几时关门”和搜“B 区 17 号柜”，该走同一种检索吗？交付一个支持精确编号、语义查询、增量更新和撤回的离线公告索引。</p>
+<div class="start" id="plan"><a class="cta" href="../classrooms/581/index.html">从第 581 课开始</a><a class="bili-full" href="https://www.bilibili.com/video/BV141SLzhEP3/" target="_blank" rel="noopener noreferrer">B 站全集 ↗</a><a href="#practice">本季工程</a><a href="#results">结课实验</a></div>
+</div><img src="../classrooms/581/poster.jpg" alt="第 581 课封面"></div>
+<section class="report" id="practice">
+<h2>先复算，再运行配套工程</h2>
+<p>每课有五格 Python 练习。在配套工程的 lab 目录运行 <code>python3 lab.py show 581</code> 可查看首课记录，把数字换成当前课号即可。</p>
+<a href="lab/README.md" id="guide">本季实验指南 →</a>
+<a href="https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip">下载系列资料 ↓</a>
+<p>完整实验条件　CPU 实跑，小语料。滑块使用教学算例，请在指南里核对记录的来源和适用范围。</p>
+</section>
+<script>if(location.hostname==='ymf1234.github.io')document.getElementById('guide').href="https://github.com/ymf1234/ai-infra-labs/blob/main/season30/lab/README.md";</script>
+<nav id="plan30" aria-label="本季单元"><a href="#g1">01 搭建检索基准</a><a href="#g2">02 建立向量索引</a><a href="#g3">03 合并两条检索路径</a><a href="#g4">04 维护每天变化的公告</a></nav>
+<section id="g1"><div class="unit">单元 01　 /　 第 581–585 课</div>
+<h2>搭建检索基准</h2><p>公告分类　·　正确出处　·　编号归一　·　全文索引　·　关键词漏查</p>
+<article id="lesson-581">
+<div class="number">581<small>05:36</small></div>
+<div class="text"><h3><a href="../classrooms/581/index.html">收集三类最容易查错的公告</a></h3><p>本季从一摞容易看错的公告开始，先写清哪些问题算找对了，再比较不同的检索方法。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/581/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=1" target="_blank" rel="noopener noreferrer">B 站 P1 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/581.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-581-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-581">笔记本输出</a><a href="../labs/AI-Infra-581-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-581.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-582">
+<div class="number">582<small>05:38</small></div>
+<div class="text"><h3><a href="../classrooms/582/index.html">一条问题允许几个正确出处</a></h3><p>给每道问题列出允许的出处，用同一份返回名单计算命中、召回和准确的结果占比。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/582/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=2" target="_blank" rel="noopener noreferrer">B 站 P2 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/582.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-582-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-582">笔记本输出</a><a href="../labs/AI-Infra-582-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-582.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-583">
+<div class="number">583<small>05:25</small></div>
+<div class="text"><h3><a href="../classrooms/583/index.html">精确编号为什么不能随意切词</a></h3><p>用一个明确的柜号字段接住不同写法，保留区域和完整号码，再与所属场馆一起核对。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/583/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=3" target="_blank" rel="noopener noreferrer">B 站 P3 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/583.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-583-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-583">笔记本输出</a><a href="../labs/AI-Infra-583-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-583.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-584">
+<div class="number">584<small>05:27</small></div>
+<div class="text"><h3><a href="../classrooms/584/index.html">用 FTS5 建第一份全文索引</a></h3><p>用 Python 自带的数据库接口创建全文表，插入公告，用关键词查到原文，再对照漏查的原因。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/584/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=4" target="_blank" rel="noopener noreferrer">B 站 P4 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/584.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-584-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-584">笔记本输出</a><a href="../labs/AI-Infra-584-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-584.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-585">
+<div class="number">585<small>05:26</small></div>
+<div class="text"><h3><a href="../classrooms/585/index.html">用 BM25 分析一条漏查的公告</a></h3><p>把关键词有没有命中和命中以后排第几分开检查，再用五行数据读懂全文检索的分数。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/585/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=5" target="_blank" rel="noopener noreferrer">B 站 P5 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/585.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-585-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-585">笔记本输出</a><a href="../labs/AI-Infra-585-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-585.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g2"><div class="unit">单元 02　 /　 第 586–590 课</div>
+<h2>建立向量索引</h2><p>定长向量　·　余弦相似度　·　精确近邻　·　倒排索引　·　探查范围</p>
+<article id="lesson-586">
+<div class="number">586<small>05:21</small></div>
+<div class="text"><h3><a href="../classrooms/586/index.html">把公告编码为定长向量</a></h3><p>给球馆设计一张十二项概念表，把长短不同的公告编码成同样长度的数字列表。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/586/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=6" target="_blank" rel="noopener noreferrer">B 站 P6 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/586.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-586-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-586">笔记本输出</a><a href="../labs/AI-Infra-586-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-586.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-587">
+<div class="number">587<small>05:16</small></div>
+<div class="text"><h3><a href="../classrooms/587/index.html">手算一次余弦与内积排序</a></h3><p>用两张纸和几步乘法，亲手找出内积排序和余弦排序给出不同第一名的原因。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/587/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=7" target="_blank" rel="noopener noreferrer">B 站 P7 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/587.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-587-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-587">笔记本输出</a><a href="../labs/AI-Infra-587-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-587.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-588">
+<div class="number">588<small>05:21</small></div>
+<div class="text"><h3><a href="../classrooms/588/index.html">用暴力检索建立近邻真值</a></h3><p>先把所有候选逐个比较，保存前五名的编号，作为后面近似检索的对照。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/588/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=8" target="_blank" rel="noopener noreferrer">B 站 P8 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/588.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-588-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-588">笔记本输出</a><a href="../labs/AI-Infra-588-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-588.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-589">
+<div class="number">589<small>05:20</small></div>
+<div class="text"><h3><a href="../classrooms/589/index.html">建立 Faiss 倒排索引</a></h3><p>亲手把向量分配到分区，读出倒排表里的编号数量，再拿第一条查询检查遗漏。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/589/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=9" target="_blank" rel="noopener noreferrer">B 站 P9 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/589.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-589-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-589">笔记本输出</a><a href="../labs/AI-Infra-589-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-589.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-590">
+<div class="number">590<small>05:26</small></div>
+<div class="text"><h3><a href="../classrooms/590/index.html">改变探查范围，测召回与延迟</a></h3><p>给同一个倒排索引设置五档探查范围，复算召回、批次中位耗时和偏慢的那几次记录。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/590/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=10" target="_blank" rel="noopener noreferrer">B 站 P10 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/590.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-590-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-590">笔记本输出</a><a href="../labs/AI-Infra-590-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-590.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g3"><div class="unit">单元 03　 /　 第 591–595 课</div>
+<h2>合并两条检索路径</h2><p>得分尺度　·　倒数排名融合　·　公告去重　·　重排预算　·　分组复核</p>
+<article id="lesson-591">
+<div class="number">591<small>05:22</small></div>
+<div class="text"><h3><a href="../classrooms/591/index.html">两种得分为什么不能直接相加</a></h3><p>先对齐分数方向，再检查量纲、缺席候选和语料变化，判断直接相加会在哪一步失真。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/591/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=11" target="_blank" rel="noopener noreferrer">B 站 P11 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/591.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-591-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-591">笔记本输出</a><a href="../labs/AI-Infra-591-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-591.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-592">
+<div class="number">592<small>05:11</small></div>
+<div class="text"><h3><a href="../classrooms/592/index.html">用倒数排名融合两份名单</a></h3><p>从每一份排名中取名次，算一次倒数排名融合，再用真实的公告记录核对分数。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/592/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=12" target="_blank" rel="noopener noreferrer">B 站 P12 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/592.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-592-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-592">笔记本输出</a><a href="../labs/AI-Infra-592-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-592.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-593">
+<div class="number">593<small>05:19</small></div>
+<div class="text"><h3><a href="../classrooms/593/index.html">同一公告的重复片段如何去重</a></h3><p>给每个片段保留父公告编号，在限定候选数量之前合并来源，再保留能直接核对的片段。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/593/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=13" target="_blank" rel="noopener noreferrer">B 站 P13 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/593.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-593-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-593">笔记本输出</a><a href="../labs/AI-Infra-593-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-593.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-594">
+<div class="number">594<small>05:28</small></div>
+<div class="text"><h3><a href="../classrooms/594/index.html">重排器应该读多少个候选</a></h3><p>改变进入重排的候选数量，比较正确出处是否齐全、第一名是否改变，以及多读几条需要付出的代价。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/594/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=14" target="_blank" rel="noopener noreferrer">B 站 P14 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/594.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-594-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-594">笔记本输出</a><a href="../labs/AI-Infra-594-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-594.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-595">
+<div class="number">595<small>05:25</small></div>
+<div class="text"><h3><a href="../classrooms/595/index.html">按编号、改写和时间分组看错题</a></h3><p>把编号、改写和时间三组问题拆开判卷，对照每条路径找回了谁，又漏掉了谁。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/595/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=15" target="_blank" rel="noopener noreferrer">B 站 P15 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/595.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-595-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-595">笔记本输出</a><a href="../labs/AI-Infra-595-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-595.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g4"><div class="unit">单元 04　 /　 第 596–600 课</div>
+<h2>维护每天变化的公告</h2><p>时间更新　·　撤回公告　·　可见范围　·　版本回退　·　第三十季综合实战</p>
+<article id="lesson-596">
+<div class="number">596<small>05:29</small></div>
+<div class="text"><h3><a href="../classrooms/596/index.html">更新营业时间，哪些向量要重算</a></h3><p>从原文和索引两个角度核对变更，找出需要重算的两份公告，再确认新的关门时间真的能被读到。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/596/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=16" target="_blank" rel="noopener noreferrer">B 站 P16 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/596.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-596-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-596">笔记本输出</a><a href="../labs/AI-Infra-596-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-596.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-597">
+<div class="number">597<small>05:24</small></div>
+<div class="text"><h3><a href="../classrooms/597/index.html">撤销公告后还能被旧索引搜到吗</a></h3><p>把内容撤回和索引更新分别验证，让同一个已撤回编号在新旧快照上都不会重新展示。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/597/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=17" target="_blank" rel="noopener noreferrer">B 站 P17 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/597.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-597-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-597">笔记本输出</a><a href="../labs/AI-Infra-597-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-597.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-598">
+<div class="number">598<small>05:29</small></div>
+<div class="text"><h3><a href="../classrooms/598/index.html">用分店过滤检查可见范围</a></h3><p>先确定允许搜索的分店，再在这个范围里找候选，最后检查撤回和分店隔离有没有相互影响。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/598/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=18" target="_blank" rel="noopener noreferrer">B 站 P18 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/598.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-598-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-598">笔记本输出</a><a href="../labs/AI-Infra-598-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-598.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-599">
+<div class="number">599<small>05:33</small></div>
+<div class="text"><h3><a href="../classrooms/599/index.html">切换新旧索引时保留旧版回退入口</a></h3><p>用三次本地版本切换，核对索引、编号映射、撤回名单和当前生效的营业时间。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/599/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=19" target="_blank" rel="noopener noreferrer">B 站 P19 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/599.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-599-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-599">笔记本输出</a><a href="../labs/AI-Infra-599-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-599.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-600">
+<div class="number">600<small>05:43</small></div>
+<div class="text"><h3><a href="../classrooms/600/index.html">用一批新旧问题验收公告库</a></h3><p>从空目录复现离线公告库，把九道旧问题和四道新检查放在一起，写出允许交付和仍需补测的部分。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/600/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=20" target="_blank" rel="noopener noreferrer">B 站 P20 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/600.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-600-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-600">笔记本输出</a><a href="../labs/AI-Infra-600-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-600.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="results" class="report"><div id="report30"><div class="unit">第 600 课　 /　综合实战</div>
+<h2>用一批新旧问题验收公告库</h2><p>从空目录复现离线公告库，把九道旧问题和四道新检查放在一起，写出允许交付和仍需补测的部分。</p>
+<a href="../classrooms/600/index.html">进入结课实验 →</a><a href="结课验收台.html">试一试结课验收台 →</a></div></section>
+
+<footer>橘猫AI实验室　·　AI Infra 第三十季　·　含 AI 辅助制作内容 <a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>

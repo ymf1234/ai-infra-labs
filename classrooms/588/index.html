@@ -1,0 +1,769 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>用暴力检索建立近邻真值 · AI Infra 第三十季 第 588 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+<style>
+.online .tabs button{white-space:normal;line-height:1.55;min-width:0}
+.online .screen .poster{flex-direction:column;justify-content:center;background:#142843}
+.online .screen .poster span{position:static;display:block;width:100%;text-align:center;padding:11px;font-size:15px;border-radius:0}
+.online .tabs{align-items:stretch}
+.online .chapters a{min-width:0;overflow-wrap:anywhere}
+#source,#output{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+#explain{white-space:pre-line}
+#extra{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0}
+#extra button{width:100%}
+#extra b{font-family:monospace;margin-right:12px}
+#extra .miss{color:#78300d;background:#ffeddc;border-color:#dd9257}
+#case .out{min-width:0}
+#case input:focus-visible{outline:3px solid #ffb88d;outline-offset:5px}
+.online .setup>div{min-width:0}
+.online .setup p{max-width:52em;margin-top:.3em}
+.online .setup .actions{flex-shrink:0;max-width:100%}
+.online .setup code{overflow-wrap:anywhere}
+.online .guide{font-size:15px}
+#variation>p{margin:12px 0 0}
+#practice h2{line-height:1.5}
+@media(max-width:680px){
+ .online .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .tabs button:last-child{grid-column:1/-1}
+ .online .tabs button{font-size:14px}
+ .online .screen .chapters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .grid{grid-template-columns:minmax(0,1fr)}
+ #source,#output{font-size:13px;padding:14px}
+ .online .top{flex-wrap:wrap}
+}
+
+#record pre,#handover pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:23rem;overflow:auto}
+#record details{margin-top:14px}
+#record .field,.field table{min-width:0;max-width:100%;width:100%;overflow-wrap:anywhere}
+#record .field table{table-layout:fixed;border-collapse:collapse;margin:12px 0;color:#213e46}
+#record .field :is(th,td){padding:10px 8px;text-align:left;vertical-align:top;border-bottom:1px solid #d4e2de}
+#record .field th{width:40%;font-size:14px}
+#record .tag{margin:0}
+#record h2{margin:5px 0 9px}
+#record .intro{margin:8px 0}
+#record summary{cursor:pointer;color:#076459}
+</style></head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-30" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第三十季 · 第 588 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-30"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../587/index.html">← 第 587 课</a><a href="../589/index.html">第 589 课 →</a></div>
+</div>
+<div class="banner">
+ <div><div class="eyebrow">第三十季　/　第 588 课　/　精确近邻</div>
+ <h1>用暴力检索建立近邻真值</h1><p>先把所有候选逐个比较，保存前五名的编号，作为后面近似检索的对照。</p></div>
+ <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+ <a class="poster" data-s30-bili="588" href="https://www.bilibili.com/video/BV141SLzhEP3/?p=8" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 588 课，用暴力检索建立近邻真值">
+ <img src="./poster.jpg" alt="" width="1440" height="810"><span>▶　在 B 站观看第 588 课 ↗</span></a>
+ <div class="chapters" role="group" aria-label="按章节观看"><h2>视频章节 · 05:21</h2>
+ <a href="https://www.bilibili.com/video/BV141SLzhEP3/?p=8&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+<a href="https://www.bilibili.com/video/BV141SLzhEP3/?p=8&amp;t=36" target="_blank" rel="noopener noreferrer"><span>00:36</span>先把小表全算一遍</a>
+<a href="https://www.bilibili.com/video/BV141SLzhEP3/?p=8&amp;t=93" target="_blank" rel="noopener noreferrer"><span>01:33</span>固定排序与并列规则</a>
+<a href="https://www.bilibili.com/video/BV141SLzhEP3/?p=8&amp;t=146" target="_blank" rel="noopener noreferrer"><span>02:26</span>估计一次全量比较</a>
+<a href="https://www.bilibili.com/video/BV141SLzhEP3/?p=8&amp;t=202" target="_blank" rel="noopener noreferrer"><span>03:22</span>保存第一条参考名单</a>
+<a href="https://www.bilibili.com/video/BV141SLzhEP3/?p=8&amp;t=257" target="_blank" rel="noopener noreferrer"><span>04:17</span>分清近邻和业务答案</a></div>
+</div>
+<div class="controlrow">
+ <a href="https://www.bilibili.com/video/BV141SLzhEP3/?p=8" target="_blank" rel="noopener noreferrer">第 588 课视频 ↗</a>
+ <a href="../../subtitles/AI-Infra-588.srt" download>下载字幕</a>
+ <a id="article-link" href="../../articles/588.md">图文教程</a>
+ <a href="../../season30/实验输出对照.html#lesson-588">实验输出对照</a>
+ <a href="../../season30/index.html">第三十季目录</a><a href="#record">工程记录</a><a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+ <div><h2>在笔记本练习，再核对实验记录</h2>
+ <p>五格 Python 代码可以各自运行。想核对作者的记录，请按<a id="guide" href="../../season30/lab/README.md">本机实验指南</a>进入 lab 目录，运行 <code>python3 lab.py show 588</code>。更换设备后请重新测量。</p></div>
+ <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-588-Colab.ipynb" download>下载笔记本 ↓</a>
+ <a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-588-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice">
+<h2>给搜索加了一个快捷方式，怎样知道它有没有跳过最接近的那几条结果？</h2><p class="guide">公告本身只有十二份。为了单独观察索引算法，我们另建一组固定种子的合成向量。它的编号从零开始，与公告编号分开。</p>
+<noscript>随堂题和滑块需要 JavaScript。也可以使用上方的笔记本和图文教程练习。</noscript>
+<nav class="tabs" aria-label="选择练习步骤"></nav>
+<div class="panel"><div class="grid">
+ <article class="scenario"><p class="tag" id="labno"></p><h3 id="topic"></h3>
+ <pre id="source"></pre>
+ <details id="check"><summary>核对本格输出</summary><pre id="output"></pre></details>
+ <details id="detail"><summary>展开讲解</summary><p id="explain"></p></details></article>
+ <article class="question"><p class="tag">随堂题　/　选出一个答案</p>
+ <h3 id="qt"></h3><div id="answers"></div><div id="feedback" class="result" role="status" hidden></div></article>
+</div>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div>
+<p hidden id="finish">五题全部答对。再动一动下面的滑块，看看改变输入后会有什么不同。</p></div>
+</section>
+<section class="panel grid calc" id="case">
+<div><p class="tag">动手算一算　/　教学算例</p><h2 id="calcTitle">逐一计算需要比较多少对向量？</h2><p id="calcTip">每次用一个问题与全部 256 条公告比较，暂不跳过任何一条。</p>
+<div id="sliders"><label for="knob">问题数　<output id="amount" for="knob"></output></label>
+<input type="range" id="knob" min="1" max="16" step="1" value="8"></div></div>
+<div class="out" role="status"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div>
+</section>
+<section class="panel" id="variation"><p class="tag">加练　/　换个条件再试一次</p>
+<h2>沿用上面的算例，问题数取 7，逐一计算需要比较多少对向量？</h2><div id="extra"></div><div id="response" class="result" role="status" hidden></div>
+<p>先在纸上算，再把滑块拖到题目中的数值，核对结果。小数最多保留四位。</p></section>
+<section id="record" class="panel"><p class="tag">配套工程　/　第 588 课</p>
+<h2>精确近邻的实验记录</h2>
+<p class="intro">请先核对输入和运行条件。完整实验条件为「CPU 实跑，小语料」。教学算例、回放和具体设备的测量需分开解读，按本季实验指南核对适用范围。</p>
+<div class="field"><table aria-label="记录摘要"><tbody><tr><th scope="row">seed</th><td>30</td></tr><tr><th scope="row">rows</th><td>1024</td></tr><tr><th scope="row">dim</th><td>32</td></tr><tr><th scope="row">queries</th><td>64</td></tr><tr><th scope="row">k</th><td>5</td></tr><tr><th scope="row">exact_matches</th><td>320</td></tr></tbody></table></div><details><summary>展开本课记录</summary><pre id="raw">{
+  &quot;seed&quot;: 30,
+  &quot;rows&quot;: 1024,
+  &quot;dim&quot;: 32,
+  &quot;queries&quot;: 64,
+  &quot;k&quot;: 5,
+  &quot;exact_matches&quot;: 320,
+  &quot;first_ids&quot;: [
+    630,
+    579,
+    336,
+    397,
+    454
+  ],
+  &quot;first_scores&quot;: [
+    0.49250656366348267,
+    0.4769476056098938,
+    0.4552057385444641,
+    0.451199471950531,
+    0.44691190123558044
+  ],
+  &quot;neighbors&quot;: [
+    [
+      630,
+      579,
+      336,
+      397,
+      454
+    ],
+    [
+      552,
+      633,
+      237,
+      401,
+      864
+    ],
+    [
+      35,
+      634,
+      412,
+      597,
+      82
+    ],
+    [
+      718,
+      382,
+      803,
+      849,
+      924
+    ],
+    [
+      317,
+      363,
+      630,
+      5,
+      236
+    ],
+    [
+      279,
+      735,
+      889,
+      730,
+      881
+    ],
+    [
+      815,
+      989,
+      425,
+      701,
+      414
+    ],
+    [
+      12,
+      39,
+      852,
+      56,
+      480
+    ],
+    [
+      950,
+      557,
+      683,
+      460,
+      116
+    ],
+    [
+      646,
+      542,
+      831,
+      772,
+      95
+    ],
+    [
+      169,
+      119,
+      764,
+      451,
+      311
+    ],
+    [
+      525,
+      280,
+      403,
+      428,
+      651
+    ],
+    [
+      318,
+      1006,
+      691,
+      549,
+      308
+    ],
+    [
+      12,
+      23,
+      991,
+      698,
+      985
+    ],
+    [
+      690,
+      414,
+      277,
+      1003,
+      539
+    ],
+    [
+      691,
+      317,
+      466,
+      589,
+      685
+    ],
+    [
+      867,
+      434,
+      563,
+      1021,
+      28
+    ],
+    [
+      819,
+      979,
+      438,
+      214,
+      965
+    ],
+    [
+      73,
+      812,
+      534,
+      746,
+      946
+    ],
+    [
+      981,
+      325,
+      927,
+      693,
+      26
+    ],
+    [
+      661,
+      967,
+      45,
+      339,
+      1017
+    ],
+    [
+      166,
+      837,
+      973,
+      610,
+      930
+    ],
+    [
+      582,
+      180,
+      766,
+      559,
+      323
+    ],
+    [
+      851,
+      600,
+      217,
+      748,
+      106
+    ],
+    [
+      806,
+      353,
+      417,
+      994,
+      768
+    ],
+    [
+      302,
+      227,
+      890,
+      736,
+      45
+    ],
+    [
+      33,
+      0,
+      978,
+      863,
+      422
+    ],
+    [
+      284,
+      598,
+      959,
+      755,
+      250
+    ],
+    [
+      476,
+      554,
+      725,
+      852,
+      42
+    ],
+    [
+      831,
+      888,
+      711,
+      487,
+      733
+    ],
+    [
+      115,
+      745,
+      539,
+      467,
+      688
+    ],
+    [
+      122,
+      75,
+      963,
+      212,
+      651
+    ],
+    [
+      46,
+      153,
+      444,
+      483,
+      590
+    ],
+    [
+      727,
+      900,
+      962,
+      925,
+      277
+    ],
+    [
+      567,
+      814,
+      393,
+      39,
+      61
+    ],
+    [
+      757,
+      885,
+      210,
+      909,
+      768
+    ],
+    [
+      230,
+      597,
+      892,
+      942,
+      375
+    ],
+    [
+      113,
+      915,
+      613,
+      882,
+      452
+    ],
+    [
+      673,
+      487,
+      973,
+      267,
+      527
+    ],
+    [
+      192,
+      46,
+      507,
+      1002,
+      987
+    ],
+    [
+      927,
+      989,
+      466,
+      657,
+      533
+    ],
+    [
+      888,
+      104,
+      337,
+      255,
+      909
+    ],
+    [
+      255,
+      325,
+      237,
+      631,
+      115
+    ],
+    [
+      646,
+      35,
+      51,
+      126,
+      138
+    ],
+    [
+      93,
+      472,
+      258,
+      188,
+      295
+    ],
+    [
+      804,
+      918,
+      274,
+      927,
+      325
+    ],
+    [
+      806,
+      417,
+      727,
+      533,
+      741
+    ],
+    [
+      151,
+      22,
+      421,
+      197,
+      497
+    ],
+    [
+      442,
+      60,
+      267,
+      931,
+      415
+    ],
+    [
+      108,
+      252,
+      181,
+      964,
+      690
+    ],
+    [
+      313,
+      961,
+      33,
+      0,
+      469
+    ],
+    [
+      514,
+      254,
+      699,
+      669,
+      567
+    ],
+    [
+      213,
+      480,
+      485,
+      304,
+      39
+    ],
+    [
+      527,
+      800,
+      434,
+      915,
+      861
+    ],
+    [
+      561,
+      522,
+      678,
+      826,
+      618
+    ],
+    [
+      379,
+      537,
+      424,
+      526,
+      383
+    ],
+    [
+      964,
+      353,
+      636,
+      242,
+      905
+    ],
+    [
+      875,
+      721,
+      810,
+      548,
+      978
+    ],
+    [
+      62,
+      586,
+      876,
+      36,
+      902
+    ],
+    [
+      601,
+      349,
+      768,
+      503,
+      793
+    ],
+    [
+      788,
+      650,
+      2,
+      642,
+      929
+    ],
+    [
+      1000,
+      503,
+      238,
+      808,
+      353
+    ],
+    [
+      811,
+      120,
+      121,
+      774,
+      761
+    ],
+    [
+      885,
+      352,
+      957,
+      546,
+      644
+    ]
+  ]
+}</pre></details>
+<p><a href="../../season30/lab/results.json" download>下载本季记录 ↓</a>　<a href="../../season30/实验输出对照.html#lesson-588">对照五格练习</a></p></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p>把第一条查询的第五名移出返回名单，补进一个新编号，自己计算前五名还找回了多少。</p>
+<details><summary>延伸阅读与参考资料</summary><p><a href="https://sqlite.org/fts5.html" target="_blank" rel="noopener noreferrer">SQLite FTS5 ↗</a></p><p><a href="https://github.com/facebookresearch/faiss" target="_blank" rel="noopener noreferrer">Faiss ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-30"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../587/index.html">← 第 587 课</a><a href="../589/index.html">第 589 课 →</a></div>
+</div>
+<!-- ai-infra-wechat:start -->
+<details class="ai-infra-wechat" style="margin:16px 0;padding:0 16px;border:1px solid #bfdacf;border-radius:14px;background:#eff8f3;color:#153b38;overflow-wrap:anywhere">
+  <summary style="cursor:pointer;padding:12px 0;margin:0;font-size:16px;line-height:1.55;font-weight:650;color:#006455">微信公众号 · 橘猫AI实验室 <span style="display:inline-block;font-size:13px;font-weight:500;color:#40635a">课程更新与二维码</span></summary>
+  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:16px 24px;padding:6px 0 18px">
+    <div style="flex:1 1 19rem;min-width:0;max-width:38em;font-size:15px;line-height:1.75">
+      <p style="margin:0">为什么吞吐量最高的配置，8 次回答却全错了？橘猫AI实验室用图文复盘 AI Infra 课程实验，带你从数据里找原因。</p>
+      <p style="margin:8px 0">用微信扫一扫，或在微信里搜索公众号「橘猫AI实验室」，查看新课和实验解析。</p>
+      <p style="margin:0;color:#40635a;font-size:14px">无需关注即可使用全部互动课堂和配套实验。</p>
+    </div>
+    <div style="box-sizing:border-box;max-width:100%;margin:auto;padding:0;background:#fff;border-radius:12px;overflow:hidden">
+      <img src="../../assets/wechat-orange-cat.png" alt="橘猫AI实验室微信公众号二维码" width="264" loading="lazy" style="display:block;width:264px;aspect-ratio:1163/1550;max-width:100%;height:auto">
+    </div>
+  </div>
+</details>
+<!-- ai-infra-wechat:end -->
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第三十季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 588, "duration": 320.892, "starts": [0.0, 36.108, 92.576, 146.5, 201.504, 256.7], "pauses": [82.873, 137.857, 193.2, 246.85, 300.223], "chaps": ["今天的任务", "先把小表全算一遍", "固定排序与并列规则", "估计一次全量比较", "保存第一条参考名单", "分清近邻和业务答案"], "steps": [{"title": "先把小表全算一遍", "name": "先把小表全算一遍", "text": "先从最小的一页纸开始。问题向量指向横轴，候选有三个，长度都等于一。第一格把它们逐个送进内积公式，没有挑选也没有跳过。你会看到编号零得到一，编号一得到零，编号二得到零点八。要找最靠近的两份，应该留下编号零和编号二。所谓穷举，就是先让问题有机会和每一份候选比较，再决定留下谁。候选很少时，直接这样算就足够了。后面增加检索路径，是为了研究候选变多以后能做什么取舍。", "code": "q=(1,0)\ndocs=[(1,0),(0,1),(0.8,0.6)]\nfor i,(a,b) in enumerate(docs):\n    print(i,q[0]*a+q[1]*b)", "quiz": ["把第三份候选漏掉，前两名会发生什么？", ["第一名被替换", "完全不受影响", "第二名被替换"], 2, "第三份得分零点八，本来应该排第二，漏掉它以后零分的那份就会顶上来。"], "note": "第三份得分零点八，本来应该排第二，漏掉它以后零分的那份就会顶上来。"}, {"title": "固定排序与并列规则", "name": "固定排序与并列规则", "text": "第二格故意放进两份同为零点八的候选。我们先按分数从高到低排，再让编号小的排在前面。此时保留前两名，输出零和二。要是另一个程序恰好把编号三放在前面，按编号对照就会少算一次命中。做严格比较时要事先约定并列怎么处理，特别是并列项刚好跨过第五名的时候。本课工程先对照两套精确算法的完整前五顺序，发现不一致就停下来核查，避免把参考答案本身的差异算到近似检索头上。", "code": "scores=[1,0,0.8,0.8]\nids=range(len(scores))\norder=sorted(ids,key=lambda i:(-scores[i],i))\nprint(order[:2])", "quiz": ["这份练习里二和三同分，为什么留下二？", ["因为它是偶数", "按编号升序打破并列", "二的分数更高"], 1, "排序键的第二项是编号，只有分数相同时才轮到它决定先后。"], "note": "排序键的第二项是编号，只有分数相同时才轮到它决定先后。"}, {"title": "估计一次全量比较", "name": "估计一次全量比较", "text": "现在看看工程里的合成基准。固定随机种子三十，生成一千零二十四个候选，每个三十二维，再另外生成六十四个查询。两边都先归一化。第三格先把候选数量乘查询数量，一共要比较六万五千五百三十六对。每对内积有三十二个对应位置，一共涉及两百多万个相乘位置。这个计算只帮助理解数据规模，底层程序可以利用批量运算同时处理很多位置。要知道实际花了几毫秒，仍然需要在目标机器上计时。", "code": "rows,dim,queries=1024,32,64\npairs=rows*queries\nprint(pairs)\nprint(pairs*dim)", "quiz": ["候选翻倍，查询与维度不变，比较对数怎样变？", ["保持原样", "翻一倍", "变成四倍"], 1, "每个查询都要多看一倍的候选，所以总对数也随之翻倍。"], "note": "每个查询都要多看一倍的候选，所以总对数也随之翻倍。"}, {"title": "保存第一条参考名单", "name": "保存第一条参考名单", "text": "进入工程目录，查看第五百八十八课的原始记录。这里一边用矩阵乘法计算全部内积再排序，另一边使用向量库里逐个比较的精确内积索引。两条路径在这批数据上给出了相同的前五顺序。第四格摘下第一条查询的五个候选编号，第一名是六百三十，第五名是四百五十四。请把它们抄下来，再检查名单里有没有重复。后面的倒排索引会在同一份向量上运行，输入行顺序和编号映射都不能中途变化。", "code": "ref=[630,579,336,397,454]\nprint(ref[0],ref[-1])\nprint(len(set(ref))==5)", "quiz": ["重新打乱候选行却沿用原编号，还能直接比较吗？", ["直接比较即可", "只看向量长度", "先恢复编号映射"], 2, "本例按写入顺序分配编号，行顺序变化后要把两套结果映回相同对象。"], "note": "本例按写入顺序分配编号，行顺序变化后要把两套结果映回相同对象。"}, {"title": "分清近邻和业务答案", "name": "分清近邻和业务答案", "text": "最后一格先数出六十四个问题一共留下三百二十个邻居位置。再拿第一条问题做例子，一份近似名单漏掉六百三十，换进了三百七十二，其余四个还在。两份取交集再除以五，得到零点八。这个数字描述近似方法复现精确邻居的能力。它没有用到场馆公告的人工题单，也不能证明八成顾客拿到了正确答案。请在报告里把这张算法对照表和前面用公告出处计算的命中表分开放。", "code": "queries,k=64,5\nprint(queries*k)\ntruth={630,579,336,397,454}\ngot={579,336,397,454,372}\nprint(len(truth & got)/k)", "quiz": ["把五个正确编号倒过来排列，只按集合算召回会怎样？", ["仍然全部找回", "只算中间一个", "一个也没找到"], 0, "集合只关心成员，想检查最前面的顺序还要另外看第一名或排名指标。"], "note": "集合只关心成员，想检查最前面的顺序还要另外看第一名或排名指标。"}], "outputs": ["0 1\n1 0\n2 0.8", "[0, 2]", "65536\n2097152", "630 454\nTrue", "320\n0.8"], "check": ["沿用上面的算例，问题数取 7，逐一计算需要比较多少对向量？", ["1536对", "2048对", "1792对"], 2, "每道题要比较 256 次，总量随问题数线性增长。代入 7，得到 1792对。"]};
+const compute=x=>{const t={"values": ["256对", "512对", "768对", "1024对", "1280对", "1536对", "1792对", "2048对", "2304对", "2560对", "2816对", "3072对", "3328对", "3584对", "3840对", "4096对"], "why": "每道题要比较 256 次，总量随问题数线性增长。"};return [t.values[x-1],t.why,(x-1)/(t.values.length-1)]};
+const $=id=>document.getElementById(id);
+const put=(id,t)=>{$(id).textContent=t};
+const key='aiinfra'+Math.ceil(data.n/20)+'-step-'+data.n;
+const count=data.steps.length;
+const valid=i=>Number.isInteger(i)&&i>=0&&i<count;
+const chapters=document.querySelectorAll('.screen .chapters a');
+const fresh=()=>({right:[],page:0,choice:null});
+let state=fresh();
+try{
+ const old=JSON.parse(localStorage.getItem(key)||'{}');
+ if(valid(old.page))state.page=old.page;
+ if(Array.isArray(old.right))state.right=[...new Set(old.right.filter(valid))];
+ if(old.choice===data.check[2])state.choice=old.choice;
+}catch{}
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
+if(location.hostname==='ymf1234.github.io'){
+ $('article-link').href='https://github.com/ymf1234/ai-infra-labs/blob/main/articles/'+data.n+'.md';
+ $('guide').href='https://github.com/ymf1234/ai-infra-labs/blob/main/season'+Math.ceil(data.n/20)+'/lab/README.md';
+}
+const tabs=data.steps.map((s,i)=>{
+ const b=document.createElement('button');b.textContent=(i+1)+' '+s.name;
+ b.onclick=()=>draw(i);document.querySelector('.tabs').append(b);return b
+});
+function progress(){
+ tabs.forEach((b,i)=>{
+    b.setAttribute('aria-pressed',String(i===state.page));
+    b.classList.toggle('done',state.right.includes(i))
+ });
+ put('meter','已答对 '+state.right.length+' / '+count);
+ $('finish').hidden=state.right.length<count;save()
+}
+function test(parent,feedback,question,previous,action){
+ const [title,options,key,why]=question;
+ const answers=$(parent),out=$(feedback);
+ answers.replaceChildren();out.hidden=true;
+ const buttons=options.map((t,i)=>{
+   const b=document.createElement('button'),a=document.createElement('b');
+   a.textContent=String.fromCharCode(65+i);b.append(a,document.createTextNode(t));
+   b.setAttribute('aria-pressed','false');
+   b.onclick=()=>{
+     const correct=i===key;
+     buttons.forEach((button,j)=>{
+        button.setAttribute('aria-pressed',String(j===i));
+        button.classList.toggle('miss',!correct&&i===j)
+     });
+     const label=document.createElement('strong');
+     label.textContent=correct?'答对了':'再想一想';
+     out.hidden=false;out.classList.toggle('wrong',!correct);out.replaceChildren(label,document.createTextNode(why));
+     if(correct)action(i);
+   };
+   answers.append(b);return b
+ });
+ if(previous)buttons[key].click()
+}
+function draw(i){
+ state.page=i;
+ const s=data.steps[i];
+ put('labno','第 '+(i+1)+' 格　/　可独立运行');put('topic',s.title);
+ put('source',s.code);put('explain',s.text);put('output',data.outputs[i]);put('qt',s.quiz[0]);
+ $('detail').open=false;$('check').open=false;$('replay').href=chapters[i+1].href;
+ put('next',i===count-1?'试试滑块 ↓':'下一步 →');
+ $('next').onclick=()=>{
+   if(i===count-1){$('case').scrollIntoView();return}
+   draw(i+1);$('practice').scrollIntoView()
+ };
+ test('answers','feedback',s.quiz,state.right.includes(i),()=>{
+    if(!state.right.includes(i))state.right.push(i);progress()
+ });
+ progress()
+}
+function calc(){
+ const x=$('knob').valueAsNumber;
+ const [value,why,f]=compute(x);
+ put('amount',x);put('figure',value);put('why',why);
+ $('fill').style.width=Math.min(1,Math.max(0,f))*100+'%';
+}
+function init(){
+ draw(state.page);
+ test('extra','response',data.check,state.choice===data.check[2],i=>{state.choice=i;save()});
+ $('knob').oninput=calc;calc()
+}
+$('reset').onclick=()=>{
+ if(!confirm('清除本课答题记录并恢复滑块初始值？'))return;
+ state=fresh();$('knob').value=$('knob').defaultValue;init()
+};
+init()
+
+</script></body></html>
