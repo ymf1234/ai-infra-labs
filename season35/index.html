@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Infra 第三十五季｜强化学习后训练系统</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123640;font:16px/1.65 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:auto}header,nav,.start,.buttons,footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px}
+a{color:#006e61;text-underline-offset:4px;font-weight:650}nav,footer{font-size:15px}a:hover{text-decoration:underline}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;padding:clamp(22px,4vw,44px);border-radius:24px;background:#0e1d39;color:#fff;align-items:center;gap:1%}
+.intro>div{z-index:1}.intro img{width:100%;display:block}.intro p{color:#cce3db;max-width:39em}.intro a{color:#fff}.intro .cta{background:#ffc089;padding:10px 16px;color:#0c2932;border-radius:10px;text-decoration:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.5vw,55px);line-height:1.23;margin:14px 0 17px;letter-spacing:-1.5px}h1 span{color:#ffd37e}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.38;margin:7px 0}h3{font-size:19px;line-height:1.5}h3 a{color:#163b43;text-decoration:none}
+.start{margin-top:22px;font-size:15px}section{margin:42px 0;scroll-margin-top:18px}.unit{font-size:14px;color:#057265;font-weight:bold;letter-spacing:1px}.intro .unit{color:#b2e9d7;font-size:14px}
+section>p{margin-bottom:18px;color:#46616a}article{display:grid;grid-template-columns:max-content minmax(0,1fr) 225px;gap:18px;border-top:1px solid #cdd9d5;padding:19px 0;align-items:center}
+.number{white-space:nowrap;min-width:2.2em;font-variant-numeric:tabular-nums;font-size:32px;font-weight:750;color:#006657;text-align:center;line-height:1.25}.number small{display:block;font:13px monospace;color:#44636a;margin-top:6px}
+article p{color:#506970;font-size:15px;margin-top:6px}.buttons{font-size:14px;gap:6px 11px;justify-content:flex-end}.buttons a{padding:3px 0;text-decoration:none}.buttons .enter{background:#d5ede4;border-radius:9px;padding:6px 11px}.buttons a:hover{color:#a03e15;text-decoration:underline}
+.report{padding:24px;background:#fff;border-radius:18px}.report a{display:inline-block;margin-right:19px}footer{border-top:1px solid #c4d5d2;padding:16px 0 36px;justify-content:space-between}
+@media(max-width:780px){article{grid-template-columns:max-content minmax(0,1fr);gap:10px}.buttons{grid-column:2;justify-content:flex-start}h3{font-size:17px}.number{font-size:26px}.intro{grid-template-columns:1fr}.intro img{display:none}nav{font-size:14px}.start{font-size:14px;gap:13px}.intro .unit{font-size:13px}.buttons{gap:6px 12px}.text p{font-size:14px}.number{align-self:start}.unit{font-size:13px}}
+
+.intro .bili-full,.buttons a,.intro .runtime{white-space:nowrap}
+.intro .bili-full{color:#ffd59d}
+.buttons .bili-part{background:#e5f2ed;padding:6px 9px;border-radius:9px}
+.buttons .local-files{display:flex;align-items:center;justify-content:flex-end;gap:6px 11px;flex-wrap:wrap;flex-basis:100%}
+@media(max-width:780px){.buttons .local-files{justify-content:flex-start}.buttons a{padding-top:6px;padding-bottom:6px}}
+@media(max-width:485px){.intro .unit{letter-spacing:0}.intro .runtime{display:inline-block}.intro .start{column-gap:17px}}
+@media(max-width:365px){.buttons{font-size:13px}}
+
+nav[id^="plan"]{margin:24px 0;gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav[id^="plan"] a{background:#e5f2ed;padding:11px;border-radius:10px;text-decoration:none;text-align:center}
+nav[id^="plan"] a:hover{background:#c9e9dc}
+article:target{background:#e7f3eb;outline:2px solid #008174;border-radius:12px;padding-inline:10px}
+article{scroll-margin-top:10px}
+@media(max-width:900px){nav[id^="plan"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:415px){nav[id^="plan"] a{padding:9px 5px;font-size:13px}header nav{gap:10px}}
+@media(max-width:370px){nav[id^="plan"]{grid-template-columns:1fr}}
+.intro img{height:auto;border-radius:14px}
+.intro h1{text-wrap:balance}
+.intro h1 span{display:block;text-wrap:balance}
+.intro>div{min-width:0}
+.report p{margin:8px 0 14px}
+.report .files{display:flex;flex-wrap:wrap;gap:8px 0;font-size:14px;margin-top:12px}
+</style></head><body><main id="top">
+<header><strong>AI Infra　/　强化学习后训练系统</strong><nav><a href="../index.html#season-35">← 第三十五季筛选</a><a href="../index.html">课程总目录</a><a href="实验输出对照.html">实验输出对照</a><a href="结课验收台.html">结课验收台</a></nav></header>
+<div class="intro"><div><div class="unit">第三十五季 · 第 681–700 课　/　20 课　/　<span class="runtime">1 小时 46 分 41 秒</span></div>
+<h1>强化学习后训练系统<span>验收一条可追溯的异步训练流程</span></h1>
+<p>采样器还在用昨天的模型，今天的训练结果能相信吗？交付一个多进程后训练实验，追踪每条样本的模型版本、奖励和参数更新。</p>
+<div class="start" id="plan"><a class="cta" href="../classrooms/681/index.html">从第 681 课开始</a><a class="bili-full" href="https://www.bilibili.com/video/BV17NSEzxEVn/" target="_blank" rel="noopener noreferrer">B 站全集 ↗</a><a href="#practice">本季工程</a><a href="#results">结课实验</a></div>
+</div><img src="../classrooms/681/poster.jpg" alt="第 681 课封面"></div>
+<section class="report" id="practice">
+<h2>先复算，再运行配套工程</h2>
+<p>每课有五格 Python 练习。在配套工程的 lab 目录运行 <code>python3 lab.py show 681</code> 可查看首课记录，把数字换成当前课号即可。</p>
+<a href="lab/README.md" id="guide">本季实验指南 →</a>
+<a href="https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip">下载系列资料 ↓</a>
+<p>完整实验条件　CPU 微型策略与多进程，集群选做。滑块使用教学算例，请在指南里核对记录的来源和适用范围。</p>
+</section>
+<script>if(location.hostname==='ymf1234.github.io')document.getElementById('guide').href="https://github.com/ymf1234/ai-infra-labs/blob/main/season35/lab/README.md";</script>
+<nav id="plan35" aria-label="本季单元"><a href="#g1">01 跑通最小后训练循环</a><a href="#g2">02 让采样和训练并行</a><a href="#g3">03 跟踪权重和样本版本</a><a href="#g4">04 从故障中接着训练</a></nav>
+<section id="g1"><div class="unit">单元 01　 /　 第 681–685 课</div>
+<h2>跑通最小后训练循环</h2><p>用小策略生成一条票务动作序列　·　定义一份可回放的采样记录　·　把动作交给独立计价器评分　·　记录采样时的动作概率　·　核对一次同步参数更新</p>
+<article id="lesson-681">
+<div class="number">681<small>05:14</small></div>
+<div class="text"><h3><a href="../classrooms/681/index.html">用小策略生成一条票务动作序列</a></h3><p>用两个可以调整概率的开关做一个微型策略，亲手抽出一张报价单。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/681/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=1" target="_blank" rel="noopener noreferrer">B 站 P1 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/681.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-681-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-681">笔记本输出</a><a href="../labs/AI-Infra-681-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-681.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-682">
+<div class="number">682<small>05:23</small></div>
+<div class="text"><h3><a href="../classrooms/682/index.html">定义一份可回放的采样记录</a></h3><p>把一次采样拆成可保存的任务和结果，重新生成并逐项排查差异。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/682/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=2" target="_blank" rel="noopener noreferrer">B 站 P2 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/682.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-682-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-682">笔记本输出</a><a href="../labs/AI-Infra-682-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-682.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-683">
+<div class="number">683<small>05:16</small></div>
+<div class="text"><h3><a href="../classrooms/683/index.html">把动作交给独立计价器评分</a></h3><p>另写一个只依据原始名单的计价器，检查五个字段都正确时才给一分。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/683/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=3" target="_blank" rel="noopener noreferrer">B 站 P3 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/683.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-683-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-683">笔记本输出</a><a href="../labs/AI-Infra-683-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-683.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-684">
+<div class="number">684<small>05:18</small></div>
+<div class="text"><h3><a href="../classrooms/684/index.html">记录采样时的动作概率</a></h3><p>沿着实际动作找概率，保存当时的分布，算清同一条轨迹换版后有多大变化。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/684/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=4" target="_blank" rel="noopener noreferrer">B 站 P4 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/684.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-684-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-684">笔记本输出</a><a href="../labs/AI-Infra-684-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-684.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-685">
+<div class="number">685<small>05:08</small></div>
+<div class="text"><h3><a href="../classrooms/685/index.html">核对一次同步参数更新</a></h3><p>手算一组同步策略梯度，对照程序里的梯度、动量和更新后的抽签概率。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/685/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=5" target="_blank" rel="noopener noreferrer">B 站 P5 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/685.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-685-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-685">笔记本输出</a><a href="../labs/AI-Infra-685-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-685.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g2"><div class="unit">单元 02　 /　 第 686–690 课</div>
+<h2>让采样和训练并行</h2><p>把采样器拆到另一个进程　·　按题目组织多条候选轨迹　·　遇到慢样本整组是否要等　·　把评分任务放进有界队列　·　测一次训练进程空等的时间</p>
+<article id="lesson-686">
+<div class="number">686<small>05:17</small></div>
+<div class="text"><h3><a href="../classrooms/686/index.html">把采样器拆到另一个进程</a></h3><p>让采样和评分各用一个子进程，主进程保管训练状态，沿消息走一遍完整往返。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/686/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=6" target="_blank" rel="noopener noreferrer">B 站 P6 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/686.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-686-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-686">笔记本输出</a><a href="../labs/AI-Infra-686-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-686.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-687">
+<div class="number">687<small>05:11</small></div>
+<div class="text"><h3><a href="../classrooms/687/index.html">按题目组织多条候选轨迹</a></h3><p>用组号、题号和组内位置还原一批抽样，检查缺位、重复和跨组混入。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/687/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=7" target="_blank" rel="noopener noreferrer">B 站 P7 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/687.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-687-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-687">笔记本输出</a><a href="../labs/AI-Infra-687-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-687.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-688">
+<div class="number">688<small>05:12</small></div>
+<div class="text"><h3><a href="../classrooms/688/index.html">遇到慢样本，整组是否要等</a></h3><p>通过一次受控的慢样本实验，分开衡量先到结果、完整组结果和额外等待代价。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/688/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=8" target="_blank" rel="noopener noreferrer">B 站 P8 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/688.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-688-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-688">笔记本输出</a><a href="../labs/AI-Infra-688-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-688.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-689">
+<div class="number">689<small>05:10</small></div>
+<div class="text"><h3><a href="../classrooms/689/index.html">把评分任务放进有界队列</a></h3><p>给评分队列设容量，亲手触发一次写入失败，再用原任务补发，检查前后都有哪些组。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/689/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=9" target="_blank" rel="noopener noreferrer">B 站 P9 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/689.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-689-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-689">笔记本输出</a><a href="../labs/AI-Infra-689-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-689.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-690">
+<div class="number">690<small>05:26</small></div>
+<div class="text"><h3><a href="../classrooms/690/index.html">测一次训练进程空等的时间</a></h3><p>在领取评分结果的调用前后读表，用一趟真实记录核算等待时间及其占比。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/690/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=10" target="_blank" rel="noopener noreferrer">B 站 P10 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/690.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-690-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-690">笔记本输出</a><a href="../labs/AI-Infra-690-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-690.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g3"><div class="unit">单元 03　 /　 第 691–695 课</div>
+<h2>跟踪权重和样本版本</h2><p>给每份权重分配版本号　·　采样进行到一半能换权重吗　·　量出采样策略落后了多少轮　·　对照丢弃旧样本与保留旧样本　·　比较同步和异步训练的有效样本数</p>
+<article id="lesson-691">
+<div class="number">691<small>05:18</small></div>
+<div class="text"><h3><a href="../classrooms/691/index.html">给每份权重分配版本号</a></h3><p>用派发版本、更新前版本和更新后版本还原三组同时在途的过程。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/691/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=11" target="_blank" rel="noopener noreferrer">B 站 P11 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/691.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-691-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-691">笔记本输出</a><a href="../labs/AI-Infra-691-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-691.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-692">
+<div class="number">692<small>05:21</small></div>
+<div class="text"><h3><a href="../classrooms/692/index.html">采样进行到一半能换权重吗</a></h3><p>用同一对抽签值复现中途换版造成的动作变化，再检查它对概率记录的影响。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/692/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=12" target="_blank" rel="noopener noreferrer">B 站 P12 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/692.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-692-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-692">笔记本输出</a><a href="../labs/AI-Infra-692-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-692.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-693">
+<div class="number">693<small>05:15</small></div>
+<div class="text"><h3><a href="../classrooms/693/index.html">量出采样策略落后了多少轮</a></h3><p>用更新前的版本差给每组计龄，再用实际动作的概率比衡量策略变化。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/693/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=13" target="_blank" rel="noopener noreferrer">B 站 P13 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/693.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-693-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-693">笔记本输出</a><a href="../labs/AI-Infra-693-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-693.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-694">
+<div class="number">694<small>05:21</small></div>
+<div class="text"><h3><a href="../classrooms/694/index.html">对照丢弃旧样本与保留旧样本</a></h3><p>对照静态筛选与重新训练，检查每次丢弃会怎样影响后面的派发版本和接纳结果。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/694/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=14" target="_blank" rel="noopener noreferrer">B 站 P14 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/694.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-694-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-694">笔记本输出</a><a href="../labs/AI-Infra-694-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-694.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-695">
+<div class="number">695<small>05:28</small></div>
+<div class="text"><h3><a href="../classrooms/695/index.html">比较同步和异步训练的有效样本数</a></h3><p>先统一有效样本的统计口径，再区分接纳条数、满分条数和概率权重对应的有效样本量。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/695/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=15" target="_blank" rel="noopener noreferrer">B 站 P15 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/695.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-695-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-695">笔记本输出</a><a href="../labs/AI-Infra-695-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-695.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g4"><div class="unit">单元 04　 /　 第 696–700 课</div>
+<h2>从故障中接着训练</h2><p>评分进程退出后重新领取任务　·　重复到达的奖励会更新两次吗　·　恢复参数优化器与待处理轨迹　·　用同一批任务比较吞吐和策略质量　·　第三十五季综合实战</p>
+<article id="lesson-696">
+<div class="number">696<small>05:17</small></div>
+<div class="text"><h3><a href="../classrooms/696/index.html">评分进程退出后重新领取任务</a></h3><p>用一次真实的子进程异常退出，练习保留原始任务、重新认领和核对补发结果。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/696/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=16" target="_blank" rel="noopener noreferrer">B 站 P16 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/696.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-696-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-696">笔记本输出</a><a href="../labs/AI-Infra-696-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-696.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-697">
+<div class="number">697<small>05:22</small></div>
+<div class="text"><h3><a href="../classrooms/697/index.html">重复到达的奖励会更新两次吗</a></h3><p>用一次重复投递和一次内容冲突，验证同一组结果只能改变一次训练状态。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/697/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=17" target="_blank" rel="noopener noreferrer">B 站 P17 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/697.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-697-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-697">笔记本输出</a><a href="../labs/AI-Infra-697-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-697.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-698">
+<div class="number">698<small>05:25</small></div>
+<div class="text"><h3><a href="../classrooms/698/index.html">恢复参数、优化器与待处理轨迹</a></h3><p>从真实日志重建一个明确的断点，把参数、动量、提交记录和待办一起写盘，再启动工作进程续跑。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/698/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=18" target="_blank" rel="noopener noreferrer">B 站 P18 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/698.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-698-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-698">笔记本输出</a><a href="../labs/AI-Infra-698-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-698.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-699">
+<div class="number">699<small>05:40</small></div>
+<div class="text"><h3><a href="../classrooms/699/index.html">用同一批任务比较吞吐和策略质量</a></h3><p>拿同一批任务比较三种调度，分别算单位时间接纳量和四道留出题的期望得分。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/699/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=19" target="_blank" rel="noopener noreferrer">B 站 P19 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/699.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-699-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-699">笔记本输出</a><a href="../labs/AI-Infra-699-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-699.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-700">
+<div class="number">700<small>05:41</small></div>
+<div class="text"><h3><a href="../classrooms/700/index.html">验收一条可追溯的异步训练流程</a></h3><p>沿着六组的具体轨迹验收整条异步流程，交付一份能追查到原始名单和训练状态的报告。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/700/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV17NSEzxEVn/?p=20" target="_blank" rel="noopener noreferrer">B 站 P20 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/700.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-700-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-700">笔记本输出</a><a href="../labs/AI-Infra-700-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-700.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="results" class="report"><div id="report35"><div class="unit">第 700 课　 /　综合实战</div>
+<h2>验收一条可追溯的异步训练流程</h2><p>沿着六组的具体轨迹验收整条异步流程，交付一份能追查到原始名单和训练状态的报告。</p>
+<a href="../classrooms/700/index.html">进入结课实验 →</a><a href="结课验收台.html">试一试结课验收台 →</a></div></section>
+
+<footer>橘猫AI实验室　·　AI Infra 第三十五季　·　含 AI 辅助制作内容 <a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>

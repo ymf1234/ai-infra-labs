@@ -1,0 +1,625 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第三十五季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第三十五季目录</a>
+<h1>实验输出对照</h1>
+<p>这里对照 20 课的 100 格 Python 算例。先运行对应笔记本，再展开代码。完整实验条件请阅读配套工程指南。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-681">第 681 课　用小策略生成一条票务动作序列</option><option value="lesson-682">第 682 课　定义一份可回放的采样记录</option><option value="lesson-683">第 683 课　把动作交给独立计价器评分</option><option value="lesson-684">第 684 课　记录采样时的动作概率</option><option value="lesson-685">第 685 课　核对一次同步参数更新</option><option value="lesson-686">第 686 课　把采样器拆到另一个进程</option><option value="lesson-687">第 687 课　按题目组织多条候选轨迹</option><option value="lesson-688">第 688 课　遇到慢样本整组是否要等</option><option value="lesson-689">第 689 课　把评分任务放进有界队列</option><option value="lesson-690">第 690 课　测一次训练进程空等的时间</option><option value="lesson-691">第 691 课　给每份权重分配版本号</option><option value="lesson-692">第 692 课　采样进行到一半能换权重吗</option><option value="lesson-693">第 693 课　量出采样策略落后了多少轮</option><option value="lesson-694">第 694 课　对照丢弃旧样本与保留旧样本</option><option value="lesson-695">第 695 课　比较同步和异步训练的有效样本数</option><option value="lesson-696">第 696 课　评分进程退出后重新领取任务</option><option value="lesson-697">第 697 课　重复到达的奖励会更新两次吗</option><option value="lesson-698">第 698 课　恢复参数优化器与待处理轨迹</option><option value="lesson-699">第 699 课　用同一批任务比较吞吐和策略质量</option><option value="lesson-700">第 700 课　第三十五季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-681"><div class="eyebrow">第 681 课　用小策略生成一条票务动作序列</div><h2>用小策略生成一条票务动作序列</h2><p>用两个可以调整概率的开关做一个微型策略，亲手抽出一张报价单。</p><a href="../classrooms/681/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-681-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从一份名单提取状态</h3><details><summary>查看第 1 格代码</summary><pre class="code">a,s,f=10,0,0
+print(a+s+f,a+s)
+print(a*30+s*15)</pre></details><pre>10 10
+300</pre><p><strong>随堂题解析</strong>　免票者不贡献票款，也不计入本实验的付费人数。</p></section>
+<section><h3><b>02</b>给两个选择各放一个参数</h3><details><summary>查看第 2 格代码</summary><pre class="code">from math import exp
+for w in [0,1,-1]:
+    p=1/(1+exp(-w))
+    print(round(p,3))</pre></details><pre>0.5
+0.731
+0.269</pre><p><strong>随堂题解析</strong>　公式里指数前有负号，参数增大时分母变小，打开的概率随之增加。</p></section>
+<section><h3><b>03</b>抽出第一张票的动作</h3><details><summary>查看第 3 格代码</summary><pre class="code">from random import Random
+r=Random(4)
+for _ in range(2):
+    u=r.random()
+    print(round(u,3),int(u&lt;0.5))</pre></details><pre>0.236 1
+0.103 1</pre><p><strong>随堂题解析</strong>　反复用同一个起点初始化，会把第一张签重复抽出来，丢掉真正的第二次选择。</p></section>
+<section><h3><b>04</b>从动作还原报价</h3><details><summary>查看第 4 格代码</summary><pre class="code">kind,off=1,1
+ticket=&quot;G&quot; if kind else &quot;S&quot;
+cut=off*3*10
+print(ticket,10,300,cut,300-cut)</pre></details><pre>G 10 300 30 270</pre><p><strong>随堂题解析</strong>　两个动作各控制一个选择，关掉优惠会同时改变减免和应收，左格决定的票种照旧。</p></section>
+<section><h3><b>05</b>数清所有可能的报价</h3><details><summary>查看第 5 格代码</summary><pre class="code">from itertools import product
+for a,b in product([0,1],repeat=2):
+    print(a,b,300-30*b)</pre></details><pre>0 0 300
+0 1 270
+1 0 300
+1 1 270</pre><p><strong>随堂题解析</strong>　只要第二个开关打开就有三十元优惠，而第一格仍然有两种选择。</p></section>
+</article>
+<article id="lesson-682"><div class="eyebrow">第 682 课　定义一份可回放的采样记录</div><h2>定义一份可回放的采样记录</h2><p>把一次采样拆成可保存的任务和结果，重新生成并逐项排查差异。</p><a href="../classrooms/682/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-682-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把题号和尝试编号分开</h3><details><summary>查看第 1 格代码</summary><pre class="code">q=&quot;A&quot;
+for group in (0,4):
+    for slot in (0,1):
+        print(q,f&quot;{group}.{slot}&quot;)</pre></details><pre>A 0.0
+A 0.1
+A 4.0
+A 4.1</pre><p><strong>随堂题解析</strong>　题号表示问题本身，尝试编号标识单次采样，奖励要在本次动作生成之后重新核对。</p></section>
+<section><h3><b>02</b>保存当时使用的参数</h3><details><summary>查看第 2 格代码</summary><pre class="code">live=[0.,0.]
+job={&quot;case&quot;:[10,0,0],&quot;v&quot;:0,
+     &quot;w&quot;:live.copy()}
+live[0]=1
+print(job[&quot;w&quot;],live)</pre></details><pre>[0.0, 0.0] [1, 0.0]</pre><p><strong>随堂题解析</strong>　版本号用于定位快照，回放时必须能取得那份快照或者当时实际用到的数值。</p></section>
+<section><h3><b>03</b>设计可重复的抽签起点</h3><details><summary>查看第 3 格代码</summary><pre class="code">for group,slot in [(0,0),(0,3),(1,0)]:
+    seed=4*(group+1)+slot
+    print(group,slot,seed)</pre></details><pre>0 0 4
+0 3 7
+1 0 8</pre><p><strong>随堂题解析</strong>　第三条的位置是二，代入四加二得到六，位置和口头说的第几条要分清楚。</p></section>
+<section><h3><b>04</b>把动作和抽签值写入记录</h3><details><summary>查看第 4 格代码</summary><pre class="code">import json,random
+r=random.Random(4)
+u=[r.random() for _ in range(2)]
+row={&quot;id&quot;:&quot;0.0&quot;,&quot;rolls&quot;:u,
+     &quot;bits&quot;:[int(x&lt;.5) for x in u]}
+copy=json.loads(json.dumps(row))
+print(copy==row,copy[&quot;bits&quot;])</pre></details><pre>True [1, 1]</pre><p><strong>随堂题解析</strong>　原精度数值可以重新比较开关阈值，金额无法还原当时小数落在哪一侧。</p></section>
+<section><h3><b>05</b>找出第一处不一致</h3><details><summary>查看第 5 格代码</summary><pre class="code">from random import Random
+r=Random(4)
+bits=[int(r.random()&lt;.5) for _ in range(2)]
+saved=[1,0]
+for i,(a,b) in enumerate(zip(bits,saved)):
+    if a!=b: print(i,a,b)</pre></details><pre>1 1 0</pre><p><strong>随堂题解析</strong>　程序从零开始给两个位置编号，发现第二处不同就输出一以及两边的原值。</p></section>
+</article>
+<article id="lesson-683"><div class="eyebrow">第 683 课　把动作交给独立计价器评分</div><h2>把动作交给独立计价器评分</h2><p>另写一个只依据原始名单的计价器，检查五个字段都正确时才给一分。</p><a href="../classrooms/683/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-683-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>独立重算原始票款</h3><details><summary>查看第 1 格代码</summary><pre class="code">a,s,f=9,0,1
+n=a+s
+face=30*a+15*s
+discount=3*n if n&gt;=10 else 0
+print(n,face,discount,face-discount)</pre></details><pre>9 270 0 270</pre><p><strong>随堂题解析</strong>　计价器要从原始输入重建付费人数，错误的中间结果不能用作判断资格的依据。</p></section>
+<section><h3><b>02</b>核对同价的两张票</h3><details><summary>查看第 2 格代码</summary><pre class="code">ref=[&quot;S&quot;,9,270,0,270]
+for k in [&quot;S&quot;,&quot;G&quot;]:
+    x=[k,9,270,0,270]
+    print(x[-1]==ref[-1],x==ref)</pre></details><pre>True True
+True False</pre><p><strong>随堂题解析</strong>　它们最后一栏都是二百七十，只有把票种也纳入比较才会发现其中一张有误。</p></section>
+<section><h3><b>03</b>给评分器做边界测试</h3><details><summary>查看第 3 格代码</summary><pre class="code">for n in [9,10,11]:
+    off=3*n if n&gt;=10 else 0
+    bad=3*n if n&gt;10 else 0
+    print(n,off,bad)</pre></details><pre>9 0 0
+10 30 0
+11 33 33</pre><p><strong>随堂题解析</strong>　两条判断只有在付费人数恰好等于十时出现差异，另外两行都无法区分它们。</p></section>
+<section><h3><b>04</b>挡住伪装成数字的值</h3><details><summary>查看第 4 格代码</summary><pre class="code">for x in [0,False,&quot;0&quot;,0.0]:
+    print(x==0,type(x) is int)</pre></details><pre>True True
+True False
+False False
+True False</pre><p><strong>随堂题解析</strong>　在这门语言中布尔值假与数字零比较会相等，额外检查类型可以发现这一处错误。</p></section>
+<section><h3><b>05</b>把一组评分送回训练端</h3><details><summary>查看第 5 格代码</summary><pre class="code">ref=[&quot;G&quot;,10,300,30,270]
+bad=[&quot;S&quot;,10,300,0,300]
+rows=[ref,bad,bad,ref]
+points=[int(r==ref) for r in rows]
+print(points,sum(points)/len(rows))</pre></details><pre>[1, 0, 0, 1] 0.5</pre><p><strong>随堂题解析</strong>　这两次错误各占一次抽样机会，四次里两次通过，分母依旧是四。</p></section>
+</article>
+<article id="lesson-684"><div class="eyebrow">第 684 课　记录采样时的动作概率</div><h2>记录采样时的动作概率</h2><p>沿着实际动作找概率，保存当时的分布，算清同一条轨迹换版后有多大变化。</p><a href="../classrooms/684/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-684-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>给关闭的分支留位置</h3><details><summary>查看第 1 格代码</summary><pre class="code">for a in [1,0]:
+    p=.7
+    print(a,round(p if a else 1-p,2))</pre></details><pre>1 0.7
+0 0.3</pre><p><strong>随堂题解析</strong>　只有两种互斥的选择，关闭占据打开以外的全部可能性。</p></section>
+<section><h3><b>02</b>沿着动作计算整条路径</h3><details><summary>查看第 2 格代码</summary><pre class="code">from math import prod
+p=[.7,.6]
+a=[1,0]
+b=[u if x else 1-u for u,x in zip(p,a)]
+print(b,round(prod(b),2))</pre></details><pre>[0.7, 0.4] 0.28</pre><p><strong>随堂题解析</strong>　第二个因子六成对应打开优惠，只有连续两次打开才该用这两个因子。</p></section>
+<section><h3><b>03</b>用四条路径交叉验算</h3><details><summary>查看第 3 格代码</summary><pre class="code">p,q=.7,.6
+paths=[p*q,p*(1-q),
+       (1-p)*q,(1-p)*(1-q)]
+print([round(x,2) for x in paths])
+print(round(sum(paths),2))</pre></details><pre>[0.42, 0.28, 0.18, 0.12]
+1.0</pre><p><strong>随堂题解析</strong>　交换两个数不会改变它们的和，逐条和对应动作核对才能找到顺序错误。</p></section>
+<section><h3><b>04</b>同一动作换一张参数表</h3><details><summary>查看第 4 格代码</summary><pre class="code">old=.7*(1-.6)
+new=.8*(1-.3)
+print(round(new,2),round(new/old,2))</pre></details><pre>0.56 2.0</pre><p><strong>随堂题解析</strong>　相同的非零概率相除等于一，旧策略与当前策略之间的差异就被抹掉了。</p></section>
+<section><h3><b>05</b>核对首组的实际概率</h3><details><summary>查看第 5 格代码</summary><pre class="code">from random import Random
+for seed in range(4,8):
+    r=Random(seed)
+    a=[int(r.random()&lt;.5) for _ in (0,1)]
+    print(seed,a,.5*.5)</pre></details><pre>4 [1, 1] 0.25
+5 [0, 0] 0.25
+6 [0, 0] 0.25
+7 [1, 1] 0.25</pre><p><strong>随堂题解析</strong>　两个开关各有一半机会打开，先开后关仍然占四种等可能路径中的一种。</p></section>
+</article>
+<article id="lesson-685"><div class="eyebrow">第 685 课　核对一次同步参数更新</div><h2>核对一次同步参数更新</h2><p>手算一组同步策略梯度，对照程序里的梯度、动量和更新后的抽签概率。</p><a href="../classrooms/685/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-685-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先算一次选择的推动方向</h3><details><summary>查看第 1 格代码</summary><pre class="code">p=.5
+for a in [1,0]:
+    print(a,a-p)</pre></details><pre>1 0.5
+0 -0.5</pre><p><strong>随堂题解析</strong>　代表打开的动作值为一，一减去零点八剩下零点二。</p></section>
+<section><h3><b>02</b>让计价结果决定贡献</h3><details><summary>查看第 2 格代码</summary><pre class="code">actions=[1,0,0,1]
+rewards=[1,0,0,1]
+g=[r*(a-.5) for a,r in
+   zip(actions,rewards)]
+print(g,sum(g)/len(g))</pre></details><pre>[0.5, -0.0, -0.0, 0.5] 0.25</pre><p><strong>随堂题解析</strong>　我们对全部采样取平均，零分把对应的乘积变成零，仍然占一次抽签机会。</p></section>
+<section><h3><b>03</b>把两个参数一起更新</h3><details><summary>查看第 3 格代码</summary><pre class="code">w=[0.,0.]
+m=[0.,0.]
+for j in range(2):
+    m[j]=.5*m[j]+.25
+    w[j]+=.4*m[j]
+print(m,w)</pre></details><pre>[0.25, 0.25] [0.1, 0.1]</pre><p><strong>随堂题解析</strong>　动量仍是四分之一，步长乘上它得到零点零五，初始参数为零。</p></section>
+<section><h3><b>04</b>回到抽签概率看效果</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import exp
+for w in [0,.1]:
+    p=1/(1+exp(-w))
+    print(round(p,4),round(p*p,4))</pre></details><pre>0.5 0.25
+0.525 0.2756</pre><p><strong>随堂题解析</strong>　一个开关打开只完成了其中一步，两次都打开的机会要把两个概率相乘。</p></section>
+<section><h3><b>05</b>没有新梯度也检查动量</h3><details><summary>查看第 5 格代码</summary><pre class="code">for old in [.25,0]:
+    m=.5*old+0
+    w=.1+.4*m
+    print(m,round(w,3))</pre></details><pre>0.125 0.15
+0.0 0.1</pre><p><strong>随堂题解析</strong>　新动量要加上旧值的一半，遗漏这部分会让接下来的参数停在原地。</p></section>
+</article>
+<article id="lesson-686"><div class="eyebrow">第 686 课　把采样器拆到另一个进程</div><h2>把采样器拆到另一个进程</h2><p>让采样和评分各用一个子进程，主进程保管训练状态，沿消息走一遍完整往返。</p><a href="../classrooms/686/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-686-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>亲手启动一个子进程</h3><details><summary>查看第 1 格代码</summary><pre class="code">import os,sys,subprocess
+code=&quot;import os;print(os.getpid())&quot;
+out=subprocess.check_output(
+    [sys.executable,&quot;-c&quot;,code])
+print(int(out)!=os.getpid())</pre></details><pre>True</pre><p><strong>随堂题解析</strong>　进程号证明执行身份不同，调度到哪些核心以及总耗时还需要另外测量。</p></section>
+<section><h3><b>02</b>划清谁可以改参数</h3><details><summary>查看第 2 格代码</summary><pre class="code">import json
+state={&quot;v&quot;:0,&quot;w&quot;:[0.,0.],&quot;m&quot;:[0.,0.]}
+msg=json.dumps({k:state[k]
+                for k in (&quot;v&quot;,&quot;w&quot;)})
+job=json.loads(msg)
+job[&quot;w&quot;][0]=9
+print(state[&quot;w&quot;],&quot;m&quot; in job)</pre></details><pre>[0.0, 0.0] False</pre><p><strong>随堂题解析</strong>　概率来自执行这道题时用的参数，动量只参与更新过程。</p></section>
+<section><h3><b>03</b>让采样端交回可核对的动作</h3><details><summary>查看第 3 格代码</summary><pre class="code">import subprocess,sys
+code=&quot;from random import Random; &quot;
+code+=&quot;r=Random(4); print([&quot;
+code+=&quot;int(r.random()&lt;.5) for i in (0,1)])&quot;
+out=subprocess.check_output(
+    [sys.executable,&quot;-c&quot;,code])
+print(out.decode().strip())</pre></details><pre>[1, 1]</pre><p><strong>随堂题解析</strong>　动作是否正确取决于题目，九人团和十人团要求的票种不同。</p></section>
+<section><h3><b>04</b>把评分回执接回原任务</h3><details><summary>查看第 4 格代码</summary><pre class="code">sent={0:&quot;A&quot;,1:&quot;B&quot;}
+for g,q in [(0,&quot;A&quot;),(1,&quot;A&quot;)]:
+    print(g,sent.get(g)==q)</pre></details><pre>0 True
+1 False</pre><p><strong>随堂题解析</strong>　一组派发的是乙题，回来的却是甲题，不能用另一道题的分数更新它。</p></section>
+<section><h3><b>05</b>确认进程确实收尾</h3><details><summary>查看第 5 格代码</summary><pre class="code">import subprocess,sys
+for code in [0,7]:
+    cmd=f&quot;raise SystemExit({code})&quot;
+    p=subprocess.run(
+        [sys.executable,&quot;-c&quot;,cmd])
+    print(p.returncode,p.returncode==0)</pre></details><pre>0 True
+7 False</pre><p><strong>随堂题解析</strong>　没有收到完整候选就无法按规则评分，任务异常要交给故障处理流程。</p></section>
+</article>
+<article id="lesson-687"><div class="eyebrow">第 687 课　按题目组织多条候选轨迹</div><h2>按题目组织多条候选轨迹</h2><p>用组号、题号和组内位置还原一批抽样，检查缺位、重复和跨组混入。</p><a href="../classrooms/687/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-687-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>同题再来时另起一组</h3><details><summary>查看第 1 格代码</summary><pre class="code">questions=&quot;ABCD&quot;
+for g in range(5):
+    print(g,questions[g%4])</pre></details><pre>0 A
+1 B
+2 C
+3 D
+4 A</pre><p><strong>随堂题解析</strong>　题号说明问了什么，组号区分同一道题在哪一次成批抽签。</p></section>
+<section><h3><b>02</b>到达顺序变了也能复原</h3><details><summary>查看第 2 格代码</summary><pre class="code">arrivals=[(3,1),(1,0),(0,1),(2,0)]
+by_slot=dict(arrivals)
+print(list(by_slot.values()))
+print([by_slot[i] for i in range(4)])</pre></details><pre>[1, 0, 1, 0]
+[1, 0, 0, 1]</pre><p><strong>随堂题解析</strong>　重排不会增删分数，但每一份奖励和原始动作的对应关系可能改变。</p></section>
+<section><h3><b>03</b>查出四张里的空格</h3><details><summary>查看第 3 格代码</summary><pre class="code">slots=[0,1,1,3]
+missing=set(range(4))-set(slots)
+print(len(slots),sorted(missing))
+print(len(slots)==len(set(slots)))</pre></details><pre>4 [2]
+False</pre><p><strong>随堂题解析</strong>　合法位置为零到三，五号超出范围，填不上缺失的二号格。</p></section>
+<section><h3><b>04</b>检查同组条件是否一致</h3><details><summary>查看第 4 格代码</summary><pre class="code">rows=[(0,&quot;A&quot;,0),(0,&quot;A&quot;,1),
+      (0,&quot;A&quot;,2),(4,&quot;A&quot;,3)]
+print(len({q for g,q,i in rows}))
+print(sorted({g for g,q,i in rows}))</pre></details><pre>1
+[0, 4]</pre><p><strong>随堂题解析</strong>　两轮都抽到了甲题，只有组号才能揭示这次混入。</p></section>
+<section><h3><b>05</b>算清一组能提供什么信号</h3><details><summary>查看第 5 格代码</summary><pre class="code">for scores in [[1,0,0,1],[0]*4]:
+    mean=sum(scores)/len(scores)
+    print([x-mean for x in scores])</pre></details><pre>[0.5, -0.5, -0.5, 0.5]
+[0.0, 0.0, 0.0, 0.0]</pre><p><strong>随堂题解析</strong>　每张票都和平均水平相同，差值全零，原始总分却仍然是四。</p></section>
+</article>
+<article id="lesson-688"><div class="eyebrow">第 688 课　遇到慢样本整组是否要等</div><h2>遇到慢样本，整组是否要等</h2><p>通过一次受控的慢样本实验，分开衡量先到结果、完整组结果和额外等待代价。</p><a href="../classrooms/688/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-688-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>给最后一张单独设置等待</h3><details><summary>查看第 1 格代码</summary><pre class="code">from statistics import mean
+first=[1,0,0]
+print(len(first),round(mean(first),3))
+print(len(first)==4)</pre></details><pre>3 0.333
+False</pre><p><strong>随堂题解析</strong>　可计算部分平均数只说明已有结果，最后一个位置的分数还没有到达。</p></section>
+<section><h3><b>02</b>在未知结果前画出范围</h3><details><summary>查看第 2 格代码</summary><pre class="code">known=[1,0,0]
+for last in (0,1):
+    print((sum(known)+last)/4)</pre></details><pre>0.25
+0.5</pre><p><strong>随堂题解析</strong>　最后一张得零分时平均仅四分之一，得一分时平均达到一半。</p></section>
+<section><h3><b>03</b>比较等待前后的分数</h3><details><summary>查看第 3 格代码</summary><pre class="code">early=[1,0,0]
+full=early+[1]
+a=sum(early)/3
+b=sum(full)/4
+print(round(a,3),b,round(b-a,3))</pre></details><pre>0.333 0.5 0.167</pre><p><strong>随堂题解析</strong>　迟到的满分把总分从一推到二，多出的分数足以抬高平均值。</p></section>
+<section><h3><b>04</b>量出等待多花的时间</h3><details><summary>查看第 4 格代码</summary><pre class="code">early=574275
+full=12456861
+print(round(early/1e6,3))
+print(round((full-early)/1e6,3))</pre></details><pre>0.574
+11.883</pre><p><strong>随堂题解析</strong>　完整耗时已经包含前面的等待，相减才留下补齐最后一张的时间。</p></section>
+<section><h3><b>05</b>区分能否判定与能否更新</h3><details><summary>查看第 5 格代码</summary><pre class="code">for points in [[1,0,0],[1,1,1]]:
+    lo=sum(points)/4
+    hi=(sum(points)+1)/4
+    print(lo&gt;=.4,hi&lt;.4,len(points)==4)</pre></details><pre>False False False
+True False False</pre><p><strong>随堂题解析</strong>　下界已经超过门槛，但缺少第四张的动作和奖励，无法按原约定完整更新。</p></section>
+</article>
+<article id="lesson-689"><div class="eyebrow">第 689 课　把评分任务放进有界队列</div><h2>把评分任务放进有界队列</h2><p>给评分队列设容量，亲手触发一次写入失败，再用原任务补发，检查前后都有哪些组。</p><a href="../classrooms/689/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-689-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先说清一个位置装多少</h3><details><summary>查看第 1 格代码</summary><pre class="code">from queue import Queue
+box=Queue(maxsize=2)
+for g in [0,1]:
+    box.put_nowait([f&quot;{g}.{i}&quot;
+                    for i in range(4)])
+print(len(box.get()),len(box.get()))</pre></details><pre>4 4</pre><p><strong>随堂题解析</strong>　每个位置容纳一组四条，两个位置共八条，已经取走的任务另算。</p></section>
+<section><h3><b>02</b>让第三次写入立刻返回</h3><details><summary>查看第 2 格代码</summary><pre class="code">from queue import Queue,Full
+box=Queue(2)
+for g in range(3):
+    try: box.put_nowait(g)
+    except Full: print(&quot;暂存&quot;,g)</pre></details><pre>暂存 2</pre><p><strong>随堂题解析</strong>　非阻塞写入遇到满队列会报告失败，调用方仍然需要负责尚未投递的任务。</p></section>
+<section><h3><b>03</b>空出位置再补发</h3><details><summary>查看第 3 格代码</summary><pre class="code">from queue import Queue
+box=Queue(2)
+for g in (0,1): box.put(g)
+done=[box.get()]
+box.put(2)
+done.extend([box.get(),box.get()])
+print(done)</pre></details><pre>[0, 1, 2]</pre><p><strong>随堂题解析</strong>　容量限制的是等待领取的消息，已经取走的消息不再占队列位置。</p></section>
+<section><h3><b>04</b>让压力传回采样端</h3><details><summary>查看第 4 格代码</summary><pre class="code">sent=3
+finished=0
+window=3
+for received in (0,1,2):
+    pending=sent-finished-received
+    print(pending,window-pending)</pre></details><pre>3 0
+2 1
+1 2</pre><p><strong>随堂题解析</strong>　这三组可能分散在不同的位置，总数已经达到派发上限。</p></section>
+<section><h3><b>05</b>验证去向而非瞬间长度</h3><details><summary>查看第 5 格代码</summary><pre class="code">from collections import Counter
+sent=[0,1,2]
+for got in [[0,1,2],[0,1,1]]:
+    print(len(sent)==len(got),
+          Counter(sent)==Counter(got))</pre></details><pre>True True
+True False</pre><p><strong>随堂题解析</strong>　重复和丢失恰好抵消了数量差，逐个组号核对出现次数才能找到两处异常。</p></section>
+</article>
+<article id="lesson-690"><div class="eyebrow">第 690 课　测一次训练进程空等的时间</div><h2>测一次训练进程空等的时间</h2><p>在领取评分结果的调用前后读表，用一趟真实记录核算等待时间及其占比。</p><a href="../classrooms/690/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-690-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>选一只适合计时的钟</h3><details><summary>查看第 1 格代码</summary><pre class="code">from time import perf_counter_ns
+start=perf_counter_ns()
+x=sum(range(1000))
+end=perf_counter_ns()
+print(end&gt;=start,x)</pre></details><pre>True 499500</pre><p><strong>随堂题解析</strong>　进程没有在处理器上运行时，真实等待仍然在继续，两次经过时间读数的差能覆盖这段间隔。</p></section>
+<section><h3><b>02</b>明确从哪里开始量</h3><details><summary>查看第 2 格代码</summary><pre class="code">start=100
+before_get=140
+after_get=340
+end=390
+print(after_get-before_get,end-start)</pre></details><pre>200 290</pre><p><strong>随堂题解析</strong>　领取从一百四十才开始，从一百起算会把前面四十个时间单位也加进去。</p></section>
+<section><h3><b>03</b>逐条汇总领取用时</h3><details><summary>查看第 3 格代码</summary><pre class="code">ns=[5022505,1874522,2737337]
+print(round(sum(ns)/1e6,3))
+print(round(max(ns)/1e6,3))</pre></details><pre>9.634
+5.023</pre><p><strong>随堂题解析</strong>　三次领取在主进程里依次发生，区间互不重叠，累加即可得到总量。</p></section>
+<section><h3><b>04</b>计算这一趟的等待占比</h3><details><summary>查看第 4 格代码</summary><pre class="code">wait=57691921
+wall=64907620
+print(round(100*wait/wall,2))
+print(round((wall-wait)/1e6,3))</pre></details><pre>88.88
+7.216</pre><p><strong>随堂题解析</strong>　剩余区间包括训练进程执行的多种操作，要量纯计算还需再细分计时点。</p></section>
+<section><h3><b>05</b>对照占比和绝对量</h3><details><summary>查看第 5 格代码</summary><pre class="code">for wait,span in [(60,80),(40,50)]:
+    print(wait,100*wait/span,96/span)</pre></details><pre>60 75.0 1.2
+40 80.0 1.92</pre><p><strong>随堂题解析</strong>　总用时下降得更快，等待占比可以上升，绝对等待仍从六十降到四十。</p></section>
+</article>
+<article id="lesson-691"><div class="eyebrow">第 691 课　给每份权重分配版本号</div><h2>给每份权重分配版本号</h2><p>用派发版本、更新前版本和更新后版本还原三组同时在途的过程。</p><a href="../classrooms/691/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-691-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>约定什么时候推进版本</h3><details><summary>查看第 1 格代码</summary><pre class="code">v=0
+for status in [&quot;接纳&quot;,&quot;丢弃&quot;,&quot;接纳&quot;]:
+    before=v
+    if status==&quot;接纳&quot;: v+=1
+    print(before,v)</pre></details><pre>0 1
+1 1
+1 2</pre><p><strong>随堂题解析</strong>　版本计数只在接纳并执行更新时递增，中间那次处理保留了原来的版本。</p></section>
+<section><h3><b>02</b>为在途组贴好旧标签</h3><details><summary>查看第 2 格代码</summary><pre class="code">v=0
+pending=[(g,v) for g in range(3)]
+g,used=pending.pop(0)
+v+=1
+pending.append((3,v))
+print(pending)</pre></details><pre>[(1, 0), (2, 0), (3, 1)]</pre><p><strong>随堂题解析</strong>　二组早在第一次更新前就已拿到第零版，后来的提交不会更改历史任务。</p></section>
+<section><h3><b>03</b>把三列数字分别读出来</h3><details><summary>查看第 3 格代码</summary><pre class="code">sent=[0,0,0,1,2]
+for g,used in enumerate(sent):
+    before=g
+    after=before+1
+    print(g,used,before,after)</pre></details><pre>0 0 0 1
+1 0 1 2
+2 0 2 3
+3 1 3 4
+4 2 4 5</pre><p><strong>随堂题解析</strong>　它在第二版时就取得了抽签依据，第五版还包含这组本身带来的更新。</p></section>
+<section><h3><b>04</b>接受一次零梯度更新</h3><details><summary>查看第 4 格代码</summary><pre class="code">w,m,v=0.,0.,1
+grad=0.
+m=.5*m+grad
+w+=.4*m
+v+=1
+print(w,m,v)</pre></details><pre>0.0 0.0 2</pre><p><strong>随堂题解析</strong>　零梯度与零动量相遇时，一次正常接纳也会保留原数值，日志才说明处理结果。</p></section>
+<section><h3><b>05</b>让快照可以被定位</h3><details><summary>查看第 5 格代码</summary><pre class="code">snap={(&quot;甲&quot;,2):[.1,.1],
+      (&quot;乙&quot;,2):[.4,.4]}
+for run in [&quot;甲&quot;,&quot;乙&quot;]:
+    print(run,snap[(run,2)])</pre></details><pre>甲 [0.1, 0.1]
+乙 [0.4, 0.4]</pre><p><strong>随堂题解析</strong>　版本只在各自实验内递增，必须先确定属于哪一次运行再定位版本。</p></section>
+</article>
+<article id="lesson-692"><div class="eyebrow">第 692 课　采样进行到一半能换权重吗</div><h2>采样进行到一半能换权重吗</h2><p>用同一对抽签值复现中途换版造成的动作变化，再检查它对概率记录的影响。</p><a href="../classrooms/692/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-692-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>用同一对小数重走两次</h3><details><summary>查看第 1 格代码</summary><pre class="code">u=[.2,.6]
+for p in [[.5,.5],[.5,.8]]:
+    print([int(a&lt;b) for a,b in zip(u,p)])</pre></details><pre>[1, 0]
+[1, 1]</pre><p><strong>随堂题解析</strong>　第二个开关改为打开，每名付费者减三元，十人从三百元减掉三十元。</p></section>
+<section><h3><b>02</b>把三种路径概率分开</h3><details><summary>查看第 2 格代码</summary><pre class="code">for x,y in [(.5,.5),(.5,.8),(.8,.8)]:
+    print(round(x*y,2))</pre></details><pre>0.25
+0.4
+0.64</pre><p><strong>随堂题解析</strong>　第一步沿用旧版的一半，第二步采用新版的八成，两个因子相乘得到零点四。</p></section>
+<section><h3><b>03</b>错误分母怎样改变更新</h3><details><summary>查看第 3 格代码</summary><pre class="code">target=.8*.8
+for old in [.25,.40,.64]:
+    print(round(target/old,2))</pre></details><pre>2.56
+1.6
+1.0</pre><p><strong>随堂题解析</strong>　新策略对这条路径给出零点六四，实际采样给出零点四，两者相除得到一点六。</p></section>
+<section><h3><b>04</b>在任务边界切换</h3><details><summary>查看第 4 格代码</summary><pre class="code">live={&quot;v&quot;:3,&quot;w&quot;:[0.,0.]}
+pinned=(live[&quot;v&quot;],tuple(live[&quot;w&quot;]))
+live[&quot;v&quot;]=4
+live[&quot;w&quot;][1]=1.
+print(pinned)
+print(live[&quot;v&quot;],live[&quot;w&quot;][1])</pre></details><pre>(3, (0.0, 0.0))
+4 1.0</pre><p><strong>随堂题解析</strong>　旧任务拿到的是独立保存的数值，第四版的改变只体现在当前表里。</p></section>
+<section><h3><b>05</b>核查真实在途的九人票</h3><details><summary>查看第 5 格代码</summary><pre class="code">from math import exp
+for w in [0,-.1]:
+    p=1/(1+exp(-w))
+    print(round((1-p)**2,5))</pre></details><pre>0.25
+0.2756</pre><p><strong>随堂题解析</strong>　采样快照的两个参数都是零，因此每次关闭各占一半，乘积为四分之一。</p></section>
+</article>
+<article id="lesson-693"><div class="eyebrow">第 693 课　量出采样策略落后了多少轮</div><h2>量出采样策略落后了多少轮</h2><p>用更新前的版本差给每组计龄，再用实际动作的概率比衡量策略变化。</p><a href="../classrooms/693/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-693-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把减法放在提交之前</h3><details><summary>查看第 1 格代码</summary><pre class="code">sample=3
+before=5
+after=6
+print(before-sample,after-sample)</pre></details><pre>2 3</pre><p><strong>随堂题解析</strong>　发出版本与提交前版本相同，相减为零，本次更新尚未发生。</p></section>
+<section><h3><b>02</b>还原三组在途的年龄分布</h3><details><summary>查看第 2 格代码</summary><pre class="code">from collections import Counter
+age=[i-max(0,i-2) for i in range(24)]
+print(age[:5])
+print(sorted(Counter(age).items()))</pre></details><pre>[0, 1, 2, 2, 2]
+[(0, 1), (1, 1), (2, 22)]</pre><p><strong>随堂题解析</strong>　统计表中的二十二指组数，每组四条，乘起来得到八十八条。</p></section>
+<section><h3><b>03</b>找一张年龄相同的对照票</h3><details><summary>查看第 3 格代码</summary><pre class="code">from math import exp
+for w in [0,-.1]:
+    p=1/(1+exp(-w))
+    print(round((1-p)**2/.25,4))</pre></details><pre>1.0
+1.1024</pre><p><strong>随堂题解析</strong>　这套小表把不同人数的参数分开保存，别处的更新不会直接改变十一人那一项。</p></section>
+<section><h3><b>04</b>同组也要逐条求比例</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import exp
+p=1/(1+exp(.1))
+paths=[(1-p)**2,p*(1-p),
+       (1-p)*p,(1-p)**2]
+print([round(v/.25,4) for v in paths])</pre></details><pre>[1.1024, 0.9975, 0.9975, 1.1024]</pre><p><strong>随堂题解析</strong>　一个因子略低于一半，另一个同样幅度高于一半，两数乘积会比四分之一稍小。</p></section>
+<section><h3><b>05</b>处理负的版本差</h3><details><summary>查看第 5 格代码</summary><pre class="code">now=5
+for used in [3,5,6]:
+    lag=now-used
+    print(lag,&quot;检查来源&quot; if lag&lt;0 else &quot;已知&quot;)</pre></details><pre>2 已知
+0 已知
+-1 检查来源</pre><p><strong>随堂题解析</strong>　负一会变成正一，来源异常就难以从年龄字段中发现。</p></section>
+</article>
+<article id="lesson-694"><div class="eyebrow">第 694 课　对照丢弃旧样本与保留旧样本</div><h2>对照丢弃旧样本与保留旧样本</h2><p>对照静态筛选与重新训练，检查每次丢弃会怎样影响后面的派发版本和接纳结果。</p><a href="../classrooms/694/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-694-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先做一次静态筛选</h3><details><summary>查看第 1 格代码</summary><pre class="code">lags=[0,1]+[2]*22
+for limit in [1,2]:
+    print(sum(x&lt;=limit for x in lags))</pre></details><pre>2
+24</pre><p><strong>随堂题解析</strong>　固定旧日志只检查原先的年龄，无法包含改变接纳决定之后出现的新状态。</p></section>
+<section><h3><b>02</b>遇到第一份超龄记录</h3><details><summary>查看第 2 格代码</summary><pre class="code">v=0
+for old in [0,0,0,1]:
+    age=v-old
+    accept=age&lt;=1
+    v+=int(accept)
+    print(old,age,accept,v)</pre></details><pre>0 0 True 1
+0 1 True 2
+0 2 False 2
+1 1 True 3</pre><p><strong>随堂题解析</strong>　前面只有零组和一组各推进一次，丢弃二组没有再增加版本号。</p></section>
+<section><h3><b>03</b>把补发新组也算进去</h3><details><summary>查看第 3 格代码</summary><pre class="code">v=0
+waiting=[0,0,0]
+for g in range(6):
+    old=waiting.pop(0)
+    keep=v-old&lt;=1
+    v+=int(keep)
+    waiting.append(v); print(g,old,v)</pre></details><pre>0 0 1
+1 0 2
+2 0 2
+3 1 3
+4 2 4
+5 2 4</pre><p><strong>随堂题解析</strong>　两个被挡下的组都比检查时落后两轮，其他四组的年龄都在上限以内。</p></section>
+<section><h3><b>04</b>保留旧票怎样调整贡献</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import exp
+p=1/(1+exp(.1))
+ratio=(1-p)**2/.25
+plain=2*(-p)/4
+print(round(plain,5),round(plain*ratio,5))</pre></details><pre>-0.23751 -0.26183</pre><p><strong>随堂题解析</strong>　两张得分票都是两个关闭，路径概率比相同，另外两张的贡献已经乘零。</p></section>
+<section><h3><b>05</b>把代价也列入判断</h3><details><summary>查看第 5 格代码</summary><pre class="code">for accepted in [16,24]:
+    print(accepted*4,(24-accepted)*4)</pre></details><pre>64 32
+96 0</pre><p><strong>随堂题解析</strong>　差额为八组，每组有四条，已经付出的采样和评分工作仍需计入成本。</p></section>
+</article>
+<article id="lesson-695"><div class="eyebrow">第 695 课　比较同步和异步训练的有效样本数</div><h2>比较同步和异步训练的有效样本数</h2><p>先统一有效样本的统计口径，再区分接纳条数、满分条数和概率权重对应的有效样本量。</p><a href="../classrooms/695/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-695-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>固定采样预算</h3><details><summary>查看第 1 格代码</summary><pre class="code">tasks=[&quot;A&quot;,&quot;B&quot;,&quot;C&quot;,&quot;D&quot;]*6
+seeds=[4*(g+1)+i for g in range(24)
+       for i in range(4)]
+print(len(tasks),len(seeds),len(set(seeds)))</pre></details><pre>24 96 96</pre><p><strong>随堂题解析</strong>　相同小数与不同门槛比较时，有些动作会翻转，有些会保持原样。</p></section>
+<section><h3><b>02</b>从组号还原接纳量</h3><details><summary>查看第 2 格代码</summary><pre class="code">for mode,groups in [(&quot;同步&quot;,24),
+                     (&quot;严格&quot;,16),
+                     (&quot;宽松&quot;,24)]:
+    used=groups*4
+    print(mode,used,round(100*used/96,1))</pre></details><pre>同步 96 100.0
+严格 64 66.7
+宽松 96 100.0</pre><p><strong>随堂题解析</strong>　同步没有年龄损失，宽松异步的上限覆盖了这趟出现的全部年龄，两者都接纳了所有轨迹。</p></section>
+<section><h3><b>03</b>用组号查漏补缺</h3><details><summary>查看第 3 格代码</summary><pre class="code">sent=set(range(24))
+drop=set(range(2,24,3))
+applied=sent-drop
+print(sorted(drop))
+print(len(applied)*4,len(applied&amp;drop))</pre></details><pre>[2, 5, 8, 11, 14, 17, 20, 23]
+64 0</pre><p><strong>随堂题解析</strong>　从零编号的二十四组最后一个是二十三，它正好轮到两轮之前派发的任务。</p></section>
+<section><h3><b>04</b>不要把满分当作接纳条件</h3><details><summary>查看第 4 格代码</summary><pre class="code">accepted=64
+points=18
+raw_points=28
+print(accepted-points,raw_points-points)</pre></details><pre>46 10</pre><p><strong>随堂题解析</strong>　全部满分票二十八张减去接纳的十八张，剩余十张出现在被丢弃的组里。</p></section>
+<section><h3><b>05</b>看权重有没有过度集中</h3><details><summary>查看第 5 格代码</summary><pre class="code">for w in [[1,1,1,1],[7,1,1,1]]:
+    ess=sum(w)**2/sum(x*x for x in w)
+    print(len(w),round(ess,2))</pre></details><pre>4 4.0
+4 1.92</pre><p><strong>随堂题解析</strong>　分子和分母都会扩大四倍，相除以后结果不变。</p></section>
+</article>
+<article id="lesson-696"><div class="eyebrow">第 696 课　评分进程退出后重新领取任务</div><h2>评分进程退出后重新领取任务</h2><p>用一次真实的子进程异常退出，练习保留原始任务、重新认领和核对补发结果。</p><a href="../classrooms/696/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-696-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把待办留在主进程</h3><details><summary>查看第 1 格代码</summary><pre class="code">pending={6:{&quot;v&quot;:4,&quot;seeds&quot;:[28,29,30,31]}}
+claimed={6:1}
+print(6 in pending,claimed[6])</pre></details><pre>True 1</pre><p><strong>随堂题解析</strong>　认领与完成之间仍存在故障机会，保留原内容才能按同一份轨迹补发。</p></section>
+<section><h3><b>02</b>亲手观察退出码</h3><details><summary>查看第 2 格代码</summary><pre class="code">import sys,subprocess
+code=&quot;print(&#x27;claimed&#x27;);raise SystemExit(17)&quot;
+child=subprocess.run(
+    [sys.executable,&quot;-c&quot;,code],
+    capture_output=True,text=True)
+print(child.stdout.strip(),child.returncode)</pre></details><pre>claimed 17</pre><p><strong>随堂题解析</strong>　没有完成计价就没有可用的奖励，退出状态只说明这轮尝试失败。</p></section>
+<section><h3><b>03</b>让组号不变而尝试号递增</h3><details><summary>查看第 3 格代码</summary><pre class="code">pending={6:1}
+pending[6]+=1
+for g,attempt in [(6,1),(6,2),(7,2)]:
+    print(g,attempt,pending.get(g)==attempt)</pre></details><pre>6 1 False
+6 2 True
+7 2 False</pre><p><strong>随堂题解析</strong>　任务身份保留为六，重新领取的编号单独递增，才能区别两次交付。</p></section>
+<section><h3><b>04</b>重新计价后逐项验收</h3><details><summary>查看第 4 格代码</summary><pre class="code">a,s=6,5
+face=30*a+15*s
+off=3*(a+s)
+print(a+s,face,off,face-off)
+print([int(k==&quot;G&quot;) for k in &quot;GSSG&quot;])</pre></details><pre>11 255 33 222
+[1, 0, 0, 1]</pre><p><strong>随堂题解析</strong>　付费十一人必须按团体票出单，正确金额无法抵消票种这一栏的错误。</p></section>
+<section><h3><b>05</b>限制重试并保留失败证据</h3><details><summary>查看第 5 格代码</summary><pre class="code">budget=2
+for exits in [[17,0],[17,17]]:
+    ok=0 in exits[:budget]
+    print(&quot;核对结果&quot; if ok else &quot;转人工&quot;)</pre></details><pre>核对结果
+转人工</pre><p><strong>随堂题解析</strong>　退出码只能说明程序怎样结束，实际交付的内容还需要检查编号和完整性。</p></section>
+</article>
+<article id="lesson-697"><div class="eyebrow">第 697 课　重复到达的奖励会更新两次吗</div><h2>重复到达的奖励会更新两次吗</h2><p>用一次重复投递和一次内容冲突，验证同一组结果只能改变一次训练状态。</p><a href="../classrooms/697/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-697-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先复现重复提交的代价</h3><details><summary>查看第 1 格代码</summary><pre class="code">w,m=0.,0.
+for _ in range(2):
+    m=.5*m+.25
+    w+=.4*m
+    print(round(w,3),m)</pre></details><pre>0.1 0.25
+0.25 0.375</pre><p><strong>随堂题解析</strong>　第二次还保留旧动量的一半，新增零点一五，加在第一次的零点一上。</p></section>
+<section><h3><b>02</b>给一次更新找到稳定编号</h3><details><summary>查看第 2 格代码</summary><pre class="code">receipts=[(6,1),(6,2),(7,1)]
+print(len(set(receipts)))
+print(len({g for g,a in receipts}))</pre></details><pre>3
+2</pre><p><strong>随堂题解析</strong>　任务身份在补发时保持不变，投递次数增加不会产生新的采样组。</p></section>
+<section><h3><b>03</b>核对重复消息的内容</h3><details><summary>查看第 3 格代码</summary><pre class="code">known={6:[1,0,0,1]}
+for r in [[1,0,0,1],[0,0,0,1]]:
+    print(&quot;重复&quot; if r==known[6] else &quot;冲突&quot;)</pre></details><pre>重复
+冲突</pre><p><strong>随堂题解析</strong>　同号记录内容不同需要排查，直接取平均会产生原规则没有给出的中间奖励。</p></section>
+<section><h3><b>04</b>看版本有没有多走一步</h3><details><summary>查看第 4 格代码</summary><pre class="code">v=6
+seen=set()
+for g in [6,6]:
+    if g not in seen:
+        v+=1
+        seen.add(g)
+    print(v,len(seen))</pre></details><pre>7 1
+7 1</pre><p><strong>随堂题解析</strong>　第一次接纳时执行更新，第二次只确认之前处理过，没有增加一次提交。</p></section>
+<section><h3><b>05</b>检查故障可能落在哪一步</h3><details><summary>查看第 5 格代码</summary><pre class="code">for applied,saved in [(1,0),(0,1),(1,1)]:
+    retry=1-saved
+    print(applied,saved,applied+retry)</pre></details><pre>1 0 2
+0 1 0
+1 1 1</pre><p><strong>随堂题解析</strong>　系统误以为任务已处理便跳过重试，实际更新尚未生效。</p></section>
+</article>
+<article id="lesson-698"><div class="eyebrow">第 698 课　恢复参数优化器与待处理轨迹</div><h2>恢复参数、优化器与待处理轨迹</h2><p>从真实日志重建一个明确的断点，把参数、动量、提交记录和待办一起写盘，再启动工作进程续跑。</p><a href="../classrooms/698/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-698-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>选定一个可描述的切点</h3><details><summary>查看第 1 格代码</summary><pre class="code">cut,window=6,3
+done=list(range(cut))
+pending=list(range(cut,cut+window))
+print(done,pending,pending[-1]+1)</pre></details><pre>[0, 1, 2, 3, 4, 5] [6, 7, 8] 9</pre><p><strong>随堂题解析</strong>　五组已提交，九组属于下一次新派发，等待提交的队首是六组。</p></section>
+<section><h3><b>02</b>把快照写成一个整体</h3><details><summary>查看第 2 格代码</summary><pre class="code">import json,tempfile,os
+from pathlib import Path
+with tempfile.TemporaryDirectory() as d:
+    p=Path(d)/&quot;save&quot;; t=Path(d)/&quot;tmp&quot;
+    t.write_text(json.dumps({&quot;v&quot;:6}))
+    os.replace(t,p)
+    print(json.loads(p.read_text()))</pre></details><pre>{&#x27;v&#x27;: 6}</pre><p><strong>随堂题解析</strong>　写入过程使用单独路径，完成后才切换正式名称，恢复程序读取的是正式路径。</p></section>
+<section><h3><b>03</b>让待办沿用原来的参数</h3><details><summary>查看第 3 格代码</summary><pre class="code">pending=[(6,4),(7,5),(8,6)]
+v=6
+for g,old in pending:
+    print(g,old,v-old)
+    v+=1</pre></details><pre>6 4 2
+7 5 2
+8 6 2</pre><p><strong>随堂题解析</strong>　七组原本就在第五版出发，恢复后应当继续使用原来的动作及采样概率。</p></section>
+<section><h3><b>04</b>清空动量会留下什么痕迹</h3><details><summary>查看第 4 格代码</summary><pre class="code">for old in [.125,0]:
+    g=0
+    step=.4*(.5*old+g)
+    print(round(step,3))</pre></details><pre>0.025
+0.0</pre><p><strong>随堂题解析</strong>　旧动量要等再次更新才作用到参数，刚加载时相同的参数无法说明优化器状态完整。</p></section>
+<section><h3><b>05</b>续采并对照完整终点</h3><details><summary>查看第 5 格代码</summary><pre class="code">done=6
+pending=3
+fresh=24-done-pending
+print(fresh,fresh*4,done+pending+fresh)</pre></details><pre>15 60 24</pre><p><strong>随堂题解析</strong>　已经提交六组，另外三组保留了轨迹，后续只需新采剩余十五组。</p></section>
+</article>
+<article id="lesson-699"><div class="eyebrow">第 699 课　用同一批任务比较吞吐和策略质量</div><h2>用同一批任务比较吞吐和策略质量</h2><p>拿同一批任务比较三种调度，分别算单位时间接纳量和四道留出题的期望得分。</p><a href="../classrooms/699/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-699-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先检查条件能否对照</h3><details><summary>查看第 1 格代码</summary><pre class="code">for mode,win,lag in [(&quot;同步&quot;,1,2),
+                     (&quot;严格&quot;,3,1),
+                     (&quot;宽松&quot;,3,2)]:
+    print(mode,win,lag,24*4)</pre></details><pre>同步 1 2 96
+严格 3 1 96
+宽松 3 2 96</pre><p><strong>随堂题解析</strong>　两边都由三个进程处理二十四组，窗口同为三，年龄上限相差一轮。</p></section>
+<section><h3><b>02</b>用接纳量除以经过时间</h3><details><summary>查看第 2 格代码</summary><pre class="code">used=[96,64,96]
+ns=[137495148,66546312,64907620]
+for n,t in zip(used,ns):
+    print(round(n*1e9/t,1))</pre></details><pre>698.2
+961.7
+1479.0</pre><p><strong>随堂题解析</strong>　相同时间内分子从六十四变为九十六，所得速率扩大到一点五倍。</p></section>
+<section><h3><b>03</b>三次计时取中位数</h3><details><summary>查看第 3 格代码</summary><pre class="code">from statistics import median
+for times in [[698.2,702.3,691.4],
+              [961.7,942.4,986.0],
+              [1479.0,1442.2,1410.9]]:
+    print(median(times))</pre></details><pre>698.2
+961.7
+1442.2</pre><p><strong>随堂题解析</strong>　复用相同的工作负载有利于对照计时，种子变化和集群扩展需要单独做实验。</p></section>
+<section><h3><b>04</b>给四道留出题算期望分</h3><details><summary>查看第 4 格代码</summary><pre class="code">e,f=.3375334,.5909179
+g,h=.4345862,.5909179
+print(round((e+f+g+h)/4,5))
+print(round((e+f+g)/3,5))</pre></details><pre>0.48849
+0.45435</pre><p><strong>随堂题解析</strong>　这份名单对应的期望约零点五九零九，高于四题均值，去掉它会减少高分题的权重。</p></section>
+<section><h3><b>05</b>同时守住质量和速度</h3><details><summary>查看第 5 格代码</summary><pre class="code">points=[.4787054,.4002133,.4884889]
+rates=[698.2,961.7,1442.2]
+for name,q,r in zip(&quot;同严宽&quot;,points,rates):
+    if q&gt;=.45: print(name,r)</pre></details><pre>同 698.2
+宽 1442.2</pre><p><strong>随堂题解析</strong>　宽松异步和同步符合质量条件，前者在这组三次实测中的接纳速率中位数较高。</p></section>
+</article>
+<article id="lesson-700"><div class="eyebrow">第 700 课　第三十五季综合实战</div><h2>验收一条可追溯的异步训练流程</h2><p>沿着六组的具体轨迹验收整条异步流程，交付一份能追查到原始名单和训练状态的报告。</p><a href="../classrooms/700/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-700-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>凭尝试编号取回抽签条件</h3><details><summary>查看第 1 格代码</summary><pre class="code">from random import Random
+g,i=6,0
+seed=4*(g+1)+i
+r=Random(seed)
+u=[r.random() for _ in range(2)]
+print(seed,[int(x&lt;.5) for x in u])</pre></details><pre>28 [1, 1]</pre><p><strong>随堂题解析</strong>　不同实验都会出现六组零号位置，先确定运行范围才能读到对应的参数快照。</p></section>
+<section><h3><b>02</b>让金额正确的反例过一遍</h3><details><summary>查看第 2 格代码</summary><pre class="code">ref=[&quot;G&quot;,11,255,33,222]
+for k in [&quot;G&quot;,&quot;S&quot;]:
+    quote=[k,11,255,33,222]
+    print(quote[-1],int(quote==ref))</pre></details><pre>222 1
+222 0</pre><p><strong>随堂题解析</strong>　金额与标准一致，但票种错误，单独核对应收会把它错误接纳为满分。</p></section>
+<section><h3><b>03</b>从四条贡献还原一次更新</h3><details><summary>查看第 3 格代码</summary><pre class="code">before,used=6,4
+actions=[1,0,0,1]
+rewards=[1,0,0,1]
+grad=sum((a-.5)*r for a,r in
+         zip(actions,rewards))/4
+print(before-used,grad,.4*grad)</pre></details><pre>2 0.25 0.1</pre><p><strong>随堂题解析</strong>　两张满分票均为两个一，两张零分票的贡献都被各自奖励乘成零。</p></section>
+<section><h3><b>04</b>追查故障前后的账目</h3><details><summary>查看第 4 格代码</summary><pre class="code">exits=[17,0]
+before,after=7,7
+pending=[6,7,8]
+print(exits[-1]==0,after==before)
+print(len(pending)*4,15*4)</pre></details><pre>True True
+12 60</pre><p><strong>随堂题解析</strong>　同一任务的再次评分和重复回执沿用原来的四个位置，不增加唯一轨迹数。</p></section>
+<section><h3><b>05</b>写下可复查的验收结论</h3><details><summary>查看第 5 格代码</summary><pre class="code">for name,used,drop in [(&quot;同步&quot;,96,0),
+                       (&quot;严格&quot;,64,32),
+                       (&quot;宽松&quot;,96,0)]:
+    print(name,used+drop==96,used//4)</pre></details><pre>同步 True 24
+严格 True 16
+宽松 True 24</pre><p><strong>随堂题解析</strong>　实际提交轮数和每次的动作概率可能不同，守恒只检查样本去向，最终状态仍需逐项核对。</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>
