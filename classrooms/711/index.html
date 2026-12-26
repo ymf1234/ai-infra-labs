@@ -1,0 +1,306 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>把本地回答拆成可朗读的短句 · AI Infra 第三十六季 第 711 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+<style>
+.online .tabs button{white-space:normal;line-height:1.55;min-width:0}
+.online .screen .poster{flex-direction:column;justify-content:center;background:#142843}
+.online .screen .poster span{position:static;display:block;width:100%;text-align:center;padding:11px;font-size:15px;border-radius:0}
+.online .tabs{align-items:stretch}
+.online .chapters a{min-width:0;overflow-wrap:anywhere}
+#source,#output{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+#explain{white-space:pre-line}
+#extra{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0}
+#extra button{width:100%}
+#extra b{font-family:monospace;margin-right:12px}
+#extra .miss{color:#78300d;background:#ffeddc;border-color:#dd9257}
+#case .out{min-width:0}
+#case input:focus-visible{outline:3px solid #ffb88d;outline-offset:5px}
+.online .setup>div{min-width:0}
+.online .setup p{max-width:52em;margin-top:.3em}
+.online .setup .actions{flex-shrink:0;max-width:100%}
+.online .setup code{overflow-wrap:anywhere}
+.online .guide{font-size:15px}
+#variation>p{margin:12px 0 0}
+#practice h2{line-height:1.5}
+@media(max-width:680px){
+ .online .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .tabs button:last-child{grid-column:1/-1}
+ .online .tabs button{font-size:14px}
+ .online .screen .chapters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .grid{grid-template-columns:minmax(0,1fr)}
+ #source,#output{font-size:13px;padding:14px}
+ .online .top{flex-wrap:wrap}
+}
+
+#record pre,#handover pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:23rem;overflow:auto}
+#record details{margin-top:14px}
+#record .field,.field table{min-width:0;max-width:100%;width:100%;overflow-wrap:anywhere}
+#record .field table{table-layout:fixed;border-collapse:collapse;margin:12px 0;color:#213e46}
+#record .field :is(th,td){padding:10px 8px;text-align:left;vertical-align:top;border-bottom:1px solid #d4e2de}
+#record .field th{width:40%;font-size:14px}
+#record .tag{margin:0}
+#record h2{margin:5px 0 9px}
+#record .intro{margin:8px 0}
+#record summary{cursor:pointer;color:#076459}
+</style></head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-36" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第三十六季 · 第 711 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-36"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../710/index.html">← 第 710 课</a><a href="../712/index.html">第 712 课 →</a></div>
+</div>
+<div class="banner">
+ <div><div class="eyebrow">第三十六季　/　第 711 课　/　让回答自然停下来</div>
+ <h1>把本地回答拆成可朗读的短句</h1><p>把查询结果组成能单独听懂的首句，再把后面的路线作为可取消的补充。</p></div>
+ <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+ <a class="poster" data-s36-bili="711" href="https://www.bilibili.com/video/BV1qtS7zDE4A/?p=11" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 711 课，把本地回答拆成可朗读的短句">
+ <img src="./poster.jpg" alt="" width="1440" height="810"><span>▶　在 B 站观看第 711 课 ↗</span></a>
+ <div class="chapters" role="group" aria-label="按章节观看"><h2>视频章节 · 05:09</h2>
+ <a href="https://www.bilibili.com/video/BV1qtS7zDE4A/?p=11&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+<a href="https://www.bilibili.com/video/BV1qtS7zDE4A/?p=11&amp;t=40" target="_blank" rel="noopener noreferrer"><span>00:40</span>先从本地表选定事实</a>
+<a href="https://www.bilibili.com/video/BV1qtS7zDE4A/?p=11&amp;t=91" target="_blank" rel="noopener noreferrer"><span>01:31</span>把核心答案放在第一段</a>
+<a href="https://www.bilibili.com/video/BV1qtS7zDE4A/?p=11&amp;t=141" target="_blank" rel="noopener noreferrer"><span>02:21</span>别在数字中间切开</a>
+<a href="https://www.bilibili.com/video/BV1qtS7zDE4A/?p=11&amp;t=193" target="_blank" rel="noopener noreferrer"><span>03:13</span>流式到字也要留住半句</a>
+<a href="https://www.bilibili.com/video/BV1qtS7zDE4A/?p=11&amp;t=244" target="_blank" rel="noopener noreferrer"><span>04:04</span>先检查提前停下是否安全</a></div>
+</div>
+<div class="controlrow">
+ <a href="https://www.bilibili.com/video/BV1qtS7zDE4A/?p=11" target="_blank" rel="noopener noreferrer">第 711 课视频 ↗</a>
+ <a href="../../subtitles/AI-Infra-711.srt" download>下载字幕</a>
+ <a id="article-link" href="../../articles/711.md">图文教程</a>
+ <a href="../../season36/实验输出对照.html#lesson-711">实验输出对照</a>
+ <a href="../../season36/index.html">第三十六季目录</a><a href="#record">工程记录</a><a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+ <div><h2>在笔记本练习，再核对实验记录</h2>
+ <p>五格 Python 代码可以各自运行。想核对作者的记录，请按<a id="guide" href="../../season36/lab/README.md">本机实验指南</a>进入 lab 目录，运行 <code>python3 lab.py show 711</code>。更换设备后请重新测量。</p></div>
+ <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-711-Colab.ipynb" download>下载笔记本 ↓</a>
+ <a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-711-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice">
+<h2>顾客只想知道去几楼，助手先把东门路线和整段注意事项念了一遍。第一句话该怎么组织？</h2><p class="guide">把工程里的两份场地记录抄到纸上，左边写楼层，右边写入口。每念完一段就停一下，检查此刻被打断会不会留下错误印象。</p>
+<noscript>随堂题和滑块需要 JavaScript。也可以使用上方的笔记本和图文教程练习。</noscript>
+<nav class="tabs" aria-label="选择练习步骤"></nav>
+<div class="panel"><div class="grid">
+ <article class="scenario"><p class="tag" id="labno"></p><h3 id="topic"></h3>
+ <pre id="source"></pre>
+ <details id="check"><summary>核对本格输出</summary><pre id="output"></pre></details>
+ <details id="detail"><summary>展开讲解</summary><p id="explain"></p></details></article>
+ <article class="question"><p class="tag">随堂题　/　选出一个答案</p>
+ <h3 id="qt"></h3><div id="answers"></div><div id="feedback" class="result" role="status" hidden></div></article>
+</div>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div>
+<p hidden id="finish">五题全部答对。再动一动下面的滑块，看看改变输入后会有什么不同。</p></div>
+</section>
+<section class="panel grid calc" id="case">
+<div><p class="tag">动手算一算　/　教学算例</p><h2 id="calcTitle">一段纯文字至少要分成几段？</h2><p id="calcTip">只考虑每段字数上限为 12，允许任意字间切开，暂时忽略语义。</p>
+<div id="sliders"><label for="knob">回答字数　<output id="amount" for="knob"></output></label>
+<input type="range" id="knob" min="1" max="120" step="1" value="60"></div></div>
+<div class="out" role="status"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div>
+</section>
+<section class="panel" id="variation"><p class="tag">加练　/　换个条件再试一次</p>
+<h2>沿用上面的算例，回答字数取 99，一段纯文字至少要分成几段？</h2><div id="extra"></div><div id="response" class="result" role="status" hidden></div>
+<p>先在纸上算，再把滑块拖到题目中的数值，核对结果。小数最多保留四位。</p></section>
+<section id="record" class="panel"><p class="tag">配套工程　/　第 711 课</p>
+<h2>让回答自然停下来的实验记录</h2>
+<p class="intro">请先核对输入和运行条件。完整实验条件为「本地短音频，麦克风交互选做」。教学算例、回放和具体设备的测量需分开解读，按本季实验指南核对适用范围。</p>
+<details><summary>展开本课记录</summary><pre id="raw">{
+  &quot;sentences&quot;: [
+    &quot;十七号场地在一楼。&quot;,
+    &quot;请从东门进入。&quot;
+  ],
+  &quot;fallback&quot;: [
+    &quot;请再说一遍场地号码。&quot;
+  ]
+}</pre></details>
+<p><a href="../../season36/lab/results.json" download>下载本季记录 ↓</a>　<a href="../../season36/实验输出对照.html#lesson-711">对照五格练习</a></p></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p>加一条带临时封闭条件的公告，把限制放进第一句，再检查删掉第二句以后有没有误导顾客。</p>
+<details><summary>延伸阅读与参考资料</summary><p><a href="https://github.com/k2-fsa/sherpa-onnx" target="_blank" rel="noopener noreferrer">sherpa-onnx 语音工具 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-36"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../710/index.html">← 第 710 课</a><a href="../712/index.html">第 712 课 →</a></div>
+</div>
+<!-- ai-infra-wechat:start -->
+<details class="ai-infra-wechat" style="margin:16px 0;padding:0 16px;border:1px solid #bfdacf;border-radius:14px;background:#eff8f3;color:#153b38;overflow-wrap:anywhere">
+  <summary style="cursor:pointer;padding:12px 0;margin:0;font-size:16px;line-height:1.55;font-weight:650;color:#006455">微信公众号 · 橘猫AI实验室 <span style="display:inline-block;font-size:13px;font-weight:500;color:#40635a">课程更新与二维码</span></summary>
+  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:16px 24px;padding:6px 0 18px">
+    <div style="flex:1 1 19rem;min-width:0;max-width:38em;font-size:15px;line-height:1.75">
+      <p style="margin:0">为什么吞吐量最高的配置，8 次回答却全错了？橘猫AI实验室用图文复盘 AI Infra 课程实验，带你从数据里找原因。</p>
+      <p style="margin:8px 0">用微信扫一扫，或在微信里搜索公众号「橘猫AI实验室」，查看新课和实验解析。</p>
+      <p style="margin:0;color:#40635a;font-size:14px">无需关注即可使用全部互动课堂和配套实验。</p>
+    </div>
+    <div style="box-sizing:border-box;max-width:100%;margin:auto;padding:0;background:#fff;border-radius:12px;overflow:hidden">
+      <img src="../../assets/wechat-orange-cat.png" alt="橘猫AI实验室微信公众号二维码" width="264" loading="lazy" style="display:block;width:264px;aspect-ratio:1163/1550;max-width:100%;height:auto">
+    </div>
+  </div>
+</details>
+<!-- ai-infra-wechat:end -->
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第三十六季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 711, "duration": 309.06, "starts": [0.0, 39.612, 90.824, 140.644, 192.504, 244.316], "pauses": [81.104, 130.297, 183.946, 235.936, 287.5], "chaps": ["今天的任务", "先从本地表选定事实", "把核心答案放在第一段", "别在数字中间切开", "流式到字也要留住半句", "先检查提前停下是否安全"], "steps": [{"title": "先从本地表选定事实", "name": "先从本地表选定事实", "text": "先不考虑声音听起来好不好听。第一格把十七号和七十号场地分别配上楼层与入口，两条都是本季的虚构安排。运行后前两行能找到资料，第三行查七十一号，结果为空。请在这里停一下，把没有资料时要说的话另写在纸边。实际工程从识别结果取出号码，再按本地固定规则拼句子，没有调用远端语言模型。这样安排能把下一步合成和播放的等待单独看清楚。", "code": "locations={17:(\"一楼\",\"东门\"),\n           70:(\"二楼\",\"西门\")}\nfor n in [17,70,71]:\n    print(n,locations.get(n))", "quiz": ["查到七十一号为空，应该给它套用哪条路线？", ["沿用七十号", "先核实编号", "取距离最近的楼层"], 1, "本地表没有给出七十一号的依据，程序不能根据数字接近程度编一条路线。"], "note": "本地表没有给出七十一号的依据，程序不能根据数字接近程度编一条路线。"}, {"title": "把核心答案放在第一段", "name": "把核心答案放在第一段", "text": "第二格用两句话分别回答在哪里和从哪儿进。第一句话同时带上场地号和楼层，顾客发现号码听错了，可以马上改口。第二句话再补入口，哪怕路线还没念完，至少已经告诉对方这条指引指的是哪块场地。请试一次只播放第二行，听到请从东门进入，却不知道是在说十七号还是七十号。把关键信息放在前面，既方便纠错，也让后面的补充可以随时取消。", "code": "name=\"十七号场地\"\nfloor,gate=\"一楼\",\"东门\"\nfirst=name+\"在\"+floor+\"。\"\nnext_part=\"请从\"+gate+\"进入。\"\nprint(first)\nprint(next_part)", "quiz": ["第一句里为什么还要重复场地号？", ["增加字数就更准", "便于及早发现听错", "让声音更响"], 1, "把号码和楼层放在一起，顾客听到第一句就能判断这份指引说的是不是自己的目标。"], "note": "把号码和楼层放在一起，顾客听到第一句就能判断这份指引说的是不是自己的目标。"}, {"title": "别在数字中间切开", "name": "别在数字中间切开", "text": "第三格先故意在第一个字后面切一刀。十和七被拆成两段，合成器也许会分别读出来，中间再加一次停顿。接着改用句号、问号和叹号寻找边界，符号也一起交给合成器。输出的第一段保住了完整编号，整段文字刚好分成两句。我们的小规则适合这批有明确标点的短回答，遇到没有标点的长公告还需要限制长度，并保护数字和单位。请别把每次收到的新文字都当成可以独立朗读的一句。", "code": "text=\"十七号场地在一楼。请从东门进入。\"\nprint(text[:1],text[1:5])\nimport re\nparts=re.findall(r\"[^。！？]+[。！？]?\",text)\nprint(parts[0])\nprint(len(parts))", "quiz": ["为什么不能只用第一个字符当首段？", ["会截断十七这个编号", "录音采样率会变", "标点会消失"], 0, "首段需要能够单独听懂，数字拆开以后停顿可能改变理解。"], "note": "首段需要能够单独听懂，数字拆开以后停顿可能改变理解。"}, {"title": "流式到字也要留住半句", "name": "流式到字也要留住半句", "text": "假设本地程序分三批吐出文字。第四格用一个字符串暂存没说完的部分，第一批只有十，余下一字，先别朗读。第二批补齐第一句，还带着下一句的请字。程序在第一个句号处交出整句，把请留在缓冲区里，等最后一批来了才组成请进。请试着让第二批同时包含两句完整的话，看看为什么这里写成循环。输入结束时若还剩一截没有标点的文字，也要先检查意思完整再决定是否朗读。", "code": "buf=\"\"\nfor chunk in [\"十\",\"七号场地在一楼。请\",\"进。\"]:\n    buf+=chunk\n    while \"。\" in buf:\n        line,buf=buf.split(\"。\",1)\n        print(line+\"。\")\n    print(\"余\",len(buf))", "quiz": ["第二批处理完后，暂存区里剩下什么？", ["请", "十", "完整第一句"], 0, "句号左边的完整内容已经交给合成器，右边是下一句的开头。"], "note": "句号左边的完整内容已经交给合成器，右边是下一句的开头。"}, {"title": "先检查提前停下是否安全", "name": "先检查提前停下是否安全", "text": "最后试一个更容易出问题的情境。今天东门临时关闭，旧稿先说东门开放，再补一句今天例外。要是顾客只听到第一句就转身走了，后面的解释根本来不及。第五格只截取两份稿子的第一句，第二份在最前面就说明临时关闭，即使被打断也不会把人引向东门。请把这条检查加进自己的回答模板，尤其留心否定、日期和例外条件。下一课就把十七号场地在一楼这句真的合成出来。", "code": "choices=[\"东门开放。今天例外。\",\n         \"今天东门临时关闭。请走西门。\"]\nfor text in choices:\n    print(text.split(\"。\")[0])", "quiz": ["临时关闭这条限制应该放在哪里？", ["留给最后一段", "路线播完再补", "首次指路之前"], 2, "任何已经播出的部分都无法撤回，影响行动的条件需要在相关建议之前出现。"], "note": "任何已经播出的部分都无法撤回，影响行动的条件需要在相关建议之前出现。"}], "outputs": ["17 ('一楼', '东门')\n70 ('二楼', '西门')\n71 None", "十七号场地在一楼。\n请从东门进入。", "十 七号场地\n十七号场地在一楼。\n2", "余 1\n十七号场地在一楼。\n余 1\n请进。\n余 0", "东门开放\n今天东门临时关闭"], "check": ["沿用上面的算例，回答字数取 99，一段纯文字至少要分成几段？", ["8段", "10段", "9段"], 2, "长句按最大容量分段，末尾不足一段仍要保留。代入 99，得到 9段。"]};
+const compute=x=>{const t={"values": ["1段", "1段", "1段", "1段", "1段", "1段", "1段", "1段", "1段", "1段", "1段", "1段", "2段", "2段", "2段", "2段", "2段", "2段", "2段", "2段", "2段", "2段", "2段", "2段", "3段", "3段", "3段", "3段", "3段", "3段", "3段", "3段", "3段", "3段", "3段", "3段", "4段", "4段", "4段", "4段", "4段", "4段", "4段", "4段", "4段", "4段", "4段", "4段", "5段", "5段", "5段", "5段", "5段", "5段", "5段", "5段", "5段", "5段", "5段", "5段", "6段", "6段", "6段", "6段", "6段", "6段", "6段", "6段", "6段", "6段", "6段", "6段", "7段", "7段", "7段", "7段", "7段", "7段", "7段", "7段", "7段", "7段", "7段", "7段", "8段", "8段", "8段", "8段", "8段", "8段", "8段", "8段", "8段", "8段", "8段", "8段", "9段", "9段", "9段", "9段", "9段", "9段", "9段", "9段", "9段", "9段", "9段", "9段", "10段", "10段", "10段", "10段", "10段", "10段", "10段", "10段", "10段", "10段", "10段", "10段"], "why": "长句按最大容量分段，末尾不足一段仍要保留。"};return [t.values[x-1],t.why,(x-1)/(t.values.length-1)]};
+const $=id=>document.getElementById(id);
+const put=(id,t)=>{$(id).textContent=t};
+const key='aiinfra'+Math.ceil(data.n/20)+'-step-'+data.n;
+const count=data.steps.length;
+const valid=i=>Number.isInteger(i)&&i>=0&&i<count;
+const chapters=document.querySelectorAll('.screen .chapters a');
+const fresh=()=>({right:[],page:0,choice:null});
+let state=fresh();
+try{
+ const old=JSON.parse(localStorage.getItem(key)||'{}');
+ if(valid(old.page))state.page=old.page;
+ if(Array.isArray(old.right))state.right=[...new Set(old.right.filter(valid))];
+ if(old.choice===data.check[2])state.choice=old.choice;
+}catch{}
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
+if(location.hostname==='ymf1234.github.io'){
+ $('article-link').href='https://github.com/ymf1234/ai-infra-labs/blob/main/articles/'+data.n+'.md';
+ $('guide').href='https://github.com/ymf1234/ai-infra-labs/blob/main/season'+Math.ceil(data.n/20)+'/lab/README.md';
+}
+const tabs=data.steps.map((s,i)=>{
+ const b=document.createElement('button');b.textContent=(i+1)+' '+s.name;
+ b.onclick=()=>draw(i);document.querySelector('.tabs').append(b);return b
+});
+function progress(){
+ tabs.forEach((b,i)=>{
+    b.setAttribute('aria-pressed',String(i===state.page));
+    b.classList.toggle('done',state.right.includes(i))
+ });
+ put('meter','已答对 '+state.right.length+' / '+count);
+ $('finish').hidden=state.right.length<count;save()
+}
+function test(parent,feedback,question,previous,action){
+ const [title,options,key,why]=question;
+ const answers=$(parent),out=$(feedback);
+ answers.replaceChildren();out.hidden=true;
+ const buttons=options.map((t,i)=>{
+   const b=document.createElement('button'),a=document.createElement('b');
+   a.textContent=String.fromCharCode(65+i);b.append(a,document.createTextNode(t));
+   b.setAttribute('aria-pressed','false');
+   b.onclick=()=>{
+     const correct=i===key;
+     buttons.forEach((button,j)=>{
+        button.setAttribute('aria-pressed',String(j===i));
+        button.classList.toggle('miss',!correct&&i===j)
+     });
+     const label=document.createElement('strong');
+     label.textContent=correct?'答对了':'再想一想';
+     out.hidden=false;out.classList.toggle('wrong',!correct);out.replaceChildren(label,document.createTextNode(why));
+     if(correct)action(i);
+   };
+   answers.append(b);return b
+ });
+ if(previous)buttons[key].click()
+}
+function draw(i){
+ state.page=i;
+ const s=data.steps[i];
+ put('labno','第 '+(i+1)+' 格　/　可独立运行');put('topic',s.title);
+ put('source',s.code);put('explain',s.text);put('output',data.outputs[i]);put('qt',s.quiz[0]);
+ $('detail').open=false;$('check').open=false;$('replay').href=chapters[i+1].href;
+ put('next',i===count-1?'试试滑块 ↓':'下一步 →');
+ $('next').onclick=()=>{
+   if(i===count-1){$('case').scrollIntoView();return}
+   draw(i+1);$('practice').scrollIntoView()
+ };
+ test('answers','feedback',s.quiz,state.right.includes(i),()=>{
+    if(!state.right.includes(i))state.right.push(i);progress()
+ });
+ progress()
+}
+function calc(){
+ const x=$('knob').valueAsNumber;
+ const [value,why,f]=compute(x);
+ put('amount',x);put('figure',value);put('why',why);
+ $('fill').style.width=Math.min(1,Math.max(0,f))*100+'%';
+}
+function init(){
+ draw(state.page);
+ test('extra','response',data.check,state.choice===data.check[2],i=>{state.choice=i;save()});
+ $('knob').oninput=calc;calc()
+}
+$('reset').onclick=()=>{
+ if(!confirm('清除本课答题记录并恢复滑块初始值？'))return;
+ state=fresh();$('knob').value=$('knob').defaultValue;init()
+};
+init()
+
+</script></body></html>

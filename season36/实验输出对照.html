@@ -1,0 +1,699 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第三十六季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第三十六季目录</a>
+<h1>实验输出对照</h1>
+<p>这里对照 20 课的 100 格 Python 算例。先运行对应笔记本，再展开代码。完整实验条件请阅读配套工程指南。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-701">第 701 课　读出一段录音的采样率与时长</option><option value="lesson-702">第 702 课　把音频切成带时间戳的小帧</option><option value="lesson-703">第 703 课　比较安静和嘈杂环境的语音检测</option><option value="lesson-704">第 704 课　说话停顿多久才算一句结束</option><option value="lesson-705">第 705 课　重放一次丢帧和乱序</option><option value="lesson-706">第 706 课　接入离线语音识别模型</option><option value="lesson-707">第 707 课　跟踪临时转写到最终转写</option><option value="lesson-708">第 708 课　区分十七号和七十号场地</option><option value="lesson-709">第 709 课　说到一半改口保留哪个时间</option><option value="lesson-710">第 710 课　低置信度的关键信息何时需要复述</option><option value="lesson-711">第 711 课　把本地回答拆成可朗读的短句</option><option value="lesson-712">第 712 课　接入语音合成并测首段音频时间</option><option value="lesson-713">第 713 课　队列太短为何会断断续续</option><option value="lesson-714">第 714 课　检测新一轮说话并停止旧播放</option><option value="lesson-715">第 715 课　取消后怎样丢弃迟到的音频帧</option><option value="lesson-716">第 716 课　统一录音识别生成和播放时间线</option><option value="lesson-717">第 717 课　测量从说完到听到第一声的等待</option><option value="lesson-718">第 718 课　模拟回声触发误打断</option><option value="lesson-719">第 719 课　用一组带噪录音复核日期和数字</option><option value="lesson-720">第 720 课　第三十六季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-701"><div class="eyebrow">第 701 课　读出一段录音的采样率与时长</div><h2>读出一段录音的采样率与时长</h2><p>读出录音头里的三个数字，算出真正要送给模型的时长。</p><a href="../classrooms/701/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-701-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>找到声音开始的地方</h3><details><summary>查看第 1 格代码</summary><pre class="code">import io,wave
+f=io.BytesIO()
+with wave.open(f,&quot;wb&quot;) as w:
+    w.setparams((1,2,16000,0,&quot;NONE&quot;,&quot;&quot;))
+    w.writeframes(bytes(128320))
+f.seek(0)
+print(wave.open(f,&quot;rb&quot;).getparams()[:4])</pre></details><pre>(1, 2, 16000, 64160)</pre><p><strong>随堂题解析</strong>　采样率的单位是赫兹，最后一个数字还包含录音持续了多久的信息。</p></section>
+<section><h3><b>02</b>把采样时刻换成秒</h3><details><summary>查看第 2 格代码</summary><pre class="code">count,rate=64160,16000
+print(count//rate,count%rate)
+print(count/rate)</pre></details><pre>4 160
+4.01</pre><p><strong>随堂题解析</strong>　每段都丢了十毫秒。连续拼接时应该先累加采样时刻数，到展示时再换算。</p></section>
+<section><h3><b>03</b>数清一秒有多少字节</h3><details><summary>查看第 3 格代码</summary><pre class="code">for channels in [1,2]:
+    step=channels*2
+    print(step,16000*step)
+    print(128320/step/16000)</pre></details><pre>2 32000
+4.01
+4 64000
+2.005</pre><p><strong>随堂题解析</strong>　每个时刻多记一个声道，同样长的录音占用两倍的原始数据空间。</p></section>
+<section><h3><b>04</b>检查文件是否少了一截</h3><details><summary>查看第 4 格代码</summary><pre class="code">declared=64160*2
+for actual in [128320,128318,128319]:
+    print(actual==declared,actual%2)</pre></details><pre>True 0
+False 0
+False 1</pre><p><strong>随堂题解析</strong>　少掉一个完整样本仍然是偶数，跟声明长度对照才能发现这次截断。</p></section>
+<section><h3><b>05</b>重现变慢一倍的录音</h3><details><summary>查看第 5 格代码</summary><pre class="code">for rate in [16000,8000]:
+    print(rate,64160/rate)
+print(round(4.01*8000))</pre></details><pre>16000 4.01
+8000 8.02
+32080</pre><p><strong>随堂题解析</strong>　播放速度和样本数量要一起换算，光改采样率会直接改变录音时长。</p></section>
+</article>
+<article id="lesson-702"><div class="eyebrow">第 702 课　把音频切成带时间戳的小帧</div><h2>把音频切成带时间戳的小帧</h2><p>用采样位置给每个小包打时间戳，保证最后十毫秒不会被漏掉。</p><a href="../classrooms/702/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-702-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先说清一帧有多长</h3><details><summary>查看第 1 格代码</summary><pre class="code">rate=16000
+for ms in [10,20,30]:
+    count=rate*ms//1000
+    print(ms,count,count*2)</pre></details><pre>10 160 320
+20 320 640
+30 480 960</pre><p><strong>随堂题解析</strong>　十毫秒有一百六十个采样时刻，每个时刻还要占两个字节。</p></section>
+<section><h3><b>02</b>给第一包写上零号</h3><details><summary>查看第 2 格代码</summary><pre class="code">for i in [0,1,49,50]:
+    start=i*320
+    print(i,start,start*1000//16000)</pre></details><pre>0 0 0
+1 320 20
+49 15680 980
+50 16000 1000</pre><p><strong>随堂题解析</strong>　编号从零开始，前五十包占满第一秒，下一秒的起点归第五十号包。</p></section>
+<section><h3><b>03</b>找出整除漏掉的尾包</h3><details><summary>查看第 3 格代码</summary><pre class="code">total=64160
+full,tail=divmod(total,320)
+print(full,tail)
+print(full+int(tail&gt;0))</pre></details><pre>200 160
+201</pre><p><strong>随堂题解析</strong>　整除以后没有剩余数据，只有余数大于零时才需要再发一包。</p></section>
+<section><h3><b>04</b>把补齐和原声分开记</h3><details><summary>查看第 4 格代码</summary><pre class="code">tail=bytes(160*2)
+wire=tail.ljust(640,b&quot;\x00&quot;)
+print(len(tail),len(wire))
+print(len(wire)//32,len(tail)//32)</pre></details><pre>320 640
+20 10</pre><p><strong>随堂题解析</strong>　补零是为了满足输入形状，顾客的录音仍然只有一百六十个有效样本。</p></section>
+<section><h3><b>05</b>把所有小包拼回去</h3><details><summary>查看第 5 格代码</summary><pre class="code">raw=bytes(range(256))*501+bytes(64)
+parts=[raw[i:i+640]
+       for i in range(0,len(raw),640)]
+print(len(parts),len(parts[-1]))
+print(b&quot;&quot;.join(parts)==raw)</pre></details><pre>201 320
+True</pre><p><strong>随堂题解析</strong>　把两个不同的包互换仍能保持总数和长度，回拼后的逐字节比较会揭示差别。</p></section>
+</article>
+<article id="lesson-703"><div class="eyebrow">第 703 课　比较安静和嘈杂环境的语音检测</div><h2>比较安静和嘈杂环境的语音检测</h2><p>从一帧声音算出能量大小，用已知的静音段数出误报，再检查提高门槛丢掉了什么。</p><a href="../classrooms/703/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-703-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先把正负振幅平方</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import isqrt
+x=[300,-300,400,-400]
+print(sum(x)//len(x))
+power=sum(v*v for v in x)//len(x)
+print(power,isqrt(power))</pre></details><pre>0
+125000 353</pre><p><strong>随堂题解析</strong>　平方以后正负号消失，每个样本贡献的能量都和原来相同。</p></section>
+<section><h3><b>02</b>用安静的开头当对照</h3><details><summary>查看第 2 格代码</summary><pre class="code">levels=[0,0,0,0,0]
+for threshold in [0,350]:
+    print(sum(v&gt;=threshold
+              for v in levels))</pre></details><pre>5
+0</pre><p><strong>随堂题解析</strong>　数字静音也能满足等于零这个条件，已知安静区可以直接暴露这类错误。</p></section>
+<section><h3><b>03</b>让安静段也带上噪声</h3><details><summary>查看第 3 格代码</summary><pre class="code">from random import Random
+from math import isqrt
+rng=Random(36)
+x=[rng.randint(-1200,1200)
+   for _ in range(320)]
+r=isqrt(sum(v*v for v in x)//320)
+print(r,r&gt;=350)</pre></details><pre>689 True</pre><p><strong>随堂题解析</strong>　能量检测没有检查声音来自谁，噪声同样可以满足判断条件。</p></section>
+<section><h3><b>04</b>把轻声提问放回测试里</h3><details><summary>查看第 4 格代码</summary><pre class="code">levels=[690,710,420,900]
+truth=[0,0,1,1]
+for t in [350,800]:
+    p=list(zip(levels,truth))
+    print(sum(a&gt;=t and b==0 for a,b in p),
+          sum(a&lt;t and b==1 for a,b in p))</pre></details><pre>2 0
+0 1</pre><p><strong>随堂题解析</strong>　只有真实标签是说话且落在门槛下方的帧才算漏检。</p></section>
+<section><h3><b>05</b>分清偶发响声和持续响声</h3><details><summary>查看第 5 格代码</summary><pre class="code">for flags in [[1,0,1,1],[0,1,1,1]]:
+    run=0
+    for value in flags:
+        run=run+1 if value else 0
+    print(run,run&gt;=3)</pre></details><pre>2 False
+3 True</pre><p><strong>随堂题解析</strong>　每帧要先收满二十毫秒，三帧合起来要六十毫秒。</p></section>
+</article>
+<article id="lesson-704"><div class="eyebrow">第 704 课　说话停顿多久才算一句结束</div><h2>说话停顿多久才算一句结束</h2><p>用连续安静帧判断一句话的终点，在同一段回放里比较抢话和久等。</p><a href="../classrooms/704/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-704-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从最后一个响声开始等</h3><details><summary>查看第 1 格代码</summary><pre class="code">flags=[1,1,1,0,0,0]
+last=max(i for i,v in enumerate(flags)
+         if v)
+print(last,(last+1)*20)
+print(len(flags)*20)</pre></details><pre>2 60
+120</pre><p><strong>随堂题解析</strong>　两个边界都要取帧的结束位置，一百二十减去六十才是等待。</p></section>
+<section><h3><b>02</b>开口之前不要启动倒计时</h3><details><summary>查看第 2 格代码</summary><pre class="code">active=False
+quiet=0
+for v in [0,0,0,1,0,0]:
+    active=active or bool(v)
+    quiet=quiet+1 if active and not v else 0
+    print(quiet)</pre></details><pre>0
+0
+0
+0
+1
+2</pre><p><strong>随堂题解析</strong>　开始前的空闲和开口后的停顿含义不同，开关把这两个阶段分开。</p></section>
+<section><h3><b>03</b>在句子中间插一次犹豫</h3><details><summary>查看第 3 格代码</summary><pre class="code">x=[1,1,0,0,1,1,0,0,0,0,0,0]
+for need in [2,4]:
+    n=0
+    for i,v in enumerate(x):
+        n=0 if v else n+1
+        if n==need:break
+    print(need,(i+1)*20)</pre></details><pre>2 80
+4 200</pre><p><strong>随堂题解析</strong>　要判断连续停顿，中途出现声音就得从头计数。</p></section>
+<section><h3><b>04</b>给等待预算留出位置</h3><details><summary>查看第 4 格代码</summary><pre class="code">budget=500
+for tail in [4,12,20]:
+    wait=tail*20
+    print(wait,budget-wait)</pre></details><pre>80 420
+240 260
+400 100</pre><p><strong>随堂题解析</strong>　两百四十再加三百得到五百四十，已经超出题设总预算。</p></section>
+<section><h3><b>05</b>处理没等满就结束的文件</h3><details><summary>查看第 5 格代码</summary><pre class="code">x=[1,1,0,0]
+tail=0
+for v in x:
+    tail=0 if v else tail+1
+print(tail&gt;=4,&quot;文件已读完&quot;)</pre></details><pre>False 文件已读完</pre><p><strong>随堂题解析</strong>　文件已经没有新数据，结束通知可以让识别器处理还留在内部的声音。</p></section>
+</article>
+<article id="lesson-705"><div class="eyebrow">第 705 课　重放一次丢帧和乱序</div><h2>重放一次丢帧和乱序</h2><p>按序号复原一次乱序、重复和丢失，比较时间线修好以后还有哪些声音找不回来。</p><a href="../classrooms/705/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-705-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>留下抵达顺序</h3><details><summary>查看第 1 格代码</summary><pre class="code">arrive=[0,2,1,2,4]
+print(len(arrive),len(set(arrive)))
+print([b-a for a,b in
+       zip(arrive,arrive[1:])])</pre></details><pre>5 4
+[2, -1, 1, 2]</pre><p><strong>随堂题解析</strong>　每个包都对应固定的采样位置，重复收到同一段不会补来别处的声音。</p></section>
+<section><h3><b>02</b>把编号放进固定位置</h3><details><summary>查看第 2 格代码</summary><pre class="code">packets=[(0,&quot;甲&quot;),(2,&quot;丙&quot;),(1,&quot;乙&quot;),
+         (2,&quot;丙&quot;),(4,&quot;戊&quot;)]
+by_id=dict(packets)
+print([by_id.get(i,&quot;缺&quot;)
+       for i in range(5)])</pre></details><pre>[&#x27;甲&#x27;, &#x27;乙&#x27;, &#x27;丙&#x27;, &#x27;缺&#x27;, &#x27;戊&#x27;]</pre><p><strong>随堂题解析</strong>　用同一个键再次赋值会覆盖旧内容，所以在覆盖之前要留意冲突。</p></section>
+<section><h3><b>03</b>给缺失的声音留个位置</h3><details><summary>查看第 3 格代码</summary><pre class="code">src={0:b&quot;A&quot;,1:b&quot;B&quot;,2:b&quot;C&quot;,4:b&quot;E&quot;}
+skip=b&quot;&quot;.join(src.values())
+keep=b&quot;&quot;.join(src.get(i,b&quot;_&quot;)
+              for i in range(5))
+print(skip,keep)
+for a in [skip,keep]:
+    print(a.index(b&quot;E&quot;)*20)</pre></details><pre>b&#x27;ABCE&#x27; b&#x27;ABC_E&#x27;
+60
+80</pre><p><strong>随堂题解析</strong>　静音只占住那段时间，无法告诉我们丢掉的包里说了什么。</p></section>
+<section><h3><b>04</b>给迟到的包划定期限</h3><details><summary>查看第 4 格代码</summary><pre class="code">times={0:0,1:52,2:41,4:86}
+for wait in [20,40]:
+    late=[i for i,t in times.items()
+          if t&gt;i*20+wait]
+    print(wait,late)</pre></details><pre>20 [1]
+40 []</pre><p><strong>随堂题解析</strong>　延长等待能接住迟到的一号，故障注入里三号从始至终都没有送达。</p></section>
+<section><h3><b>05</b>回到十七号的真实波形</h3><details><summary>查看第 5 格代码</summary><pre class="code">before=[b&quot;A&quot;,b&quot;B&quot;,b&quot;C&quot;,b&quot;D&quot;,b&quot;E&quot;]
+after=[b&quot;A&quot;,b&quot;B&quot;,b&quot;C&quot;,b&quot;_&quot;,b&quot;E&quot;]
+print(len(before)==len(after))
+print(before==after)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　识别器可能借助其余发音猜对词，传输是否完整还要靠独立的检查。</p></section>
+</article>
+<article id="lesson-706"><div class="eyebrow">第 706 课　接入离线语音识别模型</div><h2>接入离线语音识别模型</h2><p>把一条本地录音按顺序送进离线模型，核对最后几个字有没有被吞掉。</p><a href="../classrooms/706/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-706-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把模型和字表放在一起</h3><details><summary>查看第 1 格代码</summary><pre class="code">from pathlib import Path
+root=Path(&quot;models&quot;)/&quot;asr&quot;
+for name in [&quot;model.int8.onnx&quot;,&quot;tokens.txt&quot;]:
+    print((root/name).as_posix())</pre></details><pre>models/asr/model.int8.onnx
+models/asr/tokens.txt</pre><p><strong>随堂题解析</strong>　路径只是约定。实际读取文件并用一条已知录音试跑，才能检查接口是否接通。</p></section>
+<section><h3><b>02</b>把有符号整数变成小数</h3><details><summary>查看第 2 格代码</summary><pre class="code">import struct
+packet=bytes.fromhex(&quot;0080 0000 0040&quot;)
+values=struct.unpack(&quot;&lt;hhh&quot;,packet)
+print(values)
+print([v/32768 for v in values])</pre></details><pre>(-32768, 0, 16384)
+[-1.0, 0.0, 0.5]</pre><p><strong>随堂题解析</strong>　最后一个样本是一万六千三百八十四，正好是除数的一半。</p></section>
+<section><h3><b>03</b>一通提问只开一条流</h3><details><summary>查看第 3 格代码</summary><pre class="code">chunks=[320,320,320,160]
+position=0
+for count in chunks:
+    position+=count
+    print(position)</pre></details><pre>320
+640
+960
+1120</pre><p><strong>随堂题解析</strong>　同一句话要共用识别状态，不同提问之间又要避免残留内容串进来。</p></section>
+<section><h3><b>04</b>把末尾留在模型里的字取出来</h3><details><summary>查看第 4 格代码</summary><pre class="code">real=64160
+padding=8000
+print(real/16000)
+print((real+padding)/16000)</pre></details><pre>4.01
+4.51</pre><p><strong>随堂题解析</strong>　文件只提供了六万四千一百六十个样本，结尾的零由程序自行添加。</p></section>
+<section><h3><b>05</b>拿两份波形做盲听</h3><details><summary>查看第 5 格代码</summary><pre class="code">expected=&quot;十七号&quot;
+texts=[&quot;请问十七号场地在哪里&quot;,
+       &quot;请问七十号场地在哪里&quot;,&quot;&quot;]
+for line in texts:
+    print(bool(line),expected in line)</pre></details><pre>True True
+True False
+False False</pre><p><strong>随堂题解析</strong>　非空只能说明收到了文字，决定去哪个楼层的编号仍要单独核实。</p></section>
+</article>
+<article id="lesson-707"><div class="eyebrow">第 707 课　跟踪临时转写到最终转写</div><h2>跟踪临时转写到最终转写</h2><p>分清整句快照和新增片段，用一次最终确认把可修改的字幕交给查询程序。</p><a href="../classrooms/707/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-707-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>认清接口返回的是哪一种文字</h3><details><summary>查看第 1 格代码</summary><pre class="code">snap=[&quot;请问&quot;,&quot;请问十七&quot;,&quot;请问十七号&quot;]
+print(&quot;&quot;.join(snap))
+print(snap[-1])</pre></details><pre>请问请问十七请问十七号
+请问十七号</pre><p><strong>随堂题解析</strong>　整行替换可以保留句子内部本来就有的重复字，还能去掉跨快照重复的前缀。</p></section>
+<section><h3><b>02</b>只记录真正发生的变化</h3><details><summary>查看第 2 格代码</summary><pre class="code">last=&quot;&quot;
+events=[]
+for i,text in enumerate([&quot;&quot;,&quot;十&quot;,&quot;十&quot;,&quot;十七&quot;]):
+    if text!=last:
+        events.append(((i+1)*20,text))
+        last=text
+print(events)</pre></details><pre>[(40, &#x27;十&#x27;), (80, &#x27;十七&#x27;)]</pre><p><strong>随堂题解析</strong>　只在文字发生变化时保存快照，事件稀疏不能直接推出输入丢包。</p></section>
+<section><h3><b>03</b>试一次中途改字</h3><details><summary>查看第 3 格代码</summary><pre class="code">old,new=&quot;请问十七&quot;,&quot;请问七十号&quot;
+k=0
+for a,b in zip(old,new):
+    if a!=b:break
+    k+=1
+print(k,old[k:],new[k:])</pre></details><pre>2 十七 七十号</pre><p><strong>随堂题解析</strong>　共同前缀长度是二，第三个字开始的旧内容已经不再适用。</p></section>
+<section><h3><b>04</b>文字不变也要接住结束信号</h3><details><summary>查看第 4 格代码</summary><pre class="code">events=[(&quot;十七号&quot;,False),
+        (&quot;十七号&quot;,True)]
+queries=[]
+for text,final in events:
+    if final and text:
+        queries.append(text)
+print(queries)</pre></details><pre>[&#x27;十七号&#x27;]</pre><p><strong>随堂题解析</strong>　终稿是独立的状态变化，即使文字相同也要完成一次提交判断。</p></section>
+<section><h3><b>05</b>防止重复确认触发两次查询</h3><details><summary>查看第 5 格代码</summary><pre class="code">seen=set()
+for turn,word in [(1,&quot;十七&quot;),(1,&quot;十七&quot;),
+                  (2,&quot;十七&quot;)]:
+    if turn in seen:continue
+    seen.add(turn)
+    print(turn,word)</pre></details><pre>1 十七
+2 十七</pre><p><strong>随堂题解析</strong>　同一轮重试和新一轮提问的含义不同，单看文字无法区分。</p></section>
+</article>
+<article id="lesson-708"><div class="eyebrow">第 708 课　区分十七号和七十号场地</div><h2>区分十七号和七十号场地</h2><p>从整句转写里提取完整场地号，单独检查顺序、边界和不确定情况。</p><a href="../classrooms/708/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-708-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>保留字的前后顺序</h3><details><summary>查看第 1 格代码</summary><pre class="code">a,b=&quot;十七&quot;,&quot;七十&quot;
+print(sorted(a)==sorted(b))
+print(a==b)
+print(&quot;十&quot; in b and &quot;七&quot; in b)</pre></details><pre>True
+False
+True</pre><p><strong>随堂题解析</strong>　这两个词包含的字和每个字的次数都相同，含义取决于排列顺序。</p></section>
+<section><h3><b>02</b>把整段数字一次取完</h3><details><summary>查看第 2 格代码</summary><pre class="code">import re
+for line in [&quot;十七号&quot;,&quot;一百一十七号&quot;,
+             &quot;七十号&quot;]:
+    m=re.search(&quot;([一七十百]+)号&quot;,line)
+    print(m.group(1))</pre></details><pre>十七
+一百一十七
+七十</pre><p><strong>随堂题解析</strong>　截取末尾会把场地号缩短，先读完整数字才能决定有没有对应的场地。</p></section>
+<section><h3><b>03</b>只翻译已确认的写法</h3><details><summary>查看第 3 格代码</summary><pre class="code">ids={&quot;十七&quot;:17,&quot;17&quot;:17,
+     &quot;七十&quot;:70,&quot;70&quot;:70}
+for s in [&quot;十七&quot;,&quot;17&quot;,&quot;七十&quot;,&quot;一七&quot;]:
+    print(ids.get(s))</pre></details><pre>17
+17
+70
+None</pre><p><strong>随堂题解析</strong>　字典只接受列明的完整写法，遇到未登记的读法要留出澄清分支。</p></section>
+<section><h3><b>04</b>一句话问了两个地方</h3><details><summary>查看第 4 格代码</summary><pre class="code">import re
+for s in [&quot;十七号还是七十号&quot;,
+          &quot;七十号&quot;,&quot;十七&quot;]:
+    a=re.findall(&quot;([七十]+)号&quot;,s)
+    print(a[0] if len(a)==1 else &quot;再问&quot;)</pre></details><pre>再问
+七十
+再问</pre><p><strong>随堂题解析</strong>　并列选择没有给出最终决定，先后顺序本身不能代表选择。</p></section>
+<section><h3><b>05</b>分别统计两种错号</h3><details><summary>查看第 5 格代码</summary><pre class="code">pairs=[(17,17),(17,70),(70,70),(70,None)]
+for target in [17,70]:
+    a=[v for k,v in pairs if k==target]
+    print(target,a.count(target),
+          a.count(None))</pre></details><pre>17 1 0
+70 1 1</pre><p><strong>随堂题解析</strong>　错号会给出错误指引，拒答会增加一次询问，后续处理不同。</p></section>
+</article>
+<article id="lesson-709"><div class="eyebrow">第 709 课　说到一半改口保留哪个时间</div><h2>说到一半改口，保留哪个时间</h2><p>把明确改口、并列选择和没有说完分开，留下能说明每次变化的原话。</p><a href="../classrooms/709/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-709-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先找时间出现了几次</h3><details><summary>查看第 1 格代码</summary><pre class="code">import re
+for s in [&quot;七点改成八点&quot;,&quot;七点还是八点&quot;]:
+    print(re.findall(&quot;([七八])点&quot;,s))</pre></details><pre>[&#x27;七&#x27;, &#x27;八&#x27;]
+[&#x27;七&#x27;, &#x27;八&#x27;]</pre><p><strong>随堂题解析</strong>　两句提取出的数字次序完全相同，真正改变含义的是改成和还是。</p></section>
+<section><h3><b>02</b>按最后一次明确改口分段</h3><details><summary>查看第 2 格代码</summary><pre class="code">s=&quot;七点改成八点改成九点&quot;
+print(s.split(&quot;改成&quot;,1)[-1])
+print(s.rsplit(&quot;改成&quot;,1)[-1])</pre></details><pre>八点改成九点
+九点</pre><p><strong>随堂题解析</strong>　从右边找第一个改口标记，右侧就是最近一次明确修改后的内容。</p></section>
+<section><h3><b>03</b>新时间没有说完怎么办</h3><details><summary>查看第 3 格代码</summary><pre class="code">import re
+for s in [&quot;七点改成&quot;,&quot;七点改成八&quot;,
+          &quot;七点改成八点&quot;]:
+    tail=s.rsplit(&quot;改成&quot;,1)[-1]
+    a=re.findall(&quot;([七八])点&quot;,tail)
+    print(a[0] if len(a)==1 else &quot;待确认&quot;)</pre></details><pre>待确认
+待确认
+八</pre><p><strong>随堂题解析</strong>　改口已经发生，新值还缺证据，用旧值继续处理会违背顾客刚刚表达的修改意图。</p></section>
+<section><h3><b>04</b>让历史和当前值分开</h3><details><summary>查看第 4 格代码</summary><pre class="code">history=[]
+current=None
+for value in [7,8,None,9]:
+    history.append(value)
+    current=value
+print(history)
+print(current)</pre></details><pre>[7, 8, None, 9]
+9</pre><p><strong>随堂题解析</strong>　历史中的八点仍能用来解释之前发生的事，当前栏需要反映信息尚未补齐。</p></section>
+<section><h3><b>05</b>用同一句录音检查两层错误</h3><details><summary>查看第 5 格代码</summary><pre class="code">import re
+for line in [&quot;七点改成八点&quot;,&quot;七点改八点&quot;,
+             &quot;七点改成八点还是九点&quot;]:
+    tail=line.rsplit(&quot;改成&quot;,1)[-1]
+    a=re.findall(&quot;([七八九])点&quot;,tail)
+    print(a if len(a)==1 else &quot;再问&quot;)</pre></details><pre>[&#x27;八&#x27;]
+再问
+再问</pre><p><strong>随堂题解析</strong>　规则只识别完整标记，缺了一个字就无法排除前面的旧时间。</p></section>
+</article>
+<article id="lesson-710"><div class="eyebrow">第 710 课　低置信度的关键信息何时需要复述</div><h2>低置信度的关键信息何时需要复述</h2><p>把转写状态、字段完整性和可信程度分开判断，用错答次数和复述次数检验门槛。</p><a href="../classrooms/710/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-710-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>整句的高分会掩盖什么</h3><details><summary>查看第 1 格代码</summary><pre class="code">scores=[99,99,99,99,49]
+print(sum(scores)/len(scores))
+print(scores[-1])</pre></details><pre>89.0
+49</pre><p><strong>随堂题解析</strong>　新增的高分来自别的内容，不能改变场地号对应的证据。</p></section>
+<section><h3><b>02</b>先等到终稿再问</h3><details><summary>查看第 2 格代码</summary><pre class="code">for final,score in [(False,96),(True,79),
+                    (True,80)]:
+    if not final:print(&quot;等终稿&quot;)
+    elif score&lt;80:print(&quot;请复述&quot;)
+    else:print(&quot;查公告&quot;)</pre></details><pre>等终稿
+请复述
+查公告</pre><p><strong>随堂题解析</strong>　顾客可能正在补充或修改编号，过早发问会打断原本完整的提问。</p></section>
+<section><h3><b>03</b>完整性比猜一个高分更重要</h3><details><summary>查看第 3 格代码</summary><pre class="code">for value in [17,None,70]:
+    if value is None:
+        print(&quot;请再说一遍场地号码&quot;)
+    else:
+        print(&quot;查看&quot;,value)</pre></details><pre>查看 17
+请再说一遍场地号码
+查看 70</pre><p><strong>随堂题解析</strong>　只问当前缺少的字段能减少重复，也避免收集与这次查询无关的信息。</p></section>
+<section><h3><b>04</b>用标注过的题目试门槛</h3><details><summary>查看第 4 格代码</summary><pre class="code">rows=[(95,1),(85,0),(82,1),(71,0)]
+for t in [80,90]:
+    ask=sum(s&lt;t for s,ok in rows)
+    bad=sum(s&gt;=t and not ok
+            for s,ok in rows)
+    print(t,ask,bad)</pre></details><pre>80 1 1
+90 3 0</pre><p><strong>随堂题解析</strong>　原来已经有一次复述，新门槛下一共三次，两者相差两次。</p></section>
+<section><h3><b>05</b>给复述和错答各标一个代价</h3><details><summary>查看第 5 格代码</summary><pre class="code">for cost in [1,5]:
+    low=1+cost
+    high=3
+    print(cost,low,high)</pre></details><pre>1 2 3
+5 6 3</pre><p><strong>随堂题解析</strong>　高门槛多问两次，避免了一次代价为五的错答，这组题里更划算。</p></section>
+</article>
+<article id="lesson-711"><div class="eyebrow">第 711 课　把本地回答拆成可朗读的短句</div><h2>把本地回答拆成可朗读的短句</h2><p>把查询结果组成能单独听懂的首句，再把后面的路线作为可取消的补充。</p><a href="../classrooms/711/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-711-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先从本地表选定事实</h3><details><summary>查看第 1 格代码</summary><pre class="code">locations={17:(&quot;一楼&quot;,&quot;东门&quot;),
+           70:(&quot;二楼&quot;,&quot;西门&quot;)}
+for n in [17,70,71]:
+    print(n,locations.get(n))</pre></details><pre>17 (&#x27;一楼&#x27;, &#x27;东门&#x27;)
+70 (&#x27;二楼&#x27;, &#x27;西门&#x27;)
+71 None</pre><p><strong>随堂题解析</strong>　本地表没有给出七十一号的依据，程序不能根据数字接近程度编一条路线。</p></section>
+<section><h3><b>02</b>把核心答案放在第一段</h3><details><summary>查看第 2 格代码</summary><pre class="code">name=&quot;十七号场地&quot;
+floor,gate=&quot;一楼&quot;,&quot;东门&quot;
+first=name+&quot;在&quot;+floor+&quot;。&quot;
+next_part=&quot;请从&quot;+gate+&quot;进入。&quot;
+print(first)
+print(next_part)</pre></details><pre>十七号场地在一楼。
+请从东门进入。</pre><p><strong>随堂题解析</strong>　把号码和楼层放在一起，顾客听到第一句就能判断这份指引说的是不是自己的目标。</p></section>
+<section><h3><b>03</b>别在数字中间切开</h3><details><summary>查看第 3 格代码</summary><pre class="code">text=&quot;十七号场地在一楼。请从东门进入。&quot;
+print(text[:1],text[1:5])
+import re
+parts=re.findall(r&quot;[^。！？]+[。！？]?&quot;,text)
+print(parts[0])
+print(len(parts))</pre></details><pre>十 七号场地
+十七号场地在一楼。
+2</pre><p><strong>随堂题解析</strong>　首段需要能够单独听懂，数字拆开以后停顿可能改变理解。</p></section>
+<section><h3><b>04</b>流式到字也要留住半句</h3><details><summary>查看第 4 格代码</summary><pre class="code">buf=&quot;&quot;
+for chunk in [&quot;十&quot;,&quot;七号场地在一楼。请&quot;,&quot;进。&quot;]:
+    buf+=chunk
+    while &quot;。&quot; in buf:
+        line,buf=buf.split(&quot;。&quot;,1)
+        print(line+&quot;。&quot;)
+    print(&quot;余&quot;,len(buf))</pre></details><pre>余 1
+十七号场地在一楼。
+余 1
+请进。
+余 0</pre><p><strong>随堂题解析</strong>　句号左边的完整内容已经交给合成器，右边是下一句的开头。</p></section>
+<section><h3><b>05</b>先检查提前停下是否安全</h3><details><summary>查看第 5 格代码</summary><pre class="code">choices=[&quot;东门开放。今天例外。&quot;,
+         &quot;今天东门临时关闭。请走西门。&quot;]
+for text in choices:
+    print(text.split(&quot;。&quot;)[0])</pre></details><pre>东门开放
+今天东门临时关闭</pre><p><strong>随堂题解析</strong>　任何已经播出的部分都无法撤回，影响行动的条件需要在相关建议之前出现。</p></section>
+</article>
+<article id="lesson-712"><div class="eyebrow">第 712 课　接入语音合成并测首段音频时间</div><h2>接入语音合成并测首段音频时间</h2><p>接上本地语音合成器，量出从首句定稿到拿到可播放声音要花多久。</p><a href="../classrooms/712/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-712-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>固定合成器读到的原句</h3><details><summary>查看第 1 格代码</summary><pre class="code">line=&quot;十七号场地在一楼。请从东门进入。&quot;
+first=line.split(&quot;。&quot;,1)[0]+&quot;。&quot;
+print(first,len(first))
+print(len(line))</pre></details><pre>十七号场地在一楼。 9
+16</pre><p><strong>随堂题解析</strong>　送入的文字和断句位置会改变合成工作量，先固定它们才能解释时间差。</p></section>
+<section><h3><b>02</b>统一播放器要求的格式</h3><details><summary>查看第 2 格代码</summary><pre class="code">for rate in [44100,16000]:
+    print(rate,rate*2)
+print(44100/16000)</pre></details><pre>44100 88200
+16000 32000
+2.75625</pre><p><strong>随堂题解析</strong>　目标采样率每秒一万六千次，两秒就要三万二千次。</p></section>
+<section><h3><b>03</b>找准开始和结束两行</h3><details><summary>查看第 3 格代码</summary><pre class="code">start=2340378
+ready=7813320
+print((ready-start)/1000)
+print(round((ready-start)/1e6,2))</pre></details><pre>5472.942
+5.47</pre><p><strong>随堂题解析</strong>　起点在模型加载以后，终点在交出规定格式的声音时，文件保存更晚才执行。</p></section>
+<section><h3><b>04</b>给单次结果找两个邻居</h3><details><summary>查看第 4 格代码</summary><pre class="code">from statistics import median
+ms=[5472.942,5420.641,5310.980]
+print(median(ms))
+print(round(max(ms)-min(ms),3))</pre></details><pre>5420.641
+161.962</pre><p><strong>随堂题解析</strong>　把三次耗时从小到大排列，取中间那个值。</p></section>
+<section><h3><b>05</b>哪些句子适合预先生成</h3><details><summary>查看第 5 格代码</summary><pre class="code">key=(&quot;十七号场地在一楼。&quot;,0,16000)
+cache={key:&quot;首句音频&quot;}
+for s in [key[0],&quot;七十号场地在二楼。&quot;]:
+    print(cache.get((s,0,16000),&quot;未命中&quot;))</pre></details><pre>首句音频
+未命中</pre><p><strong>随堂题解析</strong>　两块场地可以在同一层，复用整句声音时必须确认句子里的每个事实仍匹配。</p></section>
+</article>
+<article id="lesson-713"><div class="eyebrow">第 713 课　队列太短为何会断断续续</div><h2>队列太短为何会断断续续</h2><p>按到达时刻和播放期限逐包推演，算出提前等多久能遮住一次供给空档。</p><a href="../classrooms/713/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-713-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先排出理想播放表</h3><details><summary>查看第 1 格代码</summary><pre class="code">arrive=[0,20,80,100,120]
+for i,t in enumerate(arrive):
+    print(i,t,i*20)</pre></details><pre>0 0 0
+1 20 20
+2 80 40
+3 100 60
+4 120 80</pre><p><strong>随堂题解析</strong>　第三包编号为二，实际到达时已经比理想开播时间晚了四十毫秒。</p></section>
+<section><h3><b>02</b>把已经发生的停顿算进去</h3><details><summary>查看第 2 格代码</summary><pre class="code">clock=0
+gaps=[]
+for t in [0,20,80,100,120]:
+    gaps.append(max(0,t-clock))
+    clock=max(t,clock)+20
+print(gaps,sum(gaps))</pre></details><pre>[0, 0, 40, 0, 0] 40</pre><p><strong>随堂题解析</strong>　第三包实际播到第一百毫秒，第四包正好准备好，可以立即接上。</p></section>
+<section><h3><b>03</b>挪动第一包的开播时间</h3><details><summary>查看第 3 格代码</summary><pre class="code">for ahead in [0,20,40]:
+    clock=ahead
+    wait=0
+    for t in [0,20,80,100,120]:
+        wait+=max(0,t-clock)
+        clock=max(t,clock)+20
+    print(ahead,wait,clock)</pre></details><pre>0 40 140
+20 20 140
+40 0 140</pre><p><strong>随堂题解析</strong>　第三包的额外延迟是四十毫秒，预留两帧的时间刚好可以覆盖。</p></section>
+<section><h3><b>04</b>看看队列里到底能装多少</h3><details><summary>查看第 4 格代码</summary><pre class="code">for n in [2,10,50]:
+    print(n,n*20,n*640)</pre></details><pre>2 40 1280
+10 200 6400
+50 1000 32000</pre><p><strong>随堂题解析</strong>　容量限制最多放多少，开播规则决定达到多少就开始取，两件事可以分别配置。</p></section>
+<section><h3><b>05</b>持续供不上时再大也会空</h3><details><summary>查看第 5 格代码</summary><pre class="code">buffer=100
+for i in range(1,6):
+    buffer+=80-100
+    print(i,buffer)</pre></details><pre>1 80
+2 60
+3 40
+4 20
+5 0</pre><p><strong>随堂题解析</strong>　供给长期小于消耗时，有限的初始缓冲只能推迟见底的时刻。</p></section>
+</article>
+<article id="lesson-714"><div class="eyebrow">第 714 课　检测新一轮说话并停止旧播放</div><h2>检测新一轮说话并停止旧播放</h2><p>从新录音里检测连续有声帧，给旧播放发出停止信号，并核对已交付和仍能撤回的部分。</p><a href="../classrooms/714/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-714-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>给新提问安排一个入口</h3><details><summary>查看第 1 格代码</summary><pre class="code">begin=400
+for i in [0,1,2,3]:
+    print(i,begin+(i+1)*20)</pre></details><pre>0 420
+1 440
+2 460
+3 480</pre><p><strong>随堂题解析</strong>　先加上两条轨道之间的四百毫秒偏移，再加上三帧采集时间。</p></section>
+<section><h3><b>02</b>忽略孤立的一声响</h3><details><summary>查看第 2 格代码</summary><pre class="code">flags=[0,1,0,1,1,1]
+run=0
+for i,v in enumerate(flags):
+    run=run+1 if v else 0
+    if run==3:
+        print((i+1)*20)
+        break</pre></details><pre>120</pre><p><strong>随堂题解析</strong>　本例只累计不间断的通过标记，中间的零清除了前面的计数。</p></section>
+<section><h3><b>03</b>读出真实录音的触发点</h3><details><summary>查看第 3 格代码</summary><pre class="code">detected=[460,480,460]
+for stop in detected:
+    print(400+stop,(400+stop)//20)</pre></details><pre>860 43
+880 44
+860 43</pre><p><strong>随堂题解析</strong>　新提问开始前已播二十包，加上检测用的二十三包，一共四十三包。</p></section>
+<section><h3><b>04</b>只清除还没送出的声音</h3><details><summary>查看第 4 格代码</summary><pre class="code">from collections import deque
+q=deque(range(8))
+written=[q.popleft() for _ in range(3)]
+pending=len(q)
+q.clear()
+print(written,pending,len(q))</pre></details><pre>[0, 1, 2] 5 0</pre><p><strong>随堂题解析</strong>　已经交给输出端的三包不再属于软件队列，清空操作只能影响剩余部分。</p></section>
+<section><h3><b>05</b>把停播和新答复分开</h3><details><summary>查看第 5 格代码</summary><pre class="code">events=[(860,&quot;停止旧播放&quot;),
+        (2200,&quot;新转写确认&quot;),
+        (2700,&quot;新回答开始&quot;)]
+for t,name in events:
+    print(t,name)
+print(events[1][0]-events[0][0])</pre></details><pre>860 停止旧播放
+2200 新转写确认
+2700 新回答开始
+1340</pre><p><strong>随堂题解析</strong>　旧播放的停止和新回答的准备是两个独立动作，可以分别计时和验收。</p></section>
+</article>
+<article id="lesson-715"><div class="eyebrow">第 715 课　取消后怎样丢弃迟到的音频帧</div><h2>取消后怎样丢弃迟到的音频帧</h2><p>给音频帧标上所属轮次，在回调抵达和实际写入前各检查一次，抓住取消后的迟到帧。</p><a href="../classrooms/715/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-715-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>复现清空以后的旧回调</h3><details><summary>查看第 1 格代码</summary><pre class="code">q=[&quot;旧一&quot;,&quot;旧二&quot;]
+in_flight=[&quot;旧三&quot;,&quot;旧四&quot;]
+q.clear()
+q.extend(in_flight)
+q.append(&quot;新一&quot;)
+print(q)</pre></details><pre>[&#x27;旧三&#x27;, &#x27;旧四&#x27;, &#x27;新一&#x27;]</pre><p><strong>随堂题解析</strong>　清空只能移除当时还在队列里的元素，对尚未交付的回调没有作用。</p></section>
+<section><h3><b>02</b>在启动任务时记住轮次</h3><details><summary>查看第 2 格代码</summary><pre class="code">current=1
+owner=current
+current+=1
+print(owner,current)
+print(owner==current)</pre></details><pre>1 2
+False</pre><p><strong>随堂题解析</strong>　回调到达时当前轮次可能已经改变，归属必须在任务产生时固定。</p></section>
+<section><h3><b>03</b>入队时先挡住一批</h3><details><summary>查看第 3 格代码</summary><pre class="code">current=2
+frames=[(1,&quot;甲&quot;),(1,&quot;乙&quot;),(2,&quot;丙&quot;)]
+kept=[s for owner,s in frames
+      if owner==current]
+print(kept,len(frames)-len(kept))</pre></details><pre>[&#x27;丙&#x27;] 2</pre><p><strong>随堂题解析</strong>　原来的三个任务每个都交回两帧，当前轮次已经改变，六帧都要拦住。</p></section>
+<section><h3><b>04</b>写入前再看一次当前轮次</h3><details><summary>查看第 4 格代码</summary><pre class="code">frame=(3,&quot;旧尾音&quot;)
+current=3
+accepted=frame[0]==current
+current=4
+print(accepted,frame[0]==current)</pre></details><pre>True False</pre><p><strong>随堂题解析</strong>　输出端最终要服从写入时的有效轮次，先前通过不能永久生效。</p></section>
+<section><h3><b>05</b>用一条错误轨道验证检查</h3><details><summary>查看第 5 格代码</summary><pre class="code">bad=[(43,2,1),(44,2,1),(87,3,2),
+     (88,3,2),(130,4,3),(131,4,3)]
+print(sum(now!=src for _,now,src in bad))
+print(6*20,2*20)</pre></details><pre>6
+120 40</pre><p><strong>随堂题解析</strong>　四帧挤掉了本该播放的新内容，另两帧增加总长度，写入记录能把两种情况都找出来。</p></section>
+</article>
+<article id="lesson-716"><div class="eyebrow">第 716 课　统一录音识别生成和播放时间线</div><h2>统一录音、识别、生成和播放时间线</h2><p>把输入、识别、文字、声音和写入放到同一条会话时间线上，逐段核对等待。</p><a href="../classrooms/716/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-716-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先区分文件刻度和程序时钟</h3><details><summary>查看第 1 格代码</summary><pre class="code">file_end=103*20
+program=2063.510
+print(file_end)
+print(round(program-file_end,3))</pre></details><pre>2060
+3.51</pre><p><strong>随堂题解析</strong>　起止都从同一只计数器读取，才能把程序实际经历的等待包括进来。</p></section>
+<section><h3><b>02</b>找到句尾判断和识别收尾</h3><details><summary>查看第 2 格代码</summary><pre class="code">last=2063.510
+end=2303.884
+final=2339.758
+print(round(end-last,3))
+print(round(final-end,3))</pre></details><pre>240.374
+35.874</pre><p><strong>随堂题解析</strong>　前一段约二百四十毫秒，后一段约三十六毫秒，分段后才能看清占比。</p></section>
+<section><h3><b>03</b>把写出文字和写出声音分开</h3><details><summary>查看第 3 格代码</summary><pre class="code">final=2339.758
+sentence=2340.378
+audio=7813.320
+print(round(sentence-final,3))
+print(round(audio-sentence,3))</pre></details><pre>0.62
+5472.942</pre><p><strong>随堂题解析</strong>　查表和拼句不到一毫秒，本次的主要等待落在合成与格式转换环节。</p></section>
+<section><h3><b>04</b>看清写进去的是不是静音</h3><details><summary>查看第 4 格代码</summary><pre class="code">ready=7813.320
+write=7813.354
+sound=7933.448
+print(round(write-ready,3))
+print(round(sound-write,3))
+print(6*20)</pre></details><pre>0.034
+120.094
+120</pre><p><strong>随堂题解析</strong>　前六帧都没有达到约定的有声门槛，从第一包开始算会提前六个帧间隔。</p></section>
+<section><h3><b>05</b>让六段等待重新合拢</h3><details><summary>查看第 5 格代码</summary><pre class="code">t=[2063510,2303884,2339758,2340378,
+   7813320,7813354,7933448]
+d=[b-a for a,b in zip(t,t[1:])]
+print(min(d)&gt;=0)
+print(sum(d)==t[-1]-t[0])
+print(sum(d)/1000)</pre></details><pre>True
+True
+5869.938</pre><p><strong>随堂题解析</strong>　首尾没有变化时总和仍能对上，负间隔才能暴露这次颠倒。</p></section>
+</article>
+<article id="lesson-717"><div class="eyebrow">第 717 课　测量从说完到听到第一声的等待</div><h2>测量从说完到听到第一声的等待</h2><p>用同一个起点和终点比较现场合成与首句缓存，再标出离真正听到声音还缺哪段证据。</p><a href="../classrooms/717/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-717-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>给说完这个词一个可复算的边界</h3><details><summary>查看第 1 格代码</summary><pre class="code">end_of_voice=2063.510
+final=2339.758
+sound=7933.448
+for start in [end_of_voice,final]:
+    print(round(sound-start,3))</pre></details><pre>5869.938
+5593.69</pre><p><strong>随堂题解析</strong>　顾客说完到文字确认之间已经有等待，这段也应计入体验。</p></section>
+<section><h3><b>02</b>先看三次现场合成</h3><details><summary>查看第 2 格代码</summary><pre class="code">from statistics import median
+a=[5869.938,5813.048,5703.553]
+print(sorted(a))
+print(median(a),max(a))</pre></details><pre>[5703.553, 5813.048, 5869.938]
+5813.048 5869.938</pre><p><strong>随堂题解析</strong>　按同样的边界量三次，排序后中间那个实验结果约为五点八一秒。</p></section>
+<section><h3><b>03</b>只替换取得首句声音的方式</h3><details><summary>查看第 3 格代码</summary><pre class="code">from statistics import median
+a=[469.526,464.124,436.611]
+print(median(a))
+print(round(5813.048-median(a),3))</pre></details><pre>464.124
+5348.924</pre><p><strong>随堂题解析</strong>　缓存只替代了相同文字对应的声音，前面的录音输入、识别和查表都照常进行。</p></section>
+<section><h3><b>04</b>留一轮数据检查结论</h3><details><summary>查看第 4 格代码</summary><pre class="code">from statistics import median
+online=[6524.959,6861.955,7577.199]
+saved=[416.537,396.449,396.083]
+print(median(online),median(saved))
+print(max(saved)&lt;min(online))</pre></details><pre>6861.955 396.449
+True</pre><p><strong>随堂题解析</strong>　同一句话的两轮结果方向一致，变化的数值也提醒我们不要承诺固定节省时长。</p></section>
+<section><h3><b>05</b>还缺一段从程序到耳边的路</h3><details><summary>查看第 5 格代码</summary><pre class="code">software=464.124
+for extra in [0,40,100]:
+    print(extra,round(software+extra,3))</pre></details><pre>0 464.124
+40 504.124
+100 564.124</pre><p><strong>随堂题解析</strong>　软件提交以后还有设备缓冲和声音传播，采到实际输出才有依据计算这段等待。</p></section>
+</article>
+<article id="lesson-718"><div class="eyebrow">第 718 课　模拟回声触发误打断</div><h2>模拟回声触发误打断</h2><p>从已知的播放波形造一条可复现的回声，分别测试纯回声、参考错位和两人同时说话。</p><a href="../classrooms/718/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-718-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>给自己的声音加一条反射路径</h3><details><summary>查看第 1 格代码</summary><pre class="code">out=[800,-600,400,-200]
+echo=[0,0]+[v//2 for v in out]
+print(echo)
+print(4*20,4*320)</pre></details><pre>[0, 0, 400, -300, 200, -100]
+80 1280</pre><p><strong>随堂题解析</strong>　每帧三百二十个采样值，四帧就占一千二百八十个位置。</p></section>
+<section><h3><b>02</b>只有回声也会触发打断</h3><details><summary>查看第 2 格代码</summary><pre class="code">levels=[0,0,510,620,560]
+run=0
+for i,v in enumerate(levels):
+    run=run+1 if v&gt;=350 else 0
+    if run==3:print((i+1)*20)</pre></details><pre>100</pre><p><strong>随堂题解析</strong>　故障注入时明确没有新说话人，因此检测出的插话没有真实对象。</p></section>
+<section><h3><b>03</b>对齐以后再减去参考</h3><details><summary>查看第 3 格代码</summary><pre class="code">mic=[0,0,400,-300,200,-100]
+ref=[0,0,400,-300,200,-100]
+diff=[a-b for a,b in zip(mic,ref)]
+print(diff)
+print(any(diff))</pre></details><pre>[0, 0, 0, 0, 0, 0]
+False</pre><p><strong>随堂题解析</strong>　本轮理想参考恰好消掉模拟回声，结论只适用于这条已知路径。</p></section>
+<section><h3><b>04</b>把参考故意晚移一格</h3><details><summary>查看第 4 格代码</summary><pre class="code">a=[0,400,-300,200,-100]
+b=[0]+a[:-1]
+err=[x-y for x,y in zip(a,b)]
+print(err)
+print(max(map(abs,err)))</pre></details><pre>[0, 400, -700, 500, -300]
+700</pre><p><strong>随堂题解析</strong>　没有对齐的正负振幅相减可能变得更大，因此要同时核对时间和增益。</p></section>
+<section><h3><b>05</b>让真正的顾客同时开口</h3><details><summary>查看第 5 格代码</summary><pre class="code">echo=[200,-100,300]
+user=[500,600,-400]
+mix=[x+y for x,y in zip(echo,user)]
+rest=[v-e for v,e in zip(mix,echo)]
+print(rest,rest==user)</pre></details><pre>[500, 600, -400] True</pre><p><strong>随堂题解析</strong>　关闭输入连真正的插话也会挡住，要同时测试纯回声和两路声音重叠。</p></section>
+</article>
+<article id="lesson-719"><div class="eyebrow">第 719 课　用一组带噪录音复核日期和数字</div><h2>用一组带噪录音复核日期和数字</h2><p>把场地号和日期分组做带噪复测，区分答对、给错数字和没有拿到可用数字。</p><a href="../classrooms/719/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-719-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把同一个十七放在不同栏里</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows=[(&quot;场地&quot;,17),(&quot;场地&quot;,70),
+      (&quot;六月&quot;,17),(&quot;六月&quot;,27)]
+print(len(rows))
+print(sum(n==17 for _,n in rows))
+print(len(set(rows)))</pre></details><pre>4
+2
+4</pre><p><strong>随堂题解析</strong>　场地编号和日期会触发不同的操作，即使数字相同也要独立评分。</p></section>
+<section><h3><b>02</b>用同一段录音做带噪对照</h3><details><summary>查看第 2 格代码</summary><pre class="code">from random import Random
+for peak in [0,1200,6000]:
+    rng=Random(36)
+    print(peak,rng.randint(-peak,peak))
+print(4*3)</pre></details><pre>0 0
+1200 146
+6000 -615
+12</pre><p><strong>随堂题解析</strong>　加噪改变了同一份输入的条件，没有增加新的问题或说话人。</p></section>
+<section><h3><b>03</b>先看没有噪声时对了什么</h3><details><summary>查看第 3 格代码</summary><pre class="code">answer=[&quot;十七&quot;,&quot;七十&quot;,&quot;十七&quot;,&quot;二十七&quot;]
+raw=[&quot;请问十七号场低在哪里&quot;,
+     &quot;请问七十号场地在哪里&quot;,
+     &quot;我要与六月十七号&quot;,&quot;我要于六月二十七号&quot;]
+print([k+&quot;号&quot; in s
+       for k,s in zip(answer,raw)])</pre></details><pre>[True, True, True, True]</pre><p><strong>随堂题解析</strong>　数字正确只说明特定字段保住了，其他内容和真正的业务动作还需要各自验证。</p></section>
+<section><h3><b>04</b>把错误和空值分开数</h3><details><summary>查看第 4 格代码</summary><pre class="code">truth=[17,70,17,27]
+got=[None,None,None,17]
+pairs=list(zip(truth,got))
+print(sum(a==b for a,b in pairs))
+print(sum(b is None for a,b in pairs))
+wrong=[a!=b for a,b in pairs if b is not None]
+print(sum(wrong))</pre></details><pre>0
+3
+1</pre><p><strong>随堂题解析</strong>　十七本身也在允许集合内，格式和范围都正确仍可能听错了顾客原话。</p></section>
+<section><h3><b>05</b>对照两组同样的零分</h3><details><summary>查看第 5 格代码</summary><pre class="code">groups=[(4,0,0),(0,3,1),(0,4,0)]
+for ok,missing,wrong in groups:
+    print(ok,missing,wrong)
+print(sum(v[0] for v in groups))</pre></details><pre>4 0 0
+0 3 1
+0 4 0
+4</pre><p><strong>随堂题解析</strong>　错号可能引发错误指引，空值通常需要补问，统计拆开才能找到改进方向。</p></section>
+</article>
+<article id="lesson-720"><div class="eyebrow">第 720 课　第三十六季综合实战</div><h2>连续三次改口，前台能跟上吗</h2><p>重放四轮问路和三次打断，检查转写、轮次、写入归属与最后一段完整答复。</p><a href="../classrooms/720/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-720-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先写清四轮各自的目标</h3><details><summary>查看第 1 格代码</summary><pre class="code">orders=[17,70,17,70]
+for turn,court in enumerate(orders,1):
+    print(turn,court)
+print(len(orders)-1)</pre></details><pre>1 17
+2 70
+3 17
+4 70
+3</pre><p><strong>随堂题解析</strong>　第一次建立当前目标，后面每次新提问都取代前一轮，共三次切换。</p></section>
+<section><h3><b>02</b>不要把相同的场地当成同一轮</h3><details><summary>查看第 2 格代码</summary><pre class="code">old=(1,17)
+now=(3,17)
+print(old[1]==now[1])
+print(old==now)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　复用内容并不意味着复用播放任务，已取消的回调仍要按原轮次拦住。</p></section>
+<section><h3><b>03</b>核对每一次停在什么位置</h3><details><summary>查看第 3 格代码</summary><pre class="code">detect=[460,480,460]
+played=[(400+t)//20 for t in detect]
+print(played,sum(played))
+print(283-sum(played))</pre></details><pre>[43, 44, 43] 130
+153</pre><p><strong>随堂题解析</strong>　总写入数扣去三段被打断的部分，余下才是最后一轮完整播放的帧。</p></section>
+<section><h3><b>04</b>要求故障版本确实失败</h3><details><summary>查看第 4 格代码</summary><pre class="code">def check(safe,broken,drop):
+    return safe==0 and broken==drop==6
+for row in [(0,6,6),(0,0,0),(1,6,5)]:
+    print(check(*row))</pre></details><pre>True
+False
+False</pre><p><strong>随堂题解析</strong>　同一故障要能使关闭保护的版本出错，才能说明正确版本确实在起作用。</p></section>
+<section><h3><b>05</b>把最后一条答复完整交出去</h3><details><summary>查看第 5 格代码</summary><pre class="code">last=&quot;七十号场地在二楼。请从西门进入。&quot;
+for played in [&quot;旧片段&quot;+last,last[:-3]]:
+    print(played.endswith(last))
+print(&quot;二楼&quot; in last,&quot;西门&quot; in last)</pre></details><pre>True
+False
+True True</pre><p><strong>随堂题解析</strong>　末尾对照能发现最后一句被截短，前面的旧帧残留仍需要逐笔检查。</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>
