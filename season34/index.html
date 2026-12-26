@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Infra 第三十四季｜知识蒸馏与小模型训练</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123640;font:16px/1.65 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:auto}header,nav,.start,.buttons,footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px}
+a{color:#006e61;text-underline-offset:4px;font-weight:650}nav,footer{font-size:15px}a:hover{text-decoration:underline}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;padding:clamp(22px,4vw,44px);border-radius:24px;background:#0e1d39;color:#fff;align-items:center;gap:1%}
+.intro>div{z-index:1}.intro img{width:100%;display:block}.intro p{color:#cce3db;max-width:39em}.intro a{color:#fff}.intro .cta{background:#ffc089;padding:10px 16px;color:#0c2932;border-radius:10px;text-decoration:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.5vw,55px);line-height:1.23;margin:14px 0 17px;letter-spacing:-1.5px}h1 span{color:#ffd37e}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.38;margin:7px 0}h3{font-size:19px;line-height:1.5}h3 a{color:#163b43;text-decoration:none}
+.start{margin-top:22px;font-size:15px}section{margin:42px 0;scroll-margin-top:18px}.unit{font-size:14px;color:#057265;font-weight:bold;letter-spacing:1px}.intro .unit{color:#b2e9d7;font-size:14px}
+section>p{margin-bottom:18px;color:#46616a}article{display:grid;grid-template-columns:max-content minmax(0,1fr) 225px;gap:18px;border-top:1px solid #cdd9d5;padding:19px 0;align-items:center}
+.number{white-space:nowrap;min-width:2.2em;font-variant-numeric:tabular-nums;font-size:32px;font-weight:750;color:#006657;text-align:center;line-height:1.25}.number small{display:block;font:13px monospace;color:#44636a;margin-top:6px}
+article p{color:#506970;font-size:15px;margin-top:6px}.buttons{font-size:14px;gap:6px 11px;justify-content:flex-end}.buttons a{padding:3px 0;text-decoration:none}.buttons .enter{background:#d5ede4;border-radius:9px;padding:6px 11px}.buttons a:hover{color:#a03e15;text-decoration:underline}
+.report{padding:24px;background:#fff;border-radius:18px}.report a{display:inline-block;margin-right:19px}footer{border-top:1px solid #c4d5d2;padding:16px 0 36px;justify-content:space-between}
+@media(max-width:780px){article{grid-template-columns:max-content minmax(0,1fr);gap:10px}.buttons{grid-column:2;justify-content:flex-start}h3{font-size:17px}.number{font-size:26px}.intro{grid-template-columns:1fr}.intro img{display:none}nav{font-size:14px}.start{font-size:14px;gap:13px}.intro .unit{font-size:13px}.buttons{gap:6px 12px}.text p{font-size:14px}.number{align-self:start}.unit{font-size:13px}}
+
+.intro .bili-full,.buttons a,.intro .runtime{white-space:nowrap}
+.intro .bili-full{color:#ffd59d}
+.buttons .bili-part{background:#e5f2ed;padding:6px 9px;border-radius:9px}
+.buttons .local-files{display:flex;align-items:center;justify-content:flex-end;gap:6px 11px;flex-wrap:wrap;flex-basis:100%}
+@media(max-width:780px){.buttons .local-files{justify-content:flex-start}.buttons a{padding-top:6px;padding-bottom:6px}}
+@media(max-width:485px){.intro .unit{letter-spacing:0}.intro .runtime{display:inline-block}.intro .start{column-gap:17px}}
+@media(max-width:365px){.buttons{font-size:13px}}
+
+nav[id^="plan"]{margin:24px 0;gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav[id^="plan"] a{background:#e5f2ed;padding:11px;border-radius:10px;text-decoration:none;text-align:center}
+nav[id^="plan"] a:hover{background:#c9e9dc}
+article:target{background:#e7f3eb;outline:2px solid #008174;border-radius:12px;padding-inline:10px}
+article{scroll-margin-top:10px}
+@media(max-width:900px){nav[id^="plan"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:415px){nav[id^="plan"] a{padding:9px 5px;font-size:13px}header nav{gap:10px}}
+@media(max-width:370px){nav[id^="plan"]{grid-template-columns:1fr}}
+.intro img{height:auto;border-radius:14px}
+.intro h1{text-wrap:balance}
+.intro h1 span{display:block;text-wrap:balance}
+.intro>div{min-width:0}
+.report p{margin:8px 0 14px}
+.report .files{display:flex;flex-wrap:wrap;gap:8px 0;font-size:14px;margin-top:12px}
+</style></head><body><main id="top">
+<header><strong>AI Infra　/　知识蒸馏与小模型训练</strong><nav><a href="../index.html#season-34">← 第三十四季筛选</a><a href="../index.html">课程总目录</a><a href="实验输出对照.html">实验输出对照</a><a href="结课验收台.html">结课验收台</a></nav></header>
+<div class="intro"><div><div class="unit">第三十四季 · 第 661–680 课　/　20 课　/　<span class="runtime">1 小时 54 分 15 秒</span></div>
+<h1>知识蒸馏与小模型训练<span>小模型可以接替哪些咨询</span></h1>
+<p>能把服务端的分类能力装进前台的小模型吗？训练一对大小分类器，把学生模型导出到本机，实测准确率、延迟和体积。</p>
+<div class="start" id="plan"><a class="cta" href="../classrooms/661/index.html">从第 661 课开始</a><a class="bili-full" href="https://www.bilibili.com/video/BV1usSEzkEe6/" target="_blank" rel="noopener noreferrer">B 站全集 ↗</a><a href="#practice">本季工程</a><a href="#results">结课实验</a></div>
+</div><img src="../classrooms/661/poster.jpg" alt="第 661 课封面"></div>
+<section class="report" id="practice">
+<h2>先复算，再运行配套工程</h2>
+<p>每课有五格 Python 练习。在配套工程的 lab 目录运行 <code>python3 lab.py show 661</code> 可查看首课记录，把数字换成当前课号即可。</p>
+<a href="lab/README.md" id="guide">本季实验指南 →</a>
+<a href="https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip">下载系列资料 ↓</a>
+<p>完整实验条件　小模型在 CPU 训练。滑块使用教学算例，请在指南里核对记录的来源和适用范围。</p>
+</section>
+<script>if(location.hostname==='ymf1234.github.io')document.getElementById('guide').href="https://github.com/ymf1234/ai-infra-labs/blob/main/season34/lab/README.md";</script>
+<nav id="plan34" aria-label="本季单元"><a href="#g1">01 建立公平对照</a><a href="#g2">02 第一次蒸馏</a><a href="#g3">03 找出学生学偏的地方</a><a href="#g4">04 把学生放回前台</a></nav>
+<section id="g1"><div class="unit">单元 01　 /　 第 661–665 课</div>
+<h2>建立公平对照</h2><p>为前台分类器设定体积与时限　·　固定训练集验证集和独立测试集　·　先训练一个容量较大的教师　·　只用真实标签训练小模型　·　保存教师答错的题目</p>
+<article id="lesson-661">
+<div class="number">661<small>05:30</small></div>
+<div class="text"><h3><a href="../classrooms/661/index.html">为前台分类器设定体积与时限</a></h3><p>写出一张可以判定通过或失败的验收单，先约定模型能接什么，再约定它得有多小、多快。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/661/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=1" target="_blank" rel="noopener noreferrer">B 站 P1 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/661.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-661-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-661">笔记本输出</a><a href="../labs/AI-Infra-661-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-661.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-662">
+<div class="number">662<small>05:31</small></div>
+<div class="text"><h3><a href="../classrooms/662/index.html">固定训练集、验证集和独立测试集</a></h3><p>按事件分组固定三份数据，动手找出编号不同却共享主题词的卡片。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/662/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=2" target="_blank" rel="noopener noreferrer">B 站 P2 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/662.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-662-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-662">笔记本输出</a><a href="../labs/AI-Infra-662-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-662.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-663">
+<div class="number">663<small>05:36</small></div>
+<div class="text"><h3><a href="../classrooms/663/index.html">先训练一个容量较大的教师</a></h3><p>沿着一张卡片走完编码、打分、训练和验证，核对教师的参数量和真实成绩。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/663/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=3" target="_blank" rel="noopener noreferrer">B 站 P3 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/663.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-663-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-663">笔记本输出</a><a href="../labs/AI-Infra-663-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-663.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-664">
+<div class="number">664<small>05:42</small></div>
+<div class="text"><h3><a href="../classrooms/664/index.html">只用真实标签训练小模型</a></h3><p>从头训练一名只看标准答案的学生，保留一份日后能公平比较的基准成绩。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/664/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=4" target="_blank" rel="noopener noreferrer">B 站 P4 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/664.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-664-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-664">笔记本输出</a><a href="../labs/AI-Infra-664-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-664.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-665">
+<div class="number">665<small>05:34</small></div>
+<div class="text"><h3><a href="../classrooms/665/index.html">保存教师答错的题目</a></h3><p>做一份能按编号追溯的错题册，查清错在哪个方向、影响多少事件、原始分数有没有保留。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/665/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=5" target="_blank" rel="noopener noreferrer">B 站 P5 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/665.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-665-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-665">笔记本输出</a><a href="../labs/AI-Infra-665-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-665.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g2"><div class="unit">单元 02　 /　 第 666–670 课</div>
+<h2>第一次蒸馏</h2><p>从硬标签换到类别概率　·　温度调高后分布怎样变化　·　用KL散度比较两份分布　·　混合监督损失和蒸馏损失　·　固定随机种子跑完第一轮对照</p>
+<article id="lesson-666">
+<div class="number">666<small>05:25</small></div>
+<div class="text"><h3><a href="../classrooms/666/index.html">从硬标签换到类别概率</a></h3><p>把四个原始分数换成一排概率，辨认硬标签和软标签分别保留了哪些线索。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/666/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=6" target="_blank" rel="noopener noreferrer">B 站 P6 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/666.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-666-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-666">笔记本输出</a><a href="../labs/AI-Infra-666-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-666.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-667">
+<div class="number">667<small>05:28</small></div>
+<div class="text"><h3><a href="../classrooms/667/index.html">温度调高后分布怎样变化</a></h3><p>学会在取指数之前调整温度，分别观察分差、概率和类别顺序，找到该用同一把尺子的地方。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/667/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=7" target="_blank" rel="noopener noreferrer">B 站 P7 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/667.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-667-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-667">笔记本输出</a><a href="../labs/AI-Infra-667-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-667.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-668">
+<div class="number">668<small>05:44</small></div>
+<div class="text"><h3><a href="../classrooms/668/index.html">用 KL 散度比较两份分布</a></h3><p>手算从教师到学生的 KL 散度，找出方向反了、概率取错对数和平均方式不对这三种常见错误。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/668/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=8" target="_blank" rel="noopener noreferrer">B 站 P8 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/668.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-668-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-668">笔记本输出</a><a href="../labs/AI-Infra-668-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-668.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-669">
+<div class="number">669<small>05:44</small></div>
+<div class="text"><h3><a href="../classrooms/669/index.html">混合监督损失和蒸馏损失</a></h3><p>把直接监督和模仿教师写进同一个训练目标，逐项复算第一步日志，判断温度和混合权重有没有用错。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/669/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=9" target="_blank" rel="noopener noreferrer">B 站 P9 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/669.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-669-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-669">笔记本输出</a><a href="../labs/AI-Infra-669-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-669.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-670">
+<div class="number">670<small>05:40</small></div>
+<div class="text"><h3><a href="../classrooms/670/index.html">固定随机种子跑完第一轮对照</a></h3><p>完成一轮同起点、同预算的对照，把总分变化定位到具体卡号，核对变化方向。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/670/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=10" target="_blank" rel="noopener noreferrer">B 站 P10 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/670.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-670-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-670">笔记本输出</a><a href="../labs/AI-Infra-670-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-670.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g3"><div class="unit">单元 03　 /　 第 671–675 课</div>
+<h2>找出学生学偏的地方</h2><p>教师高分答错时学生学到了什么　·　小众类别为什么最先退步　·　只回放困难样本会怎样　·　比较缓存教师输出与在线计算　·　换教师版本检查过期的软标签</p>
+<article id="lesson-671">
+<div class="number">671<small>05:38</small></div>
+<div class="text"><h3><a href="../classrooms/671/index.html">教师高分答错时学生学到了什么</a></h3><p>筛出高分错单，用没有接受教师提示的学生做对照，把共同犯错和新增错误分开统计。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/671/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=11" target="_blank" rel="noopener noreferrer">B 站 P11 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/671.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-671-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-671">笔记本输出</a><a href="../labs/AI-Infra-671-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-671.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-672">
+<div class="number">672<small>05:39</small></div>
+<div class="text"><h3><a href="../classrooms/672/index.html">小众类别为什么最先退步</a></h3><p>拆开每类的分母，复核小众类别的波动，区分样本少造成的放大效应和模型确实少认对的题。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/672/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=12" target="_blank" rel="noopener noreferrer">B 站 P12 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/672.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-672-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-672">笔记本输出</a><a href="../labs/AI-Infra-672-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-672.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-673">
+<div class="number">673<small>05:40</small></div>
+<div class="text"><h3><a href="../classrooms/673/index.html">只回放困难样本会怎样</a></h3><p>从训练集里选难题，安排只练难题、随机复习、混合复习三组实验，再和停止训练的原学生比较。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/673/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=13" target="_blank" rel="noopener noreferrer">B 站 P13 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/673.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-673-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-673">笔记本输出</a><a href="../labs/AI-Infra-673-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-673.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-674">
+<div class="number">674<small>05:48</small></div>
+<div class="text"><h3><a href="../classrooms/674/index.html">比较缓存教师输出与在线计算</a></h3><p>比较在线计算和本地缓存两条训练路径，先检验学生结果相同，再看重复耗时和额外存储。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/674/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=14" target="_blank" rel="noopener noreferrer">B 站 P14 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/674.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-674-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-674">笔记本输出</a><a href="../labs/AI-Infra-674-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-674.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-675">
+<div class="number">675<small>05:52</small></div>
+<div class="text"><h3><a href="../classrooms/675/index.html">换教师版本，检查过期的软标签</a></h3><p>建立能识别教师版本、数据顺序和类别含义的缓存检查，实测更换教师时旧文件会不会被误用。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/675/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=15" target="_blank" rel="noopener noreferrer">B 站 P15 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/675.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-675-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-675">笔记本输出</a><a href="../labs/AI-Infra-675-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-675.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g4"><div class="unit">单元 04　 /　 第 676–680 课</div>
+<h2>把学生放回前台</h2><p>重复多次训练报告结果波动　·　给不确定的分类保留人工入口　·　导出学生模型并核对类别顺序　·　在同一台机器上测内存与延迟　·　第三十四季综合实战</p>
+<article id="lesson-676">
+<div class="number">676<small>05:44</small></div>
+<div class="text"><h3><a href="../classrooms/676/index.html">重复多次训练，报告结果波动</a></h3><p>完成五组配对实验，计算平均差、胜负次数和差值的波动，判断现有证据能支持多大的结论。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/676/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=16" target="_blank" rel="noopener noreferrer">B 站 P16 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/676.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-676-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-676">笔记本输出</a><a href="../labs/AI-Infra-676-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-676.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-677">
+<div class="number">677<small>05:46</small></div>
+<div class="text"><h3><a href="../classrooms/677/index.html">给不确定的分类保留人工入口</a></h3><p>给学生加上人工分流规则，分别核对覆盖量、自动错单和失物误送，看清提高门槛会把工作交给谁。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/677/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=17" target="_blank" rel="noopener noreferrer">B 站 P17 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/677.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-677-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-677">笔记本输出</a><a href="../labs/AI-Infra-677-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-677.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-678">
+<div class="number">678<small>06:01</small></div>
+<div class="text"><h3><a href="../classrooms/678/index.html">导出学生模型并核对类别顺序</a></h3><p>导出学生的两层参数、词表和类别顺序，用独立推理程序复核数值和窗口名称，再造一次列顺序错误。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/678/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=18" target="_blank" rel="noopener noreferrer">B 站 P18 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/678.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-678-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-678">笔记本输出</a><a href="../labs/AI-Infra-678-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-678.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-679">
+<div class="number">679<small>06:07</small></div>
+<div class="text"><h3><a href="../classrooms/679/index.html">在同一台机器上测内存与延迟</a></h3><p>在同一台电脑上复测教师和学生，把文件大小、运行时分配和单条延迟分开记录，亲手找出第九百五十名。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/679/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=19" target="_blank" rel="noopener noreferrer">B 站 P19 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/679.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-679-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-679">笔记本输出</a><a href="../labs/AI-Infra-679-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-679.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-680">
+<div class="number">680<small>06:08</small></div>
+<div class="text"><h3><a href="../classrooms/680/index.html">小模型可以接替哪些咨询</a></h3><p>打开独立测试结果，逐项验收固定候选，追踪四张自动错单，并写出可以试用和需要人工复核的范围。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/680/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=20" target="_blank" rel="noopener noreferrer">B 站 P20 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/680.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-680-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-680">笔记本输出</a><a href="../labs/AI-Infra-680-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-680.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="results" class="report"><div id="report34"><div class="unit">第 680 课　 /　综合实战</div>
+<h2>小模型可以接替哪些咨询</h2><p>打开独立测试结果，逐项验收固定候选，追踪四张自动错单，并写出可以试用和需要人工复核的范围。</p>
+<a href="../classrooms/680/index.html">进入结课实验 →</a><a href="结课验收台.html">试一试结课验收台 →</a></div></section>
+
+<footer>橘猫AI实验室　·　AI Infra 第三十四季　·　含 AI 辅助制作内容 <a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>

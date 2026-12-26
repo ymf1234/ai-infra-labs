@@ -1,0 +1,393 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>先训练一个容量较大的教师 · AI Infra 第三十四季 第 663 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+<style>
+.online .tabs button{white-space:normal;line-height:1.55;min-width:0}
+.online .screen .poster{flex-direction:column;justify-content:center;background:#142843}
+.online .screen .poster span{position:static;display:block;width:100%;text-align:center;padding:11px;font-size:15px;border-radius:0}
+.online .tabs{align-items:stretch}
+.online .chapters a{min-width:0;overflow-wrap:anywhere}
+#source,#output{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+#explain{white-space:pre-line}
+#extra{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0}
+#extra button{width:100%}
+#extra b{font-family:monospace;margin-right:12px}
+#extra .miss{color:#78300d;background:#ffeddc;border-color:#dd9257}
+#case .out{min-width:0}
+#case input:focus-visible{outline:3px solid #ffb88d;outline-offset:5px}
+.online .setup>div{min-width:0}
+.online .setup p{max-width:52em;margin-top:.3em}
+.online .setup .actions{flex-shrink:0;max-width:100%}
+.online .setup code{overflow-wrap:anywhere}
+.online .guide{font-size:15px}
+#variation>p{margin:12px 0 0}
+#practice h2{line-height:1.5}
+@media(max-width:680px){
+ .online .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .tabs button:last-child{grid-column:1/-1}
+ .online .tabs button{font-size:14px}
+ .online .screen .chapters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .grid{grid-template-columns:minmax(0,1fr)}
+ #source,#output{font-size:13px;padding:14px}
+ .online .top{flex-wrap:wrap}
+}
+
+#record pre,#handover pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:23rem;overflow:auto}
+#record details{margin-top:14px}
+#record .field,.field table{min-width:0;max-width:100%;width:100%;overflow-wrap:anywhere}
+#record .field table{table-layout:fixed;border-collapse:collapse;margin:12px 0;color:#213e46}
+#record .field :is(th,td){padding:10px 8px;text-align:left;vertical-align:top;border-bottom:1px solid #d4e2de}
+#record .field th{width:40%;font-size:14px}
+#record .tag{margin:0}
+#record h2{margin:5px 0 9px}
+#record .intro{margin:8px 0}
+#record summary{cursor:pointer;color:#076459}
+</style></head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-34" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第三十四季 · 第 663 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-34"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../662/index.html">← 第 662 课</a><a href="../664/index.html">第 664 课 →</a></div>
+</div>
+<div class="banner">
+ <div><div class="eyebrow">第三十四季　/　第 663 课　/　建立公平对照</div>
+ <h1>先训练一个容量较大的教师</h1><p>沿着一张卡片走完编码、打分、训练和验证，核对教师的参数量和真实成绩。</p></div>
+ <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+ <a class="poster" data-s34-bili="663" href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=3" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 663 课，先训练一个容量较大的教师">
+ <img src="./poster.jpg" alt="" width="1440" height="810"><span>▶　在 B 站观看第 663 课 ↗</span></a>
+ <div class="chapters" role="group" aria-label="按章节观看"><h2>视频章节 · 05:36</h2>
+ <a href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=3&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+<a href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=3&amp;t=38" target="_blank" rel="noopener noreferrer"><span>00:38</span>把词变成开关</a>
+<a href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=3&amp;t=96" target="_blank" rel="noopener noreferrer"><span>01:36</span>算出一个隐藏单元的值</a>
+<a href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=3&amp;t=151" target="_blank" rel="noopener noreferrer"><span>02:31</span>把两层的偏置算进去</a>
+<a href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=3&amp;t=203" target="_blank" rel="noopener noreferrer"><span>03:23</span>读懂训练日志的三个点</a>
+<a href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=3&amp;t=265" target="_blank" rel="noopener noreferrer"><span>04:25</span>核对两张不同的成绩单</a></div>
+</div>
+<div class="controlrow">
+ <a href="https://www.bilibili.com/video/BV1usSEzkEe6/?p=3" target="_blank" rel="noopener noreferrer">第 663 课视频 ↗</a>
+ <a href="../../subtitles/AI-Infra-663.srt" download>下载字幕</a>
+ <a id="article-link" href="../../articles/663.md">图文教程</a>
+ <a href="../../season34/实验输出对照.html#lesson-663">实验输出对照</a>
+ <a href="../../season34/index.html">第三十四季目录</a><a href="#record">工程记录</a><a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+ <div><h2>在笔记本练习，再核对实验记录</h2>
+ <p>五格 Python 代码可以各自运行。想核对作者的记录，请按<a id="guide" href="../../season34/lab/README.md">本机实验指南</a>进入 lab 目录，运行 <code>python3 lab.py show 663</code>。更换设备后请重新测量。</p></div>
+ <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-663-Colab.ipynb" download>下载笔记本 ↓</a>
+ <a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-663-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice">
+<h2>一张写着地铁、改签、门票和折扣的卡片，交给教师模型之前，要怎样装进一排数字里？</h2><p class="guide">打开工程里的训练程序，找到创建网络和训练的两个函数。在纸上画三排小格，分别标二十八、三十二和四。</p>
+<noscript>随堂题和滑块需要 JavaScript。也可以使用上方的笔记本和图文教程练习。</noscript>
+<nav class="tabs" aria-label="选择练习步骤"></nav>
+<div class="panel"><div class="grid">
+ <article class="scenario"><p class="tag" id="labno"></p><h3 id="topic"></h3>
+ <pre id="source"></pre>
+ <details id="check"><summary>核对本格输出</summary><pre id="output"></pre></details>
+ <details id="detail"><summary>展开讲解</summary><p id="explain"></p></details></article>
+ <article class="question"><p class="tag">随堂题　/　选出一个答案</p>
+ <h3 id="qt"></h3><div id="answers"></div><div id="feedback" class="result" role="status" hidden></div></article>
+</div>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div>
+<p hidden id="finish">五题全部答对。再动一动下面的滑块，看看改变输入后会有什么不同。</p></div>
+</section>
+<section class="panel grid calc" id="case">
+<div><p class="tag">动手算一算　/　教学算例</p><h2 id="calcTitle">两层教师网络有几个参数？</h2><p id="calcTip">固定 28 个输入和 4 个输出，每个隐藏单元和输出各带一个偏置。</p>
+<div id="sliders"><label for="knob">隐藏层宽度　<output id="amount" for="knob"></output></label>
+<input type="range" id="knob" min="1" max="64" step="1" value="32"></div></div>
+<div class="out" role="status"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div>
+</section>
+<section class="panel" id="variation"><p class="tag">加练　/　换个条件再试一次</p>
+<h2>沿用上面的算例，隐藏层宽度取 43，两层教师网络有几个参数？</h2><div id="extra"></div><div id="response" class="result" role="status" hidden></div>
+<p>先在纸上算，再把滑块拖到题目中的数值，核对结果。小数最多保留四位。</p></section>
+<section id="record" class="panel"><p class="tag">配套工程　/　第 663 课</p>
+<h2>建立公平对照的实验记录</h2>
+<p class="intro">请先核对输入和运行条件。完整实验条件为「小模型在 CPU 训练」。教学算例、回放和具体设备的测量需分开解读，按本季实验指南核对适用范围。</p>
+<div class="field"><table aria-label="记录摘要"><tbody><tr><th scope="row">seed</th><td>101</td></tr><tr><th scope="row">params</th><td>1060</td></tr></tbody></table></div><details><summary>展开本课记录</summary><pre id="raw">{
+  &quot;seed&quot;: 101,
+  &quot;params&quot;: 1060,
+  &quot;trace&quot;: [
+    {
+      &quot;step&quot;: 1,
+      &quot;ce&quot;: 1.3524621725082397,
+      &quot;kl&quot;: 0.0,
+      &quot;loss&quot;: 1.3524621725082397
+    },
+    {
+      &quot;step&quot;: 31,
+      &quot;ce&quot;: 0.009208480827510357,
+      &quot;kl&quot;: 0.0,
+      &quot;loss&quot;: 0.009208480827510357
+    },
+    {
+      &quot;step&quot;: 60,
+      &quot;ce&quot;: 0.0023907965514808893,
+      &quot;kl&quot;: 0.0,
+      &quot;loss&quot;: 0.0023907965514808893
+    }
+  ],
+  &quot;train&quot;: {
+    &quot;correct&quot;: 400,
+    &quot;n&quot;: 400,
+    &quot;hits&quot;: [
+      160,
+      112,
+      96,
+      32
+    ],
+    &quot;matrix&quot;: [
+      [
+        160,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        112,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        96,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        32
+      ]
+    ]
+  },
+  &quot;valid&quot;: {
+    &quot;correct&quot;: 90,
+    &quot;n&quot;: 100,
+    &quot;hits&quot;: [
+      36,
+      22,
+      24,
+      8
+    ],
+    &quot;matrix&quot;: [
+      [
+        36,
+        2,
+        0,
+        2
+      ],
+      [
+        4,
+        22,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        24,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        8
+      ]
+    ]
+  }
+}</pre></details>
+<p><a href="../../season34/lab/results.json" download>下载本季记录 ↓</a>　<a href="../../season34/实验输出对照.html#lesson-663">对照五格练习</a></p></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p>把隐藏层宽度从三十二改成十六，先重算参数，再在独立目录里复训，比较训练和验证两边的变化。</p>
+<details><summary>延伸阅读与参考资料</summary><p><a href="https://docs.pytorch.org/tutorials/beginner/knowledge_distillation_tutorial.html" target="_blank" rel="noopener noreferrer">PyTorch 知识蒸馏 ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-34"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../662/index.html">← 第 662 课</a><a href="../664/index.html">第 664 课 →</a></div>
+</div>
+<!-- ai-infra-wechat:start -->
+<details class="ai-infra-wechat" style="margin:16px 0;padding:0 16px;border:1px solid #bfdacf;border-radius:14px;background:#eff8f3;color:#153b38;overflow-wrap:anywhere">
+  <summary style="cursor:pointer;padding:12px 0;margin:0;font-size:16px;line-height:1.55;font-weight:650;color:#006455">微信公众号 · 橘猫AI实验室 <span style="display:inline-block;font-size:13px;font-weight:500;color:#40635a">课程更新与二维码</span></summary>
+  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:16px 24px;padding:6px 0 18px">
+    <div style="flex:1 1 19rem;min-width:0;max-width:38em;font-size:15px;line-height:1.75">
+      <p style="margin:0">为什么吞吐量最高的配置，8 次回答却全错了？橘猫AI实验室用图文复盘 AI Infra 课程实验，带你从数据里找原因。</p>
+      <p style="margin:8px 0">用微信扫一扫，或在微信里搜索公众号「橘猫AI实验室」，查看新课和实验解析。</p>
+      <p style="margin:0;color:#40635a;font-size:14px">无需关注即可使用全部互动课堂和配套实验。</p>
+    </div>
+    <div style="box-sizing:border-box;max-width:100%;margin:auto;padding:0;background:#fff;border-radius:12px;overflow:hidden">
+      <img src="../../assets/wechat-orange-cat.png" alt="橘猫AI实验室微信公众号二维码" width="264" loading="lazy" style="display:block;width:264px;aspect-ratio:1163/1550;max-width:100%;height:auto">
+    </div>
+  </div>
+</details>
+<!-- ai-infra-wechat:end -->
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第三十四季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 663, "duration": 336.492, "starts": [0.0, 38.148, 95.648, 151.324, 202.824, 265.148], "pauses": [85.486, 144.562, 194.339, 256.464, 315.09], "chaps": ["今天的任务", "把词变成开关", "算出一个隐藏单元的值", "把两层的偏置算进去", "读懂训练日志的三个点", "核对两张不同的成绩单"], "steps": [{"title": "把词变成开关", "name": "把词变成开关", "text": "从第一张训练卡开始，先看词表最前面的六个位置，逐个问这个词有没有出现。有就把对应位置写成一，没有就写成零，所以门票、改签、折扣三个开关亮起。第一格只演示票务这一段，地铁和周末还会在后面的其他位置亮起来。完整词表由四类各六个主题词和四个时间词组成，总共二十八个位置。把输入里的门票和改签交换位置再算一次，结果不会改变。这种编码能认出出现了哪些词，却丢掉了它们先后出现的顺序。", "code": "words=\"门票 改签 票价 退票 折扣 预约\"\ntags=\"周末 地铁 改签 门票 折扣\"\nbits=[int(w in tags.split())\n      for w in words.split()]\nprint(bits,sum(bits))", "quiz": ["一张合规的五词卡片，完整输入里有几个一？", ["三个", "五个", "二十八个"], 1, "四个不同的主题词加一个时间词各占一个位置，局部演示没有列出所有开关。"], "note": "四个不同的主题词加一个时间词各占一个位置，局部演示没有列出所有开关。"}, {"title": "算出一个隐藏单元的值", "name": "算出一个隐藏单元的值", "text": "第二格只做一个隐藏单元，先借用六个练习权重，和刚才那排开关一一对应。门票贡献零点四，改签贡献零点二，折扣再加零点三，其余位置乘零后都不再起作用。把三项相加得到零点九，接着加上这个单元自己的偏置负零点一。最后调用双曲正切函数，把加完偏置的结果变成约零点六六四。实际教师让三十二个单元都读完整的二十八个输入，每个单元有自己的一组权重。第二层再根据这三十二个结果给四个窗口分别打分。", "code": "from math import tanh\nx=[1,1,0,0,1,0]\nw=[.4,.2,-.1,.1,.3,.2]\na=sum(i*j for i,j in zip(x,w))\nprint(round(a,2),round(tanh(a-.1),4))", "quiz": ["把练习中的票价权重翻倍，其他都不动，输出会变吗？", ["不会，票价位为零", "会增加一倍", "会少一个输出"], 0, "票价没有出现，那个位置的乘积仍为零。"], "note": "票价没有出现，那个位置的乘积仍为零。"}, {"title": "把两层的偏置算进去", "name": "把两层的偏置算进去", "text": "现在数一数训练时能调整多少个数字。第一层的每个单元有二十八个权重，再配一个偏置，三十二份合起来是九百二十八个参数。第二层的四个窗口各读三十二个数，也各带一个偏置，合起来是一百三十二个。第三格相加得到一千零六十，和本课记录里的参数总数对齐。假如自己的结果少了三十六个，先检查两层的偏置有没有写进去。刚才用到的双曲正切只是固定的计算规则，本身没有要学习的参数。", "code": "inputs,hidden,outputs=28,32,4\nfirst=(inputs+1)*hidden\nsecond=(hidden+1)*outputs\nprint(first,second,first+second)", "quiz": ["两层一共多少个偏置？", ["三十六个", "三十二个", "四个"], 0, "隐藏层每个单元一个，输出层每个窗口一个，两部分都要算。"], "note": "隐藏层每个单元一个，输出层每个窗口一个，两部分都要算。"}, {"title": "读懂训练日志的三个点", "name": "读懂训练日志的三个点", "text": "在配套工程按指南装好训练依赖，让训练程序把结果写进一个新目录。教师用种子一百零一初始化，每一步读入四百张训练卡，用交叉熵衡量给标准答案的概率够不够高。程序先清掉上一步的梯度，反向计算每个参数应该怎样变，再交给优化器更新。第四格抄了第一、第三十一和第六十步更新前的平均损失，能看到它明显下降。注意最后一条日志写在第六十次更新之前，后面核对的准确率取自更新之后。要是你每次都从第一行重新开始，检查创建模型的语句有没有误放进循环。", "code": "steps=[1,31,60]\nce=[1.352462,.009208,.002391]\nfor i,x in zip(steps,ce):\n    print(i,x)", "quiz": ["一步读四百张，六十步累计用了多少张次？", ["两万四千张次", "六十张次", "四百张次"], 0, "同一批训练卡反复使用，张次增加，独立样本数仍为四百。"], "note": "同一批训练卡反复使用，张次增加，独立样本数仍为四百。"}, {"title": "核对两张不同的成绩单", "name": "核对两张不同的成绩单", "text": "现在切到评估模式，固定教师参数，分别给练习过的题和留出来的验证题打分。第五格的两排数字是各类答对数量，训练四百张全对，验证一百张答对九十张。再对照上一课的分组总数，交通类一共有二十八张，这次只认对了二十二张。把那六张错单圈出来，后面要看它们具体被送到了哪个窗口。教师能在训练题上给出很明确的答案，遇到没见过的组合仍可能犯错。下一课先让一个更小的模型独自练习，看看它需要多少参数。", "code": "train=[160,112,96,32]\nvalid=[36,22,24,8]\nprint(sum(train)/400)\nprint(sum(valid)/100)\nprint(28-valid[1])", "quiz": ["判断教师碰到没见过的组合时表现怎样，先看哪张表？", ["参数清单", "验证成绩单", "训练成绩单"], 1, "验证组没有参加参数更新，更能反映这批新组合上的识别情况。"], "note": "验证组没有参加参数更新，更能反映这批新组合上的识别情况。"}], "outputs": ["[1, 1, 0, 0, 1, 0] 3", "0.9 0.664", "928 132 1060", "1 1.352462\n31 0.009208\n60 0.002391", "1.0\n0.9\n6"], "check": ["沿用上面的算例，隐藏层宽度取 43，两层教师网络有几个参数？", ["1390个", "1456个", "1423个"], 2, "每个隐藏单元需要 29 个数，每个输出需要隐藏宽度加一个偏置。代入 43，得到 1423个。"]};
+const compute=x=>{const t={"values": ["37个", "70个", "103个", "136个", "169个", "202个", "235个", "268个", "301个", "334个", "367个", "400个", "433个", "466个", "499个", "532个", "565个", "598个", "631个", "664个", "697个", "730个", "763个", "796个", "829个", "862个", "895个", "928个", "961个", "994个", "1027个", "1060个", "1093个", "1126个", "1159个", "1192个", "1225个", "1258个", "1291个", "1324个", "1357个", "1390个", "1423个", "1456个", "1489个", "1522个", "1555个", "1588个", "1621个", "1654个", "1687个", "1720个", "1753个", "1786个", "1819个", "1852个", "1885个", "1918个", "1951个", "1984个", "2017个", "2050个", "2083个", "2116个"], "why": "每个隐藏单元需要 29 个数，每个输出需要隐藏宽度加一个偏置。"};return [t.values[x-1],t.why,(x-1)/(t.values.length-1)]};
+const $=id=>document.getElementById(id);
+const put=(id,t)=>{$(id).textContent=t};
+const key='aiinfra'+Math.ceil(data.n/20)+'-step-'+data.n;
+const count=data.steps.length;
+const valid=i=>Number.isInteger(i)&&i>=0&&i<count;
+const chapters=document.querySelectorAll('.screen .chapters a');
+const fresh=()=>({right:[],page:0,choice:null});
+let state=fresh();
+try{
+ const old=JSON.parse(localStorage.getItem(key)||'{}');
+ if(valid(old.page))state.page=old.page;
+ if(Array.isArray(old.right))state.right=[...new Set(old.right.filter(valid))];
+ if(old.choice===data.check[2])state.choice=old.choice;
+}catch{}
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
+if(location.hostname==='ymf1234.github.io'){
+ $('article-link').href='https://github.com/ymf1234/ai-infra-labs/blob/main/articles/'+data.n+'.md';
+ $('guide').href='https://github.com/ymf1234/ai-infra-labs/blob/main/season'+Math.ceil(data.n/20)+'/lab/README.md';
+}
+const tabs=data.steps.map((s,i)=>{
+ const b=document.createElement('button');b.textContent=(i+1)+' '+s.name;
+ b.onclick=()=>draw(i);document.querySelector('.tabs').append(b);return b
+});
+function progress(){
+ tabs.forEach((b,i)=>{
+    b.setAttribute('aria-pressed',String(i===state.page));
+    b.classList.toggle('done',state.right.includes(i))
+ });
+ put('meter','已答对 '+state.right.length+' / '+count);
+ $('finish').hidden=state.right.length<count;save()
+}
+function test(parent,feedback,question,previous,action){
+ const [title,options,key,why]=question;
+ const answers=$(parent),out=$(feedback);
+ answers.replaceChildren();out.hidden=true;
+ const buttons=options.map((t,i)=>{
+   const b=document.createElement('button'),a=document.createElement('b');
+   a.textContent=String.fromCharCode(65+i);b.append(a,document.createTextNode(t));
+   b.setAttribute('aria-pressed','false');
+   b.onclick=()=>{
+     const correct=i===key;
+     buttons.forEach((button,j)=>{
+        button.setAttribute('aria-pressed',String(j===i));
+        button.classList.toggle('miss',!correct&&i===j)
+     });
+     const label=document.createElement('strong');
+     label.textContent=correct?'答对了':'再想一想';
+     out.hidden=false;out.classList.toggle('wrong',!correct);out.replaceChildren(label,document.createTextNode(why));
+     if(correct)action(i);
+   };
+   answers.append(b);return b
+ });
+ if(previous)buttons[key].click()
+}
+function draw(i){
+ state.page=i;
+ const s=data.steps[i];
+ put('labno','第 '+(i+1)+' 格　/　可独立运行');put('topic',s.title);
+ put('source',s.code);put('explain',s.text);put('output',data.outputs[i]);put('qt',s.quiz[0]);
+ $('detail').open=false;$('check').open=false;$('replay').href=chapters[i+1].href;
+ put('next',i===count-1?'试试滑块 ↓':'下一步 →');
+ $('next').onclick=()=>{
+   if(i===count-1){$('case').scrollIntoView();return}
+   draw(i+1);$('practice').scrollIntoView()
+ };
+ test('answers','feedback',s.quiz,state.right.includes(i),()=>{
+    if(!state.right.includes(i))state.right.push(i);progress()
+ });
+ progress()
+}
+function calc(){
+ const x=$('knob').valueAsNumber;
+ const [value,why,f]=compute(x);
+ put('amount',x);put('figure',value);put('why',why);
+ $('fill').style.width=Math.min(1,Math.max(0,f))*100+'%';
+}
+function init(){
+ draw(state.page);
+ test('extra','response',data.check,state.choice===data.check[2],i=>{state.choice=i;save()});
+ $('knob').oninput=calc;calc()
+}
+$('reset').onclick=()=>{
+ if(!confirm('清除本课答题记录并恢复滑块初始值？'))return;
+ state=fresh();$('knob').value=$('knob').defaultValue;init()
+};
+init()
+
+</script></body></html>

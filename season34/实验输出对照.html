@@ -1,0 +1,723 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第三十四季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第三十四季目录</a>
+<h1>实验输出对照</h1>
+<p>这里对照 20 课的 100 格 Python 算例。先运行对应笔记本，再展开代码。完整实验条件请阅读配套工程指南。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-661">第 661 课　为前台分类器设定体积与时限</option><option value="lesson-662">第 662 课　固定训练集验证集和独立测试集</option><option value="lesson-663">第 663 课　先训练一个容量较大的教师</option><option value="lesson-664">第 664 课　只用真实标签训练小模型</option><option value="lesson-665">第 665 课　保存教师答错的题目</option><option value="lesson-666">第 666 课　从硬标签换到类别概率</option><option value="lesson-667">第 667 课　温度调高后分布怎样变化</option><option value="lesson-668">第 668 课　用KL散度比较两份分布</option><option value="lesson-669">第 669 课　混合监督损失和蒸馏损失</option><option value="lesson-670">第 670 课　固定随机种子跑完第一轮对照</option><option value="lesson-671">第 671 课　教师高分答错时学生学到了什么</option><option value="lesson-672">第 672 课　小众类别为什么最先退步</option><option value="lesson-673">第 673 课　只回放困难样本会怎样</option><option value="lesson-674">第 674 课　比较缓存教师输出与在线计算</option><option value="lesson-675">第 675 课　换教师版本检查过期的软标签</option><option value="lesson-676">第 676 课　重复多次训练报告结果波动</option><option value="lesson-677">第 677 课　给不确定的分类保留人工入口</option><option value="lesson-678">第 678 课　导出学生模型并核对类别顺序</option><option value="lesson-679">第 679 课　在同一台机器上测内存与延迟</option><option value="lesson-680">第 680 课　第三十四季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-661"><div class="eyebrow">第 661 课　为前台分类器设定体积与时限</div><h2>为前台分类器设定体积与时限</h2><p>写出一张可以判定通过或失败的验收单，先约定模型能接什么，再约定它得有多小、多快。</p><a href="../classrooms/661/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-661-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>给咨询贴上窗口编号</h3><details><summary>查看第 1 格代码</summary><pre class="code">names=[&quot;票务&quot;,&quot;交通&quot;,&quot;餐饮&quot;,&quot;失物&quot;]
+for i,name in enumerate(names):
+    print(i,name)</pre></details><pre>0 票务
+1 交通
+2 餐饮
+3 失物</pre><p><strong>随堂题解析</strong>　四个类别从零排起，排在第四位的失物窗口编号为三。</p></section>
+<section><h3><b>02</b>先算文件装不装得下</h3><details><summary>查看第 2 格代码</summary><pre class="code">limit=5*1024
+for size in [5000,5120,5121]:
+    print(size,limit-size)</pre></details><pre>5000 120
+5120 0
+5121 -1</pre><p><strong>随堂题解析</strong>　本次验收写的是小于等于上限，零余量仍满足这个条件。</p></section>
+<section><h3><b>03</b>给最慢的请求留一栏</h3><details><summary>查看第 3 格代码</summary><pre class="code">from math import ceil
+times=[40]*18+[140,450]
+rank=ceil(.95*len(times))
+print(rank,sorted(times)[rank-1])
+print(max(times))</pre></details><pre>19 140
+450</pre><p><strong>随堂题解析</strong>　它仍排在末位，排在前面的十九次耗时都没有动。</p></section>
+<section><h3><b>04</b>防止全交给人工也得满分</h3><details><summary>查看第 4 格代码</summary><pre class="code">for auto,bad in [(0,0),(60,5),(90,6)]:
+    ok=auto&gt;=60 and bad&lt;=5
+    print(auto,bad,ok)</pre></details><pre>0 0 False
+60 5 True
+90 6 False</pre><p><strong>随堂题解析</strong>　只接五十九条仍低于预先约定的六十条下限。</p></section>
+<section><h3><b>05</b>把失物误送单独拦下</h3><details><summary>查看第 5 格代码</summary><pre class="code">size,p95=5000,140
+auto,bad=72,3
+for lost in [0,1]:
+    ok=size&lt;=5120 and p95&lt;=150
+    ok=ok and auto&gt;=60 and bad&lt;=5
+    print(ok and lost==0)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　只看预测会漏掉那些被模型错当成其他类别的失物咨询。</p></section>
+</article>
+<article id="lesson-662"><div class="eyebrow">第 662 课　固定训练集验证集和独立测试集</div><h2>固定训练集、验证集和独立测试集</h2><p>按事件分组固定三份数据，动手找出编号不同却共享主题词的卡片。</p><a href="../classrooms/662/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-662-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>读懂同一件事的两种写法</h3><details><summary>查看第 1 格代码</summary><pre class="code">a=&quot;周末 地铁 改签 门票 折扣&quot;
+b=&quot;下午 改签 折扣 地铁 门票&quot;
+print(a==b)
+print(sorted(a.split()[1:])==
+      sorted(b.split()[1:]))</pre></details><pre>False
+True</pre><p><strong>随堂题解析</strong>　时间和次序都变了，完整字符串比较看不出主题集合相同。</p></section>
+<section><h3><b>02</b>把编号拆成两部分</h3><details><summary>查看第 2 格代码</summary><pre class="code">ids=[&quot;001a&quot;,&quot;001b&quot;,&quot;002a&quot;,&quot;002b&quot;]
+groups=[i[:-1] for i in ids]
+print(len(ids),len(set(groups)))
+print(groups[0],groups[1])</pre></details><pre>4 2
+001 001</pre><p><strong>随堂题解析</strong>　一件事固定产生两种写法，卡片数除以二得到事件数。</p></section>
+<section><h3><b>03</b>给三份数据分配工作</h3><details><summary>查看第 3 格代码</summary><pre class="code">train=[160,112,96,32]
+valid=[40,28,24,8]
+test=[40,28,24,8]
+for group in [train,valid,test]:
+    print(sum(group),sum(group)//2)</pre></details><pre>400 200
+100 50
+100 50</pre><p><strong>随堂题解析</strong>　验证集可以用来比较设定，保留独立测试集才能检查定稿后的表现。</p></section>
+<section><h3><b>04</b>把一次错误切分抓出来</h3><details><summary>查看第 4 格代码</summary><pre class="code">train={&quot;001a&quot;,&quot;002a&quot;}
+valid={&quot;001b&quot;,&quot;003a&quot;}
+print(len(train &amp; valid))
+def keys(ids):
+    return {i[:-1] for i in ids}
+print(sorted(keys(train)&amp;keys(valid)))</pre></details><pre>0
+[&#x27;001&#x27;]</pre><p><strong>随堂题解析</strong>　改名字无法消除两份数据共享同一件事的问题，两个版本需要留在一起。</p></section>
+<section><h3><b>05</b>记下最小一组的分量</h3><details><summary>查看第 5 格代码</summary><pre class="code">counts=[40,28,24,8]
+print(sum(counts),min(counts))
+print(100/counts[-1])
+print(100/sum(counts))</pre></details><pre>100 8
+12.5
+1.0</pre><p><strong>随堂题解析</strong>　分母取这一组的八张，六除以八等于四分之三。</p></section>
+</article>
+<article id="lesson-663"><div class="eyebrow">第 663 课　先训练一个容量较大的教师</div><h2>先训练一个容量较大的教师</h2><p>沿着一张卡片走完编码、打分、训练和验证，核对教师的参数量和真实成绩。</p><a href="../classrooms/663/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-663-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把词变成开关</h3><details><summary>查看第 1 格代码</summary><pre class="code">words=&quot;门票 改签 票价 退票 折扣 预约&quot;
+tags=&quot;周末 地铁 改签 门票 折扣&quot;
+bits=[int(w in tags.split())
+      for w in words.split()]
+print(bits,sum(bits))</pre></details><pre>[1, 1, 0, 0, 1, 0] 3</pre><p><strong>随堂题解析</strong>　四个不同的主题词加一个时间词各占一个位置，局部演示没有列出所有开关。</p></section>
+<section><h3><b>02</b>算出一个隐藏单元的值</h3><details><summary>查看第 2 格代码</summary><pre class="code">from math import tanh
+x=[1,1,0,0,1,0]
+w=[.4,.2,-.1,.1,.3,.2]
+a=sum(i*j for i,j in zip(x,w))
+print(round(a,2),round(tanh(a-.1),4))</pre></details><pre>0.9 0.664</pre><p><strong>随堂题解析</strong>　票价没有出现，那个位置的乘积仍为零。</p></section>
+<section><h3><b>03</b>把两层的偏置算进去</h3><details><summary>查看第 3 格代码</summary><pre class="code">inputs,hidden,outputs=28,32,4
+first=(inputs+1)*hidden
+second=(hidden+1)*outputs
+print(first,second,first+second)</pre></details><pre>928 132 1060</pre><p><strong>随堂题解析</strong>　隐藏层每个单元一个，输出层每个窗口一个，两部分都要算。</p></section>
+<section><h3><b>04</b>读懂训练日志的三个点</h3><details><summary>查看第 4 格代码</summary><pre class="code">steps=[1,31,60]
+ce=[1.352462,.009208,.002391]
+for i,x in zip(steps,ce):
+    print(i,x)</pre></details><pre>1 1.352462
+31 0.009208
+60 0.002391</pre><p><strong>随堂题解析</strong>　同一批训练卡反复使用，张次增加，独立样本数仍为四百。</p></section>
+<section><h3><b>05</b>核对两张不同的成绩单</h3><details><summary>查看第 5 格代码</summary><pre class="code">train=[160,112,96,32]
+valid=[36,22,24,8]
+print(sum(train)/400)
+print(sum(valid)/100)
+print(28-valid[1])</pre></details><pre>1.0
+0.9
+6</pre><p><strong>随堂题解析</strong>　验证组没有参加参数更新，更能反映这批新组合上的识别情况。</p></section>
+</article>
+<article id="lesson-664"><div class="eyebrow">第 664 课　只用真实标签训练小模型</div><h2>只用真实标签训练小模型</h2><p>从头训练一名只看标准答案的学生，保留一份日后能公平比较的基准成绩。</p><a href="../classrooms/664/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-664-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>让学生读同一排输入</h3><details><summary>查看第 1 格代码</summary><pre class="code">for h in [32,4]:
+    n=(28+1)*h+(h+1)*4
+    print(h,n)
+print(round(136/1060*100,1))</pre></details><pre>32 1060
+4 136
+12.8</pre><p><strong>随堂题解析</strong>　四个输出各用四个权重和一个偏置，一共是二十个。</p></section>
+<section><h3><b>02</b>只看卡片背面的编号</h3><details><summary>查看第 2 格代码</summary><pre class="code">truth=1
+target=[int(j==truth) for j in range(4)]
+print(target)
+print(sum(target))</pre></details><pre>[0, 1, 0, 0]
+1</pre><p><strong>随堂题解析</strong>　这份词表把票务排在最前面，用从零开始的整数表示类别。</p></section>
+<section><h3><b>03</b>体会交叉熵在罚什么</h3><details><summary>查看第 3 格代码</summary><pre class="code">from math import log
+for p in [.8,.5,.1]:
+    print(p,round(-log(p),3))</pre></details><pre>0.8 0.223
+0.5 0.693
+0.1 2.303</pre><p><strong>随堂题解析</strong>　负对数在正数范围内递减，输入概率变小，损失随之增大。</p></section>
+<section><h3><b>04</b>保存一条能重跑的起点</h3><details><summary>查看第 4 格代码</summary><pre class="code">start=dict(seed=11,width=4,steps=50)
+candidate=start.copy()
+candidate[&quot;steps&quot;]=51
+print([k for k in start
+       if start[k]!=candidate[k]])</pre></details><pre>[&#x27;steps&#x27;]</pre><p><strong>随堂题解析</strong>　初始权重在创建网络时产生，事后设置种子无法追回相同起点。</p></section>
+<section><h3><b>05</b>比较训练题和新题</h3><details><summary>查看第 5 格代码</summary><pre class="code">a=[158,112,95,32]
+b=[36,22,24,8]
+print(sum(a),400-sum(a))
+print(sum(b),100-sum(b))</pre></details><pre>397 3
+90 10</pre><p><strong>随堂题解析</strong>　比较双方都要使用同一批一百张验证卡，训练题的成绩另记。</p></section>
+</article>
+<article id="lesson-665"><div class="eyebrow">第 665 课　保存教师答错的题目</div><h2>保存教师答错的题目</h2><p>做一份能按编号追溯的错题册，查清错在哪个方向、影响多少事件、原始分数有没有保留。</p><a href="../classrooms/665/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-665-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从四个概率找出错单</h3><details><summary>查看第 1 格代码</summary><pre class="code">p=[.251891,.748046,.000002,.000061]
+names=[&quot;票务&quot;,&quot;交通&quot;,&quot;餐饮&quot;,&quot;失物&quot;]
+truth=0
+guess=p.index(max(p))
+print(names[truth],names[guess])
+print(guess!=truth)</pre></details><pre>票务 交通
+True</pre><p><strong>随堂题解析</strong>　标准答案告诉我们从哪里出发，模型最大概率的位置决定送到哪里。</p></section>
+<section><h3><b>02</b>逐行读出混淆矩阵</h3><details><summary>查看第 2 格代码</summary><pre class="code">table=[[36,2,0,2],[4,22,2,0],
+       [0,0,24,0],[0,0,0,8]]
+for i,row in enumerate(table):
+    print(i,sum(row),sum(row)-row[i])</pre></details><pre>0 40 4
+1 28 6
+2 24 0
+3 8 0</pre><p><strong>随堂题解析</strong>　第二行表示真实交通，第三列表示预测餐饮，它们相交处是二。</p></section>
+<section><h3><b>03</b>反过来统计谁收到错单</h3><details><summary>查看第 3 格代码</summary><pre class="code">m=[[36,2,0,2],[4,22,2,0],
+   [0,0,24,0],[0,0,0,8]]
+for j in range(4):
+    incoming=sum(row[j] for row in m)
+    print(j,incoming-m[j][j])</pre></details><pre>0 4
+1 2
+2 2
+3 2</pre><p><strong>随堂题解析</strong>　第一列除自身正确项外还有四张，另外三列各有两张。</p></section>
+<section><h3><b>04</b>把错题归到原来的事件</h3><details><summary>查看第 4 格代码</summary><pre class="code">groups=[214,220,228,229,232]
+ids=[str(i)+v for i in groups
+     for v in &quot;ab&quot;]
+print(len(ids),len({i[:-1] for i in ids}))
+print(ids[:2])</pre></details><pre>10 5
+[&#x27;214a&#x27;, &#x27;214b&#x27;]</pre><p><strong>随堂题解析</strong>　剥掉版本字母后只剩五个不同的事件编号。</p></section>
+<section><h3><b>05</b>给错题册划一道使用边界</h3><details><summary>查看第 5 格代码</summary><pre class="code">mistakes=[&quot;214a&quot;,&quot;214b&quot;,&quot;228a&quot;]
+train={f&quot;{i:03}&quot; for i in range(1,201)}
+leak=[k for k in mistakes if k[:-1] in train]
+print(leak)
+print(len(mistakes))</pre></details><pre>[]
+3</pre><p><strong>随堂题解析</strong>　验证题进入训练后，原来的验证成绩就失去了与之前比较的条件。</p></section>
+</article>
+<article id="lesson-666"><div class="eyebrow">第 666 课　从硬标签换到类别概率</div><h2>从硬标签换到类别概率</h2><p>把四个原始分数换成一排概率，辨认硬标签和软标签分别保留了哪些线索。</p><a href="../classrooms/666/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-666-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>相同编号藏了几个选择</h3><details><summary>查看第 1 格代码</summary><pre class="code">a=[.7,.2,.08,.02]
+b=[.7,.02,.2,.08]
+for p in [a,b]:
+    order=sorted(range(4),key=p.__getitem__,
+                 reverse=True)
+    print(order[:2])</pre></details><pre>[0, 1]
+[0, 2]</pre><p><strong>随堂题解析</strong>　两张卡的首选和最高分都相同，次选要看其他列。</p></section>
+<section><h3><b>02</b>读取教师给出的原始分数</h3><details><summary>查看第 2 格代码</summary><pre class="code">z=[16.00234,-5.38447,-7.09898,-2.33165]
+print(z.index(max(z)))
+print(round(sum(z),3))
+print(min(z)&lt;0)</pre></details><pre>0
+1.187
+True</pre><p><strong>随堂题解析</strong>　网络最后一层可以输出负值，判断类别和计算概率各有对应的方法。</p></section>
+<section><h3><b>03</b>分两步做归一化</h3><details><summary>查看第 3 格代码</summary><pre class="code">from math import exp
+z=[2,1,0,-1]
+w=[exp(x-max(z)) for x in z]
+p=[x/sum(w) for x in w]
+print([round(x,3) for x in p])
+print(round(sum(p),6))</pre></details><pre>[0.644, 0.237, 0.087, 0.032]
+1.0</pre><p><strong>随堂题解析</strong>　用同一组正权重的总量做分母，才能让全部占比加到一。</p></section>
+<section><h3><b>04</b>给很大的分数找安全起点</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import exp
+for top in [2,1002]:
+    z=[top,top-1,top-2,top-3]
+    w=[exp(x-max(z)) for x in z]
+    print(round(w[0]/sum(w),5))</pre></details><pre>0.64391
+0.64391</pre><p><strong>随堂题解析</strong>　分数之间的差距没变，归一化会消去共同的倍数。</p></section>
+<section><h3><b>05</b>检查接近零的三列</h3><details><summary>查看第 5 格代码</summary><pre class="code">from math import exp
+z=[16.00234,-5.38447,-7.09898,-2.33165]
+w=[exp(x-max(z)) for x in z]
+p=[x/sum(w) for x in w]
+print([round(x,2) for x in p])
+print(f&quot;{p[3]:.3e}&quot;)</pre></details><pre>[1.0, 0.0, 0.0, 0.0]
+1.091e-08</pre><p><strong>随堂题解析</strong>　这张卡的第四项极小，按两位小数显示会被舍入为零。</p></section>
+</article>
+<article id="lesson-667"><div class="eyebrow">第 667 课　温度调高后分布怎样变化</div><h2>温度调高后分布怎样变化</h2><p>学会在取指数之前调整温度，分别观察分差、概率和类别顺序，找到该用同一把尺子的地方。</p><a href="../classrooms/667/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-667-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把分数间距压小</h3><details><summary>查看第 1 格代码</summary><pre class="code">scores=[6,2,0,-2]
+for t in [1,2,4,8]:
+    z=[s/t for s in scores]
+    print(t,z[0],z[0]-z[1])</pre></details><pre>1 6.0 4.0
+2 3.0 2.0
+4 1.5 1.0
+8 0.75 0.5</pre><p><strong>随堂题解析</strong>　原来的四分差距和每个分数一起除以四。</p></section>
+<section><h3><b>02</b>从两项的比例看变化</h3><details><summary>查看第 2 格代码</summary><pre class="code">from math import exp
+for t in [1,2,4,8]:
+    ratio=exp((6-2)/t)
+    print(t,round(ratio,2))</pre></details><pre>1 54.6
+2 7.39
+4 2.72
+8 1.65</pre><p><strong>随堂题解析</strong>　两项共用的分母消去后，比值只由这两项的分差和温度决定。</p></section>
+<section><h3><b>03</b>回到教师的真实输出</h3><details><summary>查看第 3 格代码</summary><pre class="code">from math import exp
+z=[16.00234,-5.38447,-7.09898,-2.33165]
+for t in [1,2,4,8]:
+    w=[exp((v-max(z))/t) for v in z]
+    p=[v/sum(w) for v in w]
+    print(t,round(p[0],4),round(p[3],4))</pre></details><pre>1 1.0 0.0
+2 0.9999 0.0001
+4 0.9822 0.01
+8 0.8158 0.0825</pre><p><strong>随堂题解析</strong>　对同一排分数除以正数，再做单调递增的指数变换，原来的大小顺序保留。</p></section>
+<section><h3><b>04</b>识别一种无效的升温</h3><details><summary>查看第 4 格代码</summary><pre class="code">p=[.7,.2,.08,.02]
+for t in [1,4]:
+    q=[x/t for x in p]
+    out=[round(x/sum(q),3) for x in q]
+    print(out)</pre></details><pre>[0.7, 0.2, 0.08, 0.02]
+[0.7, 0.2, 0.08, 0.02]</pre><p><strong>随堂题解析</strong>　在指数里面改变分差才会改变指数值之间的比例。</p></section>
+<section><h3><b>05</b>分清训练和接待时的温度</h3><details><summary>查看第 5 格代码</summary><pre class="code">from math import exp
+for t in [1,2]:
+    p=1/(1+3*exp(-3/t))
+    print(t,round(p,3),p&gt;=.8)</pre></details><pre>1 0.87 True
+2 0.599 False</pre><p><strong>随堂题解析</strong>　要让师生分布按同样的温度转换，才能照着本季的训练目标比较。</p></section>
+</article>
+<article id="lesson-668"><div class="eyebrow">第 668 课　用KL散度比较两份分布</div><h2>用 KL 散度比较两份分布</h2><p>手算从教师到学生的 KL 散度，找出方向反了、概率取错对数和平均方式不对这三种常见错误。</p><a href="../classrooms/668/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-668-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先拆成两笔账</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import log
+p=[.8,.2]
+q=[.5,.5]
+parts=[a*log(a/b) for a,b in zip(p,q)]
+print([round(v,4) for v in parts])
+print(round(sum(parts),4))</pre></details><pre>[0.376, -0.1833]
+0.1927</pre><p><strong>随堂题解析</strong>　教师概率除以学生概率小于一，自然对数为负，再乘正的教师概率仍为负。</p></section>
+<section><h3><b>02</b>调换方向再算一遍</h3><details><summary>查看第 2 格代码</summary><pre class="code">from math import log
+def kl(p,q):
+    return sum(a*log(a/b) for a,b in zip(p,q))
+p,q=[.8,.2],[.5,.5]
+for a,b in [(p,q),(q,p),(p,p)]:
+    print(round(kl(a,b),5))</pre></details><pre>0.19274
+0.22314
+0.0</pre><p><strong>随堂题解析</strong>　这组数正反两个方向得到不同的正值，已经足以否定对称性。</p></section>
+<section><h3><b>03</b>对齐训练函数的参数</h3><details><summary>查看第 3 格代码</summary><pre class="code">from math import log
+target=[.8,.2]
+log_q=[log(.5),log(.5)]
+v=sum(a*(log(a)-b)
+      for a,b in zip(target,log_q))
+print(round(v,5))</pre></details><pre>0.19274</pre><p><strong>随堂题解析</strong>　默认接口用模型的对数概率作为输入，用教师概率作为目标。</p></section>
+<section><h3><b>04</b>按卡片数求平均</h3><details><summary>查看第 4 格代码</summary><pre class="code">values=[[.3,-.1],[.4,-.1]]
+total=sum(map(sum,values))
+print(round(total/len(values),3))
+print(round(total/4,3))</pre></details><pre>0.25
+0.125</pre><p><strong>随堂题解析</strong>　每张卡内部把四个类别的贡献相加，最后只在卡片之间取平均。</p></section>
+<section><h3><b>05</b>复算第一张训练卡</h3><details><summary>查看第 5 格代码</summary><pre class="code">from math import log
+p=[.999863265,.000022691,.000009628,.000104416]
+q=[.219418447,.278079065,.257363483,.245139005]
+v=sum(a*log(a/b) for a,b in zip(p,q))
+print(round(v,4))
+print(round(-log(q[0]),4))</pre></details><pre>1.5153
+1.5168</pre><p><strong>随堂题解析</strong>　教师仍给另外三类分了正概率，完整计算应包含它们各自的贡献。</p></section>
+</article>
+<article id="lesson-669"><div class="eyebrow">第 669 课　混合监督损失和蒸馏损失</div><h2>混合监督损失和蒸馏损失</h2><p>把直接监督和模仿教师写进同一个训练目标，逐项复算第一步日志，判断温度和混合权重有没有用错。</p><a href="../classrooms/669/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-669-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先找回普通温度的概率</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import log
+q=[.219418447,.278079065,.257363483,.245139005]
+sq=[a*a for a in q]
+p=sq[0]/sum(sq)
+print(round(p,5),round(-log(p),5))</pre></details><pre>0.1912 1.65444</pre><p><strong>随堂题解析</strong>　本课的直接监督分支保留普通温度，交叉熵函数负责把原始分数转成所需形式。</p></section>
+<section><h3><b>02</b>给蒸馏项补上温度平方</h3><details><summary>查看第 2 格代码</summary><pre class="code">kl=1.51530838
+t=2
+print(round(t*t*kl,5))
+print(round(.6*t*t*kl,5))</pre></details><pre>6.06123
+3.63674</pre><p><strong>随堂题解析</strong>　先对温度求平方，混合权重是后面单独应用的系数。</p></section>
+<section><h3><b>03</b>把两条分支加在一起</h3><details><summary>查看第 3 格代码</summary><pre class="code">ce,kl=1.65443516,1.51530838
+for a in [0,.6,1]:
+    left=(1-a)*ce
+    right=a*4*kl
+    print(a,round(left+right,5))</pre></details><pre>0 1.65444
+0.6 4.29851
+1 6.06123</pre><p><strong>随堂题解析</strong>　此时教师项乘零，直接监督项乘一。</p></section>
+<section><h3><b>04</b>把单题和整批分开</h3><details><summary>查看第 4 格代码</summary><pre class="code">ce,kl=1.45893621,1.32290006
+loss=.4*ce+.6*4*kl
+print(round(loss,5))
+print(round(4.29851437-loss,5))</pre></details><pre>3.75853
+0.53998</pre><p><strong>随堂题解析</strong>　训练程序每步一次读完整个训练集，日志按这四百张汇总。</p></section>
+<section><h3><b>05</b>确认更新的是学生</h3><details><summary>查看第 5 格代码</summary><pre class="code">trace=[(1,3.758535),(26,.907632),
+       (50,.245329)]
+for step,loss in trace:
+    print(step,loss)
+print(trace[0][1]&gt;trace[-1][1])</pre></details><pre>1 3.758535
+26 0.907632
+50 0.245329
+True</pre><p><strong>随堂题解析</strong>　训练目标变化后，损失的尺度也变了，分类效果需要另行验证。</p></section>
+</article>
+<article id="lesson-670"><div class="eyebrow">第 670 课　固定随机种子跑完第一轮对照</div><h2>固定随机种子跑完第一轮对照</h2><p>完成一轮同起点、同预算的对照，把总分变化定位到具体卡号，核对变化方向。</p><a href="../classrooms/670/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-670-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把两个起点对齐</h3><details><summary>查看第 1 格代码</summary><pre class="code">from random import Random
+def init(seed):
+    r=Random(seed)
+    return [r.random() for _ in range(3)]
+print(init(11)==init(11))
+print(init(11)==init(12))</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　重置同一个随机序列的起点，才能在同样调用顺序下产生相同初值。</p></section>
+<section><h3><b>02</b>核实每人练了多少次</h3><details><summary>查看第 2 格代码</summary><pre class="code">arms=[(&quot;硬&quot;,50,400),(&quot;蒸&quot;,50,400)]
+for name,steps,n in arms:
+    print(name,steps,steps*n)
+print(arms[0][1:]==arms[1][1:])</pre></details><pre>硬 50 20000
+蒸 50 20000
+True</pre><p><strong>随堂题解析</strong>　生成教师分数和计算额外的损失都会带来工作量。</p></section>
+<section><h3><b>03</b>先按窗口算成绩变化</h3><details><summary>查看第 3 格代码</summary><pre class="code">hard=[36,22,24,8]
+soft=[36,21,24,8]
+print(sum(hard),sum(soft))
+print([b-a for a,b in zip(hard,soft)])</pre></details><pre>90 89
+[0, -1, 0, 0]</pre><p><strong>随堂题解析</strong>　验证集固定一百张，认对数从九十变成八十九。</p></section>
+<section><h3><b>04</b>找到换了答案的那一张</h3><details><summary>查看第 4 格代码</summary><pre class="code">names=[&quot;票务&quot;,&quot;交通&quot;,&quot;餐饮&quot;,&quot;失物&quot;]
+hard=[.44924,.53462,.01175,.00439]
+soft=[.53883,.45501,.00460,.00155]
+for p in [hard,soft]:
+    print(names[p.index(max(p))])
+    print(round(p[1]-p[0],4))</pre></details><pre>交通
+0.0854
+票务
+-0.0838</pre><p><strong>随堂题解析</strong>　第二排票务概率约零点五三九，超过了交通的零点四五五。</p></section>
+<section><h3><b>05</b>把教师也放回对照表</h3><details><summary>查看第 5 格代码</summary><pre class="code">truth=1
+top={&quot;教师&quot;:1,&quot;硬标签&quot;:1,&quot;蒸馏&quot;:0}
+for name,pred in top.items():
+    print(name,pred==truth)</pre></details><pre>教师 True
+硬标签 True
+蒸馏 False</pre><p><strong>随堂题解析</strong>　教师在这张卡上给的是正确类别，学生的错误需要另找解释。</p></section>
+</article>
+<article id="lesson-671"><div class="eyebrow">第 671 课　教师高分答错时学生学到了什么</div><h2>教师高分答错时学生学到了什么</h2><p>筛出高分错单，用没有接受教师提示的学生做对照，把共同犯错和新增错误分开统计。</p><a href="../classrooms/671/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-671-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先定筛选线再看学生</h3><details><summary>查看第 1 格代码</summary><pre class="code">p=[.748046,.961523,.867668,.967578,
+   .999990,.999930,.999510,.998384,
+   .997176,.997178]
+for cut in [.9,.99]:
+    print(cut,sum(v&gt;=cut for v in p))</pre></details><pre>0.9 8
+0.99 6</pre><p><strong>随堂题解析</strong>　我们一开始就排除了所有答对的题，分母只剩十张错题。</p></section>
+<section><h3><b>02</b>细看一个过于自信的答案</h3><details><summary>查看第 2 格代码</summary><pre class="code">names=[&quot;票务&quot;,&quot;交通&quot;,&quot;餐饮&quot;,&quot;失物&quot;]
+truth=1
+p=[.99999046,.00000932,0,.00000022]
+print(names[truth],names[p.index(max(p))])
+print(round(p[0]*100,3))</pre></details><pre>交通 票务
+99.999</pre><p><strong>随堂题解析</strong>　合成时先指定窗口，再混入其他窗口的词，评分依照预设目标。</p></section>
+<section><h3><b>03</b>把三列答案并排放</h3><details><summary>查看第 3 格代码</summary><pre class="code">t=[1,3,0,0,2,2,0,0]
+h=[1,3,0,0,2,2,0,0]
+s=[1,3,0,0,2,2,0,0]
+print(sum(a==b for a,b in zip(t,h)))
+print(sum(a==b for a,b in zip(t,s)))</pre></details><pre>8
+8</pre><p><strong>随堂题解析</strong>　这一列保留同样的学生结构和起点，训练时没有用教师输出。</p></section>
+<section><h3><b>04</b>只数从对变错的卡</h3><details><summary>查看第 4 格代码</summary><pre class="code">truth=[0,0,1,1,1,1,1,1]
+h=[1,3,0,0,2,2,0,0]
+s=[1,3,0,0,2,2,0,0]
+new=[i for i,(y,a,b) in
+     enumerate(zip(truth,h,s))
+     if a==y and b!=y]
+print(new)</pre></details><pre>[]</pre><p><strong>随堂题解析</strong>　硬标签学生在这八张上原本就全部判错，没有满足从对变错的记录。</p></section>
+<section><h3><b>05</b>找一组学生仍会变化的数</h3><details><summary>查看第 5 格代码</summary><pre class="code">p=[.99999046,.95703292,.97708273]
+print(round(p[2]-p[1],4))
+for cut in [.95,.97,.99]:
+    print(cut,p[1]&gt;=cut,p[2]&gt;=cut)</pre></details><pre>0.02
+0.95 True True
+0.97 False True
+0.99 False False</pre><p><strong>随堂题解析</strong>　蒸馏学生的票务概率约零点九七七，超过门槛，硬标签学生约零点九五七。</p></section>
+</article>
+<article id="lesson-672"><div class="eyebrow">第 672 课　小众类别为什么最先退步</div><h2>小众类别为什么最先退步</h2><p>拆开每类的分母，复核小众类别的波动，区分样本少造成的放大效应和模型确实少认对的题。</p><a href="../classrooms/672/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-672-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先量出最小类别</h3><details><summary>查看第 1 格代码</summary><pre class="code">train=[160,112,96,32]
+valid=[40,28,24,8]
+for a,b in zip(train,valid):
+    print(a,b,100*a/sum(train))</pre></details><pre>160 40 40.0
+112 28 28.0
+96 24 24.0
+32 8 8.0</pre><p><strong>随堂题解析</strong>　每个事件保留两张不同时间的卡，三十二张对应十六件事。</p></section>
+<section><h3><b>02</b>先检验第一次猜测</h3><details><summary>查看第 2 格代码</summary><pre class="code">hard=[36,22,24,8]
+soft=[36,21,24,8]
+names=[&quot;票务&quot;,&quot;交通&quot;,&quot;餐饮&quot;,&quot;失物&quot;]
+for k,a,b in zip(names,hard,soft):
+    if b&lt;a:
+        print(k,a-b)</pre></details><pre>交通 1</pre><p><strong>随堂题解析</strong>　同一批八张卡两边都认对了八张，变少的是交通组。</p></section>
+<section><h3><b>03</b>换个起点看同样的损失</h3><details><summary>查看第 3 格代码</summary><pre class="code">n=[40,28,24,8]
+hard=[38,25,24,7]
+soft=[38,24,24,6]
+for a,b,d in zip(hard,soft,n):
+    print(b-a,round(100*(b-a)/d,2))</pre></details><pre>0 0.0
+-1 -3.57
+0 0.0
+-1 -12.5</pre><p><strong>随堂题解析</strong>　两组都是少一张，比例差来自各组题量不同。</p></section>
+<section><h3><b>04</b>比较总分和逐类平均</h3><details><summary>查看第 4 格代码</summary><pre class="code">sizes=[40,28,24,8]
+for hits in [[38,25,24,7],[38,24,24,6]]:
+    rates=[a/b for a,b in zip(hits,sizes)]
+    print(sum(hits),round(100*sum(rates)/4,2))</pre></details><pre>94 92.95
+92 88.93</pre><p><strong>随堂题解析</strong>　先在每类内部计算比例，再赋相同权重，才能避免大类占更大份额。</p></section>
+<section><h3><b>05</b>把五个起点都列出来</h3><details><summary>查看第 5 格代码</summary><pre class="code">seeds=[11,12,13,14,15]
+a=[8,8,7,8,8]
+b=[8,8,6,8,8]
+print([s for s,x,y in zip(seeds,a,b)
+       if y&lt;x])
+print(8//2)</pre></details><pre>[13]
+4</pre><p><strong>随堂题解析</strong>　多次初始化改变了模型，原来的验证题仍是同一批。</p></section>
+</article>
+<article id="lesson-673"><div class="eyebrow">第 673 课　只回放困难样本会怎样</div><h2>只回放困难样本会怎样</h2><p>从训练集里选难题，安排只练难题、随机复习、混合复习三组实验，再和停止训练的原学生比较。</p><a href="../classrooms/673/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-673-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>用学生自己的损失排队</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import log
+p=[.8,.25,.9,.4]
+loss=[-log(v) for v in p]
+order=sorted(range(4),key=loss.__getitem__,
+             reverse=True)
+print(order[:2])</pre></details><pre>[1, 3]</pre><p><strong>随堂题解析</strong>　排序用的是连续的损失值，答对的卡之间仍然有难易之分。</p></section>
+<section><h3><b>02</b>检查复习题偏向哪个窗口</h3><details><summary>查看第 2 格代码</summary><pre class="code">full=[160,112,96,32]
+hard=[12,12,7,9]
+for row in [full,hard]:
+    print(sum(row),100*row[3]/sum(row))</pre></details><pre>400 8.0
+40 22.5</pre><p><strong>随堂题解析</strong>　分母换成此次选出的四十张，其中九张属于失物。</p></section>
+<section><h3><b>03</b>让三组拿到相同预算</h3><details><summary>查看第 3 格代码</summary><pre class="code">sets={&quot;难题&quot;:[12,12,7,9],
+      &quot;随机&quot;:[13,14,8,5],
+      &quot;混合&quot;:[11,14,10,5]}
+for name,counts in sets.items():
+    print(name,sum(counts)*15)</pre></details><pre>难题 600
+随机 600
+混合 600</pre><p><strong>随堂题解析</strong>　随机组从全部训练卡抽取，每张训练卡都有机会入选。</p></section>
+<section><h3><b>04</b>把停止训练也列进表</h3><details><summary>查看第 4 格代码</summary><pre class="code">scores=[90,89,85,84]
+names=[&quot;停止&quot;,&quot;难题&quot;,&quot;随机&quot;,&quot;混合&quot;]
+for name,s in zip(names,scores):
+    print(name,s,s-scores[0])</pre></details><pre>停止 90 0
+难题 89 -1
+随机 85 -5
+混合 84 -6</pre><p><strong>随堂题解析</strong>　最好的复习组仍比原来少认对一张。</p></section>
+<section><h3><b>05</b>查出局部改善的代价</h3><details><summary>查看第 5 格代码</summary><pre class="code">before=[36,22,24,8]
+random=[30,27,22,6]
+delta=[b-a for a,b in zip(before,random)]
+print(delta)
+print(sum(delta))</pre></details><pre>[-6, 5, -2, -2]
+-5</pre><p><strong>随堂题解析</strong>　票务少六张，餐饮和失物各少两张，相加为十张。</p></section>
+</article>
+<article id="lesson-674"><div class="eyebrow">第 674 课　比较缓存教师输出与在线计算</div><h2>比较缓存教师输出与在线计算</h2><p>比较在线计算和本地缓存两条训练路径，先检验学生结果相同，再看重复耗时和额外存储。</p><a href="../classrooms/674/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-674-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>数清教师到底出场几次</h3><details><summary>查看第 1 格代码</summary><pre class="code">cards,steps=400,50
+for calls in [steps,1]:
+    print(calls,calls*cards)
+print((steps-1)*cards)</pre></details><pre>50 20000
+1 400
+19600</pre><p><strong>随堂题解析</strong>　缓存复用的是教师前向结果，学生每一步的参数仍需重新计算和更新。</p></section>
+<section><h3><b>02</b>把存储开销算完整</h3><details><summary>查看第 2 格代码</summary><pre class="code">raw=400*4*4
+file_bytes=31806
+print(raw,file_bytes)
+print(file_bytes-raw)
+print(round(file_bytes/raw,2))</pre></details><pre>6400 31806
+25406
+4.97</pre><p><strong>随堂题解析</strong>　六千四百只是紧凑存储数值的理论大小，文本文件还有其他内容。</p></section>
+<section><h3><b>03</b>先做一次故意错位</h3><details><summary>查看第 3 格代码</summary><pre class="code">ids=[&quot;001a&quot;,&quot;001b&quot;,&quot;002a&quot;]
+scores=[[2,1],[3,0],[0,4]]
+new=[2,0,1]
+print([ids[i] for i in new]==ids)
+by_id=dict(zip(ids,scores))
+print(by_id[ids[new[0]]])</pre></details><pre>False
+[0, 4]</pre><p><strong>随堂题解析</strong>　相同的行数无法保证每张卡仍对应原来的那行教师输出。</p></section>
+<section><h3><b>04</b>把五轮时间都摊开</h3><details><summary>查看第 4 格代码</summary><pre class="code">from statistics import median
+a=[132.852,120.3,153.555,120.481,133.447]
+b=[112.571,115.323,124.27,103.235,112.985]
+print(median(a),median(b))
+print(round(median(a)-median(b),3))</pre></details><pre>132.852 112.985
+19.867</pre><p><strong>随堂题解析</strong>　循环开始前缓存已经载入，生成和读写需要另行计时。</p></section>
+<section><h3><b>05</b>估算值得复用几轮</h3><details><summary>查看第 5 格代码</summary><pre class="code">from math import ceil
+setup=50
+saved=132.852-112.985
+print(ceil(setup/saved))
+for rounds in [1,3]:
+    print(round(saved*rounds-setup,3))</pre></details><pre>3
+-30.133
+9.601</pre><p><strong>随堂题解析</strong>　本次只记录了训练循环时间，额外准备成本需要在实际机器上另测。</p></section>
+</article>
+<article id="lesson-675"><div class="eyebrow">第 675 课　换教师版本检查过期的软标签</div><h2>换教师版本，检查过期的软标签</h2><p>建立能识别教师版本、数据顺序和类别含义的缓存检查，实测更换教师时旧文件会不会被误用。</p><a href="../classrooms/675/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-675-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先看一个会漏报的检查</h3><details><summary>查看第 1 格代码</summary><pre class="code">a=[4,3,0,-1]
+b=[8,1,0,-1]
+print(a.index(max(a)),b.index(max(b)))
+print(a==b)
+print(a[0]-a[1],b[0]-b[1])</pre></details><pre>0 0
+False
+1 7</pre><p><strong>随堂题解析</strong>　排序相同仍然允许分差改变，概率分布会受到影响。</p></section>
+<section><h3><b>02</b>让教师留下可核对的标记</h3><details><summary>查看第 2 格代码</summary><pre class="code">from hashlib import sha256
+def mark(s):
+    return sha256(s.encode()).hexdigest()
+a=mark(&quot;4,3,0,-1&quot;)
+b=mark(&quot;8,1,0,-1&quot;)
+print(a==b,len(a))</pre></details><pre>False 64</pre><p><strong>随堂题解析</strong>　名称可以沿用，实际计算取决于载入的参数和网络定义。</p></section>
+<section><h3><b>03</b>把数据和列顺序一起锁定</h3><details><summary>查看第 3 格代码</summary><pre class="code">old=dict(teacher=&quot;甲&quot;,ids=[&quot;a&quot;,&quot;b&quot;],
+         labels=[&quot;票&quot;,&quot;车&quot;])
+for change in [dict(ids=[&quot;b&quot;,&quot;a&quot;]),
+               dict(labels=[&quot;车&quot;,&quot;票&quot;])]:
+    new=dict(old,**change)
+    print([k for k in old if old[k]!=new[k]])</pre></details><pre>[&#x27;ids&#x27;]
+[&#x27;labels&#x27;]</pre><p><strong>随堂题解析</strong>　同一列被解释成不同窗口，学生会收到错误的类别对应关系。</p></section>
+<section><h3><b>04</b>试换一位真实教师</h3><details><summary>查看第 4 格代码</summary><pre class="code">rows=400
+changed=400
+changed_top=0
+print(rows-changed,rows-changed_top)
+print(round(4.0196943283,4))</pre></details><pre>0 400
+4.0197</pre><p><strong>随堂题解析</strong>　两位教师给出的第一名逐行一致，原始分数却每行都有变化。</p></section>
+<section><h3><b>05</b>分清该重新算哪一步</h3><details><summary>查看第 5 格代码</summary><pre class="code">from math import exp
+z=[3,1,0,-1]
+for t in [2,4]:
+    w=[exp((a-max(z))/t) for a in z]
+    print(t,round(w[0]/sum(w),4))</pre></details><pre>2 0.5793
+4 0.4087</pre><p><strong>随堂题解析</strong>　温度变换发生在读取原始分数之后，换温度需要重新生成概率。</p></section>
+</article>
+<article id="lesson-676"><div class="eyebrow">第 676 课　重复多次训练报告结果波动</div><h2>重复多次训练，报告结果波动</h2><p>完成五组配对实验，计算平均差、胜负次数和差值的波动，判断现有证据能支持多大的结论。</p><a href="../classrooms/676/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-676-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先把配对条件写在纸上</h3><details><summary>查看第 1 格代码</summary><pre class="code">seeds=[11,12,13,14,15]
+hard=[90,89,94,88,90]
+soft=[89,87,92,89,91]
+for seed,a,b in zip(seeds,hard,soft):
+    print(seed,a,b)</pre></details><pre>11 90 89
+12 89 87
+13 94 92
+14 88 89
+15 90 91</pre><p><strong>随堂题解析</strong>　同一行的硬标签学生答对九十四张，两者共享初始参数。</p></section>
+<section><h3><b>02</b>让正负号保持同一方向</h3><details><summary>查看第 2 格代码</summary><pre class="code">a=[90,89,94,88,90]
+b=[89,87,92,89,91]
+d=[y-x for x,y in zip(a,b)]
+print(d)
+print(sum(v&gt;0 for v in d),sum(v&lt;0 for v in d))</pre></details><pre>[-1, -2, -2, 1, 1]
+2 3</pre><p><strong>随堂题解析</strong>　只有最后两项大于零，另外三项都小于零。</p></section>
+<section><h3><b>03</b>拆开平均和离散程度</h3><details><summary>查看第 3 格代码</summary><pre class="code">from statistics import mean,stdev
+d=[-1,-2,-2,1,1]
+print(sum(d),mean(d))
+print(round(stdev(d),3))
+print(min(d),max(d))</pre></details><pre>-3 -0.6
+1.517
+-2 1</pre><p><strong>随堂题解析</strong>　样本方差使用样本数减一作为分母，本例有五组配对。</p></section>
+<section><h3><b>04</b>查一次容易漏掉的错配</h3><details><summary>查看第 4 格代码</summary><pre class="code">a=[90,89,94,88,90]
+b=[89,87,92,89,91]
+for other in [b,sorted(b)]:
+    d=[y-x for x,y in zip(a,other)]
+    print(d,sum(d)/len(d))</pre></details><pre>[-1, -2, -2, 1, 1] -0.6
+[-3, 0, -5, 3, 2] -0.6</pre><p><strong>随堂题解析</strong>　配对顺序改变不影响两列总和，逐行变化却可能被改写。</p></section>
+<section><h3><b>05</b>给这份报告画出边界</h3><details><summary>查看第 5 格代码</summary><pre class="code">runs=5
+cards,events=100,50
+print(runs*cards)
+print(events)
+print(2*runs)</pre></details><pre>500
+50
+10</pre><p><strong>随堂题解析</strong>　教师和题库都固定，主动改变的只有创建学生时使用的种子。</p></section>
+</article>
+<article id="lesson-677"><div class="eyebrow">第 677 课　给不确定的分类保留人工入口</div><h2>给不确定的分类保留人工入口</h2><p>给学生加上人工分流规则，分别核对覆盖量、自动错单和失物误送，看清提高门槛会把工作交给谁。</p><a href="../classrooms/677/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-677-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先挡住读不懂的输入</h3><details><summary>查看第 1 格代码</summary><pre class="code">words={&quot;上午&quot;,&quot;下午&quot;,&quot;地铁&quot;,&quot;改签&quot;,&quot;门票&quot;,&quot;折扣&quot;}
+for text in [&quot;上午 地铁 改签 门票 折扣&quot;,
+             &quot;上午 地铁 改签 门票 寄存&quot;]:
+    unknown=set(text.split())-words
+    print(sorted(unknown))</pre></details><pre>[]
+[&#x27;寄存&#x27;]</pre><p><strong>随堂题解析</strong>　缺失的那个词可能正好决定意图，输入未通过检查就不做模型分流。</p></section>
+<section><h3><b>02</b>把三个边界摆到一起</h3><details><summary>查看第 2 格代码</summary><pre class="code">cases=[(&quot;交通&quot;,.799),(&quot;票务&quot;,.8),
+       (&quot;失物&quot;,.999)]
+for name,p in cases:
+    ok=p&gt;=.8 and name!=&quot;失物&quot;
+    print(name if ok else &quot;人工&quot;)</pre></details><pre>人工
+票务
+人工</pre><p><strong>随堂题解析</strong>　门槛包含等号，而且票务没有触发失物例外。</p></section>
+<section><h3><b>03</b>换四条线数人工负担</h3><details><summary>查看第 3 格代码</summary><pre class="code">cuts=[.5,.8,.95,.99]
+auto=[90,85,79,65]
+err=[9,6,4,0]
+for t,n,e in zip(cuts,auto,err):
+    print(t,n,100-n,e)</pre></details><pre>0.5 90 10 9
+0.8 85 15 6
+0.95 79 21 4
+0.99 65 35 0</pre><p><strong>随堂题解析</strong>　人工队列从十五张增加到三十五张，差额为二十张。</p></section>
+<section><h3><b>04</b>别把未接的题算成答对</h3><details><summary>查看第 4 格代码</summary><pre class="code">auto,bad,total=85,6,100
+good=auto-bad
+print(good,auto/total)
+print(round(good/auto,4))
+print(good/total)</pre></details><pre>79 0.85
+0.9294
+0.79</pre><p><strong>随堂题解析</strong>　分子和分母都限定在实际放行的八十五张之内。</p></section>
+<section><h3><b>05</b>演练一次失物漏拦</h3><details><summary>查看第 5 格代码</summary><pre class="code">truth=[3,3,0,1]
+routes=[&quot;人工&quot;,&quot;餐饮&quot;,&quot;人工&quot;,&quot;交通&quot;]
+lost=sum(y==3 and r!=&quot;人工&quot;
+         for y,r in zip(truth,routes))
+print(lost,lost==0)
+print(6&lt;=5)</pre></details><pre>1 False
+False</pre><p><strong>随堂题解析</strong>　验证时实际出现六张自动错单，超过预先约定的五张。</p></section>
+</article>
+<article id="lesson-678"><div class="eyebrow">第 678 课　导出学生模型并核对类别顺序</div><h2>导出学生模型并核对类别顺序</h2><p>导出学生的两层参数、词表和类别顺序，用独立推理程序复核数值和窗口名称，再造一次列顺序错误。</p><a href="../classrooms/678/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-678-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>列出离线推理需要的物品</h3><details><summary>查看第 1 格代码</summary><pre class="code">bundle={&quot;format&quot;,&quot;labels&quot;,&quot;features&quot;,&quot;layers&quot;}
+copy={&quot;format&quot;,&quot;features&quot;,&quot;layers&quot;}
+print(sorted(bundle-copy))
+print(len(bundle))</pre></details><pre>[&#x27;labels&#x27;]
+4</pre><p><strong>随堂题解析</strong>　模型输出只对应若干位置，需要固定顺序的类别表才能知道每一项的含义。</p></section>
+<section><h3><b>02</b>核对每一层的形状</h3><details><summary>查看第 2 格代码</summary><pre class="code">layers=[(4,28,4),(4,4,4)]
+total=0
+for rows,cols,bias in layers:
+    print(rows==bias,rows*cols+bias)
+    total+=rows*cols+bias
+print(total)</pre></details><pre>True 116
+True 20
+136</pre><p><strong>随堂题解析</strong>　每个输出单元单独使用一个偏置，第一层一共四个输出单元。</p></section>
+<section><h3><b>03</b>让同一排概率指错方向</h3><details><summary>查看第 3 格代码</summary><pre class="code">p=[.1,.8,.07,.03]
+good=[&quot;票务&quot;,&quot;交通&quot;,&quot;餐饮&quot;,&quot;失物&quot;]
+bad=[&quot;交通&quot;,&quot;票务&quot;,&quot;餐饮&quot;,&quot;失物&quot;]
+j=p.index(max(p))
+print(j,good[j],bad[j])
+print(good==bad)</pre></details><pre>1 交通 票务
+False</pre><p><strong>随堂题解析</strong>　两个列表含有完全相同的名字，变化只发生在位置上。</p></section>
+<section><h3><b>04</b>重走一遍前向计算</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import tanh
+x=[1,0,1]
+w=[.3,-.2,.5]
+active=[i for i,v in enumerate(x) if v]
+h=tanh(sum(w[i] for i in active)-.1)
+print(active,round(h,5))
+print(round(2*h+.1,5))</pre></details><pre>[0, 2] 0.60437
+1.30874</pre><p><strong>随堂题解析</strong>　乘以零的贡献为零，跳过它不会改变数学上的加权和。</p></section>
+<section><h3><b>05</b>用原模型逐张验收</h3><details><summary>查看第 5 格代码</summary><pre class="code">rows,changed=100,0
+error=1.4084270660852383e-7
+print(rows,changed,error&lt;1e-5)
+print(3030&lt;=5120,21438&lt;=5120)</pre></details><pre>100 0 True
+True False</pre><p><strong>随堂题解析</strong>　一致性对照只验证两个实现是否给出相同结果，正确性还要和标准答案比。</p></section>
+</article>
+<article id="lesson-679"><div class="eyebrow">第 679 课　在同一台机器上测内存与延迟</div><h2>在同一台机器上测内存与延迟</h2><p>在同一台电脑上复测教师和学生，把文件大小、运行时分配和单条延迟分开记录，亲手找出第九百五十名。</p><a href="../classrooms/679/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-679-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>给计时器画出起止线</h3><details><summary>查看第 1 格代码</summary><pre class="code">warmup=100
+cards,rounds=100,10
+timed=cards*rounds
+print(warmup+timed,timed)
+print(2*timed)</pre></details><pre>1100 1000
+2000</pre><p><strong>随堂题解析</strong>　每份模型预热的一百次都单独排除，各留一千条正式记录。</p></section>
+<section><h3><b>02</b>读懂内存的两条刻度</h3><details><summary>查看第 2 格代码</summary><pre class="code">for file,now,peak in [(21438,34099,91221),
+                      (3030,2643,17589)]:
+    print(file,now,peak)
+    print(round(peak/1024,2))</pre></details><pre>21438 34099 91221
+89.08
+3030 2643 17589
+17.18</pre><p><strong>随堂题解析</strong>　这是指定时间段内被跟踪分配的峰值，范围没有覆盖整个进程。</p></section>
+<section><h3><b>03</b>亲自定位第九百五十名</h3><details><summary>查看第 3 格代码</summary><pre class="code">from math import ceil
+rank=ceil(1000*.95)
+near=[37171,37357,37397,37436,
+      37464,37565,37658]
+print(rank,rank-1)
+print(near[rank-947]/1000)</pre></details><pre>950 949
+37.436</pre><p><strong>随堂题解析</strong>　小列表从第九百四十七名开始，下标零对应首项，向后移三格就到目标。</p></section>
+<section><h3><b>04</b>比较中间和靠后的位置</h3><details><summary>查看第 4 格代码</summary><pre class="code">teacher=[62.972,104.591]
+student=[30.396,37.436]
+for a,b in zip(teacher,student):
+    print(round(a/b,2),round(a-b,3))
+print(student[1]&lt;=150)</pre></details><pre>2.07 32.576
+2.79 67.155
+True</pre><p><strong>随堂题解析</strong>　教师文件超过五千一百二十字节，测得的延迟仍低于上限。</p></section>
+<section><h3><b>05</b>再跑一次看数值会不会动</h3><details><summary>查看第 5 格代码</summary><pre class="code">first=[104.591,37.436]
+second=[87.614,26.391]
+for a,b in zip(first,second):
+    print(round(b-a,3),b&lt;=150)</pre></details><pre>-16.977 True
+-11.045 True</pre><p><strong>随堂题解析</strong>　两轮实测已经有差异，保存重复测量才能看出结论是否依赖某一次读数。</p></section>
+</article>
+<article id="lesson-680"><div class="eyebrow">第 680 课　第三十四季综合实战</div><h2>小模型可以接替哪些咨询</h2><p>打开独立测试结果，逐项验收固定候选，追踪四张自动错单，并写出可以试用和需要人工复核的范围。</p><a href="../classrooms/680/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-680-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先看不带人工的成绩</h3><details><summary>查看第 1 格代码</summary><pre class="code">teacher=[38,24,24,7]
+hard=[39,24,24,7]
+soft=[39,24,24,7]
+for hits in [teacher,hard,soft]:
+    print(sum(hits),100-sum(hits))</pre></details><pre>93 7
+94 6
+94 6</pre><p><strong>随堂题解析</strong>　两位学生都认对九十四张，教师和学生的分数差不能当作蒸馏增益。</p></section>
+<section><h3><b>02</b>展开人工和自动两条队列</h3><details><summary>查看第 2 格代码</summary><pre class="code">sent=[36,24,28,0]
+auto=sum(sent)
+bad=4
+print(auto,100-auto)
+print(auto-bad,round((auto-bad)/auto,5))
+print(6-bad)</pre></details><pre>88 12
+84 0.95455
+2</pre><p><strong>随堂题解析</strong>　自动送出八十八张，其中四张送错，剩下八十四张送对。</p></section>
+<section><h3><b>03</b>追踪四张自动错单</h3><details><summary>查看第 3 格代码</summary><pre class="code">ids=[&quot;258a&quot;,&quot;272a&quot;,&quot;272b&quot;,&quot;275a&quot;]
+truth=[&quot;票务&quot;,&quot;交通&quot;,&quot;交通&quot;,&quot;交通&quot;]
+print(len(ids),len({k[:-1] for k in ids}))
+print(truth.count(&quot;交通&quot;))
+print(round(4/28*100,2))</pre></details><pre>4 3
+3
+14.29</pre><p><strong>随堂题解析</strong>　真实类别有票务和交通，复算的预测窗口却都指向餐饮。</p></section>
+<section><h3><b>04</b>逐项检查事先写下的条件</h3><details><summary>查看第 4 格代码</summary><pre class="code">checks=[3030&lt;=5120,37.436&lt;=150,
+        88&gt;=60,4&lt;=5,0==0]
+print(checks)
+print(all(checks))
+print(6&lt;=5)</pre></details><pre>[True, True, True, True, True]
+True
+False</pre><p><strong>随堂题解析</strong>　分类结果中有一张失物被误认成餐饮，转人工的规则阻止了实际误送。</p></section>
+<section><h3><b>05</b>给排班同事一份可试的方案</h3><details><summary>查看第 5 格代码</summary><pre class="code">ticket,travel,food=36,24,28
+auto=ticket+travel
+manual=100-auto
+print(auto,manual,manual-12)
+print(auto&gt;=60)
+print(4-4)</pre></details><pre>60 40 28
+True
+0</pre><p><strong>随堂题解析</strong>　新方案根据已知错单设计，需要没参与设计的新样本才能检验能否推广。</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>
