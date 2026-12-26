@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Infra 第三十二季｜长上下文与分层 KV 缓存</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123640;font:16px/1.65 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:auto}header,nav,.start,.buttons,footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px}
+a{color:#006e61;text-underline-offset:4px;font-weight:650}nav,footer{font-size:15px}a:hover{text-decoration:underline}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;padding:clamp(22px,4vw,44px);border-radius:24px;background:#0e1d39;color:#fff;align-items:center;gap:1%}
+.intro>div{z-index:1}.intro img{width:100%;display:block}.intro p{color:#cce3db;max-width:39em}.intro a{color:#fff}.intro .cta{background:#ffc089;padding:10px 16px;color:#0c2932;border-radius:10px;text-decoration:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.5vw,55px);line-height:1.23;margin:14px 0 17px;letter-spacing:-1.5px}h1 span{color:#ffd37e}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.38;margin:7px 0}h3{font-size:19px;line-height:1.5}h3 a{color:#163b43;text-decoration:none}
+.start{margin-top:22px;font-size:15px}section{margin:42px 0;scroll-margin-top:18px}.unit{font-size:14px;color:#057265;font-weight:bold;letter-spacing:1px}.intro .unit{color:#b2e9d7;font-size:14px}
+section>p{margin-bottom:18px;color:#46616a}article{display:grid;grid-template-columns:max-content minmax(0,1fr) 225px;gap:18px;border-top:1px solid #cdd9d5;padding:19px 0;align-items:center}
+.number{white-space:nowrap;min-width:2.2em;font-variant-numeric:tabular-nums;font-size:32px;font-weight:750;color:#006657;text-align:center;line-height:1.25}.number small{display:block;font:13px monospace;color:#44636a;margin-top:6px}
+article p{color:#506970;font-size:15px;margin-top:6px}.buttons{font-size:14px;gap:6px 11px;justify-content:flex-end}.buttons a{padding:3px 0;text-decoration:none}.buttons .enter{background:#d5ede4;border-radius:9px;padding:6px 11px}.buttons a:hover{color:#a03e15;text-decoration:underline}
+.report{padding:24px;background:#fff;border-radius:18px}.report a{display:inline-block;margin-right:19px}footer{border-top:1px solid #c4d5d2;padding:16px 0 36px;justify-content:space-between}
+@media(max-width:780px){article{grid-template-columns:max-content minmax(0,1fr);gap:10px}.buttons{grid-column:2;justify-content:flex-start}h3{font-size:17px}.number{font-size:26px}.intro{grid-template-columns:1fr}.intro img{display:none}nav{font-size:14px}.start{font-size:14px;gap:13px}.intro .unit{font-size:13px}.buttons{gap:6px 12px}.text p{font-size:14px}.number{align-self:start}.unit{font-size:13px}}
+
+.intro .bili-full,.buttons a,.intro .runtime{white-space:nowrap}
+.intro .bili-full{color:#ffd59d}
+.buttons .bili-part{background:#e5f2ed;padding:6px 9px;border-radius:9px}
+.buttons .local-files{display:flex;align-items:center;justify-content:flex-end;gap:6px 11px;flex-wrap:wrap;flex-basis:100%}
+@media(max-width:780px){.buttons .local-files{justify-content:flex-start}.buttons a{padding-top:6px;padding-bottom:6px}}
+@media(max-width:485px){.intro .unit{letter-spacing:0}.intro .runtime{display:inline-block}.intro .start{column-gap:17px}}
+@media(max-width:365px){.buttons{font-size:13px}}
+
+nav[id^="plan"]{margin:24px 0;gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav[id^="plan"] a{background:#e5f2ed;padding:11px;border-radius:10px;text-decoration:none;text-align:center}
+nav[id^="plan"] a:hover{background:#c9e9dc}
+article:target{background:#e7f3eb;outline:2px solid #008174;border-radius:12px;padding-inline:10px}
+article{scroll-margin-top:10px}
+@media(max-width:900px){nav[id^="plan"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:415px){nav[id^="plan"] a{padding:9px 5px;font-size:13px}header nav{gap:10px}}
+@media(max-width:370px){nav[id^="plan"]{grid-template-columns:1fr}}
+.intro img{height:auto;border-radius:14px}
+.intro h1{text-wrap:balance}
+.intro h1 span{display:block;text-wrap:balance}
+.intro>div{min-width:0}
+.report p{margin:8px 0 14px}
+.report .files{display:flex;flex-wrap:wrap;gap:8px 0;font-size:14px;margin-top:12px}
+</style></head><body><main id="top">
+<header><strong>AI Infra　/　长上下文与分层 KV 缓存</strong><nav><a href="../index.html#season-32">← 第三十二季筛选</a><a href="../index.html">课程总目录</a><a href="实验输出对照.html">实验输出对照</a><a href="结课验收台.html">结课验收台</a></nav></header>
+<div class="intro"><div><div class="unit">第三十二季 · 第 621–640 课　/　20 课　/　<span class="runtime">1 小时 48 分 29 秒</span></div>
+<h1>长上下文与分层 KV 缓存<span>为长手册选缓存与重算策略</span></h1>
+<p>十万字手册只改一页，下一轮对话还能复用多少计算？交付一个双进程缓存传递原型，给出复用、传输和重算的成本分界。</p>
+<div class="start" id="plan"><a class="cta" href="../classrooms/621/index.html">从第 621 课开始</a><a class="bili-full" href="https://www.bilibili.com/video/BV1qWSLz1Epr/" target="_blank" rel="noopener noreferrer">B 站全集 ↗</a><a href="#practice">本季工程</a><a href="#results">结课实验</a></div>
+</div><img src="../classrooms/621/poster.jpg" alt="第 621 课封面"></div>
+<section class="report" id="practice">
+<h2>先复算，再运行配套工程</h2>
+<p>每课有五格 Python 练习。在配套工程的 lab 目录运行 <code>python3 lab.py show 621</code> 可查看首课记录，把数字换成当前课号即可。</p>
+<a href="lab/README.md" id="guide">本季实验指南 →</a>
+<a href="https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip">下载系列资料 ↓</a>
+<p>完整实验条件　CPU 双进程实验，跨 GPU 只作建模。滑块使用教学算例，请在指南里核对记录的来源和适用范围。</p>
+</section>
+<script>if(location.hostname==='ymf1234.github.io')document.getElementById('guide').href="https://github.com/ymf1234/ai-infra-labs/blob/main/season32/lab/README.md";</script>
+<nav id="plan32" aria-label="本季单元"><a href="#g1">01 量清长请求</a><a href="#g2">02 搭出两级缓存</a><a href="#g3">03 拆开两个进程</a><a href="#g4">04 决定何时值得搬</a></nav>
+<section id="g1"><div class="unit">单元 01　 /　 第 621–625 课</div>
+<h2>量清长请求</h2><p>把一本手册变成多轮请求　·　按层和词元核算KV大小　·　用小模型比较缓存与重算的输出　·　滑动窗口丢掉了哪条早期证据　·　改变手册开头找出可复用边界</p>
+<article id="lesson-621">
+<div class="number">621<small>05:18</small></div>
+<div class="text"><h3><a href="../classrooms/621/index.html">把一本手册变成多轮请求</a></h3><p>搭一份能逐字核对的短手册，追踪三轮请求，把重复出现的输入和本轮新增的内容分开记账。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/621/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=1" target="_blank" rel="noopener noreferrer">B 站 P1 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/621.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-621-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-621">笔记本输出</a><a href="../labs/AI-Infra-621-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-621.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-622">
+<div class="number">622<small>05:24</small></div>
+<div class="text"><h3><a href="../classrooms/622/index.html">按层和词元核算 KV 大小</a></h3><p>从一个词元的一层开始，算出键和值占用的空间，再和实际打包后的文件核对。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/622/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=2" target="_blank" rel="noopener noreferrer">B 站 P2 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/622.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-622-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-622">笔记本输出</a><a href="../labs/AI-Infra-622-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-622.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-623">
+<div class="number">623<small>05:27</small></div>
+<div class="text"><h3><a href="../classrooms/623/index.html">用小模型比较缓存与重算的输出</a></h3><p>用一个能在普通电脑上运行的两层小模型，分别从头计算和接着旧状态计算，核对同一道题的完整分数。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/623/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=3" target="_blank" rel="noopener noreferrer">B 站 P3 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/623.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-623-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-623">笔记本输出</a><a href="../labs/AI-Infra-623-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-623.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-624">
+<div class="number">624<small>05:24</small></div>
+<div class="text"><h3><a href="../classrooms/624/index.html">滑动窗口丢掉了哪条早期证据</a></h3><p>用同一个问题对照完整手册和截短手册，确认窗口边界、证据位置和最后的分数变化。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/624/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=4" target="_blank" rel="noopener noreferrer">B 站 P4 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/624.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-624-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-624">笔记本输出</a><a href="../labs/AI-Infra-624-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-624.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-625">
+<div class="number">625<small>05:20</small></div>
+<div class="text"><h3><a href="../classrooms/625/index.html">改变手册开头，找出可复用边界</a></h3><p>用四次编辑找出连续相同的开头，把这个长度对齐到八个位置一块的边界。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/625/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=5" target="_blank" rel="noopener noreferrer">B 站 P5 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/625.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-625-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-625">笔记本输出</a><a href="../labs/AI-Infra-625-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-625.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g2"><div class="unit">单元 02　 /　 第 626–630 课</div>
+<h2>搭出两级缓存</h2><p>给缓存块登记模型和位置　·　缓存从内存写入磁盘要花多久　·　按真实访问记录回放冷热迁移　·　过早预取会抢谁的带宽　·　读回损坏块时切换到重算</p>
+<article id="lesson-626">
+<div class="number">626<small>05:19</small></div>
+<div class="text"><h3><a href="../classrooms/626/index.html">给缓存块登记模型和位置</a></h3><p>为一份缓存块建立可核对的身份，把工作区、模型、位置、历史前缀和存储格式连起来。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/626/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=6" target="_blank" rel="noopener noreferrer">B 站 P6 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/626.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-626-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-626">笔记本输出</a><a href="../labs/AI-Infra-626-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-626.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-627">
+<div class="number">627<small>05:26</small></div>
+<div class="text"><h3><a href="../classrooms/627/index.html">缓存从内存写入磁盘要花多久</a></h3><p>把写入、刷新、同步和读回分清楚，再用一组真实样本算出单块操作的中位时间。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/627/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=7" target="_blank" rel="noopener noreferrer">B 站 P7 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/627.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-627-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-627">笔记本输出</a><a href="../labs/AI-Infra-627-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-627.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-628">
+<div class="number">628<small>05:24</small></div>
+<div class="text"><h3><a href="../classrooms/628/index.html">按真实访问记录回放冷热迁移</a></h3><p>用真实执行产生的十二条块访问记录，复算内存命中、文件读入和最近最少使用的淘汰顺序。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/628/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=8" target="_blank" rel="noopener noreferrer">B 站 P8 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/628.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-628-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-628">笔记本输出</a><a href="../labs/AI-Infra-628-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-628.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-629">
+<div class="number">629<small>05:26</small></div>
+<div class="text"><h3><a href="../classrooms/629/index.html">过早预取会抢谁的带宽</a></h3><p>用一条不能中途抢占的传输通道，画出预取和紧急读取争用带宽时的等待过程。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/629/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=9" target="_blank" rel="noopener noreferrer">B 站 P9 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/629.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-629-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-629">笔记本输出</a><a href="../labs/AI-Infra-629-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-629.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-630">
+<div class="number">630<small>05:20</small></div>
+<div class="text"><h3><a href="../classrooms/630/index.html">读回损坏块时切换到重算</a></h3><p>在临时副本里改动一个字节，验证程序能拒收坏块、保留连续的好前缀并恢复正确分数。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/630/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=10" target="_blank" rel="noopener noreferrer">B 站 P10 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/630.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-630-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-630">笔记本输出</a><a href="../labs/AI-Infra-630-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-630.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g3"><div class="unit">单元 03　 /　 第 631–635 课</div>
+<h2>拆开两个进程</h2><p>预填充进程该交出哪些内容　·　把KV块交给另一个解码进程　·　核对传输前后下一个词元的分数　·　部分块没到齐时怎样等与退　·　慢接收方如何拖住发送端</p>
+<article id="lesson-631">
+<div class="number">631<small>05:25</small></div>
+<div class="text"><h3><a href="../classrooms/631/index.html">预填充进程该交出哪些内容</a></h3><p>把读取手册的预填充阶段和继续计算的解码阶段分开，给交接双方约定一张能查错的清单。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/631/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=11" target="_blank" rel="noopener noreferrer">B 站 P11 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/631.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-631-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-631">笔记本输出</a><a href="../labs/AI-Infra-631-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-631.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-632">
+<div class="number">632<small>05:37</small></div>
+<div class="text"><h3><a href="../classrooms/632/index.html">把 KV 块交给另一个解码进程</a></h3><p>启动独立的预填充和解码进程，通过本机单向管道传递八块实际状态，核对接收顺序和字节数。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/632/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=12" target="_blank" rel="noopener noreferrer">B 站 P12 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/632.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-632-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-632">笔记本输出</a><a href="../labs/AI-Infra-632-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-632.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-633">
+<div class="number">633<small>05:24</small></div>
+<div class="text"><h3><a href="../classrooms/633/index.html">核对传输前后下一个词元的分数</a></h3><p>固定同一道问题，把接收端算出的三个分数与从头重算逐项比较，再验证这套检查能不能捕捉人为偏差。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/633/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=13" target="_blank" rel="noopener noreferrer">B 站 P13 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/633.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-633-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-633">笔记本输出</a><a href="../labs/AI-Infra-633-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-633.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-634">
+<div class="number">634<small>05:13</small></div>
+<div class="text"><h3><a href="../classrooms/634/index.html">部分块没到齐时怎样等与退</a></h3><p>演练一次中间缺块的交接，从接收列表找出连续前缀，分清等待、结束和重算三种动作。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/634/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=14" target="_blank" rel="noopener noreferrer">B 站 P14 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/634.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-634-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-634">笔记本输出</a><a href="../labs/AI-Infra-634-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-634.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-635">
+<div class="number">635<small>05:26</small></div>
+<div class="text"><h3><a href="../classrooms/635/index.html">慢接收方如何拖住发送端</a></h3><p>给接收进程加一点延迟，记录有界队列怎样把等待传回发送端，再区分入队和真正消费完成。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/635/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=15" target="_blank" rel="noopener noreferrer">B 站 P15 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/635.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-635-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-635">笔记本输出</a><a href="../labs/AI-Infra-635-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-635.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g4"><div class="unit">单元 04　 /　 第 636–640 课</div>
+<h2>决定何时值得搬</h2><p>实测本机复制和小模型重算　·　分开统计首字与后续词元等待　·　用参数估算远端链路的分界点　·　换模型版本验证旧缓存全部失效　·　第三十二季综合实战</p>
+<article id="lesson-636">
+<div class="number">636<small>05:31</small></div>
+<div class="text"><h3><a href="../classrooms/636/index.html">实测本机复制和小模型重算</a></h3><p>把纯内存复制、逐块核验和从原文重算分开计时，找出每个数字真正覆盖的操作。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/636/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=16" target="_blank" rel="noopener noreferrer">B 站 P16 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/636.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-636-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-636">笔记本输出</a><a href="../labs/AI-Infra-636-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-636.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-637">
+<div class="number">637<small>05:28</small></div>
+<div class="text"><h3><a href="../classrooms/637/index.html">分开统计首字与后续词元等待</a></h3><p>记录第一组分数就绪的时间，再把后面四次增量计算逐段拆开，核对时间线。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/637/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=17" target="_blank" rel="noopener noreferrer">B 站 P17 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/637.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-637-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-637">笔记本输出</a><a href="../labs/AI-Infra-637-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-637.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-638">
+<div class="number">638<small>05:25</small></div>
+<div class="text"><h3><a href="../classrooms/638/index.html">用参数估算远端链路的分界点</a></h3><p>用固定开销、有效带宽和重算时间建立一个串行估算，求出两条路径刚好打平的位置。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/638/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=18" target="_blank" rel="noopener noreferrer">B 站 P18 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/638.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-638-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-638">笔记本输出</a><a href="../labs/AI-Infra-638-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-638.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-639">
+<div class="number">639<small>05:33</small></div>
+<div class="text"><h3><a href="../classrooms/639/index.html">换模型版本，验证旧缓存全部失效</a></h3><p>让两版模型分别生成状态，验证旧块失效、错误混用的分数偏差和切回原版后的恢复。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/639/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=19" target="_blank" rel="noopener noreferrer">B 站 P19 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/639.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-639-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-639">笔记本输出</a><a href="../labs/AI-Infra-639-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-639.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-640">
+<div class="number">640<small>05:39</small></div>
+<div class="text"><h3><a href="../classrooms/640/index.html">为长手册选缓存与重算策略</a></h3><p>把内容、版本、完整性和等待预算合成一次可复查的决定，用六种情况验收缓存策略。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/640/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1qWSLz1Epr/?p=20" target="_blank" rel="noopener noreferrer">B 站 P20 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/640.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-640-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-640">笔记本输出</a><a href="../labs/AI-Infra-640-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-640.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="results" class="report"><div id="report32"><div class="unit">第 640 课　 /　综合实战</div>
+<h2>为长手册选缓存与重算策略</h2><p>把内容、版本、完整性和等待预算合成一次可复查的决定，用六种情况验收缓存策略。</p>
+<a href="../classrooms/640/index.html">进入结课实验 →</a><a href="结课验收台.html">试一试结课验收台 →</a></div></section>
+
+<footer>橘猫AI实验室　·　AI Infra 第三十二季　·　含 AI 辅助制作内容 <a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>

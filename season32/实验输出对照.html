@@ -1,0 +1,618 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第三十二季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第三十二季目录</a>
+<h1>实验输出对照</h1>
+<p>这里对照 20 课的 100 格 Python 算例。先运行对应笔记本，再展开代码。完整实验条件请阅读配套工程指南。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-621">第 621 课　把一本手册变成多轮请求</option><option value="lesson-622">第 622 课　按层和词元核算KV大小</option><option value="lesson-623">第 623 课　用小模型比较缓存与重算的输出</option><option value="lesson-624">第 624 课　滑动窗口丢掉了哪条早期证据</option><option value="lesson-625">第 625 课　改变手册开头找出可复用边界</option><option value="lesson-626">第 626 课　给缓存块登记模型和位置</option><option value="lesson-627">第 627 课　缓存从内存写入磁盘要花多久</option><option value="lesson-628">第 628 课　按真实访问记录回放冷热迁移</option><option value="lesson-629">第 629 课　过早预取会抢谁的带宽</option><option value="lesson-630">第 630 课　读回损坏块时切换到重算</option><option value="lesson-631">第 631 课　预填充进程该交出哪些内容</option><option value="lesson-632">第 632 课　把KV块交给另一个解码进程</option><option value="lesson-633">第 633 课　核对传输前后下一个词元的分数</option><option value="lesson-634">第 634 课　部分块没到齐时怎样等与退</option><option value="lesson-635">第 635 课　慢接收方如何拖住发送端</option><option value="lesson-636">第 636 课　实测本机复制和小模型重算</option><option value="lesson-637">第 637 课　分开统计首字与后续词元等待</option><option value="lesson-638">第 638 课　用参数估算远端链路的分界点</option><option value="lesson-639">第 639 课　换模型版本验证旧缓存全部失效</option><option value="lesson-640">第 640 课　第三十二季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-621"><div class="eyebrow">第 621 课　把一本手册变成多轮请求</div><h2>把一本手册变成多轮请求</h2><p>搭一份能逐字核对的短手册，追踪三轮请求，把重复出现的输入和本轮新增的内容分开记账。</p><a href="../classrooms/621/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-621-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先做一本能数清的手册</h3><details><summary>查看第 1 格代码</summary><pre class="code">page=&quot;本馆失物在东门。&quot;
+print(len(page))
+print(page.index(&quot;东&quot;))</pre></details><pre>8
+5</pre><p><strong>随堂题解析</strong>　删掉的是后面的标点，东字前面的五个字符没有变化。</p></section>
+<section><h3><b>02</b>把八页接成一行</h3><details><summary>查看第 2 格代码</summary><pre class="code">pages=[8]*8
+print(sum(pages))
+print([sum(pages[:i]) for i in range(4)])</pre></details><pre>64
+[0, 8, 16, 24]</pre><p><strong>随堂题解析</strong>　八页中间有七道缝，只新增七个位置，最后一页后面没有再加换行。</p></section>
+<section><h3><b>03</b>把第一轮答案带回来</h3><details><summary>查看第 3 格代码</summary><pre class="code">base=64
+first=&quot;去哪？&quot;
+answer=&quot;东&quot;
+second=&quot;失物去哪领？&quot;
+print(base+len(first))
+print(base+len(first+answer+second))</pre></details><pre>67
+74</pre><p><strong>随堂题解析</strong>　先补上回答里的东，再追加六个问题字符，才能恢复同一条输入序列。</p></section>
+<section><h3><b>04</b>别把送入总量当成增量</h3><details><summary>查看第 4 格代码</summary><pre class="code">sent=[67,74,79]
+print(sum(sent))
+new=[67,1+6,1+4]
+print(sum(new))
+print(sum(sent)-sum(new))</pre></details><pre>220
+79
+141</pre><p><strong>随堂题解析</strong>　全量总和减去增量总和才是重复工作量，不能把两项直接相加。</p></section>
+<section><h3><b>05</b>把计数和速度分开</h3><details><summary>查看第 5 格代码</summary><pre class="code">full=220
+cached=79
+print(round(full/cached,2))
+print(round(100*(full-cached)/full,1))</pre></details><pre>2.78
+64.1</pre><p><strong>随堂题解析</strong>　每个位置涉及的历史长度不同，读取旧状态和搬运缓存也需要时间。</p></section>
+</article>
+<article id="lesson-622"><div class="eyebrow">第 622 课　按层和词元核算KV大小</div><h2>按层和词元核算 KV 大小</h2><p>从一个词元的一层开始，算出键和值占用的空间，再和实际打包后的文件核对。</p><a href="../classrooms/622/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-622-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先看一把钥匙和一份内容</h3><details><summary>查看第 1 格代码</summary><pre class="code">key=[1,0,0,1]
+value=[1,0,0.2,0]
+print(len(key),len(value))
+print(len(key)+len(value))</pre></details><pre>4 4
+8</pre><p><strong>随堂题解析</strong>　一个键加一个值，两排宽度相同，都要计入，查询向量没有另外留存。</p></section>
+<section><h3><b>02</b>从一层扩展到两层</h3><details><summary>查看第 2 格代码</summary><pre class="code">layers,heads,width=2,1,4
+elements=2*layers*heads*width
+print(elements)
+print(elements*8)</pre></details><pre>16
+128</pre><p><strong>随堂题解析</strong>　元素总数仍是十六，乘四就得到六十四字节，打包格式也必须随之调整。</p></section>
+<section><h3><b>03</b>用程序量一次净载荷</h3><details><summary>查看第 3 格代码</summary><pre class="code">import struct
+row=struct.Struct(&quot;&lt;16d&quot;)
+raw=row.pack(*([0.0]*16))
+print(row.size,len(raw))</pre></details><pre>128 128</pre><p><strong>随堂题解析</strong>　这种表示逐个写定长浮点数，数值大小不会改变每个元素的字节数。</p></section>
+<section><h3><b>04</b>从一个块到一整本手册</h3><details><summary>查看第 4 格代码</summary><pre class="code">one=128
+block=one*8
+full=block*8
+print(block,full)
+print(full//1024)</pre></details><pre>1024 8192
+8</pre><p><strong>随堂题解析</strong>　块数变成四个，单块容量翻倍，总位置数没有变。</p></section>
+<section><h3><b>05</b>换一套尺寸做预算</h3><details><summary>查看第 5 格代码</summary><pre class="code">layers,heads,width=32,8,128
+one=2*layers*heads*width*2
+tokens=8192
+print(one//1024)
+print(one*tokens//2**20)</pre></details><pre>128
+1024</pre><p><strong>随堂题解析</strong>　一半层数贡献原来的一半，另一半层数只贡献原来的四分之一，两项相加得到四分之三。</p></section>
+</article>
+<article id="lesson-623"><div class="eyebrow">第 623 课　用小模型比较缓存与重算的输出</div><h2>用小模型比较缓存与重算的输出</h2><p>用一个能在普通电脑上运行的两层小模型，分别从头计算和接着旧状态计算，核对同一道题的完整分数。</p><a href="../classrooms/623/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-623-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>拿同一句话做对照</h3><details><summary>查看第 1 格代码</summary><pre class="code">manual=64
+suffix=&quot;失物去哪领？&quot;
+print(len(suffix))
+print(manual+len(suffix))</pre></details><pre>6
+70</pre><p><strong>随堂题解析</strong>　问号本身会改变查询，先控制住输入，才能把后续差异归到缓存处理上。</p></section>
+<section><h3><b>02</b>理解新问题怎样读历史</h3><details><summary>查看第 2 格代码</summary><pre class="code">from math import exp
+scores=[0,2,0]
+a=[exp(x-max(scores)) for x in scores]
+weights=[x/sum(a) for x in a]
+print([round(x,3) for x in weights])</pre></details><pre>[0.107, 0.787, 0.107]</pre><p><strong>随堂题解析</strong>　每项和最大值之间的差没有变，减过最大值后得到同一组三个数。</p></section>
+<section><h3><b>03</b>查清追加的位置</h3><details><summary>查看第 3 格代码</summary><pre class="code">old=list(range(64))
+new=list(range(len(old),len(old)+6))
+print(new[0],new[-1])
+print(len(set(old+new)))</pre></details><pre>64 69
+70</pre><p><strong>随堂题解析</strong>　从零起算，最后一个已处理位置是六十三，下一枚正好用六十四。</p></section>
+<section><h3><b>04</b>比较所有输出项</h3><details><summary>查看第 4 格代码</summary><pre class="code">full=[1.310216,0.0,0.2]
+reuse=[1.310216,0.0,0.2]
+print(len(full)==len(reuse))
+gap=[abs(x-y) for x,y in zip(full,reuse)]
+print(max(gap))</pre></details><pre>True
+0.0</pre><p><strong>随堂题解析</strong>　按位置配对会在较短的列表结束时停下，只做减法可能遗漏另一端多出来的分数。</p></section>
+<section><h3><b>05</b>给对照故意添一点错</h3><details><summary>查看第 5 格代码</summary><pre class="code">a=[1.31,0.0,0.2]
+b=[1.30,0.0,0.2]
+print(a.index(max(a))==b.index(max(b)))
+print(round(abs(a[0]-b[0]),3))</pre></details><pre>True
+0.01</pre><p><strong>随堂题解析</strong>　去向只表示最高项的位置，分数变化小的时候，输出名字可能一直不变。</p></section>
+</article>
+<article id="lesson-624"><div class="eyebrow">第 624 课　滑动窗口丢掉了哪条早期证据</div><h2>滑动窗口丢掉了哪条早期证据</h2><p>用同一个问题对照完整手册和截短手册，确认窗口边界、证据位置和最后的分数变化。</p><a href="../classrooms/624/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-624-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先给证据做定位</h3><details><summary>查看第 1 格代码</summary><pre class="code">page=&quot;本馆失物在东门。&quot;
+index=page.index(&quot;东&quot;)
+print(index,index+1)
+print(page[index:index+2])</pre></details><pre>5 6
+东门</pre><p><strong>随堂题解析</strong>　门可以指任意方向，当前样本真正区分东西的是前面那个字。</p></section>
+<section><h3><b>02</b>画出保留区间</h3><details><summary>查看第 2 格代码</summary><pre class="code">total,width=64,16
+start=total-width
+print(start,total-1)
+print(start&lt;=5&lt;total)</pre></details><pre>48 63
+False</pre><p><strong>随堂题解析</strong>　这次先截短手册再追加问题，问题的六个位置另算，所以送入这条路径的是二十二个位置。</p></section>
+<section><h3><b>03</b>找到刚好看见答案的宽度</h3><details><summary>查看第 3 格代码</summary><pre class="code">for width in [16,58,59,64]:
+    start=64-width
+    print(width,start&lt;=5)</pre></details><pre>16 False
+58 False
+59 True
+64 True</pre><p><strong>随堂题解析</strong>　编号从五到六十三，两端都算进去就是五十九个位置，少一个就丢掉东字。</p></section>
+<section><h3><b>04</b>对照模型的选择</h3><details><summary>查看第 4 格代码</summary><pre class="code">names=[&quot;东&quot;,&quot;西&quot;,&quot;待查&quot;]
+scores=[[1.310216,0,0.2],[0,0,0.2]]
+for row in scores:
+    print(names[row.index(max(row))])</pre></details><pre>东
+待查</pre><p><strong>随堂题解析</strong>　待查两次都是零点二，失去方向线索以后，两个方向的分数都比它低。</p></section>
+<section><h3><b>05</b>给短窗口准备补救</h3><details><summary>查看第 5 格代码</summary><pre class="code">early={5,6}
+tail=set(range(48,64))
+kept=tail.union(early)
+print(len(kept),early&lt;=kept)</pre></details><pre>18 True</pre><p><strong>随堂题解析</strong>　位置集合只能证明证据留下来了，前文依赖和位置编码是否匹配还需要单独检查。</p></section>
+</article>
+<article id="lesson-625"><div class="eyebrow">第 625 课　改变手册开头找出可复用边界</div><h2>改变手册开头，找出可复用边界</h2><p>用四次编辑找出连续相同的开头，把这个长度对齐到八个位置一块的边界。</p><a href="../classrooms/625/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-625-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>找出第一处不同</h3><details><summary>查看第 1 格代码</summary><pre class="code">old=&quot;本馆失物在东门。&quot;
+new=old.replace(&quot;东&quot;,&quot;西&quot;)
+for i,(a,b) in enumerate(zip(old,new)):
+    if a!=b:
+        print(i,a,b)
+        break</pre></details><pre>5 东 西</pre><p><strong>随堂题解析</strong>　旧手册的六十四个位置都相同，新增字符在旧输入里没有对应位置。</p></section>
+<section><h3><b>02</b>按完整块向下取整</h3><details><summary>查看第 2 格代码</summary><pre class="code">for common in [5,20,63,64]:
+    blocks=common//8
+    print(common,blocks,blocks*8)</pre></details><pre>5 0 0
+20 2 16
+63 7 56
+64 8 64</pre><p><strong>随堂题解析</strong>　前两块覆盖十六个位置，剩下四个相同位置跟改动点同处一块，按这套规则一起重算。</p></section>
+<section><h3><b>03</b>为什么后面相同也要小心</h3><details><summary>查看第 3 格代码</summary><pre class="code">old=[&quot;东门&quot;,&quot;球具&quot;,&quot;周末&quot;]
+new=[&quot;西门&quot;,&quot;球具&quot;,&quot;周末&quot;]
+print(old[2]==new[2])
+print(old[:3]==new[:3])</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　较高层的状态可能依赖此前所有可见内容，早期改动会影响后面同字的位置。</p></section>
+<section><h3><b>04</b>比较块边缘的两次编辑</h3><details><summary>查看第 4 格代码</summary><pre class="code">for pos in [7,8,9]:
+    start=(pos//8)*8
+    print(pos,start,64-start)</pre></details><pre>7 0 64
+8 8 56
+9 8 56</pre><p><strong>随堂题解析</strong>　两次改动都在第二块内，只有第一块可以完整复用。</p></section>
+<section><h3><b>05</b>把决定写进交班记录</h3><details><summary>查看第 5 格代码</summary><pre class="code">common=63
+keep=common//8*8
+print(&quot;复用&quot;,keep)
+print(&quot;重算&quot;,64-keep)
+print(&quot;相同但重算&quot;,common-keep)</pre></details><pre>复用 56
+重算 8
+相同但重算 7</pre><p><strong>随堂题解析</strong>　同样改一个字，发生在开头和末尾，能够安全保留的完整前缀可能完全不同。</p></section>
+</article>
+<article id="lesson-626"><div class="eyebrow">第 626 课　给缓存块登记模型和位置</div><h2>给缓存块登记模型和位置</h2><p>为一份缓存块建立可核对的身份，把工作区、模型、位置、历史前缀和存储格式连起来。</p><a href="../classrooms/626/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-626-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>块号要带上范围</h3><details><summary>查看第 1 格代码</summary><pre class="code">east=(&quot;东馆&quot;,0)
+west=(&quot;西馆&quot;,0)
+print(east[1]==west[1])
+print(east==west)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　工作区属于身份的一部分，另一范围的块要按未命中处理。</p></section>
+<section><h3><b>02</b>明确哪里开始哪里结束</h3><details><summary>查看第 2 格代码</summary><pre class="code">for block in [0,1,7]:
+    start=block*8
+    end=start+8
+    print(block,start,end)</pre></details><pre>0 0 8
+1 8 16
+7 56 64</pre><p><strong>随堂题解析</strong>　右边界十六不在这一块里，实际最后一个位置要减一。</p></section>
+<section><h3><b>03</b>让前缀参与核对</h3><details><summary>查看第 3 格代码</summary><pre class="code">from hashlib import sha256
+def mark(s):
+    return sha256(s.encode()).hexdigest()
+a,b=&quot;东门球具&quot;,&quot;西门球具&quot;
+print(mark(a[2:])==mark(b[2:]))
+print(mark(a)==mark(b))</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　高层状态可能已经读取过前文，当前局部内容相同也不能保证状态一致。</p></section>
+<section><h3><b>04</b>登记模型和排列方式</h3><details><summary>查看第 4 格代码</summary><pre class="code">base=(&quot;v1&quot;,&quot;char&quot;,&quot;fp64&quot;,8)
+other=(&quot;v2&quot;,&quot;char&quot;,&quot;fp64&quot;,8)
+print(base==other)
+print(base[2:]==other[2:])</pre></details><pre>False
+True</pre><p><strong>随堂题解析</strong>　文件长度检查不到参数变化，必须先匹配生成缓存时的模型版本。</p></section>
+<section><h3><b>05</b>看看块头花了多少空间</h3><details><summary>查看第 5 格代码</summary><pre class="code">body=8*128
+total=1311
+header=total-body
+print(header)
+print(round(100*header/total,1))</pre></details><pre>287
+21.9</pre><p><strong>随堂题解析</strong>　字段、序列化方式和位置编号都会改变头部长度，本课数字只对应当前编码。</p></section>
+</article>
+<article id="lesson-627"><div class="eyebrow">第 627 课　缓存从内存写入磁盘要花多久</div><h2>缓存从内存写入磁盘要花多久</h2><p>把写入、刷新、同步和读回分清楚，再用一组真实样本算出单块操作的中位时间。</p><a href="../classrooms/627/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-627-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先核对写进去多少</h3><details><summary>查看第 1 格代码</summary><pre class="code">body=1024
+meta=287
+print(body+meta)
+print((body+meta)*11)</pre></details><pre>1311
+14421</pre><p><strong>随堂题解析</strong>　每轮都从头写入同样长的一帧，覆盖次数增加的是累计提交量。</p></section>
+<section><h3><b>02</b>给计时器选终点</h3><details><summary>查看第 2 格代码</summary><pre class="code">events=[0,12,17,315,342]
+print(events[1]-events[0])
+print(events[-1]-events[0])
+print(events[3]-events[2])</pre></details><pre>12
+342
+298</pre><p><strong>随堂题解析</strong>　不同终点包含的工作不一样，刷新、同步和关闭都要明确记在计时范围里。</p></section>
+<section><h3><b>03</b>从原始记录取中间值</h3><details><summary>查看第 3 格代码</summary><pre class="code">from statistics import median
+ns=[340000,180000,360000,310000,920000]
+print(sorted(ns))
+print(median(ns)/1000)</pre></details><pre>[180000, 310000, 340000, 360000, 920000]
+340.0</pre><p><strong>随堂题解析</strong>　中间那条前后各有五个样本，所以排第六。</p></section>
+<section><h3><b>04</b>把写入和读回放在一起</h3><details><summary>查看第 4 格代码</summary><pre class="code">write,read=338.885,43.888
+print(round(write-read,3))
+print(round(write/read,2))</pre></details><pre>294.997
+7.72</pre><p><strong>随堂题解析</strong>　实验没有清理操作系统的页面缓存，刚写入的内容可能仍在内存中。</p></section>
+<section><h3><b>05</b>给复测结果留一个位置</h3><details><summary>查看第 5 格代码</summary><pre class="code">first,again=338.885,567.445
+print(round(again-first,3))
+print(round(again/first,2))</pre></details><pre>228.56
+1.67</pre><p><strong>随堂题解析</strong>　两次短测量没有隔离其他负载，还不足以单独归因到存储设备。</p></section>
+</article>
+<article id="lesson-628"><div class="eyebrow">第 628 课　按真实访问记录回放冷热迁移</div><h2>按真实访问记录回放冷热迁移</h2><p>用真实执行产生的十二条块访问记录，复算内存命中、文件读入和最近最少使用的淘汰顺序。</p><a href="../classrooms/628/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-628-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把请求拆成块访问</h3><details><summary>查看第 1 格代码</summary><pre class="code">lengths=[8,16,24,16,32]
+trace=[]
+for n in lengths:
+    trace.extend(range(n//8))
+print(trace)
+print(len(trace))</pre></details><pre>[0, 0, 1, 0, 1, 2, 0, 1, 0, 1, 2, 3]
+12</pre><p><strong>随堂题解析</strong>　先后请求的是五条长度记录，其中十六出现两次，一个请求可以访问多个块。</p></section>
+<section><h3><b>02</b>画一张最近使用顺序表</h3><details><summary>查看第 2 格代码</summary><pre class="code">from collections import OrderedDict
+hot=OrderedDict()
+for i in [0,0,1,0,1]:
+    hot.pop(i,None)
+    hot[i]=True
+    print(list(hot))</pre></details><pre>[0]
+[0]
+[0, 1]
+[1, 0]
+[0, 1]</pre><p><strong>随堂题解析</strong>　第五次刚读过一号，零号排在较旧的一端，二号此时还没出现。</p></section>
+<section><h3><b>03</b>当第三块挤进来</h3><details><summary>查看第 3 格代码</summary><pre class="code">hot=[0,1]
+hot.append(2)
+victim=hot.pop(0)
+print(victim,hot)
+print(0 in hot)</pre></details><pre>0 [1, 2]
+False</pre><p><strong>随堂题解析</strong>　第六次已经把零号淘汰，但文件原件还在，读回后再做校验即可。</p></section>
+<section><h3><b>04</b>核对十二次访问的账</h3><details><summary>查看第 4 格代码</summary><pre class="code">events=&quot;FRFRRFFFRRFF&quot;
+hits=events.count(&quot;R&quot;)
+print(hits,events.count(&quot;F&quot;))
+print(round(100*hits/len(events),1))</pre></details><pre>5 7
+41.7</pre><p><strong>随堂题解析</strong>　程序打开文件时系统可能已有页面副本，软件层路径和物理设备访问要分开记录。</p></section>
+<section><h3><b>05</b>用同一条记录换容量</h3><details><summary>查看第 5 格代码</summary><pre class="code">counts=[1,5,8,8]
+for size,hits in enumerate(counts,1):
+    print(size,hits,12-hits)</pre></details><pre>1 1 11
+2 5 7
+3 8 4
+4 8 4</pre><p><strong>随堂题解析</strong>　命中从五次增加到八次，文件路径则从七次减到四次，差值都是三。</p></section>
+</article>
+<article id="lesson-629"><div class="eyebrow">第 629 课　过早预取会抢谁的带宽</div><h2>过早预取会抢谁的带宽</h2><p>用一条不能中途抢占的传输通道，画出预取和紧急读取争用带宽时的等待过程。</p><a href="../classrooms/629/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-629-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先算没有预取的基准</h3><details><summary>查看第 1 格代码</summary><pre class="code">arrive=2
+service=3
+finish=arrive+service
+print(finish,finish-arrive)</pre></details><pre>5 3</pre><p><strong>随堂题解析</strong>　顾客从第二毫秒才开始等，用完成时刻五减去到达时刻二即可。</p></section>
+<section><h3><b>02</b>把提前读取放进空档</h3><details><summary>查看第 2 格代码</summary><pre class="code">for prefetch in [0,1,2]:
+    start=max(2,prefetch)
+    print(prefetch,start,start+3)</pre></details><pre>0 2 5
+1 2 5
+2 2 5</pre><p><strong>随堂题解析</strong>　在这个假设里预取恰好赶在顾客到达时结束，交接没有额外成本。</p></section>
+<section><h3><b>03</b>算出超出空档的部分</h3><details><summary>查看第 3 格代码</summary><pre class="code">for prefetch in [1,5,12]:
+    queue=max(0,prefetch-2)
+    print(prefetch,queue,queue+3)</pre></details><pre>1 0 3
+5 3 6
+12 10 13</pre><p><strong>随堂题解析</strong>　两次排队分别用三和十毫秒，自身处理时间一样，相减后多等了七毫秒。</p></section>
+<section><h3><b>04</b>试一试切成小块</h3><details><summary>查看第 4 格代码</summary><pre class="code">urgent=2
+for granularity in [1,3,5]:
+    stop=-(-urgent//granularity)*granularity
+    print(granularity,stop,stop-urgent)</pre></details><pre>1 2 0
+3 3 1
+5 5 3</pre><p><strong>随堂题解析</strong>　第一小块到第三毫秒完成，这时程序第一次可以为紧急任务让出通道。</p></section>
+<section><h3><b>05</b>给预取算一笔净收益</h3><details><summary>查看第 5 格代码</summary><pre class="code">cost=3
+saving=5
+for chance in [0.2,0.6,0.8]:
+    print(round(chance*saving-cost,2))</pre></details><pre>-2.0
+0.0
+1.0</pre><p><strong>随堂题解析</strong>　平均收益描述很多次请求的总体代价，当前顾客能否按时拿到数据还要单独判断。</p></section>
+</article>
+<article id="lesson-630"><div class="eyebrow">第 630 课　读回损坏块时切换到重算</div><h2>读回损坏块时切换到重算</h2><p>在临时副本里改动一个字节，验证程序能拒收坏块、保留连续的好前缀并恢复正确分数。</p><a href="../classrooms/630/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-630-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>长度相同也可能读错</h3><details><summary>查看第 1 格代码</summary><pre class="code">a=bytes([12,28,40,53])
+b=bytearray(a)
+b[2]^=1
+print(len(a)==len(b))
+print(list(b))</pre></details><pre>True
+[12, 28, 41, 53]</pre><p><strong>随堂题解析</strong>　这次变化只改了一个字节里的数值，既没有多写也没有少写。</p></section>
+<section><h3><b>02</b>把读回值跟原记录核对</h3><details><summary>查看第 2 格代码</summary><pre class="code">from hashlib import sha256
+original=b&quot;east&quot;
+expected=sha256(original).digest()
+for read in [b&quot;east&quot;,b&quot;East&quot;]:
+    print(sha256(read).digest()==expected)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　读取路径应先停止使用不匹配的内容，再查找可信副本或者从原输入重新计算。</p></section>
+<section><h3><b>03</b>只保留连续的好块</h3><details><summary>查看第 3 格代码</summary><pre class="code">good=[True,True,False,True,True]
+prefix=0
+for ok in good:
+    if not ok:break
+    prefix+=1
+print(prefix,prefix*8)</pre></details><pre>2 16</pre><p><strong>随堂题解析</strong>　前缀必须连续，后面的块即使单独有效，也不能直接跳过缺口接上当前计算。</p></section>
+<section><h3><b>04</b>从原始手册补齐后缀</h3><details><summary>查看第 4 格代码</summary><pre class="code">prefix=2*8
+whole=64
+redo=list(range(prefix,whole))
+print(redo[0],redo[-1],len(redo))</pre></details><pre>16 63 48</pre><p><strong>随堂题解析</strong>　最后一块之前已有七个好块，覆盖五十六个位置，剩下八个位置需要重建。</p></section>
+<section><h3><b>05</b>确认恢复的是同一个计算</h3><details><summary>查看第 5 格代码</summary><pre class="code">ref=[1.310216,0,0.2]
+got=[1.310216,0,0.2]
+assert len(ref)==len(got)==3
+print(max(abs(a-b) for a,b in zip(ref,got)))</pre></details><pre>0.0</pre><p><strong>随堂题解析</strong>　恢复测试既要有错误被拦截的证据，也要有正确结果重新出现的证据。</p></section>
+</article>
+<article id="lesson-631"><div class="eyebrow">第 631 课　预填充进程该交出哪些内容</div><h2>预填充进程该交出哪些内容</h2><p>把读取手册的预填充阶段和继续计算的解码阶段分开，给交接双方约定一张能查错的清单。</p><a href="../classrooms/631/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-631-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先把责任分开</h3><details><summary>查看第 1 格代码</summary><pre class="code">prefix=&quot;本馆失物在东门。&quot;
+suffix=&quot;失物去哪领？&quot;
+print(len(prefix),len(suffix))
+print(len(prefix+suffix))</pre></details><pre>8 6
+14</pre><p><strong>随堂题解析</strong>　我们把边界定在手册末尾，接收端负责追加问题，再给出下一步的分数。</p></section>
+<section><h3><b>02</b>用一张控制表解释状态</h3><details><summary>查看第 2 格代码</summary><pre class="code">plan=dict(blocks=8,width=8,next_pos=64)
+end=plan[&quot;blocks&quot;]*plan[&quot;width&quot;]
+print(end,plan[&quot;next_pos&quot;]==end)</pre></details><pre>64 True</pre><p><strong>随堂题解析</strong>　七乘八再加二才是实际长度，尾块没用到的空间不能算进历史。</p></section>
+<section><h3><b>03</b>核对每层怎样排列</h3><details><summary>查看第 3 格代码</summary><pre class="code">layout=(2,2,1,4)
+from math import prod
+print(prod(layout))
+print(prod(layout)*8*8)</pre></details><pre>16
+1024</pre><p><strong>随堂题解析</strong>　两种不同排列可以占用相同字节数，解码端必须按原约定读取每个轴和元素。</p></section>
+<section><h3><b>04</b>把每一帧的额外信息算进去</h3><details><summary>查看第 4 格代码</summary><pre class="code">frames=[1311,1312]+[1313]*6
+print(sum(frames))
+print(sum(frames)-8*1024)</pre></details><pre>10501
+2309</pre><p><strong>随堂题解析</strong>　第二帧多一个字节，后六帧每帧多两个，总计多十三个。</p></section>
+<section><h3><b>05</b>写明接收齐全的条件</h3><details><summary>查看第 5 格代码</summary><pre class="code">need=set(range(8))
+got=[0,1,2,3,4,5,6,6]
+print(len(got)==8)
+print(sorted(need-set(got)))</pre></details><pre>True
+[7]</pre><p><strong>随堂题解析</strong>　同一帧重复到达可能掩盖缺块，长度相同也可能隐藏错误内容。</p></section>
+</article>
+<article id="lesson-632"><div class="eyebrow">第 632 课　把KV块交给另一个解码进程</div><h2>把 KV 块交给另一个解码进程</h2><p>启动独立的预填充和解码进程，通过本机单向管道传递八块实际状态，核对接收顺序和字节数。</p><a href="../classrooms/632/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-632-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>画出两个端点</h3><details><summary>查看第 1 格代码</summary><pre class="code">roles={&quot;send&quot;:&quot;预填充&quot;,&quot;recv&quot;:&quot;解码&quot;}
+print(roles[&quot;send&quot;])
+print(roles[&quot;recv&quot;])</pre></details><pre>预填充
+解码</pre><p><strong>随堂题解析</strong>　父进程协调启动和收集结果，预填充与解码分别在两个工作进程里运行。</p></section>
+<section><h3><b>02</b>先在一个程序里试通管道</h3><details><summary>查看第 2 格代码</summary><pre class="code">from multiprocessing import Pipe
+recv,send=Pipe(duplex=False)
+send.send_bytes(b&quot;KV&quot;)
+print(recv.recv_bytes())
+send.close()
+recv.close()</pre></details><pre>b&#x27;KV&#x27;</pre><p><strong>随堂题解析</strong>　两个端点可以放在同一进程里，跨进程实验还要有各自独立运行的工作程序。</p></section>
+<section><h3><b>03</b>把序号放在最前面</h3><details><summary>查看第 3 格代码</summary><pre class="code">i=3
+body=b&quot;data&quot;
+message=bytes([i])+body
+print(message[0])
+print(message[1:])</pre></details><pre>3
+b&#x27;data&#x27;</pre><p><strong>随堂题解析</strong>　最小值零，最大值二百五十五，两端都要计入，所以有二百五十六种。</p></section>
+<section><h3><b>04</b>把接收清单还原成原顺序</h3><details><summary>查看第 4 格代码</summary><pre class="code">arrived=[2,0,1]
+parts={i:[i*8,i*8+7] for i in arrived}
+for i in sorted(parts):
+    print(i,parts[i])</pre></details><pre>0 [0, 7]
+1 [8, 15]
+2 [16, 23]</pre><p><strong>随堂题解析</strong>　登记先后不改变它原本覆盖的词元范围，恢复时需要按位置连接。</p></section>
+<section><h3><b>05</b>核对真实传输量</h3><details><summary>查看第 5 格代码</summary><pre class="code">sizes=[1312,1313]+[1314]*6
+print(len(sizes),sum(sizes))
+print(sum(sizes)-10501)</pre></details><pre>8 10509
+8</pre><p><strong>随堂题解析</strong>　本实验只使用本机管道，这个总数来自发送消息长度，不含系统协议开销。</p></section>
+</article>
+<article id="lesson-633"><div class="eyebrow">第 633 课　核对传输前后下一个词元的分数</div><h2>核对传输前后下一个词元的分数</h2><p>固定同一道问题，把接收端算出的三个分数与从头重算逐项比较，再验证这套检查能不能捕捉人为偏差。</p><a href="../classrooms/633/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-633-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>对齐比较的那一步</h3><details><summary>查看第 1 格代码</summary><pre class="code">manual,question=64,6
+last=manual+question-1
+print(last,last+1)</pre></details><pre>69 70</pre><p><strong>随堂题解析</strong>　多处理一枚输入后，预测目标也会向后移动，先恢复到同一个时间点。</p></section>
+<section><h3><b>02</b>给三列写上名字</h3><details><summary>查看第 2 格代码</summary><pre class="code">names=[&quot;东&quot;,&quot;西&quot;,&quot;待查&quot;]
+scores=[1.310216,0.0,0.2]
+print(dict(zip(names,scores)))
+print(names[scores.index(max(scores))])</pre></details><pre>{&#x27;东&#x27;: 1.310216, &#x27;西&#x27;: 0.0, &#x27;待查&#x27;: 0.2}
+东</pre><p><strong>随堂题解析</strong>　第一列数值仍然最大，改变的是第一列对应的名字。</p></section>
+<section><h3><b>03</b>检查完整数值</h3><details><summary>查看第 3 格代码</summary><pre class="code">import math
+a=[1.310216,0.0,0.2]
+b=[1.310216,0.0,0.2]
+assert len(a)==len(b)==3
+assert all(map(math.isfinite,a+b))
+print(max(abs(x-y) for x,y in zip(a,b)))</pre></details><pre>0.0</pre><p><strong>随堂题解析</strong>　缺少的数值有可能正好是异常项，先保证两端都交出了完整的三个分数。</p></section>
+<section><h3><b>04</b>制造一次不会改答案的偏差</h3><details><summary>查看第 4 格代码</summary><pre class="code">a=[1.31,0,0.2]
+b=[1.31,0.01,0.2]
+print(a.index(max(a))==b.index(max(b)))
+print(max(abs(x-y) for x,y in zip(a,b)))</pre></details><pre>True
+0.01</pre><p><strong>随堂题解析</strong>　一次没赢的候选在下一道题里可能接近第一名，保留全量分数更容易发现迁移问题。</p></section>
+<section><h3><b>05</b>为另一种精度留出空间</h3><details><summary>查看第 5 格代码</summary><pre class="code">ref=1.31
+for error in [0,0.000001,0.01]:
+    bound=0.000001+0.00001*abs(ref)
+    print(error&lt;=bound)</pre></details><pre>True
+True
+False</pre><p><strong>随堂题解析</strong>　能识别已知错误是验收的一部分，门槛过宽就会失去检测能力。</p></section>
+</article>
+<article id="lesson-634"><div class="eyebrow">第 634 课　部分块没到齐时怎样等与退</div><h2>部分块没到齐时怎样等与退</h2><p>演练一次中间缺块的交接，从接收列表找出连续前缀，分清等待、结束和重算三种动作。</p><a href="../classrooms/634/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-634-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>找出缺失的序号</h3><details><summary>查看第 1 格代码</summary><pre class="code">expected=set(range(8))
+got=[0,1,2,4,5,6,7]
+print(len(got))
+print(sorted(expected-set(got)))</pre></details><pre>7
+[3]</pre><p><strong>随堂题解析</strong>　块号从零开始，每块八个位置，三乘八就是二十四。</p></section>
+<section><h3><b>02</b>分开记录已收到和能接上</h3><details><summary>查看第 2 格代码</summary><pre class="code">got={0,1,2,4,5,6,7}
+cursor=0
+while cursor in got:
+    cursor+=1
+print(len(got)*8,cursor*8)</pre></details><pre>56 24</pre><p><strong>随堂题解析</strong>　只有前三个块连续有效，中间的空缺把后续状态隔开了。</p></section>
+<section><h3><b>03</b>什么时候可以停止等待</h3><details><summary>查看第 3 格代码</summary><pre class="code">cases=[(True,2),(False,2),(True,9)]
+limit=8
+for open_,spent in cases:
+    wait=open_ and spent&lt;limit
+    print(&quot;继续等&quot; if wait else &quot;退出等待&quot;)</pre></details><pre>继续等
+退出等待
+退出等待</pre><p><strong>随堂题解析</strong>　写端已经关闭，实验里不会再补发，继续等待没有新的数据来源。</p></section>
+<section><h3><b>04</b>从缺口重建后半本</h3><details><summary>查看第 4 格代码</summary><pre class="code">whole=64
+keep=3*8
+redo=whole-keep
+print(keep,redo)
+print(redo//8)</pre></details><pre>24 40
+5</pre><p><strong>随堂题解析</strong>　前七个块都可以直接接上，只剩最后一块的八个位置。</p></section>
+<section><h3><b>05</b>把恢复动作和分数一起验</h3><details><summary>查看第 5 格代码</summary><pre class="code">received=7
+kept,rebuilt=24,40
+max_diff=0.0
+print(received&lt;8)
+print(kept+rebuilt==64 and max_diff==0)</pre></details><pre>True
+True</pre><p><strong>随堂题解析</strong>　长度可以正确而内容错误，恢复成功需要完整结果也通过检查。</p></section>
+</article>
+<article id="lesson-635"><div class="eyebrow">第 635 课　慢接收方如何拖住发送端</div><h2>慢接收方如何拖住发送端</h2><p>给接收进程加一点延迟，记录有界队列怎样把等待传回发送端，再区分入队和真正消费完成。</p><a href="../classrooms/635/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-635-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先让队列装满</h3><details><summary>查看第 1 格代码</summary><pre class="code">from queue import Queue,Full
+q=Queue(maxsize=1)
+q.put(&quot;零号&quot;)
+try:
+    q.put_nowait(&quot;一号&quot;)
+except Full:
+    print(&quot;队列已满&quot;)</pre></details><pre>队列已满</pre><p><strong>随堂题解析</strong>　需要有消费者取出数据，或者由调用者明确处理超时和取消。</p></section>
+<section><h3><b>02</b>分清取走和处理完</h3><details><summary>查看第 2 格代码</summary><pre class="code">picked=[0,20,40]
+cost=20
+for t in picked:
+    print(t,t+cost)</pre></details><pre>0 20
+20 40
+40 60</pre><p><strong>随堂题解析</strong>　处理中的数据已经离开这个容量为一的队列，空出的位置可以容纳下一块。</p></section>
+<section><h3><b>03</b>估计六次写入的等待</h3><details><summary>查看第 3 格代码</summary><pre class="code">items=6
+capacity=1
+delay=20
+blocked=max(0,items-capacity-1)
+print(blocked,blocked*delay)</pre></details><pre>4 80</pre><p><strong>随堂题解析</strong>　开始阶段有一块在处理，两块已经入队，剩下三块需要等待空位。</p></section>
+<section><h3><b>04</b>拿到真正的阻塞记录</h3><details><summary>查看第 4 格代码</summary><pre class="code">fast=6.487
+slow=96.523
+print(round(slow-fast,3))
+print(round(slow-80,3))</pre></details><pre>90.036
+16.523</pre><p><strong>随堂题解析</strong>　测量停在每次入队返回处，最后几块仍可能正在等待或者被处理。</p></section>
+<section><h3><b>05</b>让等待有退出条件</h3><details><summary>查看第 5 格代码</summary><pre class="code">budget=15
+waits=[2,12,23,6]
+over=[i+1 for i,t in enumerate(waits)
+      if t&gt;budget]
+print(over)</pre></details><pre>[3]</pre><p><strong>随堂题解析</strong>　容量只能暂存有限数量的块，持续进入的速度高于处理速度，最终还是会装满。</p></section>
+</article>
+<article id="lesson-636"><div class="eyebrow">第 636 课　实测本机复制和小模型重算</div><h2>实测本机复制和小模型重算</h2><p>把纯内存复制、逐块核验和从原文重算分开计时，找出每个数字真正覆盖的操作。</p><a href="../classrooms/636/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-636-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>确认做了真实的复制</h3><details><summary>查看第 1 格代码</summary><pre class="code">raw=bytes(range(256))*32
+copy=memoryview(raw).tobytes()
+print(len(copy))
+print(copy==raw,copy is raw)</pre></details><pre>8192
+True False</pre><p><strong>随堂题解析</strong>　两个变量可以引用同一个对象，计时之前要确认目标操作确实执行了。</p></section>
+<section><h3><b>02</b>小操作怎样减少计时噪声</h3><details><summary>查看第 2 格代码</summary><pre class="code">elapsed_ns=43300
+copies=100
+print(elapsed_ns/copies)
+print(elapsed_ns/copies/1000)</pre></details><pre>433.0
+0.433</pre><p><strong>随堂题解析</strong>　先把连续一百次的时间均摊，再把整组的平均值存成一个观测点。</p></section>
+<section><h3><b>03</b>恢复要多做哪些事</h3><details><summary>查看第 3 格代码</summary><pre class="code">steps=[&quot;读头&quot;,&quot;对身份&quot;,&quot;验内容&quot;,&quot;拆浮点&quot;]
+blocks=8
+print(len(steps),blocks)
+print(len(steps)*blocks)</pre></details><pre>4 8
+32</pre><p><strong>随堂题解析</strong>　本课恢复的输入已经位于本机内存，外部搬运和排队没有进入这个计时区间。</p></section>
+<section><h3><b>04</b>并排读首轮数据</h3><details><summary>查看第 4 格代码</summary><pre class="code">us=[0.433,219.237,7204.952]
+for x in us:
+    print(round(x/1000,6))
+print(round(us[2]/us[1],2))</pre></details><pre>0.000433
+0.219237
+7.204952
+32.86</pre><p><strong>随堂题解析</strong>　测量只覆盖本机特定几段操作，外围传输、调度和问题计算都没有纳入。</p></section>
+<section><h3><b>05</b>估算还能花多少时间</h3><details><summary>查看第 5 格代码</summary><pre class="code">runs=[(7204.952,219.237),
+      (10057.991,313.998)]
+for full,restore in runs:
+    print(round((full-restore)/1000,3))</pre></details><pre>6.986
+9.744</pre><p><strong>随堂题解析</strong>　两轮估算中额外等待都已耗尽可节省的时间，先检查本地重算路径更合适。</p></section>
+</article>
+<article id="lesson-637"><div class="eyebrow">第 637 课　分开统计首字与后续词元等待</div><h2>分开统计首字与后续词元等待</h2><p>记录第一组分数就绪的时间，再把后面四次增量计算逐段拆开，核对时间线。</p><a href="../classrooms/637/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-637-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把起点放回计算之前</h3><details><summary>查看第 1 格代码</summary><pre class="code">t0=0
+initial_ns=8070973
+print(round((initial_ns-t0)/1e6,5))</pre></details><pre>8.07097</pre><p><strong>随堂题解析</strong>　手册处理已经移到计时区间外面，两次测量代表不同条件。</p></section>
+<section><h3><b>02</b>记录后续四个间隔</h3><details><summary>查看第 2 格代码</summary><pre class="code">t=[8070973,8314137,8540839,
+   8766330,8995823]
+for a,b in zip(t,t[1:]):
+    print(round((b-a)/1000,3))</pre></details><pre>243.164
+226.702
+225.491
+229.493</pre><p><strong>随堂题解析</strong>　第一个时刻用于计算首段等待，剩下四对相邻时间才构成后续间隔。</p></section>
+<section><h3><b>03</b>别把第一段平均掉</h3><details><summary>查看第 3 格代码</summary><pre class="code">start,end=8070973,8995823
+mean_gap=(end-start)/4
+print(round(mean_gap/1e6,5))
+print(round(end/5e6,5))</pre></details><pre>0.23121
+1.79916</pre><p><strong>随堂题解析</strong>　后续步骤每次只加入一枚词元，首次读取整段手册的开销应该单独记录。</p></section>
+<section><h3><b>04</b>看清每次追加的是什么</h3><details><summary>查看第 4 格代码</summary><pre class="code">choices=[&quot;东&quot;,&quot;西&quot;,&quot;待&quot;]
+picked=[0,2,2,2]
+print([choices[i] for i in picked])
+print(len(picked))</pre></details><pre>[&#x27;东&#x27;, &#x27;待&#x27;, &#x27;待&#x27;, &#x27;待&#x27;]
+4</pre><p><strong>随堂题解析</strong>　最先已有一组分数，每次选中字符再追加处理后都会得到一组新的分数。</p></section>
+<section><h3><b>05</b>对照第二次运行</h3><details><summary>查看第 5 格代码</summary><pre class="code">runs=[(8.07097,0.23121),
+      (13.45656,0.80744)]
+for first,gap in runs:
+    print(round(first+4*gap,3))</pre></details><pre>8.996
+16.686</pre><p><strong>随堂题解析</strong>　真实客户端还要接收、解析和显示，单靠进程内计时无法知道这些环节用了多久。</p></section>
+</article>
+<article id="lesson-638"><div class="eyebrow">第 638 课　用参数估算远端链路的分界点</div><h2>用参数估算远端链路的分界点</h2><p>用固定开销、有效带宽和重算时间建立一个串行估算，求出两条路径刚好打平的位置。</p><a href="../classrooms/638/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-638-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把容量和速度放在同一单位</h3><details><summary>查看第 1 格代码</summary><pre class="code">mib=8
+gibps=2
+mibps=gibps*1024
+print(mibps)
+print(mib/mibps*1000)</pre></details><pre>2048
+3.90625</pre><p><strong>随堂题解析</strong>　公式只使用了数据量和有效速度两个量，排队、准备和恢复都还没另行计入。</p></section>
+<section><h3><b>02</b>把固定开销放回来</h3><details><summary>查看第 2 格代码</summary><pre class="code">setup=0.5
+recompute=6
+for speed in [1,2,4]:
+    move=setup+8000/(1024*speed)
+    print(speed,round(move,4),move&lt;recompute)</pre></details><pre>1 8.3125 False
+2 4.4062 True
+4 2.4531 True</pre><p><strong>随堂题解析</strong>　八点三一二五毫秒高于本地六毫秒，远端虽然已有缓存，取回来仍然要等更久。</p></section>
+<section><h3><b>03</b>从等待预算反求带宽</h3><details><summary>查看第 3 格代码</summary><pre class="code">window=6-0.5
+required=8*1000/(window*1024)
+print(round(required,5))
+print(round(0.5+8000/(1024*required),4))</pre></details><pre>1.42045
+6.0</pre><p><strong>随堂题解析</strong>　我们就是让两边的总时间相等，再倒推出满足这个条件的带宽。</p></section>
+<section><h3><b>04</b>加入顾客排队的影响</h3><details><summary>查看第 4 格代码</summary><pre class="code">for queue in [0,2,5.5,7]:
+    left=6-0.5-queue
+    if left&lt;=0:
+        print(&quot;没有余量&quot;)
+    else:
+        print(round(8000/(1024*left),3))</pre></details><pre>1.42
+2.232
+没有余量
+没有余量</pre><p><strong>随堂题解析</strong>　排队单独一项已经超过重算成本，在当前串行条件下继续提高带宽也无法补回这段时间。</p></section>
+<section><h3><b>05</b>写清楚估算的用途</h3><details><summary>查看第 5 格代码</summary><pre class="code">cost=6
+move=0.5+8000/(1024*2)
+for margin in [0,1,2]:
+    print(move+margin&lt;cost)</pre></details><pre>True
+True
+False</pre><p><strong>随堂题解析</strong>　重叠区间可能只需要等待一次，必须根据实际依赖关系确定最终完成时刻。</p></section>
+</article>
+<article id="lesson-639"><div class="eyebrow">第 639 课　换模型版本验证旧缓存全部失效</div><h2>换模型版本，验证旧缓存全部失效</h2><p>让两版模型分别生成状态，验证旧块失效、错误混用的分数偏差和切回原版后的恢复。</p><a href="../classrooms/639/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-639-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>只换一个版本字段</h3><details><summary>查看第 1 格代码</summary><pre class="code">old=(&quot;东馆&quot;,&quot;v1&quot;,0,8)
+new=(&quot;东馆&quot;,&quot;v2&quot;,0,8)
+print(old[0]==new[0],old[2:]==new[2:])
+print(old==new)</pre></details><pre>True True
+False</pre><p><strong>随堂题解析</strong>　版本决定了生成状态时的参数，即使起止位置相同，数值也未必还能使用。</p></section>
+<section><h3><b>02</b>让模型参数真的变化</h3><details><summary>查看第 2 格代码</summary><pre class="code">east=1.0
+for scale in [1.0,0.75]:
+    print(east*scale)</pre></details><pre>1.0
+0.75</pre><p><strong>随堂题解析</strong>　手册并没有修改，参数存在模型内部，输入相同仍然可能算出不同状态。</p></section>
+<section><h3><b>03</b>对照两份完整结果</h3><details><summary>查看第 3 格代码</summary><pre class="code">old=[1.310216,0,0.2]
+new=[1.227583,0,0.2]
+print(old.index(max(old)))
+print(new.index(max(new)))
+print(round(old[0]-new[0],6))</pre></details><pre>0
+0
+0.082633</pre><p><strong>随堂题解析</strong>　同一版参数、同一份输入和同一位置条件，才能隔离缓存路径产生的差异。</p></section>
+<section><h3><b>04</b>保留一次故意混用的反例</h3><details><summary>查看第 4 格代码</summary><pre class="code">mixed_gap=0.0773899677
+tolerance=0.000001
+print(mixed_gap&gt;tolerance)
+print(round(mixed_gap,5))</pre></details><pre>True
+0.07739</pre><p><strong>随堂题解析</strong>　把来源版本和本次运行版本对齐，才能判断是不是把旧状态送进了新的计算。</p></section>
+<section><h3><b>05</b>切回旧版也要重新核对</h3><details><summary>查看第 5 格代码</summary><pre class="code">paths=[(&quot;升级&quot;,0),(&quot;切回&quot;,64),(&quot;换馆&quot;,0)]
+for name,kept in paths:
+    print(name,kept,64-kept)</pre></details><pre>升级 0 64
+切回 64 0
+换馆 0 64</pre><p><strong>随堂题解析</strong>　保留旧版本原件是为了可控回退，能否给当前请求使用仍然取决于完整身份核对。</p></section>
+</article>
+<article id="lesson-640"><div class="eyebrow">第 640 课　第三十二季综合实战</div><h2>为长手册选缓存与重算策略</h2><p>把内容、版本、完整性和等待预算合成一次可复查的决定，用六种情况验收缓存策略。</p><a href="../classrooms/640/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-640-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先查资格再比时间</h3><details><summary>查看第 1 格代码</summary><pre class="code">def can_use(same,valid,move,redo):
+    return same and valid and move&lt;redo
+print(can_use(False,True,1,8))
+print(can_use(True,False,1,8))
+print(can_use(True,True,1,8))</pre></details><pre>False
+False
+True</pre><p><strong>随堂题解析</strong>　资格条件和成本条件相互独立，速度再快也无法把错误版本的数值变成正确状态。</p></section>
+<section><h3><b>02</b>比较不改和追加</h3><details><summary>查看第 2 格代码</summary><pre class="code">for length,common in [(64,64),(68,64)]:
+    keep=common//8*8
+    print(length,keep,length-keep)</pre></details><pre>64 64 0
+68 64 4</pre><p><strong>随堂题解析</strong>　原来六十四个位置看到的历史没有变化，而且版本和工作区仍然匹配。</p></section>
+<section><h3><b>03</b>比较改开头和改末页</h3><details><summary>查看第 3 格代码</summary><pre class="code">for pos in (5,52):
+    keep=pos//8*8
+    print(pos,keep,64-keep)</pre></details><pre>5 0 64
+52 48 16</pre><p><strong>随堂题解析</strong>　前六块到位置四十七结束，再往后的四个相同位置落在发生变化的那一块里。</p></section>
+<section><h3><b>04</b>给慢链路和升级留退路</h3><details><summary>查看第 4 格代码</summary><pre class="code">move=0.5+8000/1024
+redo=6
+print(round(move,4),move&lt;redo)
+print(&quot;v1&quot;==&quot;v2&quot;)</pre></details><pre>8.3125 False
+False</pre><p><strong>随堂题解析</strong>　第一种回退来自等待成本，第二种来自模型身份，排查动作要对应真正的原因。</p></section>
+<section><h3><b>05</b>把故障演练写进验收单</h3><details><summary>查看第 5 格代码</summary><pre class="code">cases=[(16,48),(24,40),(48,16)]
+gaps=[0.0,0.0,0.0]
+for (keep,redo),gap in zip(cases,gaps):
+    print(keep+redo==64 and gap==0)</pre></details><pre>True
+True
+True</pre><p><strong>随堂题解析</strong>　实测覆盖的是给定手册和故障路径，真实系统的语义效果与跨设备性能仍需分别验证。</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>
