@@ -1,0 +1,648 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第四十一季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第四十一季目录</a>
+<h1>实验输出对照</h1>
+<p>这里对照 20 课的 100 格 Python 算例。先运行对应笔记本，再展开代码。完整实验条件请阅读配套工程指南。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-801">第 801 课　明确预训练目标与数据预算</option><option value="lesson-802">第 802 课　划分分词器训练集与检验集</option><option value="lesson-803">第 803 课　从字节序列学习合并规则</option><option value="lesson-804">第 804 课　安排特殊词元与词表编号</option><option value="lesson-805">第 805 课　比较不同文本的切分效率</option><option value="lesson-806">第 806 课　把多来源文本转成词元分片</option><option value="lesson-807">第 807 课　设计文档边界与跨文档策略</option><option value="lesson-808">第 808 课　构建可随机读取的样本索引</option><option value="lesson-809">第 809 课　按目标比例混合不同来源语料</option><option value="lesson-810">第 810 课　核对一轮训练实际读到的词元</option><option value="lesson-811">第 811 课　根据计算预算确定模型尺寸</option><option value="lesson-812">第 812 课　搭建带旋转位置编码的小模型</option><option value="lesson-813">第 813 课　设置参数初始化与权重衰减</option><option value="lesson-814">第 814 课　按训练词元数调整学习率</option><option value="lesson-815">第 815 课　先让小模型记住一小批语料</option><option value="lesson-816">第 816 课　记录训练损失与验证集表现</option><option value="lesson-817">第 817 课　排查损失突增和异常梯度</option><option value="lesson-818">第 818 课　按相同词元预算比较两套配方</option><option value="lesson-819">第 819 课　导出权重分词器和生成配置</option><option value="lesson-820">第 820 课　第四十一季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-801"><div class="eyebrow">第 801 课　明确预训练目标与数据预算</div><h2>明确预训练目标与数据预算</h2><p>从一张船票算起，分清语料大小、有效预测次数和训练预算。</p><a href="../classrooms/801/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-801-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先盖住下一个字</h3><details><summary>查看第 1 格代码</summary><pre class="code">s=&quot;青港开船&quot;
+for i in range(1,len(s)):
+    print(s[:i],s[i])</pre></details><pre>青 港
+青港 开
+青港开 船</pre><p><strong>随堂题解析</strong>　下标二指向第三个字，切片只取此前的两个字，答案没有提前放进输入。</p></section>
+<section><h3><b>02</b>给文本选计量单位</h3><details><summary>查看第 2 格代码</summary><pre class="code">s=&quot;青港10点开船，请走3号门。&quot;
+print(len(s))
+print(len(s.encode()))</pre></details><pre>14
+36</pre><p><strong>随堂题解析</strong>　三个数字各占一个字节，其余十一个字符各占三个字节，合计三十六。</p></section>
+<section><h3><b>03</b>算清训练子集有多大</h3><details><summary>查看第 3 格代码</summary><pre class="code">ports,hours=8,10
+train=ports*(hours-2)
+print(train,train*2)
+print(train*(36+20))</pre></details><pre>64 128
+3584</pre><p><strong>随堂题解析</strong>　同一班船有两种写法，每个码头实际留下八班参加训练。</p></section>
+<section><h3><b>04</b>从词元数换算成题数</h3><details><summary>查看第 4 格代码</summary><pre class="code">body=[848,427]
+endings=128
+targets=sum(body)+endings
+print(targets)</pre></details><pre>1403</pre><p><strong>随堂题解析</strong>　起始标记给出首个输入，正文各位置和最后的结束标记才有对应的监督信号。</p></section>
+<section><h3><b>05</b>给一次训练定上限</h3><details><summary>查看第 5 格代码</summary><pre class="code">docs,targets=128,1403
+for epochs in (1,10):
+    print(docs,targets*epochs)</pre></details><pre>128 1403
+128 14030</pre><p><strong>随堂题解析</strong>　累计读入次数会随着轮数增加，去重后的文档清单始终相同。</p></section>
+</article>
+<article id="lesson-802"><div class="eyebrow">第 802 课　划分分词器训练集与检验集</div><h2>划分分词器训练集与检验集</h2><p>把相同事实的不同写法放在同一组，分开训练、验证和留到最后的测试。</p><a href="../classrooms/802/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-802-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先抹掉语言前缀</h3><details><summary>查看第 1 格代码</summary><pre class="code">ids=[&quot;cnA08&quot;,&quot;enA08&quot;,&quot;cnA09&quot;]
+for key in ids:
+    print(key,key[2:])</pre></details><pre>cnA08 A08
+enA08 A08
+cnA09 A09</pre><p><strong>随堂题解析</strong>　前两张共享同一班次标识，第三张的小时不同。</p></section>
+<section><h3><b>02</b>制造一处不易察觉的泄漏</h3><details><summary>查看第 2 格代码</summary><pre class="code">train={&quot;enA08&quot;,&quot;cnA10&quot;}
+valid={&quot;cnA08&quot;}
+print(sorted(train &amp; valid))
+a={x[2:] for x in train}
+print(sorted(a &amp; {&quot;A08&quot;}))</pre></details><pre>[]
+[&#x27;A08&#x27;]</pre><p><strong>随堂题解析</strong>　英文卡和中文卡有不同的文档编号，去掉语言前缀才能看出共同班次。</p></section>
+<section><h3><b>03</b>给每座码头留两班</h3><details><summary>查看第 3 格代码</summary><pre class="code">for port in (0,1,7):
+    valid=8+port
+    test=valid+1
+    print(port,valid,test)</pre></details><pre>0 8 9
+1 9 10
+7 15 16</pre><p><strong>随堂题解析</strong>　白港序号是一，九点留给验证，再往后一小时才是测试。</p></section>
+<section><h3><b>04</b>逐对核查三个集合</h3><details><summary>查看第 4 格代码</summary><pre class="code">a={f&quot;A{h:02}&quot; for h in range(10,18)}
+b,c={&quot;A08&quot;},{&quot;A09&quot;}
+print(len(a),len(b),len(c))
+print(a.isdisjoint(b),a.isdisjoint(c))
+print(b.isdisjoint(c))</pre></details><pre>8 1 1
+True True
+True</pre><p><strong>随堂题解析</strong>　训练只含十点到十七点，八点恰好同时出现在两个留出集合中。</p></section>
+<section><h3><b>05</b>限制分词器看到的内容</h3><details><summary>查看第 5 格代码</summary><pre class="code">parts=[&quot;valid&quot;,&quot;test&quot;,&quot;train&quot;]
+docs=[16,16,128]
+fit=[n for p,n in zip(parts,docs)
+     if p==&quot;train&quot;]
+print(sum(fit))</pre></details><pre>128</pre><p><strong>随堂题解析</strong>　验证和测试的正文都不参与合并频率统计，两个留出集合各占十六张。</p></section>
+</article>
+<article id="lesson-803"><div class="eyebrow">第 803 课　从字节序列学习合并规则</div><h2>从字节序列学习合并规则</h2><p>从相邻字节计数开始，亲手执行一轮合并，再用同一张规则表编码新句子。</p><a href="../classrooms/803/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-803-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把一个字拆成字节</h3><details><summary>查看第 1 格代码</summary><pre class="code">s=&quot;青&quot;
+raw=s.encode()
+print(list(raw))
+print(bytes(raw).decode())</pre></details><pre>[233, 157, 146]
+青</pre><p><strong>随堂题解析</strong>　默认编码给这个字分配了三个字节，每个字节先占一个位置。</p></section>
+<section><h3><b>02</b>让纸窗向右滑动</h3><details><summary>查看第 2 格代码</summary><pre class="code">from collections import Counter
+x=b&quot; 10 11&quot;
+c=Counter(zip(x,x[1:]))
+print(len(x),sum(c.values()))
+print(c[(32,49)])</pre></details><pre>6 5
+2</pre><p><strong>随堂题解析</strong>　统计允许相邻窗口共用一个位置，因此有五个可用起点。</p></section>
+<section><h3><b>03</b>从并列候选里做选择</h3><details><summary>查看第 3 格代码</summary><pre class="code">c={(32,103):64,(32,112):64}
+best=min(c,key=lambda p:(-c[p],p))
+print(best)
+c[32,49]=67
+print(min(c,key=lambda p:(-c[p],p)))</pre></details><pre>(32, 103)
+(32, 49)</pre><p><strong>随堂题解析</strong>　本课先按频率降序，再按二元组字典序升序，固定平局的处理方式。</p></section>
+<section><h3><b>04</b>用过的字节不能再用</h3><details><summary>查看第 4 格代码</summary><pre class="code">x=b&quot;000&quot;
+hits=sum(a==b==48 for a,b in zip(x,x[1:]))
+out=x.replace(b&quot;00&quot;,b&quot;X&quot;)
+print(hits,out.decode())</pre></details><pre>2 X0</pre><p><strong>随堂题解析</strong>　中间字节已经分配给第一对，剩余的单个零无法再成对。</p></section>
+<section><h3><b>05</b>沿用已经学到的规则</h3><details><summary>查看第 5 格代码</summary><pre class="code">ids=[58,48,48]
+ids=[ids[0],262]
+print(ids)
+if ids==[58,262]:
+    ids=[263]
+print(ids)</pre></details><pre>[58, 262]
+[263]</pre><p><strong>随堂题解析</strong>　后一条规则的右操作数依赖前一条规则生成的新编号。</p></section>
+</article>
+<article id="lesson-804"><div class="eyebrow">第 804 课　安排特殊词元与词表编号</div><h2>安排特殊词元与词表编号</h2><p>设计一张不会冲突的编号表，检查正文、填充和生成停止条件各走哪条路径。</p><a href="../classrooms/804/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-804-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>保住全部基础字节</h3><details><summary>查看第 1 格代码</summary><pre class="code">raw=b&quot;A B&quot;
+print(list(raw))
+print(32 in raw)
+print(258 in list(raw))</pre></details><pre>[65, 32, 66]
+True
+False</pre><p><strong>随堂题解析</strong>　同一个编号若同时代表正文和停止指令，接收端就无法可靠地区分两者。</p></section>
+<section><h3><b>02</b>给三种标记各留一位</h3><details><summary>查看第 2 格代码</summary><pre class="code">pad,bos,eos=256,257,258
+row=[bos,65,66,eos,pad,pad]
+print(row.index(eos))
+print([i for i in row if i!=pad])</pre></details><pre>3
+[257, 65, 66, 258]</pre><p><strong>随堂题解析</strong>　结束标记属于需要学习的目标，填充位只是为对齐各行而补入。</p></section>
+<section><h3><b>03</b>从第一条合并数到最后</h3><details><summary>查看第 3 格代码</summary><pre class="code">base=256+3
+rules=61
+print(base,base+rules-1)
+print(base+rules)</pre></details><pre>259 319
+320</pre><p><strong>随堂题解析</strong>　编号从零开始，最大有效编号三百一十九需要长度为三百二十的表。</p></section>
+<section><h3><b>04</b>把字面文字和指令分开</h3><details><summary>查看第 4 格代码</summary><pre class="code">s=&quot;&lt;eos&gt;&quot;
+ids=list(s.encode())
+print(ids)
+print(258 in ids)</pre></details><pre>[60, 101, 111, 115, 62]
+False</pre><p><strong>随堂题解析</strong>　普通编码只产生字节和合并编号，特殊编号由组装程序显式插入。</p></section>
+<section><h3><b>05</b>沿序列扫描到结尾</h3><details><summary>查看第 5 格代码</summary><pre class="code">row=[257,65,258,66,256]
+out=[]
+for i in row[1:]:
+    if i==258: break
+    out.append(i)
+print(bytes(out).decode())</pre></details><pre>A</pre><p><strong>随堂题解析</strong>　扫描到第一个结束编号就停止，后续位置不参与这次解码。</p></section>
+</article>
+<article id="lesson-805"><div class="eyebrow">第 805 课　比较不同文本的切分效率</div><h2>比较不同文本的切分效率</h2><p>用冻结的分词器比较两种模板，分开统计字符、字节和模型实际接收的编号。</p><a href="../classrooms/805/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-805-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先量两张卡的原文</h3><details><summary>查看第 1 格代码</summary><pre class="code">a=&quot;青港08点开船，请走1号门。&quot;
+b=&quot;A pier 08:00 gate 1.&quot;
+for s in (a,b):
+    print(len(s),len(s.encode()))</pre></details><pre>14 36
+20 20</pre><p><strong>随堂题解析</strong>　这里的中文卡含多个多字节字符，英文卡的字母、空格和数字各占一个字节。</p></section>
+<section><h3><b>02</b>对照真实的编号列表</h3><details><summary>查看第 2 格代码</summary><pre class="code">cn=[233,319,282,302,283,281,270,
+    286,274,284,290,285,279]
+en=[307,303,302,263,287,301]
+print(len(cn),len(en))
+print(cn.index(302),en.index(302))</pre></details><pre>13 6
+3 2</pre><p><strong>随堂题解析</strong>　编号列表中有六项，文案的二十个字符经过合并后共享了部分位置。</p></section>
+<section><h3><b>03</b>扩大到整组验证卡</h3><details><summary>查看第 3 格代码</summary><pre class="code">for size,n in [(288,107),(160,54)]:
+    print(round(size/n,2))
+    print(round(100*(1-n/size),1))</pre></details><pre>2.69
+62.8
+2.96
+66.2</pre><p><strong>随堂题解析</strong>　用一百六十除以五十四，倒过来算就变成每字节需要多少个词元。</p></section>
+<section><h3><b>04</b>把首尾按用途算进去</h3><details><summary>查看第 4 格代码</summary><pre class="code">for n in [13,6]:
+    stored=n+2
+    targets=stored-1
+    print(stored,targets,32-targets)</pre></details><pre>15 14 18
+8 7 25</pre><p><strong>随堂题解析</strong>　正文十三个词元都要猜，最后还有一次结束标记，起始标记只作为输入。</p></section>
+<section><h3><b>05</b>确认压短以后还能还原</h3><details><summary>查看第 5 格代码</summary><pre class="code">units={233:bytes([233]),
+       319:bytes([157,146])}
+raw=b&quot;&quot;.join(units[i] for i in (233,319))
+print(raw.decode())
+print(raw==&quot;青&quot;.encode())</pre></details><pre>青
+True</pre><p><strong>随堂题解析</strong>　合并规则允许在字符内部保留边界，完整字节序列才能按原编码可靠还原。</p></section>
+</article>
+<article id="lesson-806"><div class="eyebrow">第 806 课　把多来源文本转成词元分片</div><h2>把多来源文本转成词元分片</h2><p>把固定的词元编号写进按用途和来源分开的二进制文件，再从文件大小反查有没有漏写。</p><a href="../classrooms/806/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-806-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>给每摞卡片选文件</h3><details><summary>查看第 1 格代码</summary><pre class="code">splits=[&quot;train&quot;,&quot;valid&quot;,&quot;test&quot;]
+src=[&quot;cn&quot;,&quot;en&quot;]
+files=[f&quot;{p}-{s}.u16&quot;
+       for p in splits for s in src]
+print(len(files),files[0])</pre></details><pre>6 train-cn.u16</pre><p><strong>随堂题解析</strong>　每一种用途都要分别保存两种来源，组合数等于三乘二。</p></section>
+<section><h3><b>02</b>选能装下最大编号的格式</h3><details><summary>查看第 2 格代码</summary><pre class="code">largest=319
+for width in [1,2]:
+    top=2**(8*width)-1
+    print(top,largest&lt;=top)</pre></details><pre>255 False
+65535 True</pre><p><strong>随堂题解析</strong>　排序不改变数值范围，超过二百五十五的编号需要更多位或另一种编码。</p></section>
+<section><h3><b>03</b>确定两个字节的顺序</h3><details><summary>查看第 3 格代码</summary><pre class="code">from struct import pack,unpack
+raw=pack(&quot;&lt;H&quot;,258)
+print(list(raw))
+print(unpack(&quot;&lt;H&quot;,raw)[0])
+print(unpack(&quot;&gt;H&quot;,raw)[0])</pre></details><pre>[2, 1]
+258
+513</pre><p><strong>随堂题解析</strong>　按高位在前的方式读取，二乘二百五十六再加一得到五百一十三。</p></section>
+<section><h3><b>04</b>核对整份训练文件</h3><details><summary>查看第 4 格代码</summary><pre class="code">for body in (848,427):
+    entries=body+2*64
+    print(entries,entries*2)</pre></details><pre>976 1952
+555 1110</pre><p><strong>随堂题解析</strong>　每张卡还要写入两个边界编号，最后的字节长度是编号数量的两倍。</p></section>
+<section><h3><b>05</b>先挡住截断的记录</h3><details><summary>查看第 5 格代码</summary><pre class="code">from struct import pack
+buf=pack(&quot;&lt;3H&quot;,257,65,258)
+for data in (buf,buf[:-1],buf[:-2]):
+    print(len(data)%2==0,len(data)==6)</pre></details><pre>True True
+False False
+True False</pre><p><strong>随堂题解析</strong>　删除两个字节会保留偶数长度，仍需核对预期长度与实际边界。</p></section>
+</article>
+<article id="lesson-807"><div class="eyebrow">第 807 课　设计文档边界与跨文档策略</div><h2>设计文档边界与跨文档策略</h2><p>用同一份短数据对照直接拼接和分行训练，找出哪些位置要算损失，哪些信息必须隔开。</p><a href="../classrooms/807/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-807-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先查交界多出的一题</h3><details><summary>查看第 1 格代码</summary><pre class="code">a=[257,65,258]
+b=[257,66,67,258]
+s=a+b
+pairs=list(zip(s,s[1:]))
+print(len(pairs),pairs[2])</pre></details><pre>6 (258, 257)</pre><p><strong>随堂题解析</strong>　两张独立样本内部都没有结束后紧跟另一起始的相邻对。</p></section>
+<section><h3><b>02</b>每一行错开一个位置</h3><details><summary>查看第 2 格代码</summary><pre class="code">for s in ([257,65,258],[257,66,67,258]):
+    x,y=s[:-1],s[1:]
+    print(x,y)
+    assert len(x)==len(y)</pre></details><pre>[257, 65] [65, 258]
+[257, 66, 67] [66, 67, 258]</pre><p><strong>随堂题解析</strong>　结束标记从输入尾部拿掉以后仍留在答案列，监督模型何时停止。</p></section>
+<section><h3><b>03</b>看清因果遮罩的范围</h3><details><summary>查看第 3 格代码</summary><pre class="code">doc=[0,0,0,1,1,1,1]
+i=4
+past=list(range(i+1))
+same=[j for j in past if doc[j]==doc[i]]
+print(past)
+print(same)</pre></details><pre>[0, 1, 2, 3, 4]
+[3, 4]</pre><p><strong>随堂题解析</strong>　损失负责选择计分位置，注意力遮罩负责限制读取范围，两种操作作用不同。</p></section>
+<section><h3><b>04</b>用右侧填充对齐</h3><details><summary>查看第 4 格代码</summary><pre class="code">rows=[[65,258],[66,67,258]]
+for y in rows:
+    full=y+[256]*(3-len(y))
+    n=sum(i!=256 for i in full)
+    print(full,n)</pre></details><pre>[65, 258, 256] 2
+[66, 67, 258] 3</pre><p><strong>随堂题解析</strong>　一个填充值被忽略，正文和结束都要计分。</p></section>
+<section><h3><b>05</b>回到真实的青港样本</h3><details><summary>查看第 5 格代码</summary><pre class="code">stored=15
+targets=stored-1
+print(targets,targets&lt;=32)
+print(128-1)</pre></details><pre>14 True
+127</pre><p><strong>随堂题解析</strong>　首篇之前和末篇之后不算内部连接，每增加一篇才多一处交界。</p></section>
+</article>
+<article id="lesson-808"><div class="eyebrow">第 808 课　构建可随机读取的样本索引</div><h2>构建可随机读取的样本索引</h2><p>用文件名、起始字节和编号数量建立随机读取索引，再用错位读取检验索引是否可靠。</p><a href="../classrooms/808/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-808-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>读懂索引中的单位</h3><details><summary>查看第 1 格代码</summary><pre class="code">offset=30
+length=15
+end=offset+2*length
+print(offset,end)
+print(end-1)</pre></details><pre>30 60
+59</pre><p><strong>随堂题解析</strong>　起点三十，连续读取三十个字节，最后一个下标比右边界小一。</p></section>
+<section><h3><b>02</b>在写入前记下位置</h3><details><summary>查看第 2 格代码</summary><pre class="code">from io import BytesIO
+f=BytesIO()
+for n in (15,14,15):
+    start=f.tell()
+    f.write(bytes(2*n))
+    print(start,n)</pre></details><pre>0 15
+30 14
+58 15</pre><p><strong>随堂题解析</strong>　前两篇共有二十九个编号，每个占两个字节。</p></section>
+<section><h3><b>03</b>跳到指定样本再解包</h3><details><summary>查看第 3 格代码</summary><pre class="code">from io import BytesIO
+from struct import pack,unpack
+raw=pack(&quot;&lt;6H&quot;,257,65,258,257,66,258)
+f=BytesIO(raw)
+f.seek(6)
+print(unpack(&quot;&lt;3H&quot;,f.read(6)))</pre></details><pre>(257, 66, 258)</pre><p><strong>随堂题解析</strong>　文件从下标零开始，三是编号数，十二已经到达整个文件的末尾。</p></section>
+<section><h3><b>04</b>逐个检查空隙和重叠</h3><details><summary>查看第 4 格代码</summary><pre class="code">rows=[(0,15),(30,15),(60,15),(90,15)]
+for a,b in zip(rows,rows[1:]):
+    expected=a[0]+2*a[1]
+    print(b[0]-expected)</pre></details><pre>0
+0
+0</pre><p><strong>随堂题解析</strong>　后篇起点小于前篇预期右边界，两段区间发生了交叠。</p></section>
+<section><h3><b>05</b>把编号与原文对起来</h3><details><summary>查看第 5 格代码</summary><pre class="code">expected={&quot;k1&quot;:&quot;A&quot;,&quot;k2&quot;:&quot;B&quot;}
+for key,mid in [(&quot;k2&quot;,66),(&quot;k2&quot;,65)]:
+    text=bytes([mid]).decode()
+    print(key,text==expected[key])</pre></details><pre>k2 True
+k2 False</pre><p><strong>随堂题解析</strong>　整篇取错时边界仍完整，必须确认取回的正文对应所请求的文档键。</p></section>
+</article>
+<article id="lesson-809"><div class="eyebrow">第 809 课　按目标比例混合不同来源语料</div><h2>按目标比例混合不同来源语料</h2><p>先把来源比例写成可检查的条件，再用真实批次区分按篇均衡和按词元均衡。</p><a href="../classrooms/809/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-809-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先约定抽样单位</h3><details><summary>查看第 1 格代码</summary><pre class="code">cn,en=64,64
+print(cn/(cn+en))
+print(cn//4,en//4)
+print(cn%4,en%4)</pre></details><pre>0.5
+16 16
+0 0</pre><p><strong>随堂题解析</strong>　两边各有六十四篇，要同时各取四篇，能共同供应十六批。</p></section>
+<section><h3><b>02</b>核对打乱后的第一批</h3><details><summary>查看第 2 格代码</summary><pre class="code">keys=[&quot;cnC13&quot;,&quot;cnE08&quot;,&quot;cnE16&quot;,&quot;cnG13&quot;,
+      &quot;enD14&quot;,&quot;enC12&quot;,&quot;enB12&quot;,&quot;enG10&quot;]
+from collections import Counter
+c=Counter(k[:2] for k in keys)
+print(c[&quot;cn&quot;],c[&quot;en&quot;],len(set(keys)))</pre></details><pre>4 4 8</pre><p><strong>随堂题解析</strong>　把一张英文卡换成另一张已取的英文卡不会改变来源数量，却会减少独立编号。</p></section>
+<section><h3><b>03</b>把篇数换成有效题数</h3><details><summary>查看第 3 格代码</summary><pre class="code">cn=[15,15,15,14]
+en=[8,8,8,8]
+a,b=sum(cn),sum(en)
+print(a,b,a+b)
+print(round(100*a/(a+b),1))</pre></details><pre>59 32 91
+64.8</pre><p><strong>随堂题解析</strong>　前三行各十五个，第四行十四个，补齐的一格不参与计分。</p></section>
+<section><h3><b>04</b>用整轮检查偏差</h3><details><summary>查看第 4 格代码</summary><pre class="code">a,b=912,491
+print(a/64,b/64)
+print(round(100*a/(a+b),2))</pre></details><pre>14.25 7.671875
+65.0</pre><p><strong>随堂题解析</strong>　来源内的文档集合没变，逐篇的有效长度之和也不会变。</p></section>
+<section><h3><b>05</b>估算新的抽样比例</h3><details><summary>查看第 5 格代码</summary><pre class="code">a,b=912/64,491/64
+for n in (3,4):
+    ratio=n*a/(n*a+(8-n)*b)
+    print(n,round(ratio,3))</pre></details><pre>3 0.527
+4 0.65</pre><p><strong>随堂题解析</strong>　中文平均篇长更大，减少中文篇数能让两边的目标数量更接近。</p></section>
+</article>
+<article id="lesson-810"><div class="eyebrow">第 810 课　核对一轮训练实际读到的词元</div><h2>核对一轮训练实际读到的词元</h2><p>从磁盘、样本、批次和损失四个位置对账，找到真正参与一次更新的有效目标。</p><a href="../classrooms/810/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-810-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从两个文件开始数</h3><details><summary>查看第 1 格代码</summary><pre class="code">sizes=[1952,1110]
+stored=sum(sizes)//2
+print(stored)
+print(stored-128)</pre></details><pre>1531
+1403</pre><p><strong>随堂题解析</strong>　每篇只少一个相邻配对，减去的是独立文档数。</p></section>
+<section><h3><b>02</b>拆开第一批的矩形</h3><details><summary>查看第 2 格代码</summary><pre class="code">lengths=[15,15,15,14,8,8,8,8]
+slots=len(lengths)*max(lengths)
+active=sum(lengths)
+print(slots,active,slots-active)</pre></details><pre>120 91 29</pre><p><strong>随堂题解析</strong>　八行各十五格共有一百二十格，扣除九十一个有效目标还剩二十九格。</p></section>
+<section><h3><b>03</b>计算整轮空位占比</h3><details><summary>查看第 3 格代码</summary><pre class="code">slots,active=1904,1403
+print(slots-active)
+print(round(100*active/slots,2))
+print(16*8*32)</pre></details><pre>501
+73.69
+4096</pre><p><strong>随堂题解析</strong>　动态补齐按每批最长行确定宽度，不能把模型允许的最大长度直接套到全部批次。</p></section>
+<section><h3><b>04</b>查总数看不见的重复</h3><details><summary>查看第 4 格代码</summary><pre class="code">from collections import Counter
+expected=[&quot;a&quot;,&quot;b&quot;,&quot;c&quot;,&quot;d&quot;]
+seen=[&quot;a&quot;,&quot;b&quot;,&quot;b&quot;,&quot;d&quot;]
+missing=Counter(expected)-Counter(seen)
+extra=Counter(seen)-Counter(expected)
+print(list(missing),list(extra))</pre></details><pre>[&#x27;c&#x27;] [&#x27;b&#x27;]</pre><p><strong>随堂题解析</strong>　计划出现一次的第三张没有被读取，第二张则出现了两次。</p></section>
+<section><h3><b>05</b>汇总每次更新的计数</h3><details><summary>查看第 5 格代码</summary><pre class="code">counts=[91,88,87]
+seen=0
+for n in counts:
+    seen+=n
+    print(seen)
+print(10*1403)</pre></details><pre>91
+179
+266
+14030</pre><p><strong>随堂题解析</strong>　首三批长度不同，应当逐次相加，不能把首批长度直接乘三。</p></section>
+</article>
+<article id="lesson-811"><div class="eyebrow">第 811 课　根据计算预算确定模型尺寸</div><h2>根据计算预算确定模型尺寸</h2><p>沿着输入、注意力、前馈和输出四段数权重，比较两种宽度，给训练预算划出范围。</p><a href="../classrooms/811/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-811-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先数入口和出口</h3><details><summary>查看第 1 格代码</summary><pre class="code">vocab,width=320,32
+one=vocab*width
+print(one,2*one)</pre></details><pre>10240 20480</pre><p><strong>随堂题解析</strong>　两张表都包含三百二十乘三十二项，当前定义没有共享同一块权重。</p></section>
+<section><h3><b>02</b>拆开注意力中的矩阵</h3><details><summary>查看第 2 格代码</summary><pre class="code">d=32
+qkv=d*(3*d)
+proj=d*d
+print(qkv,proj,qkv+proj)
+print(d//4)</pre></details><pre>3072 1024 4096
+8</pre><p><strong>随堂题解析</strong>　每份查询向量共有三十二维，按四个头平均拆分后每头八维。</p></section>
+<section><h3><b>03</b>加上前馈和归一化</h3><details><summary>查看第 3 格代码</summary><pre class="code">d=32
+ff=d*(2*d)+(2*d)*d
+norms=2*d
+block=4*d*d+ff+norms
+print(ff,norms,block)</pre></details><pre>4096 64 8256</pre><p><strong>随堂题解析</strong>　每层只有三十二个缩放值，两层各自维护一份。</p></section>
+<section><h3><b>04</b>核对两种宽度</h3><details><summary>查看第 4 格代码</summary><pre class="code">for d in (16,32):
+    block=8*d*d+2*d
+    count=2*320*d+2*block+d
+    print(count,count*4)</pre></details><pre>14416 57664
+37024 148096</pre><p><strong>随堂题解析</strong>　词表行数保持三百二十，只有表示宽度减半，另外两种矩阵的两个方向都随宽度变化。</p></section>
+<section><h3><b>05</b>把重复试验列进预算</h3><details><summary>查看第 5 格代码</summary><pre class="code">runs=2*3
+steps=16*10
+print(runs*steps)
+print(runs*14030)</pre></details><pre>960
+84180</pre><p><strong>随堂题解析</strong>　每次一百六十步，两个配方分别跑三个种子，共六次，目标数与步数单位不同。</p></section>
+</article>
+<article id="lesson-812"><div class="eyebrow">第 812 课　搭建带旋转位置编码的小模型</div><h2>搭建带旋转位置编码的小模型</h2><p>从一对坐标开始实现旋转位置编码，检查相对位置和因果方向这两个互相独立的条件。</p><a href="../classrooms/812/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-812-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把八个通道拆成四对</h3><details><summary>查看第 1 格代码</summary><pre class="code">d=32//4
+pairs=list(zip(range(0,d,2),
+               range(1,d,2)))
+print(pairs[:2])
+print(pairs[-2:])</pre></details><pre>[(0, 1), (2, 3)]
+[(4, 5), (6, 7)]</pre><p><strong>随堂题解析</strong>　每个头有八个通道，相邻两维构成一个平面，一共四对。</p></section>
+<section><h3><b>02</b>从下标算出旋转角</h3><details><summary>查看第 2 格代码</summary><pre class="code">d=8
+freq=[10000**(-j/d) for j in range(0,d,2)]
+print(freq)
+print([2*f for f in freq])</pre></details><pre>[1.0, 0.1, 0.01, 0.001]
+[2.0, 0.2, 0.02, 0.002]</pre><p><strong>随堂题解析</strong>　第二对每个位置转零点一弧度，位置二对应两倍的角度。</p></section>
+<section><h3><b>03</b>检查旋转是否改变长度</h3><details><summary>查看第 3 格代码</summary><pre class="code">from math import cos,sin,hypot
+a,b,t=3,4,1.0
+x=a*cos(t)-b*sin(t)
+y=a*sin(t)+b*cos(t)
+print(round(x,3),round(y,3))
+print(round(hypot(x,y),6))</pre></details><pre>-1.745 4.686
+5.0</pre><p><strong>随堂题解析</strong>　正交旋转保留向量长度，角度改变会改变坐标值。</p></section>
+<section><h3><b>04</b>让两支箭头一起移动</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import sin,cos
+for q,k in [(2,1),(5,4),(5,3)]:
+    score=cos(q)*cos(k)+sin(q)*sin(k)
+    print(round(score,4))</pre></details><pre>0.5403
+0.5403
+-0.4161</pre><p><strong>随堂题解析</strong>　两支起始箭头保持不变，公共旋转保留两者的夹角和长度。</p></section>
+<section><h3><b>05</b>再挡住未来的位置</h3><details><summary>查看第 5 格代码</summary><pre class="code">i=1
+raw=[0.3,0.8,9.0]
+allowed=[s for j,s in enumerate(raw)
+         if j&lt;=i]
+print(max(raw),max(allowed))</pre></details><pre>9.0 0.8</pre><p><strong>随堂题解析</strong>　旋转调整位置相关的打分，因果遮罩决定可以使用哪些位置。</p></section>
+</article>
+<article id="lesson-813"><div class="eyebrow">第 813 课　设置参数初始化与权重衰减</div><h2>设置参数初始化与权重衰减</h2><p>为线性矩阵和归一化缩放设定不同初值，再核对哪些参数会受到权重衰减。</p><a href="../classrooms/813/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-813-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>拆开完全相同的起点</h3><details><summary>查看第 1 格代码</summary><pre class="code">x=[1.0,2.0]
+rows=[[0,0],[0,0]]
+for row in rows:
+    print(sum(a*b for a,b in zip(x,row)))</pre></details><pre>0.0
+0.0</pre><p><strong>随堂题解析</strong>　一乘一再加二乘二得到五，两行完全相同，点积也相同。</p></section>
+<section><h3><b>02</b>复现一次随机抽样</h3><details><summary>查看第 2 格代码</summary><pre class="code">import random
+def draw(seed):
+    r=random.Random(seed)
+    g=r.gauss
+    return [g(0,.02) for _ in range(4)]
+print(draw(41)==draw(41))
+print(draw(41)==draw(42))</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　额外消耗随机数会改变随后分配给各矩阵的数值。</p></section>
+<section><h3><b>03</b>留住归一化的缩放</h3><details><summary>查看第 3 格代码</summary><pre class="code">layers,width=2,32
+scales=(2*layers+1)*width
+matrix=37024-scales
+print(scales,matrix)
+print(matrix+scales)</pre></details><pre>160 36864
+37024</pre><p><strong>随堂题解析</strong>　五条缩放向量每条宽三十二，元素总数为五乘三十二。</p></section>
+<section><h3><b>04</b>单独观察衰减这一步</h3><details><summary>查看第 4 格代码</summary><pre class="code">weight=2.0
+lr=0.004
+for decay in (0,0.01):
+    value=weight*(1-lr*decay)
+    print(round(value,6))</pre></details><pre>2.0
+1.99992</pre><p><strong>随堂题解析</strong>　减少量等于二乘零点零零四再乘零点零一，前提是这里隔离了其他更新项。</p></section>
+<section><h3><b>05</b>查找漏分与重复分配</h3><details><summary>查看第 5 格代码</summary><pre class="code">names={&quot;embed&quot;,&quot;norm&quot;,&quot;head&quot;}
+decay={&quot;embed&quot;,&quot;head&quot;}
+skip={&quot;norm&quot;,&quot;head&quot;}
+print(sorted(names-decay-skip))
+print(sorted(decay &amp; skip))</pre></details><pre>[]
+[&#x27;head&#x27;]</pre><p><strong>随堂题解析</strong>　两个集合的交集包含输出层，修正时应只让它留在设计指定的那一组。</p></section>
+</article>
+<article id="lesson-814"><div class="eyebrow">第 814 课　按训练词元数调整学习率</div><h2>按训练词元数调整学习率</h2><p>按累计有效目标安排预热和余弦下降，用四个真实日志点检查起点、连接处和终点。</p><a href="../classrooms/814/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-814-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>用本批的终点计数</h3><details><summary>查看第 1 格代码</summary><pre class="code">counts=[91,88,87]
+seen=0
+for n in counts:
+    seen+=n
+    print(seen,round(seen/14030,5))</pre></details><pre>91 0.00649
+179 0.01276
+266 0.01896</pre><p><strong>随堂题解析</strong>　首批九十一个，加上本批八十八个，按这一批结束时的累计目标数取值。</p></section>
+<section><h3><b>02</b>从小步幅开始预热</h3><details><summary>查看第 2 格代码</summary><pre class="code">peak=0.004
+warm=14030//10
+for n in (91,1403):
+    print(round(peak*n/warm,8))</pre></details><pre>0.00025944
+0.004</pre><p><strong>随堂题解析</strong>　一轮有效目标等于总预算的一成，正好到达配方乙的预热峰值。</p></section>
+<section><h3><b>03</b>重标下降段的进度</h3><details><summary>查看第 3 格代码</summary><pre class="code">from math import cos,pi
+for u in (0,.5,1):
+    factor=.55+.45*cos(pi*u)
+    print(round(factor,3))</pre></details><pre>1.0
+0.55
+0.1</pre><p><strong>随堂题解析</strong>　倍数由零点五五加上余弦项组成，中点的余弦项为零。</p></section>
+<section><h3><b>04</b>回算第八十八步</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import cos,pi
+seen=7719
+u=(seen-1403)/(14030-1403)
+lr=.004*(.55+.45*cos(pi*u))
+print(round(u,6),round(lr,8))</pre></details><pre>0.500198 0.00219888</pre><p><strong>随堂题解析</strong>　分子和分母必须处于同一段时间尺度，预热结束才是下降段起点。</p></section>
+<section><h3><b>05</b>核对两个配方的下限</h3><details><summary>查看第 5 格代码</summary><pre class="code">for peak in (.001,.004):
+    print(round(peak*.1,5))
+budget=14030
+print(14031&lt;=budget)</pre></details><pre>0.0001
+0.0004
+False</pre><p><strong>随堂题解析</strong>　函数限定累计值必须为正且不超过预算，避免超出计划继续套用原曲线。</p></section>
+</article>
+<article id="lesson-815"><div class="eyebrow">第 815 课　先让小模型记住一小批语料</div><h2>先让小模型记住一小批语料</h2><p>拿一张确定的告示做过拟合实验，依次检查监督位置、损失尺度和参数更新。</p><a href="../classrooms/815/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-815-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>固定一张已知的卡</h3><details><summary>查看第 1 格代码</summary><pre class="code">ids=[257,233,319,288,48,283,281,270,
+     286,274,284,294,285,279,258]
+pairs=list(zip(ids,ids[1:]))
+print(len(pairs))
+print(pairs[0],pairs[-1])</pre></details><pre>14
+(257, 233) (279, 258)</pre><p><strong>随堂题解析</strong>　首尾在内共十五个编号，错开一位后有十四个相邻配对。</p></section>
+<section><h3><b>02</b>给初始损失找个参照</h3><details><summary>查看第 2 格代码</summary><pre class="code">from math import log
+for p in (1/320,0.5,1.0):
+    print(round(-log(p),4)+0.0)</pre></details><pre>5.7683
+0.6931
+0.0</pre><p><strong>随堂题解析</strong>　概率越接近一，它的负自然对数越接近零。</p></section>
+<section><h3><b>03</b>单独算八十次曝光</h3><details><summary>查看第 3 格代码</summary><pre class="code">updates=80
+per_step=14
+print(updates*per_step)
+print(len({&quot;cnA10&quot;}))</pre></details><pre>1120
+1</pre><p><strong>随堂题解析</strong>　每次都读同一个文档键，增加的是反复曝光次数。</p></section>
+<section><h3><b>04</b>按事先写好的条件验收</h3><details><summary>查看第 4 格代码</summary><pre class="code">before=5.756841
+after=0.006017
+threshold=before/4
+print(round(threshold,4))
+print(after&lt;threshold)
+print(round(after/before,5))</pre></details><pre>1.4392
+True
+0.00105</pre><p><strong>随堂题解析</strong>　验收比较用的是小于号，等于门槛仍归入失败。</p></section>
+<section><h3><b>05</b>定位有梯度却没更新</h3><details><summary>查看第 5 格代码</summary><pre class="code">w=1.0
+grad=0.4
+for apply in (False,True):
+    new=w-.1*grad if apply else w
+    print(new,new!=w)</pre></details><pre>1.0 False
+0.96 True</pre><p><strong>随堂题解析</strong>　反向传播计算梯度，只有优化器实际使用它并成功更新，参数才可能改变。</p></section>
+</article>
+<article id="lesson-816"><div class="eyebrow">第 816 课　记录训练损失与验证集表现</div><h2>记录训练损失与验证集表现</h2><p>按有效目标汇总交叉熵，区分更新前的批损失和更新后的固定验证成绩。</p><a href="../classrooms/816/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-816-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>按有效目标加权</h3><details><summary>查看第 1 格代码</summary><pre class="code">losses=[1.0,3.0]
+counts=[2,8]
+total=sum(x*n for x,n in zip(losses,counts))
+print(sum(losses)/2)
+print(total/sum(counts))</pre></details><pre>2.0
+2.6</pre><p><strong>随堂题解析</strong>　按两道和八道的实际份额加权，总损失二十六除以十。</p></section>
+<section><h3><b>02</b>固定验证集的分母</h3><details><summary>查看第 2 格代码</summary><pre class="code">cn,en=107,54
+docs=16
+count=cn+en+docs
+print(count)
+print(round(1021.564636/count,5))</pre></details><pre>177
+5.77155</pre><p><strong>随堂题解析</strong>　正文共一百六十一个目标，十六个结束标记也要计分。</p></section>
+<section><h3><b>03</b>分开记录前后时点</h3><details><summary>查看第 3 格代码</summary><pre class="code">n=89
+batch_loss=4.559810
+valid_sum=783.275208
+print(round(n*batch_loss,3))
+print(round(valid_sum/177,4))</pre></details><pre>405.823
+4.4253</pre><p><strong>随堂题解析</strong>　本批完成反向和参数更新以后才进入轮末验证，训练批损失取自更新前。</p></section>
+<section><h3><b>04</b>当两条线方向相反</h3><details><summary>查看第 4 格代码</summary><pre class="code">train=[.650571,.658489]
+valid=[.653905,.650530]
+for values in (train,valid):
+    print(round(values[1]-values[0],6))</pre></details><pre>0.007918
+-0.003375</pre><p><strong>随堂题解析</strong>　每完成一轮才评估一次固定验证集，一轮共有十六个批次。</p></section>
+<section><h3><b>05</b>把损失换成困惑度</h3><details><summary>查看第 5 格代码</summary><pre class="code">from math import exp
+for loss in (5.771552,4.425284,.650530):
+    print(round(exp(loss),3))</pre></details><pre>321.036
+83.537
+1.917</pre><p><strong>随堂题解析</strong>　困惑度按平均负自然对数的指数定义，输入应是每个有效目标的平均损失。</p></section>
+</article>
+<article id="lesson-817"><div class="eyebrow">第 817 课　排查损失突增和异常梯度</div><h2>排查损失突增和异常梯度</h2><p>用真实日志定位一次波动，再在独立副本里注入过大的梯度和无效数值，验证两条处理路径。</p><a href="../classrooms/817/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-817-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>找出变化最大的一步</h3><details><summary>查看第 1 格代码</summary><pre class="code">v=[.772114,.827983,.823007]
+pairs=zip(v,v[1:])
+for step,(a,b) in enumerate(pairs,79):
+    print(step,round(b-a,6))</pre></details><pre>79 0.055869
+80 -0.004976</pre><p><strong>随堂题解析</strong>　第七十九步与前一步的差为正，第八十步与第七十九步的差为负。</p></section>
+<section><h3><b>02</b>把损失和梯度并排</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows=[(30,87,2.855637),
+      (78,88,.475262),
+      (79,85,.445285)]
+print(max(rows,key=lambda r:r[2])[0])
+print(rows[-1][1:])</pre></details><pre>30
+(85, 0.445285)</pre><p><strong>随堂题解析</strong>　范数在元组的第三列，损失上升幅度和梯度长度是不同的观测量。</p></section>
+<section><h3><b>03</b>按统一比例缩短梯度</h3><details><summary>查看第 3 格代码</summary><pre class="code">from math import hypot
+g=[3.,4.]
+size=hypot(*g)
+scale=min(1.,1./size)
+print(size,scale)
+print([round(x*scale,2) for x in g])</pre></details><pre>5.0 0.2
+[0.6, 0.8]</pre><p><strong>随堂题解析</strong>　同一个比例等于目标长度除以原长度，两个分量一起缩放才能保留方向。</p></section>
+<section><h3><b>04</b>隔离放大实验</h3><details><summary>查看第 4 格代码</summary><pre class="code">before=2659.583252
+after=.999998868
+print(before&gt;1,after&lt;=1)
+print(round(after/before,7))</pre></details><pre>True True
+0.000376</pre><p><strong>随堂题解析</strong>　实验专门放大了反向信号，正式配方和验证过程都没有加入这一项。</p></section>
+<section><h3><b>05</b>遇到非有限值就停下</h3><details><summary>查看第 5 格代码</summary><pre class="code">from math import isfinite
+grads=[0.45,float(&quot;inf&quot;),float(&quot;nan&quot;)]
+for grad in grads:
+    ok=isfinite(grad)
+    print(&quot;更新&quot; if ok else &quot;停止&quot;)</pre></details><pre>更新
+停止
+停止</pre><p><strong>随堂题解析</strong>　报错发生在优化器更新之前，故障注入修改的是梯度，权重本身保持原状。</p></section>
+</article>
+<article id="lesson-818"><div class="eyebrow">第 818 课　按相同词元预算比较两套配方</div><h2>按相同词元预算比较两套配方</h2><p>在相同有效目标预算下比较两种峰值学习率，用配对种子复核差异，再对事先约定的模型做一次留出测试。</p><a href="../classrooms/818/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-818-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先把可比条件写下来</h3><details><summary>查看第 1 格代码</summary><pre class="code">peaks={&quot;A&quot;:.001,&quot;B&quot;:.004}
+seeds=[41,42,43]
+print(peaks[&quot;B&quot;]/peaks[&quot;A&quot;])
+print(len(peaks)*len(seeds))</pre></details><pre>4.0
+6</pre><p><strong>随堂题解析</strong>　其余训练设置固定，整条学习率曲线随峰值按同一比例缩放。</p></section>
+<section><h3><b>02</b>核对六次训练的预算</h3><details><summary>查看第 2 格代码</summary><pre class="code">steps=[160]*6
+seen=[14030]*6
+print(len(set(steps)),len(set(seen)))
+print(sum(steps),sum(seen))</pre></details><pre>1 1
+960 84180</pre><p><strong>随堂题解析</strong>　一个种子的训练读十轮，每轮一千四百零三个，六次合计才是更大的数字。</p></section>
+<section><h3><b>03</b>按种子成对比较</h3><details><summary>查看第 3 格代码</summary><pre class="code">a=[2.545615,2.532804,2.528993]
+b=[.650530,.651983,.652732]
+for x,y in zip(a,b):
+    print(round(x-y,4))</pre></details><pre>1.8951
+1.8808
+1.8763</pre><p><strong>随堂题解析</strong>　计算方向是甲减乙，正差说明甲的损失数值更大。</p></section>
+<section><h3><b>04</b>按规定选出配方</h3><details><summary>查看第 4 格代码</summary><pre class="code">from statistics import mean
+a=[2.545615,2.532804,2.528993]
+b=[.650530,.651983,.652732]
+scores={&quot;A&quot;:mean(a),&quot;B&quot;:mean(b)}
+print(round(mean(a),5),round(mean(b),5))
+print(min(scores,key=scores.get))</pre></details><pre>2.5358 0.65175
+B</pre><p><strong>随堂题解析</strong>　验证集用于选配方，导出种子事先固定，可以避免在多个结果里临时挑一个。</p></section>
+<section><h3><b>05</b>最后打开测试集</h3><details><summary>查看第 5 格代码</summary><pre class="code">total=114.25910187
+targets=178
+print(round(total/targets,6))
+print(targets-177)</pre></details><pre>0.641905
+1</pre><p><strong>随堂题解析</strong>　先用验证集选择方案，再对固定模型评分，测试成绩没有参与这次选择。</p></section>
+</article>
+<article id="lesson-819"><div class="eyebrow">第 819 课　导出权重分词器和生成配置</div><h2>导出权重、分词器和生成配置</h2><p>把权重布局、分词规则和生成约定一起导出，再用单字节损坏实验验证交付前的检查。</p><a href="../classrooms/819/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-819-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从形状重算权重长度</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import prod
+block=[(32,),(96,32),(32,32),
+       (32,),(64,32),(32,64)]
+ends=[(320,32),(32,),(320,32)]
+shapes=block*2+ends
+n=sum(map(prod,shapes))
+print(len(shapes),n,n*4)</pre></details><pre>15 37024 148096</pre><p><strong>随堂题解析</strong>　每个参数写入一个四字节浮点数，文件没有额外头部。</p></section>
+<section><h3><b>02</b>先恢复第一张矩阵</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows,cols=320,32
+row_bytes=cols*4
+print(row_bytes)
+print(rows*row_bytes)
+print(233*row_bytes)</pre></details><pre>128
+40960
+29824</pre><p><strong>随堂题解析</strong>　输入表放在最前面，编号从零开始，第一行无需跳过任何字节。</p></section>
+<section><h3><b>03</b>锁定合并规则的顺序</h3><details><summary>查看第 3 格代码</summary><pre class="code">a=[(48,48),(58,259)]
+b=list(reversed(a))
+print(len(a)==len(b))
+print(a==b)
+print(a[0],b[0])</pre></details><pre>True
+False
+(48, 48) (58, 259)</pre><p><strong>随堂题解析</strong>　两表长度都为二，规则先后次序却决定了新编号何时可用。</p></section>
+<section><h3><b>04</b>约定生成停止条件</h3><details><summary>查看第 4 格代码</summary><pre class="code">scores={256:10.,257:9.,258:6.,302:8.}
+allow=[i for i in scores if i&lt;256
+       or i&gt;=258]
+best=max(allow,key=scores.get)
+print(best,best==258)</pre></details><pre>302 False</pre><p><strong>随堂题解析</strong>　后两个选项分别代表填充和起始，过滤后保留的候选中三百零二分数最高。</p></section>
+<section><h3><b>05</b>只改变一个二进制位</h3><details><summary>查看第 5 格代码</summary><pre class="code">from hashlib import sha256
+a=bytearray(b&quot;abcd&quot;)
+b=a.copy()
+b[0]^=1
+print(len(a)==len(b))
+old=sha256(a).digest()
+print(old==sha256(b).digest())</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　位翻转保留文件大小和外部形状说明，实际内容的摘要在这次实验中发生了变化。</p></section>
+</article>
+<article id="lesson-820"><div class="eyebrow">第 820 课　第四十一季综合实战</div><h2>换个环境独立加载预训练模型</h2><p>在独立进程里核对输入、首步分数和整段续写，再用一条会答错的文案检验实际用途。</p><a href="../classrooms/820/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-820-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把训练依赖留在外面</h3><details><summary>查看第 1 格代码</summary><pre class="code">assets={&quot;weights&quot;,&quot;config&quot;,&quot;tokenizer&quot;}
+support={&quot;checksums&quot;,&quot;inference&quot;,&quot;data&quot;}
+bundle=assets.union(support)
+print(len(bundle))
+print(&quot;training&quot; in bundle)</pre></details><pre>6
+False</pre><p><strong>随堂题解析</strong>　除模型的三份数据，还需要摘要清单和两个标准库脚本。</p></section>
+<section><h3><b>02</b>先对齐提示语的编号</h3><details><summary>查看第 2 格代码</summary><pre class="code">prefix=[257,233,319,282]
+units={233:bytes([233]),
+       319:bytes([157,146]),
+       282:&quot;港&quot;.encode()}
+raw=b&quot;&quot;.join(units[i] for i in prefix[1:])
+print(raw.decode(),len(prefix))</pre></details><pre>青港 4</pre><p><strong>随堂题解析</strong>　三个正文编号加一个起始标记，提示语末尾没有提前添加结束信号。</p></section>
+<section><h3><b>03</b>比较全部首步分数</h3><details><summary>查看第 3 格代码</summary><pre class="code">best={302:6.499463,304:6.355740}
+err=1.1501e-6
+print(max(best,key=best.get))
+print(round(best[302]-best[304],6))
+print(err&lt;1e-4)</pre></details><pre>302
+0.143723
+True</pre><p><strong>随堂题解析</strong>　练习只摘出最高的两项，完整核验使用整个词表的分数向量。</p></section>
+<section><h3><b>04</b>一直跟到结束标记</h3><details><summary>查看第 4 格代码</summary><pre class="code">ids=[302,283,281,270,286,274,284,
+     290,285,279,258]
+end=ids.index(258)
+print(end,ids[end-1])
+print(end&lt;16)</pre></details><pre>10 279
+True</pre><p><strong>随堂题解析</strong>　句号之后还有一次选择，真正触发停止的是二百五十八。</p></section>
+<section><h3><b>05</b>用错门号检验用途</h3><details><summary>查看第 5 格代码</summary><pre class="code">source=&quot;青港10点开船，请走3号门。&quot;
+actual=&quot;青港10点开船，请走1号门。&quot;
+diff=[(a,b) for a,b in zip(source,actual)
+      if a!=b]
+print(source==actual,diff)</pre></details><pre>False [(&#x27;3&#x27;, &#x27;1&#x27;)]</pre><p><strong>随堂题解析</strong>　语料写的是三号门，生成结果写成一号门。程序顺利结束也不能替代事实核对。</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>

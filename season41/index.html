@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Infra 第四十一季｜从零预训练小型 Transformer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123640;font:16px/1.65 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:auto}header,nav,.start,.buttons,footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px}
+a{color:#006e61;text-underline-offset:4px;font-weight:650}nav,footer{font-size:15px}a:hover{text-decoration:underline}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;padding:clamp(22px,4vw,44px);border-radius:24px;background:#0e1d39;color:#fff;align-items:center;gap:1%}
+.intro>div{z-index:1}.intro img{width:100%;display:block}.intro p{color:#cce3db;max-width:39em}.intro a{color:#fff}.intro .cta{background:#ffc089;padding:10px 16px;color:#0c2932;border-radius:10px;text-decoration:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.5vw,55px);line-height:1.23;margin:14px 0 17px;letter-spacing:-1.5px}h1 span{color:#ffd37e}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.38;margin:7px 0}h3{font-size:19px;line-height:1.5}h3 a{color:#163b43;text-decoration:none}
+.start{margin-top:22px;font-size:15px}section{margin:42px 0;scroll-margin-top:18px}.unit{font-size:14px;color:#057265;font-weight:bold;letter-spacing:1px}.intro .unit{color:#b2e9d7;font-size:14px}
+section>p{margin-bottom:18px;color:#46616a}article{display:grid;grid-template-columns:max-content minmax(0,1fr) 225px;gap:18px;border-top:1px solid #cdd9d5;padding:19px 0;align-items:center}
+.number{white-space:nowrap;min-width:2.2em;font-variant-numeric:tabular-nums;font-size:32px;font-weight:750;color:#006657;text-align:center;line-height:1.25}.number small{display:block;font:13px monospace;color:#44636a;margin-top:6px}
+article p{color:#506970;font-size:15px;margin-top:6px}.buttons{font-size:14px;gap:6px 11px;justify-content:flex-end}.buttons a{padding:3px 0;text-decoration:none}.buttons .enter{background:#d5ede4;border-radius:9px;padding:6px 11px}.buttons a:hover{color:#a03e15;text-decoration:underline}
+.report{padding:24px;background:#fff;border-radius:18px}.report a{display:inline-block;margin-right:19px}footer{border-top:1px solid #c4d5d2;padding:16px 0 36px;justify-content:space-between}
+@media(max-width:780px){article{grid-template-columns:max-content minmax(0,1fr);gap:10px}.buttons{grid-column:2;justify-content:flex-start}h3{font-size:17px}.number{font-size:26px}.intro{grid-template-columns:1fr}.intro img{display:none}nav{font-size:14px}.start{font-size:14px;gap:13px}.intro .unit{font-size:13px}.buttons{gap:6px 12px}.text p{font-size:14px}.number{align-self:start}.unit{font-size:13px}}
+
+.intro .bili-full,.buttons a,.intro .runtime{white-space:nowrap}
+.intro .bili-full{color:#ffd59d}
+.buttons .bili-part{background:#e5f2ed;padding:6px 9px;border-radius:9px}
+.buttons .local-files{display:flex;align-items:center;justify-content:flex-end;gap:6px 11px;flex-wrap:wrap;flex-basis:100%}
+@media(max-width:780px){.buttons .local-files{justify-content:flex-start}.buttons a{padding-top:6px;padding-bottom:6px}}
+@media(max-width:485px){.intro .unit{letter-spacing:0}.intro .runtime{display:inline-block}.intro .start{column-gap:17px}}
+@media(max-width:365px){.buttons{font-size:13px}}
+
+nav[id^="plan"]{margin:24px 0;gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav[id^="plan"] a{background:#e5f2ed;padding:11px;border-radius:10px;text-decoration:none;text-align:center}
+nav[id^="plan"] a:hover{background:#c9e9dc}
+article:target{background:#e7f3eb;outline:2px solid #008174;border-radius:12px;padding-inline:10px}
+article{scroll-margin-top:10px}
+@media(max-width:900px){nav[id^="plan"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:415px){nav[id^="plan"] a{padding:9px 5px;font-size:13px}header nav{gap:10px}}
+@media(max-width:370px){nav[id^="plan"]{grid-template-columns:1fr}}
+.intro img{height:auto;border-radius:14px}
+.intro h1{text-wrap:balance}
+.intro h1 span{display:block;text-wrap:balance}
+.intro>div{min-width:0}
+.report p{margin:8px 0 14px}
+.report .files{display:flex;flex-wrap:wrap;gap:8px 0;font-size:14px;margin-top:12px}
+</style></head><body><main id="top">
+<header><strong>AI Infra　/　从零预训练小型 Transformer</strong><nav><a href="../index.html#season-41">← 第四十一季筛选</a><a href="../index.html">课程总目录</a><a href="实验输出对照.html">实验输出对照</a><a href="结课验收台.html">结课验收台</a></nav></header>
+<div class="intro"><div><div class="unit">第四十一季 · 第 801–820 课　/　20 课　/　<span class="runtime">2 小时 2 分 8 秒</span></div>
+<h1>从零预训练小型 Transformer<span>换个环境独立加载预训练模型</span></h1>
+<p>从一批原始文本出发，怎样训练出能独立加载的模型？自己训练分词器和小型语言模型，用独立验证集比较两套训练配方。</p>
+<div class="start" id="plan"><a class="cta" href="../classrooms/801/index.html">从第 801 课开始</a><a class="bili-full" href="https://www.bilibili.com/video/BV1MD2GzSEeN/" target="_blank" rel="noopener noreferrer">B 站全集 ↗</a><a href="#practice">本季工程</a><a href="#results">结课实验</a></div>
+</div><img src="../classrooms/801/poster.jpg" alt="第 801 课封面"></div>
+<section class="report" id="practice">
+<h2>先复算，再运行配套工程</h2>
+<p>每课有五格 Python 练习。在配套工程的 lab 目录运行 <code>python3 lab.py show 801</code> 可查看首课记录，把数字换成当前课号即可。</p>
+<a href="lab/README.md" id="guide">本季实验指南 →</a>
+<a href="https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip">下载系列资料 ↓</a>
+<p>完整实验条件　微型模型可用 CPU，扩展实验需 GPU。滑块使用教学算例，请在指南里核对记录的来源和适用范围。</p>
+</section>
+<script>if(location.hostname==='ymf1234.github.io')document.getElementById('guide').href="https://github.com/ymf1234/ai-infra-labs/blob/main/season41/lab/README.md";</script>
+<nav id="plan41" aria-label="本季单元"><a href="#g1">01 训练自己的分词器</a><a href="#g2">02 准备预训练语料</a><a href="#g3">03 设计训练配方</a><a href="#g4">04 完成一次预训练</a></nav>
+<section id="g1"><div class="unit">单元 01　 /　 第 801–805 课</div>
+<h2>训练自己的分词器</h2><p>明确预训练目标与数据预算　·　划分分词器训练集与检验集　·　从字节序列学习合并规则　·　安排特殊词元与词表编号　·　比较不同文本的切分效率</p>
+<article id="lesson-801">
+<div class="number">801<small>05:52</small></div>
+<div class="text"><h3><a href="../classrooms/801/index.html">明确预训练目标与数据预算</a></h3><p>从一张船票算起，分清语料大小、有效预测次数和训练预算。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/801/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=1" target="_blank" rel="noopener noreferrer">B 站 P1 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/801.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-801-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-801">笔记本输出</a><a href="../labs/AI-Infra-801-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-801.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-802">
+<div class="number">802<small>05:55</small></div>
+<div class="text"><h3><a href="../classrooms/802/index.html">划分分词器训练集与检验集</a></h3><p>把相同事实的不同写法放在同一组，分开训练、验证和留到最后的测试。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/802/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=2" target="_blank" rel="noopener noreferrer">B 站 P2 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/802.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-802-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-802">笔记本输出</a><a href="../labs/AI-Infra-802-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-802.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-803">
+<div class="number">803<small>05:52</small></div>
+<div class="text"><h3><a href="../classrooms/803/index.html">从字节序列学习合并规则</a></h3><p>从相邻字节计数开始，亲手执行一轮合并，再用同一张规则表编码新句子。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/803/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=3" target="_blank" rel="noopener noreferrer">B 站 P3 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/803.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-803-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-803">笔记本输出</a><a href="../labs/AI-Infra-803-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-803.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-804">
+<div class="number">804<small>05:56</small></div>
+<div class="text"><h3><a href="../classrooms/804/index.html">安排特殊词元与词表编号</a></h3><p>设计一张不会冲突的编号表，检查正文、填充和生成停止条件各走哪条路径。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/804/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=4" target="_blank" rel="noopener noreferrer">B 站 P4 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/804.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-804-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-804">笔记本输出</a><a href="../labs/AI-Infra-804-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-804.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-805">
+<div class="number">805<small>06:02</small></div>
+<div class="text"><h3><a href="../classrooms/805/index.html">比较不同文本的切分效率</a></h3><p>用冻结的分词器比较两种模板，分开统计字符、字节和模型实际接收的编号。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/805/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=5" target="_blank" rel="noopener noreferrer">B 站 P5 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/805.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-805-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-805">笔记本输出</a><a href="../labs/AI-Infra-805-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-805.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g2"><div class="unit">单元 02　 /　 第 806–810 课</div>
+<h2>准备预训练语料</h2><p>把多来源文本转成词元分片　·　设计文档边界与跨文档策略　·　构建可随机读取的样本索引　·　按目标比例混合不同来源语料　·　核对一轮训练实际读到的词元</p>
+<article id="lesson-806">
+<div class="number">806<small>06:05</small></div>
+<div class="text"><h3><a href="../classrooms/806/index.html">把多来源文本转成词元分片</a></h3><p>把固定的词元编号写进按用途和来源分开的二进制文件，再从文件大小反查有没有漏写。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/806/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=6" target="_blank" rel="noopener noreferrer">B 站 P6 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/806.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-806-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-806">笔记本输出</a><a href="../labs/AI-Infra-806-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-806.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-807">
+<div class="number">807<small>05:59</small></div>
+<div class="text"><h3><a href="../classrooms/807/index.html">设计文档边界与跨文档策略</a></h3><p>用同一份短数据对照直接拼接和分行训练，找出哪些位置要算损失，哪些信息必须隔开。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/807/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=7" target="_blank" rel="noopener noreferrer">B 站 P7 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/807.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-807-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-807">笔记本输出</a><a href="../labs/AI-Infra-807-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-807.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-808">
+<div class="number">808<small>05:55</small></div>
+<div class="text"><h3><a href="../classrooms/808/index.html">构建可随机读取的样本索引</a></h3><p>用文件名、起始字节和编号数量建立随机读取索引，再用错位读取检验索引是否可靠。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/808/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=8" target="_blank" rel="noopener noreferrer">B 站 P8 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/808.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-808-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-808">笔记本输出</a><a href="../labs/AI-Infra-808-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-808.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-809">
+<div class="number">809<small>06:12</small></div>
+<div class="text"><h3><a href="../classrooms/809/index.html">按目标比例混合不同来源语料</a></h3><p>先把来源比例写成可检查的条件，再用真实批次区分按篇均衡和按词元均衡。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/809/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=9" target="_blank" rel="noopener noreferrer">B 站 P9 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/809.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-809-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-809">笔记本输出</a><a href="../labs/AI-Infra-809-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-809.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-810">
+<div class="number">810<small>06:13</small></div>
+<div class="text"><h3><a href="../classrooms/810/index.html">核对一轮训练实际读到的词元</a></h3><p>从磁盘、样本、批次和损失四个位置对账，找到真正参与一次更新的有效目标。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/810/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=10" target="_blank" rel="noopener noreferrer">B 站 P10 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/810.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-810-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-810">笔记本输出</a><a href="../labs/AI-Infra-810-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-810.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g3"><div class="unit">单元 03　 /　 第 811–815 课</div>
+<h2>设计训练配方</h2><p>根据计算预算确定模型尺寸　·　搭建带旋转位置编码的小模型　·　设置参数初始化与权重衰减　·　按训练词元数调整学习率　·　先让小模型记住一小批语料</p>
+<article id="lesson-811">
+<div class="number">811<small>06:11</small></div>
+<div class="text"><h3><a href="../classrooms/811/index.html">根据计算预算确定模型尺寸</a></h3><p>沿着输入、注意力、前馈和输出四段数权重，比较两种宽度，给训练预算划出范围。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/811/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=11" target="_blank" rel="noopener noreferrer">B 站 P11 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/811.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-811-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-811">笔记本输出</a><a href="../labs/AI-Infra-811-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-811.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-812">
+<div class="number">812<small>05:59</small></div>
+<div class="text"><h3><a href="../classrooms/812/index.html">搭建带旋转位置编码的小模型</a></h3><p>从一对坐标开始实现旋转位置编码，检查相对位置和因果方向这两个互相独立的条件。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/812/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=12" target="_blank" rel="noopener noreferrer">B 站 P12 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/812.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-812-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-812">笔记本输出</a><a href="../labs/AI-Infra-812-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-812.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-813">
+<div class="number">813<small>06:10</small></div>
+<div class="text"><h3><a href="../classrooms/813/index.html">设置参数初始化与权重衰减</a></h3><p>为线性矩阵和归一化缩放设定不同初值，再核对哪些参数会受到权重衰减。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/813/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=13" target="_blank" rel="noopener noreferrer">B 站 P13 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/813.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-813-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-813">笔记本输出</a><a href="../labs/AI-Infra-813-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-813.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-814">
+<div class="number">814<small>06:10</small></div>
+<div class="text"><h3><a href="../classrooms/814/index.html">按训练词元数调整学习率</a></h3><p>按累计有效目标安排预热和余弦下降，用四个真实日志点检查起点、连接处和终点。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/814/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=14" target="_blank" rel="noopener noreferrer">B 站 P14 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/814.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-814-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-814">笔记本输出</a><a href="../labs/AI-Infra-814-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-814.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-815">
+<div class="number">815<small>06:11</small></div>
+<div class="text"><h3><a href="../classrooms/815/index.html">先让小模型记住一小批语料</a></h3><p>拿一张确定的告示做过拟合实验，依次检查监督位置、损失尺度和参数更新。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/815/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=15" target="_blank" rel="noopener noreferrer">B 站 P15 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/815.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-815-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-815">笔记本输出</a><a href="../labs/AI-Infra-815-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-815.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g4"><div class="unit">单元 04　 /　 第 816–820 课</div>
+<h2>完成一次预训练</h2><p>记录训练损失与验证集表现　·　排查损失突增和异常梯度　·　按相同词元预算比较两套配方　·　导出权重分词器和生成配置　·　第四十一季综合实战</p>
+<article id="lesson-816">
+<div class="number">816<small>06:11</small></div>
+<div class="text"><h3><a href="../classrooms/816/index.html">记录训练损失与验证集表现</a></h3><p>按有效目标汇总交叉熵，区分更新前的批损失和更新后的固定验证成绩。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/816/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=16" target="_blank" rel="noopener noreferrer">B 站 P16 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/816.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-816-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-816">笔记本输出</a><a href="../labs/AI-Infra-816-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-816.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-817">
+<div class="number">817<small>06:19</small></div>
+<div class="text"><h3><a href="../classrooms/817/index.html">排查损失突增和异常梯度</a></h3><p>用真实日志定位一次波动，再在独立副本里注入过大的梯度和无效数值，验证两条处理路径。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/817/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=17" target="_blank" rel="noopener noreferrer">B 站 P17 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/817.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-817-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-817">笔记本输出</a><a href="../labs/AI-Infra-817-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-817.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-818">
+<div class="number">818<small>06:18</small></div>
+<div class="text"><h3><a href="../classrooms/818/index.html">按相同词元预算比较两套配方</a></h3><p>在相同有效目标预算下比较两种峰值学习率，用配对种子复核差异，再对事先约定的模型做一次留出测试。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/818/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=18" target="_blank" rel="noopener noreferrer">B 站 P18 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/818.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-818-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-818">笔记本输出</a><a href="../labs/AI-Infra-818-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-818.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-819">
+<div class="number">819<small>06:21</small></div>
+<div class="text"><h3><a href="../classrooms/819/index.html">导出权重、分词器和生成配置</a></h3><p>把权重布局、分词规则和生成约定一起导出，再用单字节损坏实验验证交付前的检查。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/819/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=19" target="_blank" rel="noopener noreferrer">B 站 P19 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/819.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-819-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-819">笔记本输出</a><a href="../labs/AI-Infra-819-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-819.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-820">
+<div class="number">820<small>06:17</small></div>
+<div class="text"><h3><a href="../classrooms/820/index.html">换个环境独立加载预训练模型</a></h3><p>在独立进程里核对输入、首步分数和整段续写，再用一条会答错的文案检验实际用途。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/820/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=20" target="_blank" rel="noopener noreferrer">B 站 P20 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/820.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-820-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-820">笔记本输出</a><a href="../labs/AI-Infra-820-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-820.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="results" class="report"><div id="report41"><div class="unit">第 820 课　 /　综合实战</div>
+<h2>换个环境独立加载预训练模型</h2><p>在独立进程里核对输入、首步分数和整段续写，再用一条会答错的文案检验实际用途。</p>
+<a href="../classrooms/820/index.html">进入结课实验 →</a><a href="结课验收台.html">试一试结课验收台 →</a></div></section>
+
+<footer>橘猫AI实验室　·　AI Infra 第四十一季　·　含 AI 辅助制作内容 <a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>

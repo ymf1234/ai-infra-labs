@@ -1,0 +1,334 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>比较不同文本的切分效率 · AI Infra 第四十一季 第 805 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+<style>
+.online .tabs button{white-space:normal;line-height:1.55;min-width:0}
+.online .screen .poster{flex-direction:column;justify-content:center;background:#142843}
+.online .screen .poster span{position:static;display:block;width:100%;text-align:center;padding:11px;font-size:15px;border-radius:0}
+.online .tabs{align-items:stretch}
+.online .chapters a{min-width:0;overflow-wrap:anywhere}
+#source,#output{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+#explain{white-space:pre-line}
+#extra{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0}
+#extra button{width:100%}
+#extra b{font-family:monospace;margin-right:12px}
+#extra .miss{color:#78300d;background:#ffeddc;border-color:#dd9257}
+#case .out{min-width:0}
+#case input:focus-visible{outline:3px solid #ffb88d;outline-offset:5px}
+.online .setup>div{min-width:0}
+.online .setup p{max-width:52em;margin-top:.3em}
+.online .setup .actions{flex-shrink:0;max-width:100%}
+.online .setup code{overflow-wrap:anywhere}
+.online .guide{font-size:15px}
+#variation>p{margin:12px 0 0}
+#practice h2{line-height:1.5}
+@media(max-width:680px){
+ .online .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .tabs button:last-child{grid-column:1/-1}
+ .online .tabs button{font-size:14px}
+ .online .screen .chapters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .grid{grid-template-columns:minmax(0,1fr)}
+ #source,#output{font-size:13px;padding:14px}
+ .online .top{flex-wrap:wrap}
+}
+
+#record pre,#handover pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:23rem;overflow:auto}
+#record details{margin-top:14px}
+#record .field,.field table{min-width:0;max-width:100%;width:100%;overflow-wrap:anywhere}
+#record .field table{table-layout:fixed;border-collapse:collapse;margin:12px 0;color:#213e46}
+#record .field :is(th,td){padding:10px 8px;text-align:left;vertical-align:top;border-bottom:1px solid #d4e2de}
+#record .field th{width:40%;font-size:14px}
+#record .tag{margin:0}
+#record h2{margin:5px 0 9px}
+#record .intro{margin:8px 0}
+#record summary{cursor:pointer;color:#076459}
+</style></head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-41" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第四十一季 · 第 805 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-41"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../804/index.html">← 第 804 课</a><a href="../806/index.html">第 806 课 →</a></div>
+</div>
+<div class="banner">
+ <div><div class="eyebrow">第四十一季　/　第 805 课　/　训练自己的分词器</div>
+ <h1>比较不同文本的切分效率</h1><p>用冻结的分词器比较两种模板，分开统计字符、字节和模型实际接收的编号。</p></div>
+ <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+ <a class="poster" data-s41-bili="805" href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=5" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 805 课，比较不同文本的切分效率">
+ <img src="./poster.jpg" alt="" width="1440" height="810"><span>▶　在 B 站观看第 805 课 ↗</span></a>
+ <div class="chapters" role="group" aria-label="按章节观看"><h2>视频章节 · 06:02</h2>
+ <a href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=5&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+<a href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=5&amp;t=39" target="_blank" rel="noopener noreferrer"><span>00:39</span>先量两张卡的原文</a>
+<a href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=5&amp;t=102" target="_blank" rel="noopener noreferrer"><span>01:42</span>对照真实的编号列表</a>
+<a href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=5&amp;t=162" target="_blank" rel="noopener noreferrer"><span>02:42</span>扩大到整组验证卡</a>
+<a href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=5&amp;t=223" target="_blank" rel="noopener noreferrer"><span>03:43</span>把首尾按用途算进去</a>
+<a href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=5&amp;t=285" target="_blank" rel="noopener noreferrer"><span>04:45</span>确认压短以后还能还原</a></div>
+</div>
+<div class="controlrow">
+ <a href="https://www.bilibili.com/video/BV1MD2GzSEeN/?p=5" target="_blank" rel="noopener noreferrer">第 805 课视频 ↗</a>
+ <a href="../../subtitles/AI-Infra-805.srt" download>下载字幕</a>
+ <a id="article-link" href="../../articles/805.md">图文教程</a>
+ <a href="../../season41/实验输出对照.html#lesson-805">实验输出对照</a>
+ <a href="../../season41/index.html">第四十一季目录</a><a href="#record">工程记录</a><a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+ <div><h2>在笔记本练习，再核对实验记录</h2>
+ <p>五格 Python 代码可以各自运行。想核对作者的记录，请按<a id="guide" href="../../season41/lab/README.md">本机实验指南</a>进入 lab 目录，运行 <code>python3 lab.py show 805</code>。更换设备后请重新测量。</p></div>
+ <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-805-Colab.ipynb" download>下载笔记本 ↓</a>
+ <a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-805-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice">
+<h2>同一班船的中文卡片只有十四个字符，英文却有二十个。放进模型以后，哪张卡片会先占满窗口？</h2><p class="guide">请打开本课记录，找到青港八点的中英文原文和编号列表。纸上留出一列，专门注明是否包含首尾标记。</p>
+<noscript>随堂题和滑块需要 JavaScript。也可以使用上方的笔记本和图文教程练习。</noscript>
+<nav class="tabs" aria-label="选择练习步骤"></nav>
+<div class="panel"><div class="grid">
+ <article class="scenario"><p class="tag" id="labno"></p><h3 id="topic"></h3>
+ <pre id="source"></pre>
+ <details id="check"><summary>核对本格输出</summary><pre id="output"></pre></details>
+ <details id="detail"><summary>展开讲解</summary><p id="explain"></p></details></article>
+ <article class="question"><p class="tag">随堂题　/　选出一个答案</p>
+ <h3 id="qt"></h3><div id="answers"></div><div id="feedback" class="result" role="status" hidden></div></article>
+</div>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div>
+<p hidden id="finish">五题全部答对。再动一动下面的滑块，看看改变输入后会有什么不同。</p></div>
+</section>
+<section class="panel grid calc" id="case">
+<div><p class="tag">动手算一算　/　教学算例</p><h2 id="calcTitle">每个正文词元平均表示多少字节？</h2><p id="calcTip">八张中文验证卡共 288 个原文字节。若每个词元最多容纳四个字节，理论上至少需 72 个。</p>
+<div id="sliders"><label for="knob">超出理论下限的词元数　<output id="amount" for="knob"></output></label>
+<input type="range" id="knob" min="1" max="144" step="1" value="72"></div></div>
+<div class="out" role="status"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div>
+</section>
+<section class="panel" id="variation"><p class="tag">加练　/　换个条件再试一次</p>
+<h2>沿用上面的算例，超出理论下限的词元数取 59，每个正文词元平均表示多少字节？</h2><div id="extra"></div><div id="response" class="result" role="status" hidden></div>
+<p>先在纸上算，再把滑块拖到题目中的数值，核对结果。小数最多保留四位。</p></section>
+<section id="record" class="panel"><p class="tag">配套工程　/　第 805 课</p>
+<h2>训练自己的分词器的实验记录</h2>
+<p class="intro">请先核对输入和运行条件。完整实验条件为「微型模型可用 CPU，扩展实验需 GPU」。教学算例、回放和具体设备的测量需分开解读，按本季实验指南核对适用范围。</p>
+<details><summary>展开本课记录</summary><pre id="raw">{
+  &quot;cn&quot;: {
+    &quot;chars&quot;: 112,
+    &quot;bytes&quot;: 288,
+    &quot;tokens&quot;: 107,
+    &quot;first&quot;: &quot;青港08点开船，请走1号门。&quot;,
+    &quot;ids&quot;: [
+      233,
+      319,
+      282,
+      302,
+      283,
+      281,
+      270,
+      286,
+      274,
+      284,
+      290,
+      285,
+      279
+    ]
+  },
+  &quot;en&quot;: {
+    &quot;chars&quot;: 160,
+    &quot;bytes&quot;: 160,
+    &quot;tokens&quot;: 54,
+    &quot;first&quot;: &quot;A pier 08:00 gate 1.&quot;,
+    &quot;ids&quot;: [
+      307,
+      303,
+      302,
+      263,
+      287,
+      301
+    ]
+  }
+}</pre></details>
+<p><a href="../../season41/lab/results.json" download>下载本季记录 ↓</a>　<a href="../../season41/实验输出对照.html#lesson-805">对照五格练习</a></p></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p>拿一条自编的新告示，在不修改合并表的情况下记录往返结果、正文词元数和空白位置，说明能否整篇装入。</p>
+<details><summary>延伸阅读与参考资料</summary><p><a href="https://huggingface.co/docs/tokenizers/main/en/quicktour" target="_blank" rel="noopener noreferrer">从零训练分词器 ↗</a></p><p><a href="https://github.com/pytorch/torchtitan" target="_blank" rel="noopener noreferrer">TorchTitan ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-41"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../804/index.html">← 第 804 课</a><a href="../806/index.html">第 806 课 →</a></div>
+</div>
+<!-- ai-infra-wechat:start -->
+<details class="ai-infra-wechat" style="margin:16px 0;padding:0 16px;border:1px solid #bfdacf;border-radius:14px;background:#eff8f3;color:#153b38;overflow-wrap:anywhere">
+  <summary style="cursor:pointer;padding:12px 0;margin:0;font-size:16px;line-height:1.55;font-weight:650;color:#006455">微信公众号 · 橘猫AI实验室 <span style="display:inline-block;font-size:13px;font-weight:500;color:#40635a">课程更新与二维码</span></summary>
+  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:16px 24px;padding:6px 0 18px">
+    <div style="flex:1 1 19rem;min-width:0;max-width:38em;font-size:15px;line-height:1.75">
+      <p style="margin:0">为什么吞吐量最高的配置，8 次回答却全错了？橘猫AI实验室用图文复盘 AI Infra 课程实验，带你从数据里找原因。</p>
+      <p style="margin:8px 0">用微信扫一扫，或在微信里搜索公众号「橘猫AI实验室」，查看新课和实验解析。</p>
+      <p style="margin:0;color:#40635a;font-size:14px">无需关注即可使用全部互动课堂和配套实验。</p>
+    </div>
+    <div style="box-sizing:border-box;max-width:100%;margin:auto;padding:0;background:#fff;border-radius:12px;overflow:hidden">
+      <img src="../../assets/wechat-orange-cat.png" alt="橘猫AI实验室微信公众号二维码" width="264" loading="lazy" style="display:block;width:264px;aspect-ratio:1163/1550;max-width:100%;height:auto">
+    </div>
+  </div>
+</details>
+<!-- ai-infra-wechat:end -->
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第四十一季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 805, "duration": 361.836, "starts": [0.0, 38.532, 101.504, 162.124, 223.032, 285.38], "pauses": [91.456, 152.761, 213.928, 275.722, 337.9], "chaps": ["今天的任务", "先量两张卡的原文", "对照真实的编号列表", "扩大到整组验证卡", "把首尾按用途算进去", "确认压短以后还能还原"], "steps": [{"title": "先量两张卡的原文", "name": "先量两张卡的原文", "text": "这里用的是验证集里青港早上八点的两份文案，它们告诉乘客同一个时间和同一个入口。先放下分词器，数原文中有多少个字符，再数编码以后各占多少字节。中文那张从十四变成三十六，英文那张两列都是二十，排在前面的语言换了。请把英文时间后面的空格再加一个，注意程序会把额外的空格也算进去。比较分词效果之前，最好先保存原文和编码方式，避免有人顺手把两份空格合成一份。这里的字符数按程序里字符串的长度来算，换成带组合符号的文字还要区分视觉上的字形。", "code": "a=\"青港08点开船，请走1号门。\"\nb=\"A pier 08:00 gate 1.\"\nfor s in (a,b):\n    print(len(s),len(s.encode()))", "quiz": ["哪张卡字符更少，字节反而更多？", ["英文卡", "两张完全一样", "中文卡"], 2, "这里的中文卡含多个多字节字符，英文卡的字母、空格和数字各占一个字节。"], "note": "这里的中文卡含多个多字节字符，英文卡的字母、空格和数字各占一个字节。"}, {"title": "对照真实的编号列表", "name": "对照真实的编号列表", "text": "第二格抄下分词器对同一对文案给出的实际结果，先不要加开头和结尾。数完得到十三和六，刚才字符更短的中文告示，现在需要更多模型位置。请在两列中都找一下三百零二，它对应连在一起的零八这两个数字。程序报告它分别在下标三和下标二，顺着这个共同片段就能对齐两种写法的时间。再查合并表会发现，英文中的一个编号甚至可以跨过字母和空格。本季直接在每篇的字节上学习组合，没有先按空格分词，因此模型里的一个位置并不保证对应一个完整的词。", "code": "cn=[233,319,282,302,283,281,270,\n    286,274,284,290,285,279]\nen=[307,303,302,263,287,301]\nprint(len(cn),len(en))\nprint(cn.index(302),en.index(302))", "quiz": ["只看这对文案，英文正文用了几个位置？", ["二十个", "六个", "十三个"], 1, "编号列表中有六项，文案的二十个字符经过合并后共享了部分位置。"], "note": "编号列表中有六项，文案的二十个字符经过合并后共享了部分位置。"}, {"title": "扩大到整组验证卡", "name": "扩大到整组验证卡", "text": "第三格把验证集的八张中文卡和八张英文卡分组汇总，用每组总字节除以这组的正文词元总数。中文二百八十八字节分成一百零七个位置，平均每个位置承载约二点六九字节。英文一百六十字节分成五十四个位置，平均约二点九六字节。各组的第二个输出再换一个问法，如果原来每字节占一个位置，现在省下百分之几？这里得到的节省比例只描述序列长度，模型每步仍要给整个词表打分。手头只有两种固定格式，不能据此断定英文在任何语料里都更节省。", "code": "for size,n in [(288,107),(160,54)]:\n    print(round(size/n,2))\n    print(round(100*(1-n/size),1))", "quiz": ["英文验证组的每个正文词元平均承载多少字节？", ["约二点九六", "约零点三四", "约二点六九"], 0, "用一百六十除以五十四，倒过来算就变成每字节需要多少个词元。"], "note": "用一百六十除以五十四，倒过来算就变成每字节需要多少个词元。"}, {"title": "把首尾按用途算进去", "name": "把首尾按用途算进去", "text": "如果要在磁盘保存完整样本，每张卡的正文外面还要包一层起始和结束标记。第四格先加二，得到十五和八，再减一，因为训练要把连续两项配成输入与答案。中文这一行实际做十四次预测，英文这一行做七次，首尾开销对短文本的影响更明显。把它们放进允许三十二个输入位置的模型，分别还剩十八和二十五个位置的余量。这里算的是最大容量与实际输入长度的差，工程会按同一批里最长的文档补齐，不会次次补到三十二。要比较运行成本，下一步还得知道谁与谁被排在同一批。", "code": "for n in [13,6]:\n    stored=n+2\n    targets=stored-1\n    print(stored,targets,32-targets)", "quiz": ["中文这一行最终有几次有效预测？", ["十三次", "十四次", "十五次"], 1, "正文十三个词元都要猜，最后还有一次结束标记，起始标记只作为输入。"], "note": "正文十三个词元都要猜，最后还有一次结束标记，起始标记只作为输入。"}, {"title": "确认压短以后还能还原", "name": "确认压短以后还能还原", "text": "再看第一个青字，分词器留下了二百三十三和三百一十九两个编号。后一个编号展开后是两个字节，加上前面的一个，才凑成一个完整的汉字。第五格先把两段原样拼接，再一次性解码，得到青字，最后还和原始字节做了一次相等检查。若每段分别解码，首段只有一个不完整的开头，很可能触发错误，或者在宽松模式下留下替代字符。工程对全部卡片做了原文往返检查，这样即使某个组合只在少数文案里出现，也有机会发现解码问题。下一课把这些编号真正写进文件，再从磁盘读回来。", "code": "units={233:bytes([233]),\n       319:bytes([157,146])}\nraw=b\"\".join(units[i] for i in (233,319))\nprint(raw.decode())\nprint(raw==\"青\".encode())", "quiz": ["为什么先拼字节再解码？", ["词元可能只含半个字的字节", "拼接会减少原始字节", "每个编号都是汉字"], 0, "合并规则允许在字符内部保留边界，完整字节序列才能按原编码可靠还原。"], "note": "合并规则允许在字符内部保留边界，完整字节序列才能按原编码可靠还原。"}], "outputs": ["14 36\n20 20", "13 6\n3 2", "2.69\n62.8\n2.96\n66.2", "15 14 18\n8 7 25", "青\nTrue"], "check": ["沿用上面的算例，超出理论下限的词元数取 59，每个正文词元平均表示多少字节？", ["2.1985字节", "2.2154字节", "2.1818字节"], 0, "正文总字节数除以 72 与滑块数之和，排除首尾标记。实际规则未必能达到所有长度。代入 59，得到 2.1985字节。"]};
+const compute=x=>{const t={"values": ["3.9452字节", "3.8919字节", "3.84字节", "3.7895字节", "3.7403字节", "3.6923字节", "3.6456字节", "3.6字节", "3.5556字节", "3.5122字节", "3.4699字节", "3.4286字节", "3.3882字节", "3.3488字节", "3.3103字节", "3.2727字节", "3.236字节", "3.2字节", "3.1648字节", "3.1304字节", "3.0968字节", "3.0638字节", "3.0316字节", "3字节", "2.9691字节", "2.9388字节", "2.9091字节", "2.88字节", "2.8515字节", "2.8235字节", "2.7961字节", "2.7692字节", "2.7429字节", "2.717字节", "2.6916字节", "2.6667字节", "2.6422字节", "2.6182字节", "2.5946字节", "2.5714字节", "2.5487字节", "2.5263字节", "2.5043字节", "2.4828字节", "2.4615字节", "2.4407字节", "2.4202字节", "2.4字节", "2.3802字节", "2.3607字节", "2.3415字节", "2.3226字节", "2.304字节", "2.2857字节", "2.2677字节", "2.25字节", "2.2326字节", "2.2154字节", "2.1985字节", "2.1818字节", "2.1654字节", "2.1493字节", "2.1333字节", "2.1176字节", "2.1022字节", "2.087字节", "2.0719字节", "2.0571字节", "2.0426字节", "2.0282字节", "2.014字节", "2字节", "1.9862字节", "1.9726字节", "1.9592字节", "1.9459字节", "1.9329字节", "1.92字节", "1.9073字节", "1.8947字节", "1.8824字节", "1.8701字节", "1.8581字节", "1.8462字节", "1.8344字节", "1.8228字节", "1.8113字节", "1.8字节", "1.7888字节", "1.7778字节", "1.7669字节", "1.7561字节", "1.7455字节", "1.7349字节", "1.7246字节", "1.7143字节", "1.7041字节", "1.6941字节", "1.6842字节", "1.6744字节", "1.6647字节", "1.6552字节", "1.6457字节", "1.6364字节", "1.6271字节", "1.618字节", "1.6089字节", "1.6字节", "1.5912字节", "1.5824字节", "1.5738字节", "1.5652字节", "1.5568字节", "1.5484字节", "1.5401字节", "1.5319字节", "1.5238字节", "1.5158字节", "1.5079字节", "1.5字节", "1.4922字节", "1.4845字节", "1.4769字节", "1.4694字节", "1.4619字节", "1.4545字节", "1.4472字节", "1.44字节", "1.4328字节", "1.4257字节", "1.4187字节", "1.4118字节", "1.4049字节", "1.3981字节", "1.3913字节", "1.3846字节", "1.378字节", "1.3714字节", "1.3649字节", "1.3585字节", "1.3521字节", "1.3458字节", "1.3395字节", "1.3333字节"], "why": "正文总字节数除以 72 与滑块数之和，排除首尾标记。实际规则未必能达到所有长度。"};return [t.values[x-1],t.why,(x-1)/(t.values.length-1)]};
+const $=id=>document.getElementById(id);
+const put=(id,t)=>{$(id).textContent=t};
+const key='aiinfra'+Math.ceil(data.n/20)+'-step-'+data.n;
+const count=data.steps.length;
+const valid=i=>Number.isInteger(i)&&i>=0&&i<count;
+const chapters=document.querySelectorAll('.screen .chapters a');
+const fresh=()=>({right:[],page:0,choice:null});
+let state=fresh();
+try{
+ const old=JSON.parse(localStorage.getItem(key)||'{}');
+ if(valid(old.page))state.page=old.page;
+ if(Array.isArray(old.right))state.right=[...new Set(old.right.filter(valid))];
+ if(old.choice===data.check[2])state.choice=old.choice;
+}catch{}
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
+if(location.hostname==='ymf1234.github.io'){
+ $('article-link').href='https://github.com/ymf1234/ai-infra-labs/blob/main/articles/'+data.n+'.md';
+ $('guide').href='https://github.com/ymf1234/ai-infra-labs/blob/main/season'+Math.ceil(data.n/20)+'/lab/README.md';
+}
+const tabs=data.steps.map((s,i)=>{
+ const b=document.createElement('button');b.textContent=(i+1)+' '+s.name;
+ b.onclick=()=>draw(i);document.querySelector('.tabs').append(b);return b
+});
+function progress(){
+ tabs.forEach((b,i)=>{
+    b.setAttribute('aria-pressed',String(i===state.page));
+    b.classList.toggle('done',state.right.includes(i))
+ });
+ put('meter','已答对 '+state.right.length+' / '+count);
+ $('finish').hidden=state.right.length<count;save()
+}
+function test(parent,feedback,question,previous,action){
+ const [title,options,key,why]=question;
+ const answers=$(parent),out=$(feedback);
+ answers.replaceChildren();out.hidden=true;
+ const buttons=options.map((t,i)=>{
+   const b=document.createElement('button'),a=document.createElement('b');
+   a.textContent=String.fromCharCode(65+i);b.append(a,document.createTextNode(t));
+   b.setAttribute('aria-pressed','false');
+   b.onclick=()=>{
+     const correct=i===key;
+     buttons.forEach((button,j)=>{
+        button.setAttribute('aria-pressed',String(j===i));
+        button.classList.toggle('miss',!correct&&i===j)
+     });
+     const label=document.createElement('strong');
+     label.textContent=correct?'答对了':'再想一想';
+     out.hidden=false;out.classList.toggle('wrong',!correct);out.replaceChildren(label,document.createTextNode(why));
+     if(correct)action(i);
+   };
+   answers.append(b);return b
+ });
+ if(previous)buttons[key].click()
+}
+function draw(i){
+ state.page=i;
+ const s=data.steps[i];
+ put('labno','第 '+(i+1)+' 格　/　可独立运行');put('topic',s.title);
+ put('source',s.code);put('explain',s.text);put('output',data.outputs[i]);put('qt',s.quiz[0]);
+ $('detail').open=false;$('check').open=false;$('replay').href=chapters[i+1].href;
+ put('next',i===count-1?'试试滑块 ↓':'下一步 →');
+ $('next').onclick=()=>{
+   if(i===count-1){$('case').scrollIntoView();return}
+   draw(i+1);$('practice').scrollIntoView()
+ };
+ test('answers','feedback',s.quiz,state.right.includes(i),()=>{
+    if(!state.right.includes(i))state.right.push(i);progress()
+ });
+ progress()
+}
+function calc(){
+ const x=$('knob').valueAsNumber;
+ const [value,why,f]=compute(x);
+ put('amount',x);put('figure',value);put('why',why);
+ $('fill').style.width=Math.min(1,Math.max(0,f))*100+'%';
+}
+function init(){
+ draw(state.page);
+ test('extra','response',data.check,state.choice===data.check[2],i=>{state.choice=i;save()});
+ $('knob').oninput=calc;calc()
+}
+$('reset').onclick=()=>{
+ if(!confirm('清除本课答题记录并恢复滑块初始值？'))return;
+ state=fresh();$('knob').value=$('knob').defaultValue;init()
+};
+init()
+
+</script></body></html>
