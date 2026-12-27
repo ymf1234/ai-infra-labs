@@ -1,0 +1,594 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第四十二季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第四十二季目录</a>
+<h1>实验输出对照</h1>
+<p>这里对照 20 课的 100 格 Python 算例。先运行对应笔记本，再展开代码。完整实验条件请阅读配套工程指南。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-821">第 821 课　测量完整训练一步的资源开销</option><option value="lesson-822">第 822 课　搭建设备网格与进程组</option><option value="lesson-823">第 823 课　用FSDP2切分模型参数</option><option value="lesson-824">第 824 课　追踪参数聚合与梯度分片过程</option><option value="lesson-825">第 825 课　对齐分片训练和单机更新结果</option><option value="lesson-826">第 826 课　比较不同模块的分片粒度</option><option value="lesson-827">第 827 课　控制反向计算前的参数预取</option><option value="lesson-828">第 828 课　测量重新分片的内存与通信代价</option><option value="lesson-829">第 829 课　组合激活重算与混合精度</option><option value="lesson-830">第 830 课　定位训练中出现的显存峰值</option><option value="lesson-831">第 831 课　为线性层指定张量分片布局</option><option value="lesson-832">第 832 课　核对跨层张量布局转换开销</option><option value="lesson-833">第 833 课　划分流水线阶段与微批次</option><option value="lesson-834">第 834 课　验证流水线反向传播的梯度</option><option value="lesson-835">第 835 课　比较不同调度下的阶段空闲时间</option><option value="lesson-836">第 836 课　规划数据与张量并行设备网格</option><option value="lesson-837">第 837 课　组合参数分片与张量并行训练</option><option value="lesson-838">第 838 课　接入流水线并核对全局批量</option><option value="lesson-839">第 839 课　比较增加设备前后的扩展效率</option><option value="lesson-840">第 840 课　第四十二季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-821"><div class="eyebrow">第 821 课　测量完整训练一步的资源开销</div><h2>测量完整训练一步的资源开销</h2><p>这一课要留下一张能复算的基准表，写清训练样本、参数字节和计时起止点。</p><a href="../classrooms/821/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-821-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>确认拿到同一组权重</h3><details><summary>查看第 1 格代码</summary><pre class="code">matrix=320*32
+block=2*32+96*32+32*32+2*32*64
+count=2*matrix+2*block+32
+print(block,count,count*4)</pre></details><pre>8256 37024 148096</pre><p><strong>随堂题解析</strong>　输入和输出各有完整的一张表，漏掉一张就少了三百二十乘三十二个参数。</p></section>
+<section><h3><b>02</b>划掉不计分的位置</h3><details><summary>查看第 2 格代码</summary><pre class="code">valid=[5,8,8,8,8,8,8,7]
+print(len(valid)*8,sum(valid))
+print(sum(valid[:4]),sum(valid[4:]))</pre></details><pre>64 60
+29 31</pre><p><strong>随堂题解析</strong>　忽略的四个位置仍参与部分计算，但不贡献本课定义的有效训练目标。</p></section>
+<section><h3><b>03</b>跟着一次更新数内存</h3><details><summary>查看第 3 格代码</summary><pre class="code">w=37024*4
+grad=w
+state=0
+print(w+grad+state)
+print(w+grad+2*w)</pre></details><pre>296192
+592384</pre><p><strong>随堂题解析</strong>　本次更新只按学习率减去梯度，没有打开动量，第二行展示的是另加两套状态的假设。</p></section>
+<section><h3><b>04</b>框住一步的起点和终点</h3><details><summary>查看第 4 格代码</summary><pre class="code">parts=[1,5,8,2]
+print(sum(parts))
+print(round(60*1000/sum(parts)))</pre></details><pre>16
+3750</pre><p><strong>随堂题解析</strong>　两次读钟之间只执行训练步骤，加载与数据准备在前面已经完成。</p></section>
+<section><h3><b>05</b>留下可复查的样本</h3><details><summary>查看第 5 格代码</summary><pre class="code">from statistics import median
+ms=[47,22,18,13,11,12,12,27]
+print(median(ms[3:]),max(ms[3:]))</pre></details><pre>12 27</pre><p><strong>随堂题解析</strong>　从一开始编号，十个数有两个居中的位置，取平均才能与标准库结果一致。</p></section>
+</article>
+<article id="lesson-822"><div class="eyebrow">第 822 课　搭建设备网格与进程组</div><h2>搭建设备网格与进程组</h2><p>这节课从进程编号画出两类通信组，亲手查出一次分组错误，再对照本机实际建组的代码。</p><a href="../classrooms/822/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-822-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>给四个进程找座位</h3><details><summary>查看第 1 格代码</summary><pre class="code">for rank in range(4):
+    d,t=divmod(rank,2)
+    print(rank,d,t)</pre></details><pre>0 0 0
+1 0 1
+2 1 0
+3 1 1</pre><p><strong>随堂题解析</strong>　三除以二的商和余数都是一，两个轴都从零开始计数。</p></section>
+<section><h3><b>02</b>横着分工算同一层</h3><details><summary>查看第 2 格代码</summary><pre class="code">mesh=[[0,1],[2,3]]
+for row in mesh:
+    print(row,row.index(row[-1]))</pre></details><pre>[0, 1] 1
+[2, 3] 1</pre><p><strong>随堂题解析</strong>　横向组只有两个成员，三号位于第二个位置，对应从零开始的下标一。</p></section>
+<section><h3><b>03</b>竖着合并同一片的贡献</h3><details><summary>查看第 3 格代码</summary><pre class="code">grid=[[0,1],[2,3]]
+for col in zip(*grid):
+    print(list(col))</pre></details><pre>[0, 2]
+[1, 3]</pre><p><strong>随堂题解析</strong>　一号和三号处在同一列，负责相同的张量切片，样本来自两行。</p></section>
+<section><h3><b>04</b>用一份清单创建小组</h3><details><summary>查看第 4 格代码</summary><pre class="code">groups=[[0,2],[1,3],[0,1],[2,3]]
+for i,g in enumerate(groups):
+    print(i,3 in g)</pre></details><pre>0 False
+1 True
+2 False
+3 True</pre><p><strong>随堂题解析</strong>　创建四次，三号只参加第二列和第二行对应的两组，调用次数和成员身份要分开记录。</p></section>
+<section><h3><b>05</b>从错误的归约结果倒查</h3><details><summary>查看第 5 格代码</summary><pre class="code">counts=[29,29,31,31]
+print(sum(counts))
+print(counts[0]+counts[2])</pre></details><pre>120
+60</pre><p><strong>随堂题解析</strong>　每条样本在同一行的两个张量分工中都出现，沿列求和才能让每条只贡献一次。</p></section>
+</article>
+<article id="lesson-823"><div class="eyebrow">第 823 课　用FSDP2切分模型参数</div><h2>用 FSDP2 切分模型参数</h2><p>从一张嵌入表开始，弄清第二代全分片数据并行怎样保存权重，怎样在调用模块时临时拼回去。</p><a href="../classrooms/823/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-823-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从每个参数内部切开</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows=320
+width=32
+for rank in range(2):
+    start=rank*(rows//2)
+    print(start,start+160,160*width)</pre></details><pre>0 160 5120
+160 320 5120</pre><p><strong>随堂题解析</strong>　零号区间的右端不包含一百六十，下一段从它开始。</p></section>
+<section><h3><b>02</b>把局部形状和全局形状分栏</h3><details><summary>查看第 2 格代码</summary><pre class="code">shapes=[(320,32),(96,32),(32,1)]
+for rows,cols in shapes:
+    print(rows,rows//2,rows//2*cols)</pre></details><pre>320 160 5120
+96 48 1536
+32 16 16</pre><p><strong>随堂题解析</strong>　切开的是第一维，列数三十二保持原样，行数由九十六减半。</p></section>
+<section><h3><b>03</b>先处理子模块再处理根</h3><details><summary>查看第 3 格代码</summary><pre class="code">sizes=[8256,8256]
+remaining=37024-sum(sizes)
+print(remaining,remaining//2)
+print((sum(sizes)+remaining)//2)</pre></details><pre>20512 10256
+18512</pre><p><strong>随堂题解析</strong>　先扣掉两个已经处理的块，再把剩下的根组平均分成两份。</p></section>
+<section><h3><b>04</b>沿一次调用观察切换</h3><details><summary>查看第 4 格代码</summary><pre class="code">events=[&quot;常驻&quot;,&quot;前向&quot;,&quot;释放&quot;,&quot;反向&quot;]
+sizes=[160,320,160,320]
+for e,n in zip(events,sizes):
+    print(e,n)</pre></details><pre>常驻 160
+前向 320
+释放 160
+反向 320</pre><p><strong>随堂题解析</strong>　这一组选择前向后重新分片，反向进入时要再次收齐完整参数。</p></section>
+<section><h3><b>05</b>对照本机分片记录</h3><details><summary>查看第 5 格代码</summary><pre class="code">shards=[18512,18512]
+print(sum(shards),max(shards)*4)
+print(321%len(shards)==0)</pre></details><pre>37024 74048
+False</pre><p><strong>随堂题解析</strong>　用本地元素数乘以四得到权重字节，参考模型和临时缓冲区另计。</p></section>
+</article>
+<article id="lesson-824"><div class="eyebrow">第 824 课　追踪参数聚合与梯度分片过程</div><h2>追踪参数聚合与梯度分片过程</h2><p>我们追踪四个参数从聚合、求导到归还负责人的全过程，再对照真实通信函数数清调用次数。</p><a href="../classrooms/824/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-824-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>拼出计算需要的完整向量</h3><details><summary>查看第 1 格代码</summary><pre class="code">parts=[[2,4],[6,8]]
+whole=[v for a in parts for v in a]
+print(whole)
+print([len(whole)-len(a) for a in parts])</pre></details><pre>[2, 4, 6, 8]
+[2, 2]</pre><p><strong>随堂题解析</strong>　自己持有后两个元素，缺的是前两个，完整向量长度和新增接收量不同。</p></section>
+<section><h3><b>02</b>把两批样本的贡献写全</h3><details><summary>查看第 2 格代码</summary><pre class="code">a=[1,3,5,7]
+b=[3,5,7,9]
+print([x+y for x,y in zip(a,b)])
+print(a[:2])</pre></details><pre>[4, 8, 12, 16]
+[1, 3]</pre><p><strong>随堂题解析</strong>　权重分片决定最后谁负责更新，两个进程的样本都可能影响它。</p></section>
+<section><h3><b>03</b>按归属拆开归约结果</h3><details><summary>查看第 3 格代码</summary><pre class="code">total=[4,8,12,16]
+for d in range(2):
+    section=total[2*d:2*d+2]
+    print([v/2 for v in section])</pre></details><pre>[2.0, 4.0]
+[6.0, 8.0]</pre><p><strong>随堂题解析</strong>　先取和的后半段，再按双方等权的约定除以二。</p></section>
+<section><h3><b>04</b>检查本机到底调了几次</h3><details><summary>查看第 4 格代码</summary><pre class="code">tensors=15
+owners=2
+gathers=tensors
+reduces=tensors*owners
+print(gathers,reduces,gathers+reduces)</pre></details><pre>15 30 45</pre><p><strong>随堂题解析</strong>　每个参数按两个目标分别归约，十五乘二得到三十，权重聚合另算。</p></section>
+<section><h3><b>05</b>检查更新是否落在正确一侧</h3><details><summary>查看第 5 格代码</summary><pre class="code">w=[2,4,6,8]
+g=[2,4,6,8]
+for d in range(2):
+    ids=range(2*d,2*d+2)
+    print([w[i]-g[i]/8 for i in ids])</pre></details><pre>[1.75, 3.5]
+[5.25, 7.0]</pre><p><strong>随堂题解析</strong>　八减去八的八分之一得到七，取错梯度分段会得到另一组答案。</p></section>
+</article>
+<article id="lesson-825"><div class="eyebrow">第 825 课　对齐分片训练和单机更新结果</div><h2>对齐分片训练和单机更新结果</h2><p>这节课从一份故意算错的结果出发，沿着分母、梯度和更新后三个位置倒查原因。</p><a href="../classrooms/825/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-825-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先算一个不对称的平均数</h3><details><summary>查看第 1 格代码</summary><pre class="code">a=[8]
+b=[1,2,3]
+means=[sum(z)/len(z) for z in (a,b)]
+print(sum(means)/2,sum(a+b)/4)</pre></details><pre>5.0 3.5</pre><p><strong>随堂题解析</strong>　四个标签的损失和是十四，应按四个有效位置平分。</p></section>
+<section><h3><b>02</b>把分母移到整个数据组</h3><details><summary>查看第 2 格代码</summary><pre class="code">counts=[29,31]
+total=sum(counts)
+for n in counts:
+    print(round(n/total,4),n/total==0.5)</pre></details><pre>0.4833 False
+0.5167 False</pre><p><strong>随堂题解析</strong>　分母来自所有有效位置之和，空的一边仍要配合同组通信。</p></section>
+<section><h3><b>03</b>确认框架还会除一次</h3><details><summary>查看第 3 格代码</summary><pre class="code">sums=[8,6]
+world=2
+local=[v*world/4 for v in sums]
+print(local,sum(local)/world)
+print(sum(sums)/4/world)</pre></details><pre>[4.0, 3.0] 3.5
+1.75</pre><p><strong>随堂题解析</strong>　提前乘组人数是为了抵消后续平均，只有求和时不需要补偿。</p></section>
+<section><h3><b>04</b>比较每一个梯度分片</h3><details><summary>查看第 4 格代码</summary><pre class="code">errors=[4.7684e-7,3.5763e-7]
+limit=2e-6
+print(max(errors),max(errors)&lt;=limit)
+print(0.094218&lt;=limit)</pre></details><pre>4.7684e-07 True
+False</pre><p><strong>随堂题解析</strong>　错误组偏差远大于这次单精度小模型的一步容差，程序应当拒绝它。</p></section>
+<section><h3><b>05</b>别让小学习率遮住错误</h3><details><summary>查看第 5 格代码</summary><pre class="code">gap=0.094218254
+for rate in [0.125,0.00001]:
+    print(round(rate*gap,9))</pre></details><pre>0.011777282
+9.42e-07</pre><p><strong>随堂题解析</strong>　梯度误差对权重的影响要乘学习率，学习率很小时权重差异也会很小。</p></section>
+</article>
+<article id="lesson-826"><div class="eyebrow">第 826 课　比较不同模块的分片粒度</div><h2>比较不同模块的分片粒度</h2><p>这次画出三份模块分组清单，用最大一组的大小和启动次数筛选候选，再给目标设备安排公平的试验。</p><a href="../classrooms/826/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-826-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>只给整个网络分一次组</h3><details><summary>查看第 1 格代码</summary><pre class="code">parts=[10240,8256,8256,32,10240]
+groups=[sum(parts)]
+print(len(groups),max(groups)*4)</pre></details><pre>1 148096</pre><p><strong>随堂题解析</strong>　一次根模块分组涵盖了全部尚未处理的子参数，按本例逻辑计作一个组。</p></section>
+<section><h3><b>02</b>先分两个计算块</h3><details><summary>查看第 2 格代码</summary><pre class="code">groups=[8256,8256,10240+32+10240]
+print(len(groups),max(groups))
+print(sum(groups),max(groups)*4)</pre></details><pre>3 20512
+37024 82048</pre><p><strong>随堂题解析</strong>　两个大表放在同一组，单独一个计算块的元素数还不到这组的一半。</p></section>
+<section><h3><b>03</b>把词表两端分开</h3><details><summary>查看第 3 格代码</summary><pre class="code">groups=[10240,8256,8256,10240,32]
+print(len(groups),max(groups)*4)
+print(min(groups)*4,sum(groups))</pre></details><pre>5 40960
+128 37024</pre><p><strong>随堂题解析</strong>　向量有三十二个单精度元素，合并后增加三十二乘四字节。</p></section>
+<section><h3><b>04</b>估算每次启动的代价</h3><details><summary>查看第 4 格代码</summary><pre class="code">payload=74048
+for k in [1,3,5,15]:
+    us=k*6+payload/4000
+    print(k,round(us,2))</pre></details><pre>1 24.51
+3 36.51
+5 48.51
+15 108.51</pre><p><strong>随堂题解析</strong>　总量固定时多出四次启动，四乘六得到二十四微秒。</p></section>
+<section><h3><b>05</b>先控制变量再选分组</h3><details><summary>查看第 5 格代码</summary><pre class="code">groups=[1,3,5]
+caps=[148096,82048,40960]
+for k,b in zip(groups,caps):
+    print(k,b&lt;=90000)</pre></details><pre>1 False
+3 True
+5 True</pre><p><strong>随堂题解析</strong>　三组和五组方案的最大组都低于九万字节，实际是否满足显存限制还要实测。</p></section>
+</article>
+<article id="lesson-827"><div class="eyebrow">第 827 课　控制反向计算前的参数预取</div><h2>控制反向计算前的参数预取</h2><p>本课要从一条时间线算出真正露在计算之外的等待，并检查显式预取有没有改变默认行为。</p><a href="../classrooms/827/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-827-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>确定反向的访问次序</h3><details><summary>查看第 1 格代码</summary><pre class="code">forward=[&quot;嵌入&quot;,&quot;块零&quot;,&quot;块一&quot;,&quot;输出&quot;]
+order=forward[::-1]
+print(order)
+print(order[order.index(&quot;块一&quot;)+1])</pre></details><pre>[&#x27;输出&#x27;, &#x27;块一&#x27;, &#x27;块零&#x27;, &#x27;嵌入&#x27;]
+块零</pre><p><strong>随堂题解析</strong>　依赖关系决定下一步进入零号块，提前准备它才有机会缩短后续等待。</p></section>
+<section><h3><b>02</b>把等待画在计算右边</h3><details><summary>查看第 2 格代码</summary><pre class="code">compute=7
+transfer=5
+serial=compute+transfer
+ready=max(compute,transfer)
+print(serial,ready,serial-ready)</pre></details><pre>12 7 5</pre><p><strong>随堂题解析</strong>　聚合在第五个单位已经完成，当前计算持续到第七个单位。</p></section>
+<section><h3><b>03</b>推迟发起时刻再算一次</h3><details><summary>查看第 3 格代码</summary><pre class="code">for start in [0,3,6,7]:
+    end=start+5
+    wait=max(0,end-7)
+    print(start,wait)</pre></details><pre>0 0
+3 1
+6 4
+7 5</pre><p><strong>随堂题解析</strong>　聚合到第十一个单位完成，减掉已过去的七个单位，剩下四个。</p></section>
+<section><h3><b>04</b>核对默认预取和显式名单</h3><details><summary>查看第 4 格代码</summary><pre class="code">reverse=[1,0]
+default=reverse[1:2]
+explicit=[0]
+print(default==explicit,len(explicit))</pre></details><pre>True 1</pre><p><strong>随堂题解析</strong>　这里两种配置都可能提前准备同一个块，应核对实际轨迹和版本约定。</p></section>
+<section><h3><b>05</b>用空间预算约束预取</h3><details><summary>查看第 5 格代码</summary><pre class="code">one=8256*4
+for extra in [0,1,2]:
+    needed=one*(1+extra)
+    print(extra,needed,needed&lt;=70000)</pre></details><pre>0 33024 True
+1 66048 True
+2 99072 False</pre><p><strong>随堂题解析</strong>　两个完整块合计六万六千零四十八字节，第三块会超过这个假设上限。</p></section>
+</article>
+<article id="lesson-828"><div class="eyebrow">第 828 课　测量重新分片的内存与通信代价</div><h2>测量重新分片的内存与通信代价</h2><p>我们用每个成员多收多少字节、在前向末尾保留多少完整参数两列数字，对比三种重新分片策略。</p><a href="../classrooms/828/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-828-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从一次聚合算起</h3><details><summary>查看第 1 格代码</summary><pre class="code">sizes=[20512,8256,8256]
+incoming=[n*4//2 for n in sizes]
+print(incoming,sum(incoming))</pre></details><pre>[41024, 16512, 16512] 74048</pre><p><strong>随堂题解析</strong>　完整块有八千二百五十六个数，每人缺一半，每个数占四字节。</p></section>
+<section><h3><b>02</b>全部释放会多收多少</h3><details><summary>查看第 2 格代码</summary><pre class="code">once=74048
+forward=once
+backward=once
+print(forward+backward,backward)</pre></details><pre>148096 74048</pre><p><strong>随堂题解析</strong>　两种策略都要完成前向的参数准备，差异来自反向开始前是否仍有完整权重。</p></section>
+<section><h3><b>03</b>理解根组的特殊位置</h3><details><summary>查看第 3 格代码</summary><pre class="code">full=[82048,33024,33024]
+keep=[True,False,False]
+pairs=list(zip(full,keep))
+print(sum(b for b,k in pairs if k))
+print(sum(b//2 for b,k in pairs if not k))</pre></details><pre>82048
+33024</pre><p><strong>随堂题解析</strong>　根组保留到反向，两个非根计算块需要重新准备参数。</p></section>
+<section><h3><b>04</b>用测量值检验交换是否划算</h3><details><summary>查看第 4 格代码</summary><pre class="code">rows=[(&quot;放&quot;,86,44),(&quot;留&quot;,99,39)]
+for tag,peak,ms in rows:
+    print(tag,peak&lt;=96,round(60/ms,3))</pre></details><pre>放 True 1.364
+留 False 1.538</pre><p><strong>随堂题解析</strong>　示范峰值分别为八十六和九十九，只有第一项没有越过上限。</p></section>
+<section><h3><b>05</b>给真实轨迹留下复核口径</h3><details><summary>查看第 5 格代码</summary><pre class="code">forward=74048
+extra=[74048,33024,0]
+for x in extra:
+    print(forward+x)</pre></details><pre>148096
+107072
+74048</pre><p><strong>随堂题解析</strong>　前向的接收量相同，全部保留时本例不再额外聚合参数，仍然需要处理梯度。</p></section>
+</article>
+<article id="lesson-829"><div class="eyebrow">第 829 课　组合激活重算与混合精度</div><h2>组合激活重算与混合精度</h2><p>这次在本机做四组真实对照，分别检查计算块被调用几次、输出用什么精度，以及第一步梯度偏了多少。</p><a href="../classrooms/829/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-829-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>观察哪些计算会重新进入</h3><details><summary>查看第 1 格代码</summary><pre class="code">normal=[0,1]
+replay=[0,1,1,0]
+print(len(normal),len(replay))
+print(replay.count(0))</pre></details><pre>2 4
+2</pre><p><strong>随堂题解析</strong>　计数只覆盖模块入口，重算有可能提前停下，时间和峰值要分别测量。</p></section>
+<section><h3><b>02</b>把单精度对照放在第一行</h3><details><summary>查看第 2 格代码</summary><pre class="code">base=7.275051593780518
+again=7.275051593780518
+grad_gap=0.0
+print(base==again,grad_gap&lt;=2e-6)</pre></details><pre>True True</pre><p><strong>随堂题解析</strong>　初始参数、输入和计算精度保持一致，这一行可以单独考察重算效果。</p></section>
+<section><h3><b>03</b>分清参数精度和输出精度</h3><details><summary>查看第 3 格代码</summary><pre class="code">count=8*8*320
+print(count*4,count*2)
+print(37024*4)</pre></details><pre>81920 40960
+148096</pre><p><strong>随堂题解析</strong>　自动选择运算精度没有直接改写原始参数的存储类型。</p></section>
+<section><h3><b>04</b>对照损失和梯度差</h3><details><summary>查看第 4 格代码</summary><pre class="code">full=7.275051593780518
+mixed=7.275425910949707
+gap=0.01565110683441162
+print(round(mixed-full,7))
+print(round(gap,6),gap&lt;=2e-6)</pre></details><pre>0.0003743
+0.015651 False</pre><p><strong>随堂题解析</strong>　损失是一个汇总值，内部不同位置的导数变化可能明显大于损失本身的变化。</p></section>
+<section><h3><b>05</b>用第四格隔离交互影响</h3><details><summary>查看第 5 格代码</summary><pre class="code">plain=[2,7.27542591,0.0156511]
+both=[4,7.27542591,0.0156511]
+print(both[0]-plain[0])
+print(both[1:]==plain[1:])</pre></details><pre>2
+True</pre><p><strong>随堂题解析</strong>　钩子看到额外两次进入，文件和样本在这项比较中没有改变。</p></section>
+</article>
+<article id="lesson-830"><div class="eyebrow">第 830 课　定位训练中出现的显存峰值</div><h2>定位训练中出现的显存峰值</h2><p>这节课把当前分配量、窗口峰值和保留量分开，再按训练阶段和设备编号定位要复查的那一段。</p><a href="../classrooms/830/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-830-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>分清三种不同的读数</h3><details><summary>查看第 1 格代码</summary><pre class="code">live=62
+peak=87
+reserved=96
+print(peak-live,reserved-live)</pre></details><pre>25 34</pre><p><strong>随堂题解析</strong>　用峰值八十七减当前值六十二，得到已经消失的这段差额。</p></section>
+<section><h3><b>02</b>让测量从相同边界开始</h3><details><summary>查看第 2 格代码</summary><pre class="code">startup=[112,94,90]
+steady=[81,85,89,82]
+print(max(startup+steady))
+print(max(steady))</pre></details><pre>112
+89</pre><p><strong>随堂题解析</strong>　重置的是统计数据，活动张量的生命周期仍由实际引用决定。</p></section>
+<section><h3><b>03</b>分阶段保留局部峰值</h3><details><summary>查看第 3 格代码</summary><pre class="code">rows=[(&quot;前向&quot;,71,78),(&quot;反向&quot;,58,93),
+      (&quot;更新&quot;,61,67)]
+print(max(rows,key=lambda r:r[1]))
+print(max(rows,key=lambda r:r[2]))</pre></details><pre>(&#x27;前向&#x27;, 71, 78)
+(&#x27;反向&#x27;, 58, 93)</pre><p><strong>随堂题解析</strong>　反向结束读数虽然低，段内曾达到全表最高的九十三。</p></section>
+<section><h3><b>04</b>把所有成员拉到同一张表</h3><details><summary>查看第 4 格代码</summary><pre class="code">peaks=[74,76,93,75]
+print(sum(peaks)/len(peaks))
+print(peaks.index(max(peaks)),max(peaks))</pre></details><pre>79.5
+2 93</pre><p><strong>随堂题解析</strong>　从零开始编号，第三项九十三最大，单个成员越界已经足以阻塞整项任务。</p></section>
+<section><h3><b>05</b>排查分配器看不见的部分</h3><details><summary>查看第 5 格代码</summary><pre class="code">device_used=104
+torch_reserved=92
+print(device_used-torch_reserved)
+print(device_used&gt;=torch_reserved)</pre></details><pre>12
+True</pre><p><strong>随堂题解析</strong>　设备侧和框架分配器的可见范围不同，多项额外占用都可能造成差值。</p></section>
+</article>
+<article id="lesson-831"><div class="eyebrow">第 831 课　为线性层指定张量分片布局</div><h2>为线性层指定张量分片布局</h2><p>这节课先用两个小矩阵算清列并行与行并行，再查上季模型里最容易切错的三路投影。</p><a href="../classrooms/831/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-831-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先给权重的两条轴命名</h3><details><summary>查看第 1 格代码</summary><pre class="code">x=[2,3]
+w=[[1,0],[0,1],[1,1],[2,-1]]
+y=[sum(a*b for a,b in zip(x,row))
+   for row in w]
+print(y)</pre></details><pre>[2, 3, 5, 1]</pre><p><strong>随堂题解析</strong>　每行和输入做一次点积，四行得到四个输出，输入维度是二。</p></section>
+<section><h3><b>02</b>分别计算一半输出</h3><details><summary>查看第 2 格代码</summary><pre class="code">x=[2,3]
+a=[x[0],x[1]]
+b=[sum(x),2*x[0]-x[1]]
+print(a,b,a+b)</pre></details><pre>[2, 3] [5, 1] [2, 3, 5, 1]</pre><p><strong>随堂题解析</strong>　每边都算完了自己负责的输出位置，彼此占据的是不同区间。</p></section>
+<section><h3><b>03</b>沿输入特征分摊求和</h3><details><summary>查看第 3 格代码</summary><pre class="code">x=[2,3,5,1]
+a=x[0]+2*x[1]
+b=3*x[2]+4*x[3]
+print(a,b,a+b)</pre></details><pre>8 19 27</pre><p><strong>随堂题解析</strong>　两部分是同一个点积中的不同项，先求和才能完成整个点积。</p></section>
+<section><h3><b>04</b>把三路投影分开切</h3><details><summary>查看第 4 格代码</summary><pre class="code">bad=&quot;Q&quot;*32+&quot;K&quot;*32+&quot;V&quot;*32
+first=bad[:48]
+good=&quot;Q&quot;*16+&quot;K&quot;*16+&quot;V&quot;*16
+for s in [first,good]:
+    print([s.count(c) for c in &quot;QKV&quot;])</pre></details><pre>[32, 16, 0]
+[16, 16, 16]</pre><p><strong>随堂题解析</strong>　三路各分到一半，局部依次有十六行查询、十六行键和十六行值。</p></section>
+<section><h3><b>05</b>让错位切片自己暴露</h3><details><summary>查看第 5 格代码</summary><pre class="code">correct=9.536743e-7
+wrong=3.080315
+for e in [correct,wrong]:
+    print(e&lt;=2e-6)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　两种布局的本地尺寸相同，来源和次序才能揭示哪一段被拿错。</p></section>
+</article>
+<article id="lesson-832"><div class="eyebrow">第 832 课　核对跨层张量布局转换开销</div><h2>核对跨层张量布局转换开销</h2><p>我们从相邻两层的输入要求倒推通信位置，算出一次不必要的聚合代价，再沿反向路径检查不能省的归约。</p><a href="../classrooms/832/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-832-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先写本地激活形状</h3><details><summary>查看第 1 格代码</summary><pre class="code">batch,time,width=8,8,64
+tp=2
+local=batch*time*(width//tp)
+print(local,local*4,local*tp*4)</pre></details><pre>2048 8192 16384</pre><p><strong>随堂题解析</strong>　这两位成员协作处理同一批输入，只沿输出特征轴分工。</p></section>
+<section><h3><b>02</b>检查中间算子能否就地完成</h3><details><summary>查看第 2 格代码</summary><pre class="code">from math import erf,sqrt
+def gelu(v):
+    return v*(1+erf(v/sqrt(2)))/2
+x=[-1,0,1,2]
+a=[gelu(v) for v in x[:2]]
+b=[gelu(v) for v in x[2:]]
+print(a+b==[gelu(v) for v in x])</pre></details><pre>True</pre><p><strong>随堂题解析</strong>　逐元素公式不读取同一行的其他位置，已有分片足够完成本地计算。</p></section>
+<section><h3><b>03</b>算出多余聚合的接收量</h3><details><summary>查看第 3 格代码</summary><pre class="code">missing=8*8*32*4
+blocks=2
+print(missing,missing*blocks)
+print(missing*blocks*2)</pre></details><pre>8192 16384
+32768</pre><p><strong>随堂题解析</strong>　一次省掉一半升维输出的接收量，每个块都发生一次，按单个成员统计。</p></section>
+<section><h3><b>04</b>在残差相加前补齐部分和</h3><details><summary>查看第 4 格代码</summary><pre class="code">a=[2,5]
+b=[3,7]
+skip=[10,20]
+z=[x+y for x,y in zip(a,b)]
+print([x+y for x,y in zip(z,skip)])</pre></details><pre>[15, 32]</pre><p><strong>随堂题解析</strong>　两份贡献相加是五，残差十被重复加了两次，所以得到二十五。</p></section>
+<section><h3><b>05</b>沿反向追查另一处通信</h3><details><summary>查看第 5 格代码</summary><pre class="code">blocks=2
+branches=2
+forward=blocks*branches
+backward=blocks*branches
+print(forward,backward,forward+backward)</pre></details><pre>4 4 8</pre><p><strong>随堂题解析</strong>　两条分支各在复制入口的反向执行一次求和，两个计算块共四次。</p></section>
+</article>
+<article id="lesson-833"><div class="eyebrow">第 833 课　划分流水线阶段与微批次</div><h2>划分流水线阶段与微批次</h2><p>这节课先确定流水线切口，再把样本分成两个微批，核对跨阶段传输的形状、次序和数据量。</p><a href="../classrooms/833/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-833-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把切口落在完整块之间</h3><details><summary>查看第 1 格代码</summary><pre class="code">left=10240+8256
+right=8256+32+10240
+print(left,right,right-left)
+print(left+right)</pre></details><pre>18496 18528 32
+37024</pre><p><strong>随堂题解析</strong>　两张表与两个计算块分别抵消，剩下的差值是最后一套归一化系数。</p></section>
+<section><h3><b>02</b>只拆批次这一条轴</h3><details><summary>查看第 2 格代码</summary><pre class="code">ids=list(range(8))
+for i in range(2):
+    print(i,ids[4*i:4*i+4])</pre></details><pre>0 [0, 1, 2, 3]
+1 [4, 5, 6, 7]</pre><p><strong>随堂题解析</strong>　切的是样本编号，输入和标签必须按相同的批次边界对应起来。</p></section>
+<section><h3><b>03</b>写好阶段间的接收形状</h3><details><summary>查看第 3 格代码</summary><pre class="code">micro=4
+seq=8
+hidden=32
+shape=(micro,seq,hidden)
+print(shape,micro*seq*hidden*4)</pre></details><pre>(4, 8, 32) 4096</pre><p><strong>随堂题解析</strong>　切口传递的是隐藏状态，最后一维由模型宽度决定，词表大小只在输出端出现。</p></section>
+<section><h3><b>04</b>沿两条线记录传输次序</h3><details><summary>查看第 4 格代码</summary><pre class="code">forward=[0,1]
+backward=forward[::-1]
+print(forward,backward)
+print(len(forward)*4096)</pre></details><pre>[0, 1] [1, 0]
+8192</pre><p><strong>随堂题解析</strong>　程序倒序遍历待反向列表，先处理最后送出去的一号微批。</p></section>
+<section><h3><b>05</b>核对拆细后的固定成本</h3><details><summary>查看第 5 格代码</summary><pre class="code">for m in [1,2,4,8]:
+    size=(8//m)*8*32*4
+    print(m,size,size*m)</pre></details><pre>1 8192 8192
+2 4096 8192
+4 2048 8192
+8 1024 8192</pre><p><strong>随堂题解析</strong>　每个微批两条序列，乘八个位置、三十二个特征和四字节。</p></section>
+</article>
+<article id="lesson-834"><div class="eyebrow">第 834 课　验证流水线反向传播的梯度</div><h2>验证流水线反向传播的梯度</h2><p>从一个只有两次乘法的例子接回梯度，再用本机流水线记录核对微批累加和两段更新是否都能对齐。</p><a href="../classrooms/834/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-834-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先用链式法则算一遍</h3><details><summary>查看第 1 格代码</summary><pre class="code">x,w,v=2,3,4
+h=x*w
+y=h*v
+dh=y*v
+print(h,y,dh,dh*x)</pre></details><pre>6 24 96 192</pre><p><strong>随堂题解析</strong>　跨阶段需要的是损失对切口输出的导数，前段据此继续向自己的参数求导。</p></section>
+<section><h3><b>02</b>为什么收到的张量要重新求导</h3><details><summary>查看第 2 格代码</summary><pre class="code">h=6
+v=4
+delta=0.001
+def cost(z):
+    return (z*v)**2/2
+slope=(cost(h+delta)-cost(h-delta))
+print(round(slope/(2*delta),5))</pre></details><pre>96.0</pre><p><strong>随堂题解析</strong>　这个叶子张量负责承接上游导数，未要求记录时不能直接从它的梯度字段取得结果。</p></section>
+<section><h3><b>03</b>用微批编号配对</h3><details><summary>查看第 3 格代码</summary><pre class="code">inputs=[2,5]
+back=[96,240]
+def total(ds):
+    return sum(x*d for x,d in
+               zip(inputs,ds))
+print(total(back),total(back[::-1]))</pre></details><pre>1392 960</pre><p><strong>随堂题解析</strong>　交换后变成二乘二百四十加五乘九十六，两个乘积之和是九百六十。</p></section>
+<section><h3><b>04</b>把所有微批放在同一分母下</h3><details><summary>查看第 4 格代码</summary><pre class="code">counts=[29,31]
+sums=[58,124]
+print(sum(sums)/sum(counts))
+print(sum(s/n for s,n in
+          zip(sums,counts))/2)</pre></details><pre>3.033333333333333
+3.0</pre><p><strong>随堂题解析</strong>　中途只累加梯度，全部微批完成后才执行整批更新。</p></section>
+<section><h3><b>05</b>让两段都提交误差</h3><details><summary>查看第 5 格代码</summary><pre class="code">first=[4.7684e-7,5.9605e-8]
+last=[2.3842e-7,1.1921e-7]
+for pair in zip(first,last):
+    print(max(pair),max(pair)&lt;=2e-6)</pre></details><pre>4.7684e-07 True
+1.1921e-07 True</pre><p><strong>随堂题解析</strong>　这次损失在反向之前就已算好，前段是否收到梯度需要另外检查。</p></section>
+</article>
+<article id="lesson-835"><div class="eyebrow">第 835 课　比较不同调度下的阶段空闲时间</div><h2>比较不同调度下的阶段空闲时间</h2><p>用同一批四个微批排两张时间表，分别计算阶段空闲比例与等待反向的激活份数，再看公开设备报告的条件。</p><a href="../classrooms/835/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-835-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>让所有前向先通过</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows=[&quot;FFFF..BBBB&quot;,&quot;.FFFFBBBB.&quot;]
+for row in rows:
+    print(len(row),row.count(&quot;.&quot;))</pre></details><pre>10 2
+10 2</pre><p><strong>随堂题解析</strong>　第二阶段到第六格结束才产出第一条回传梯度，前段从第七格开始使用。</p></section>
+<section><h3><b>02</b>把反向提前穿插进来</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows=[&quot;FF.BFBFB.B&quot;,&quot;.FBFBFBFB.&quot;]
+for r in rows:
+    print(r.count(&quot;F&quot;),r.count(&quot;B&quot;))
+    print(r.count(&quot;.&quot;)/len(r))</pre></details><pre>4 4
+0.2
+4 4
+0.2</pre><p><strong>随堂题解析</strong>　两种排法都用了十格完成八个操作，每个阶段仍空闲两格。</p></section>
+<section><h3><b>03</b>数出暂存激活的最高份数</h3><details><summary>查看第 3 格代码</summary><pre class="code">for row in [&quot;FFFF..BBBB&quot;,&quot;FF.BFBFB.B&quot;]:
+    live=peak=0
+    for op in row:
+        live+=(op==&quot;F&quot;)-(op==&quot;B&quot;)
+        peak=max(live,peak)
+    print(peak,live)</pre></details><pre>4 0
+2 0</pre><p><strong>随堂题解析</strong>　开头先完成两个前向，之后反向不断释放较早的记录，最大累计值为二。</p></section>
+<section><h3><b>04</b>用等时公式检查空闲</h3><details><summary>查看第 4 格代码</summary><pre class="code">for stages,m in [(2,4),(2,8),(4,4)]:
+    slots=2*(m+stages-1)
+    idle=slots-2*m
+    print(slots,round(idle/slots,3))</pre></details><pre>10 0.2
+18 0.111
+14 0.429</pre><p><strong>随堂题解析</strong>　总时隙十四格，实际工作八格，剩下六格等待。</p></section>
+<section><h3><b>05</b>读懂公开报告比较的是谁</h3><details><summary>查看第 5 格代码</summary><pre class="code">base,interleaved=100,130
+print(round(100*(interleaved/base-1)))
+print(round(80.3-78.0,1))</pre></details><pre>30
+2.3</pre><p><strong>随堂题解析</strong>　该表在相同的五百一十二卡规模上改变调度，不能替代课堂两阶段模型的测量。</p></section>
+</article>
+<article id="lesson-836"><div class="eyebrow">第 836 课　规划数据与张量并行设备网格</div><h2>规划数据与张量并行设备网格</h2><p>从乘积、坐标和相邻关系三处验证设备网格，检查逻辑分组能不能落在给定的物理连接上。</p><a href="../classrooms/836/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-836-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先排除无法整分的方案</h3><details><summary>查看第 1 格代码</summary><pre class="code">for d,t,p in [(2,2,2),(1,8,1),(2,4,2)]:
+    print(d*t*p==8,4%t==0,8%d==0)</pre></details><pre>True True True
+True False True
+False True True</pre><p><strong>随堂题解析</strong>　这份模型按完整注意力头分工，四个头无法给八个进程各分到同样的正整数个头。</p></section>
+<section><h3><b>02</b>把全局编号翻译成坐标</h3><details><summary>查看第 2 格代码</summary><pre class="code">rank=5
+p,r=divmod(rank,4)
+d,t=divmod(r,2)
+print(p,d,t)
+print((p*2+d)*2+t)</pre></details><pre>1 0 1
+5</pre><p><strong>随堂题解析</strong>　第二张表的第一行第二列，三个坐标都从零开始。</p></section>
+<section><h3><b>03</b>每次只改变一个坐标</h3><details><summary>查看第 3 格代码</summary><pre class="code">def rank(p,d,t):
+    return (p*2+d)*2+t
+print(rank(1,0,0))
+print(rank(1,1,1))
+print(rank(0,0,1))</pre></details><pre>4
+7
+1</pre><p><strong>随堂题解析</strong>　只改变阶段坐标并保留相同的数据和张量坐标，对端从五号回到一号。</p></section>
+<section><h3><b>04</b>检查一条假设的机器边界</h3><details><summary>查看第 4 格代码</summary><pre class="code">pairs=[(4,5),(5,7),(1,5)]
+for a,b in pairs:
+    print(a,b,a//4!=b//4)</pre></details><pre>4 5 False
+5 7 False
+1 5 True</pre><p><strong>随堂题解析</strong>　按四个连续编号划分主机，一号在甲机，五号在乙机。</p></section>
+<section><h3><b>05</b>用编号列表检查覆盖</h3><details><summary>查看第 5 格代码</summary><pre class="code">coords=[(p,d,t) for p in range(2)
+        for d in range(2)
+        for t in range(2)]
+ids=[(p*2+d)*2+t for p,d,t in coords]
+print(sorted(ids)==list(range(8)))
+print(len(set(ids)))</pre></details><pre>True
+8</pre><p><strong>随堂题解析</strong>　每行两列都会映到同一个位置，两阶段各两行，总共只保留四个不同编号。</p></section>
+</article>
+<article id="lesson-837"><div class="eyebrow">第 837 课　组合参数分片与张量并行训练</div><h2>组合参数分片与张量并行训练</h2><p>先按矩阵分工选出本地张量，再沿数据组切开常驻参数，用四进程实测逐块核对重复保存的部分。</p><a href="../classrooms/837/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-837-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先切一个升维权重</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows,cols=64,32
+tp_rows=rows//2
+dp_rows=tp_rows//2
+print(rows*cols,tp_rows*cols)
+print(dp_rows*cols)</pre></details><pre>2048 1024
+512</pre><p><strong>随堂题解析</strong>　十六行是常驻片段，同列拼回三十二行已经足够执行本地张量分工。</p></section>
+<section><h3><b>02</b>再切方向不同的降维权重</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows,cols=32,64
+local=(rows//2,cols//2)
+compute=(rows,cols//2)
+print(local,compute)</pre></details><pre>(16, 32) (32, 32)</pre><p><strong>随堂题解析</strong>　降维层按输入特征分工，输入特征对应权重存储的第二维。</p></section>
+<section><h3><b>03</b>把复制的部分单独计价</h3><details><summary>查看第 3 格代码</summary><pre class="code">matrices=2*(96*32+32*32+2*32*64)
+shared=37024-matrices
+local=matrices//4+shared//2
+print(matrices,shared,local)
+print(local-37024//4)</pre></details><pre>16384 20640 14416
+5160</pre><p><strong>随堂题解析</strong>　未做张量分工的那部分只沿数据轴减半，不能再无条件除以二。</p></section>
+<section><h3><b>04</b>让两类通信各归其位</h3><details><summary>查看第 4 格代码</summary><pre class="code">grid=[[0,1],[2,3]]
+column=[r[0] for r in grid]
+row=grid[0]
+print(column,row)
+print(sum([29,31]),sum([29,29]))</pre></details><pre>[0, 2] [0, 1]
+60 58</pre><p><strong>随堂题解析</strong>　零号和二号处理不同样本，又属于同一张量坐标，沿这一列恰好把样本数齐。</p></section>
+<section><h3><b>05</b>逐成员检查数值和常驻量</h3><details><summary>查看第 5 格代码</summary><pre class="code">counts=[14416]*4
+errors=[9.5368e-7,9.5368e-7,
+        5.3645e-7,5.3645e-7]
+print(sum(counts),sum(counts)-37024)
+print(max(errors)&lt;2e-6)</pre></details><pre>57664 20640
+True</pre><p><strong>随堂题解析</strong>　张量组有两份复制部分，全组统计时比原始网络多保留一份。</p></section>
+</article>
+<article id="lesson-838"><div class="eyebrow">第 838 课　接入流水线并核对全局批量</div><h2>接入流水线并核对全局批量</h2><p>本课接入两个流水线阶段，沿样本、参数和消息三个方向核对八进程实测，找出训练规模应该怎样计数。</p><a href="../classrooms/838/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-838-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>用唯一的样本编号计数</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows=[list(range(4)),list(range(4,8))]
+seen=[i for p in range(2)
+      for row in rows for t in range(2)
+      for i in row]
+print(len(seen),len(set(seen)))</pre></details><pre>32 8</pre><p><strong>随堂题解析</strong>　两个张量分工乘以两个流水线阶段，同一个样本位置被四个成员处理。</p></section>
+<section><h3><b>02</b>区分微批和额外累积</h3><details><summary>查看第 2 格代码</summary><pre class="code">micro=2
+pieces=2
+dp=2
+for rounds in [1,3]:
+    print(micro*pieces*dp*rounds)</pre></details><pre>8
+24</pre><p><strong>随堂题解析</strong>　每轮八条，三轮共二十四条，阶段数与张量分工数都不增加样本。</p></section>
+<section><h3><b>03</b>把有效标签分到微批</h3><details><summary>查看第 3 格代码</summary><pre class="code">micro_counts=[[13,16],[16,15]]
+per_row=[sum(v) for v in micro_counts]
+print(per_row,sum(per_row))
+print(2/sum(per_row))</pre></details><pre>[29, 31] 60
+0.03333333333333333</pre><p><strong>随堂题解析</strong>　两个样本共有十六个位置，其中三个被忽略，剩十三个。</p></section>
+<section><h3><b>04</b>核对阶段与消息字节</h3><details><summary>查看第 4 格代码</summary><pre class="code">per_message=2*8*32*4
+per_rank=2*per_message
+print(per_message,per_rank)
+print(per_rank*4,per_rank*8)</pre></details><pre>2048 4096
+16384 32768</pre><p><strong>随堂题解析</strong>　四位发送方各发四千零九十六字节，回传另计。</p></section>
+<section><h3><b>05</b>检查八份局部更新</h3><details><summary>查看第 5 格代码</summary><pre class="code">local=[7200]*4+[7216]*4
+print(sum(local),max(local))
+g,w=9.5368e-7,1.1921e-7
+print(g&lt;=2e-6,w&lt;=2e-6)</pre></details><pre>57664 7216
+True True</pre><p><strong>随堂题解析</strong>　最后三十二个归一化参数在张量组内复制，在数据组内二分，后段每人多十六个。</p></section>
+</article>
+<article id="lesson-839"><div class="eyebrow">第 839 课　比较增加设备前后的扩展效率</div><h2>比较增加设备前后的扩展效率</h2><p>这节课先从原始步时复算本机双进程结果，再用公开多卡报告分清固定全局工作量与固定每卡工作量的扩展效率。</p><a href="../classrooms/839/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-839-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先取每步较慢的成员</h3><details><summary>查看第 1 格代码</summary><pre class="code">from statistics import median
+a=[10,25,12]
+b=[21,11,14]
+slow=[max(x,y) for x,y in zip(a,b)]
+print(slow,median(slow))
+print(max(median(a),median(b)))</pre></details><pre>[21, 25, 14] 21
+14</pre><p><strong>随堂题解析</strong>　逐步较慢的三个时间排好序是十四、二十一、二十五，中间值为二十一。</p></section>
+<section><h3><b>02</b>复算固定批次的本机结果</h3><details><summary>查看第 2 格代码</summary><pre class="code">one=5306935
+two=57929949
+print(round(60e9/one),round(60e9/two))
+print(round(one/two,4))
+print(round(100*one/two/2,2))</pre></details><pre>11306 1036
+0.0916
+4.58</pre><p><strong>随堂题解析</strong>　同样的有效标签数下，较长步时对应较低吞吐，这只是当前两条实现的比较。</p></section>
+<section><h3><b>03</b>确认公开表的可比条件</h3><details><summary>查看第 3 格代码</summary><pre class="code">cards=[8,128]
+local=2
+global_batch=[n*local for n in cards]
+print(global_batch,cards[1]//cards[0])</pre></details><pre>[16, 256] 16</pre><p><strong>随堂题解析</strong>　设备增加十六倍时全局批量也增加十六倍，每个成员仍然负责两条样本。</p></section>
+<section><h3><b>04</b>从每卡吞吐还原总量</h3><details><summary>查看第 4 格代码</summary><pre class="code">small=6258*8
+large=5645*128
+gain=large/small
+print(small,large)
+print(round(gain,3),round(gain/16*100,2))</pre></details><pre>50064 722560
+14.433 90.2</pre><p><strong>随堂题解析</strong>　从总量比除以设备倍率时设备数已经约掉，每卡读数之比就是同一效率。</p></section>
+<section><h3><b>05</b>把优化开关也配成对</h3><details><summary>查看第 5 格代码</summary><pre class="code">a,b=9409,9319
+print(round(100*b/a,2))
+print(round(100*b/6258,2))</pre></details><pre>99.04
+148.91</pre><p><strong>随堂题解析</strong>　一边同时加了编译和低精度，另一边没有，无法归因于单独增加设备。</p></section>
+</article>
+<article id="lesson-840"><div class="eyebrow">第 840 课　第四十二季综合实战</div><h2>交付并行训练配置与扩展报告</h2><p>最后一课交付一份能重跑、能识别故障、也能清楚标出待测项的并行训练报告。</p><a href="../classrooms/840/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-840-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先锁定复现输入</h3><details><summary>查看第 1 格代码</summary><pre class="code">elements=37024
+raw_bytes=148096
+print(elements*4==raw_bytes)
+print(8*8-3-1)</pre></details><pre>True
+60</pre><p><strong>随堂题解析</strong>　长度相同仍可能内容不同，需要核对摘要。</p></section>
+<section><h3><b>02</b>检查网格与样本是否闭合</h3><details><summary>查看第 2 格代码</summary><pre class="code">dp,tp,pp=2,2,2
+samples=dp*2*2
+print(dp*tp*pp,samples)
+print(4*7200+4*7216)</pre></details><pre>8 8
+57664</pre><p><strong>随堂题解析</strong>　这里没有调整任何设备轴。</p></section>
+<section><h3><b>03</b>要求正确组通过且错误组失败</h3><details><summary>查看第 3 格代码</summary><pre class="code">good=[4.769e-7,9.537e-7,4.769e-7,
+      9.537e-7,9.537e-7]
+bad=[0.094218,3.080315]
+print(max(good)&lt;=2e-6)
+print(all(e&gt;2e-6 for e in bad))</pre></details><pre>True
+True</pre><p><strong>随堂题解析</strong>　接受已知错误时，需要重新验证输入、参照和检查逻辑。</p></section>
+<section><h3><b>04</b>给每个数字标注来源</h3><details><summary>查看第 4 格代码</summary><pre class="code">rows=[(&quot;本机&quot;,&quot;单步数值&quot;,True),
+      (&quot;论文&quot;,&quot;多卡弱扩展&quot;,True),
+      (&quot;目标机&quot;,&quot;固定批量&quot;,False)]
+for site,task,done in rows:
+    print(site,task,done)</pre></details><pre>本机 单步数值 True
+论文 多卡弱扩展 True
+目标机 固定批量 False</pre><p><strong>随堂题解析</strong>　论文成绩不能充当目标机读数。</p></section>
+<section><h3><b>05</b>给出可以执行的下一步</h3><details><summary>查看第 5 格代码</summary><pre class="code">baseline=None
+candidate=None
+if baseline is None or candidate is None:
+    print(&quot;待测，保留现有结论&quot;)
+else:
+    print(candidate/baseline)</pre></details><pre>待测，保留现有结论</pre><p><strong>随堂题解析</strong>　缺少目标机读数，无法计算自己的扩展比。</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>

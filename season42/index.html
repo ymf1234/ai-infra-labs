@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Infra 第四十二季｜大规模并行训练实战</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123640;font:16px/1.65 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:auto}header,nav,.start,.buttons,footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px}
+a{color:#006e61;text-underline-offset:4px;font-weight:650}nav,footer{font-size:15px}a:hover{text-decoration:underline}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;padding:clamp(22px,4vw,44px);border-radius:24px;background:#0e1d39;color:#fff;align-items:center;gap:1%}
+.intro>div{z-index:1}.intro img{width:100%;display:block}.intro p{color:#cce3db;max-width:39em}.intro a{color:#fff}.intro .cta{background:#ffc089;padding:10px 16px;color:#0c2932;border-radius:10px;text-decoration:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.5vw,55px);line-height:1.23;margin:14px 0 17px;letter-spacing:-1.5px}h1 span{color:#ffd37e}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.38;margin:7px 0}h3{font-size:19px;line-height:1.5}h3 a{color:#163b43;text-decoration:none}
+.start{margin-top:22px;font-size:15px}section{margin:42px 0;scroll-margin-top:18px}.unit{font-size:14px;color:#057265;font-weight:bold;letter-spacing:1px}.intro .unit{color:#b2e9d7;font-size:14px}
+section>p{margin-bottom:18px;color:#46616a}article{display:grid;grid-template-columns:max-content minmax(0,1fr) 225px;gap:18px;border-top:1px solid #cdd9d5;padding:19px 0;align-items:center}
+.number{white-space:nowrap;min-width:2.2em;font-variant-numeric:tabular-nums;font-size:32px;font-weight:750;color:#006657;text-align:center;line-height:1.25}.number small{display:block;font:13px monospace;color:#44636a;margin-top:6px}
+article p{color:#506970;font-size:15px;margin-top:6px}.buttons{font-size:14px;gap:6px 11px;justify-content:flex-end}.buttons a{padding:3px 0;text-decoration:none}.buttons .enter{background:#d5ede4;border-radius:9px;padding:6px 11px}.buttons a:hover{color:#a03e15;text-decoration:underline}
+.report{padding:24px;background:#fff;border-radius:18px}.report a{display:inline-block;margin-right:19px}footer{border-top:1px solid #c4d5d2;padding:16px 0 36px;justify-content:space-between}
+@media(max-width:780px){article{grid-template-columns:max-content minmax(0,1fr);gap:10px}.buttons{grid-column:2;justify-content:flex-start}h3{font-size:17px}.number{font-size:26px}.intro{grid-template-columns:1fr}.intro img{display:none}nav{font-size:14px}.start{font-size:14px;gap:13px}.intro .unit{font-size:13px}.buttons{gap:6px 12px}.text p{font-size:14px}.number{align-self:start}.unit{font-size:13px}}
+
+.intro .bili-full,.buttons a,.intro .runtime{white-space:nowrap}
+.intro .bili-full{color:#ffd59d}
+.buttons .bili-part{background:#e5f2ed;padding:6px 9px;border-radius:9px}
+.buttons .local-files{display:flex;align-items:center;justify-content:flex-end;gap:6px 11px;flex-wrap:wrap;flex-basis:100%}
+@media(max-width:780px){.buttons .local-files{justify-content:flex-start}.buttons a{padding-top:6px;padding-bottom:6px}}
+@media(max-width:485px){.intro .unit{letter-spacing:0}.intro .runtime{display:inline-block}.intro .start{column-gap:17px}}
+@media(max-width:365px){.buttons{font-size:13px}}
+
+nav[id^="plan"]{margin:24px 0;gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav[id^="plan"] a{background:#e5f2ed;padding:11px;border-radius:10px;text-decoration:none;text-align:center}
+nav[id^="plan"] a:hover{background:#c9e9dc}
+article:target{background:#e7f3eb;outline:2px solid #008174;border-radius:12px;padding-inline:10px}
+article{scroll-margin-top:10px}
+@media(max-width:900px){nav[id^="plan"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:415px){nav[id^="plan"] a{padding:9px 5px;font-size:13px}header nav{gap:10px}}
+@media(max-width:370px){nav[id^="plan"]{grid-template-columns:1fr}}
+.intro img{height:auto;border-radius:14px}
+.intro h1{text-wrap:balance}
+.intro h1 span{display:block;text-wrap:balance}
+.intro>div{min-width:0}
+.report p{margin:8px 0 14px}
+.report .files{display:flex;flex-wrap:wrap;gap:8px 0;font-size:14px;margin-top:12px}
+</style></head><body><main id="top">
+<header><strong>AI Infra　/　大规模并行训练实战</strong><nav><a href="../index.html#season-42">← 第四十二季筛选</a><a href="../index.html">课程总目录</a><a href="实验输出对照.html">实验输出对照</a><a href="结课验收台.html">结课验收台</a></nav></header>
+<div class="intro"><div><div class="unit">第四十二季 · 第 821–840 课　/　20 课　/　<span class="runtime">1 小时 58 分 57 秒</span></div>
+<h1>大规模并行训练实战<span>交付并行训练配置与扩展报告</span></h1>
+<p>增加一倍设备，为什么训练速度未必增加一倍？把第 41 季的小模型扩展到多设备，核对梯度与更新，并测量扩展效率。</p>
+<div class="start" id="plan"><a class="cta" href="../classrooms/821/index.html">从第 821 课开始</a><a class="bili-full" href="https://www.bilibili.com/video/BV1492GzmEte/" target="_blank" rel="noopener noreferrer">B 站全集 ↗</a><a href="#practice">本季工程</a><a href="#results">结课实验</a></div>
+</div><img src="../classrooms/821/poster.jpg" alt="第 821 课封面"></div>
+<section class="report" id="practice">
+<h2>先复算，再运行配套工程</h2>
+<p>每课有五格 Python 练习。在配套工程的 lab 目录运行 <code>python3 lab.py show 821</code> 可查看首课记录，把数字换成当前课号即可。</p>
+<a href="lab/README.md" id="guide">本季实验指南 →</a>
+<a href="https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip">下载系列资料 ↓</a>
+<p>完整实验条件　多卡实测，单机可先做分片规划。滑块使用教学算例，请在指南里核对记录的来源和适用范围。</p>
+</section>
+<script>if(location.hostname==='ymf1234.github.io')document.getElementById('guide').href="https://github.com/ymf1234/ai-infra-labs/blob/main/season42/lab/README.md";</script>
+<nav id="plan42" aria-label="本季单元"><a href="#g1">01 从单机走向参数分片</a><a href="#g2">02 优化分片训练</a><a href="#g3">03 组合张量与流水线并行</a><a href="#g4">04 验收多维并行方案</a></nav>
+<section id="g1"><div class="unit">单元 01　 /　 第 821–825 课</div>
+<h2>从单机走向参数分片</h2><p>测量完整训练一步的资源开销　·　搭建设备网格与进程组　·　用FSDP2切分模型参数　·　追踪参数聚合与梯度分片过程　·　对齐分片训练和单机更新结果</p>
+<article id="lesson-821">
+<div class="number">821<small>05:58</small></div>
+<div class="text"><h3><a href="../classrooms/821/index.html">测量完整训练一步的资源开销</a></h3><p>这一课要留下一张能复算的基准表，写清训练样本、参数字节和计时起止点。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/821/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=1" target="_blank" rel="noopener noreferrer">B 站 P1 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/821.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-821-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-821">笔记本输出</a><a href="../labs/AI-Infra-821-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-821.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-822">
+<div class="number">822<small>05:50</small></div>
+<div class="text"><h3><a href="../classrooms/822/index.html">搭建设备网格与进程组</a></h3><p>这节课从进程编号画出两类通信组，亲手查出一次分组错误，再对照本机实际建组的代码。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/822/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=2" target="_blank" rel="noopener noreferrer">B 站 P2 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/822.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-822-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-822">笔记本输出</a><a href="../labs/AI-Infra-822-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-822.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-823">
+<div class="number">823<small>05:47</small></div>
+<div class="text"><h3><a href="../classrooms/823/index.html">用 FSDP2 切分模型参数</a></h3><p>从一张嵌入表开始，弄清第二代全分片数据并行怎样保存权重，怎样在调用模块时临时拼回去。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/823/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=3" target="_blank" rel="noopener noreferrer">B 站 P3 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/823.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-823-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-823">笔记本输出</a><a href="../labs/AI-Infra-823-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-823.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-824">
+<div class="number">824<small>05:46</small></div>
+<div class="text"><h3><a href="../classrooms/824/index.html">追踪参数聚合与梯度分片过程</a></h3><p>我们追踪四个参数从聚合、求导到归还负责人的全过程，再对照真实通信函数数清调用次数。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/824/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=4" target="_blank" rel="noopener noreferrer">B 站 P4 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/824.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-824-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-824">笔记本输出</a><a href="../labs/AI-Infra-824-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-824.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-825">
+<div class="number">825<small>05:50</small></div>
+<div class="text"><h3><a href="../classrooms/825/index.html">对齐分片训练和单机更新结果</a></h3><p>这节课从一份故意算错的结果出发，沿着分母、梯度和更新后三个位置倒查原因。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/825/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=5" target="_blank" rel="noopener noreferrer">B 站 P5 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/825.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-825-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-825">笔记本输出</a><a href="../labs/AI-Infra-825-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-825.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g2"><div class="unit">单元 02　 /　 第 826–830 课</div>
+<h2>优化分片训练</h2><p>比较不同模块的分片粒度　·　控制反向计算前的参数预取　·　测量重新分片的内存与通信代价　·　组合激活重算与混合精度　·　定位训练中出现的显存峰值</p>
+<article id="lesson-826">
+<div class="number">826<small>05:57</small></div>
+<div class="text"><h3><a href="../classrooms/826/index.html">比较不同模块的分片粒度</a></h3><p>这次画出三份模块分组清单，用最大一组的大小和启动次数筛选候选，再给目标设备安排公平的试验。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/826/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=6" target="_blank" rel="noopener noreferrer">B 站 P6 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/826.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-826-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-826">笔记本输出</a><a href="../labs/AI-Infra-826-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-826.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-827">
+<div class="number">827<small>06:00</small></div>
+<div class="text"><h3><a href="../classrooms/827/index.html">控制反向计算前的参数预取</a></h3><p>本课要从一条时间线算出真正露在计算之外的等待，并检查显式预取有没有改变默认行为。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/827/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=7" target="_blank" rel="noopener noreferrer">B 站 P7 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/827.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-827-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-827">笔记本输出</a><a href="../labs/AI-Infra-827-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-827.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-828">
+<div class="number">828<small>06:00</small></div>
+<div class="text"><h3><a href="../classrooms/828/index.html">测量重新分片的内存与通信代价</a></h3><p>我们用每个成员多收多少字节、在前向末尾保留多少完整参数两列数字，对比三种重新分片策略。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/828/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=8" target="_blank" rel="noopener noreferrer">B 站 P8 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/828.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-828-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-828">笔记本输出</a><a href="../labs/AI-Infra-828-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-828.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-829">
+<div class="number">829<small>06:01</small></div>
+<div class="text"><h3><a href="../classrooms/829/index.html">组合激活重算与混合精度</a></h3><p>这次在本机做四组真实对照，分别检查计算块被调用几次、输出用什么精度，以及第一步梯度偏了多少。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/829/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=9" target="_blank" rel="noopener noreferrer">B 站 P9 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/829.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-829-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-829">笔记本输出</a><a href="../labs/AI-Infra-829-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-829.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-830">
+<div class="number">830<small>06:06</small></div>
+<div class="text"><h3><a href="../classrooms/830/index.html">定位训练中出现的显存峰值</a></h3><p>这节课把当前分配量、窗口峰值和保留量分开，再按训练阶段和设备编号定位要复查的那一段。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/830/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=10" target="_blank" rel="noopener noreferrer">B 站 P10 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/830.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-830-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-830">笔记本输出</a><a href="../labs/AI-Infra-830-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-830.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g3"><div class="unit">单元 03　 /　 第 831–835 课</div>
+<h2>组合张量与流水线并行</h2><p>为线性层指定张量分片布局　·　核对跨层张量布局转换开销　·　划分流水线阶段与微批次　·　验证流水线反向传播的梯度　·　比较不同调度下的阶段空闲时间</p>
+<article id="lesson-831">
+<div class="number">831<small>05:50</small></div>
+<div class="text"><h3><a href="../classrooms/831/index.html">为线性层指定张量分片布局</a></h3><p>这节课先用两个小矩阵算清列并行与行并行，再查上季模型里最容易切错的三路投影。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/831/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=11" target="_blank" rel="noopener noreferrer">B 站 P11 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/831.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-831-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-831">笔记本输出</a><a href="../labs/AI-Infra-831-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-831.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-832">
+<div class="number">832<small>05:52</small></div>
+<div class="text"><h3><a href="../classrooms/832/index.html">核对跨层张量布局转换开销</a></h3><p>我们从相邻两层的输入要求倒推通信位置，算出一次不必要的聚合代价，再沿反向路径检查不能省的归约。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/832/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=12" target="_blank" rel="noopener noreferrer">B 站 P12 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/832.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-832-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-832">笔记本输出</a><a href="../labs/AI-Infra-832-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-832.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-833">
+<div class="number">833<small>05:55</small></div>
+<div class="text"><h3><a href="../classrooms/833/index.html">划分流水线阶段与微批次</a></h3><p>这节课先确定流水线切口，再把样本分成两个微批，核对跨阶段传输的形状、次序和数据量。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/833/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=13" target="_blank" rel="noopener noreferrer">B 站 P13 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/833.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-833-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-833">笔记本输出</a><a href="../labs/AI-Infra-833-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-833.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-834">
+<div class="number">834<small>05:59</small></div>
+<div class="text"><h3><a href="../classrooms/834/index.html">验证流水线反向传播的梯度</a></h3><p>从一个只有两次乘法的例子接回梯度，再用本机流水线记录核对微批累加和两段更新是否都能对齐。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/834/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=14" target="_blank" rel="noopener noreferrer">B 站 P14 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/834.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-834-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-834">笔记本输出</a><a href="../labs/AI-Infra-834-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-834.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-835">
+<div class="number">835<small>05:59</small></div>
+<div class="text"><h3><a href="../classrooms/835/index.html">比较不同调度下的阶段空闲时间</a></h3><p>用同一批四个微批排两张时间表，分别计算阶段空闲比例与等待反向的激活份数，再看公开设备报告的条件。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/835/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=15" target="_blank" rel="noopener noreferrer">B 站 P15 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/835.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-835-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-835">笔记本输出</a><a href="../labs/AI-Infra-835-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-835.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g4"><div class="unit">单元 04　 /　 第 836–840 课</div>
+<h2>验收多维并行方案</h2><p>规划数据与张量并行设备网格　·　组合参数分片与张量并行训练　·　接入流水线并核对全局批量　·　比较增加设备前后的扩展效率　·　第四十二季综合实战</p>
+<article id="lesson-836">
+<div class="number">836<small>05:55</small></div>
+<div class="text"><h3><a href="../classrooms/836/index.html">规划数据与张量并行设备网格</a></h3><p>从乘积、坐标和相邻关系三处验证设备网格，检查逻辑分组能不能落在给定的物理连接上。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/836/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=16" target="_blank" rel="noopener noreferrer">B 站 P16 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/836.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-836-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-836">笔记本输出</a><a href="../labs/AI-Infra-836-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-836.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-837">
+<div class="number">837<small>05:56</small></div>
+<div class="text"><h3><a href="../classrooms/837/index.html">组合参数分片与张量并行训练</a></h3><p>先按矩阵分工选出本地张量，再沿数据组切开常驻参数，用四进程实测逐块核对重复保存的部分。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/837/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=17" target="_blank" rel="noopener noreferrer">B 站 P17 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/837.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-837-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-837">笔记本输出</a><a href="../labs/AI-Infra-837-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-837.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-838">
+<div class="number">838<small>06:08</small></div>
+<div class="text"><h3><a href="../classrooms/838/index.html">接入流水线并核对全局批量</a></h3><p>本课接入两个流水线阶段，沿样本、参数和消息三个方向核对八进程实测，找出训练规模应该怎样计数。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/838/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=18" target="_blank" rel="noopener noreferrer">B 站 P18 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/838.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-838-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-838">笔记本输出</a><a href="../labs/AI-Infra-838-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-838.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-839">
+<div class="number">839<small>06:13</small></div>
+<div class="text"><h3><a href="../classrooms/839/index.html">比较增加设备前后的扩展效率</a></h3><p>这节课先从原始步时复算本机双进程结果，再用公开多卡报告分清固定全局工作量与固定每卡工作量的扩展效率。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/839/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=19" target="_blank" rel="noopener noreferrer">B 站 P19 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/839.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-839-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-839">笔记本输出</a><a href="../labs/AI-Infra-839-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-839.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-840">
+<div class="number">840<small>05:56</small></div>
+<div class="text"><h3><a href="../classrooms/840/index.html">交付并行训练配置与扩展报告</a></h3><p>最后一课交付一份能重跑、能识别故障、也能清楚标出待测项的并行训练报告。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/840/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1492GzmEte/?p=20" target="_blank" rel="noopener noreferrer">B 站 P20 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/840.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-840-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-840">笔记本输出</a><a href="../labs/AI-Infra-840-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-840.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="results" class="report"><div id="report42"><div class="unit">第 840 课　 /　综合实战</div>
+<h2>交付并行训练配置与扩展报告</h2><p>最后一课交付一份能重跑、能识别故障、也能清楚标出待测项的并行训练报告。</p>
+<a href="../classrooms/840/index.html">进入结课实验 →</a><a href="结课验收台.html">试一试结课验收台 →</a></div></section>
+
+<footer>橘猫AI实验室　·　AI Infra 第四十二季　·　含 AI 辅助制作内容 <a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>
