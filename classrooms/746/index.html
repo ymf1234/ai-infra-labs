@@ -1,0 +1,328 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>采集一次完整推理时间线 · AI Infra 第三十八季 第 746 课</title>
+<style>
+:root{--ink:#133741;--teal:#006f63;--cream:#f7f6ef;--mint:#d9f1e8;--ori:#f8ac77;--line:#d6dfdb}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{width:min(1150px,93%);margin:auto}header,.row,.actions,.tabs,.brand,.jump{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.jump{justify-content:space-between} header{padding:22px 0 15px;border-bottom:1px solid #ced9d5;margin-bottom:26px}
+.brand{font-size:20px;font-weight:850;letter-spacing:-.6px}.brand span{font-size:14px;letter-spacing:1px;color:var(--teal);padding-left:13px;border-left:1px solid #b4c4b9}
+.brand svg{width:42px;height:39px}.index{font-size:14px;font-weight:700}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,44px);line-height:1.3;letter-spacing:-.7px}h2{font-size:23px;line-height:1.4}h3{font-size:19px}
+.lead{margin:10px 0 18px;color:#47616a}.tag{color:var(--teal);font-weight:750;font-size:14px;letter-spacing:1px}
+a{color:var(--teal);text-underline-offset:4px}button,input{font:inherit}button,.btn{border:1px solid var(--line);color:var(--ink);background:white;border-radius:11px;padding:9px 15px;text-decoration:none;cursor:pointer;font-weight:600;text-align:left}
+button:hover,.btn:hover,button:focus-visible{border-color:var(--teal);background:#ebfaf2;color:#064f4d}input{accent-color:var(--teal)}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #d97531;outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--teal);color:white;border-color:var(--teal)}button.primary:hover,a.primary:hover{background:#11554e;color:#fff}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 245px;background:#0c2d34;color:white;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px #0b363213}
+video{width:100%;aspect-ratio:16/9;display:block;align-self:center;background:#0a2931}
+.chapters{display:grid;align-content:center;gap:5px;padding:16px;background:#123a42}.chapters h2{color:#b4f0d2;font-size:16px;letter-spacing:1px;margin:0 8px 8px}
+.chapters button{color:white;background:none;border:0;padding:8px 9px;font-size:15px}.chapters button span{font:14px monospace;color:#acd4ce;margin-right:13px}
+.chapters button[aria-current=true],.chapters button:hover{background:#27545a}.chapters button[aria-current=true] span{color:#ffbc8f}
+.controls{margin:10px 3px 22px;font-size:14px}.controls label{cursor:pointer}.controls input{width:16px;height:16px;vertical-align:middle}
+.controls button,.linebtn{background:none;border:none;text-decoration:underline;color:var(--teal);text-underline-offset:4px;padding:4px 0}
+section{margin:20px 0;scroll-margin-top:12px}.panel{padding:clamp(14px,2.3vw,28px);border:1px solid var(--line);border-radius:22px;background:#fff}
+.actions{gap:9px}.actions a{font-size:15px}.guide{font-size:14px;margin:10px 0 0;color:#425e63}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}.grid>*{min-width:0}
+.tabs{margin:15px 0 19px;gap:8px}.tabs button{flex:1;font-size:15px;text-align:center;white-space:nowrap;padding:10px 8px}.tabs button.done:after{content:' ✓';font-weight:bold}
+.question h3,.scenario h3{margin:7px 0 10px}#conditions,#answers{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#answers button{width:100%}#answers b{display:inline-block;margin-right:12px;font-family:monospace;color:#27635f}
+#answers [aria-pressed=true] b{color:#fff}#answers .miss{background:#ffeddc;color:#78300d;border-color:#dd9257}#answers .miss b{color:#ac4b13}
+.result{padding:17px 18px;border-radius:14px;background:var(--mint);min-height:90px}.result strong{display:block;font-size:20px;line-height:1.4;margin-bottom:6px}
+.result.wrong{background:#ffefdf;color:#79370e}.question{border-left:1px solid var(--line);padding-left:22px}
+small,footer{font-size:14px;color:#50666c}.jump{margin-top:19px;padding-top:17px;border-top:1px solid var(--line)}
+#meter{background:var(--mint);padding:4px 12px;border-radius:20px;color:var(--teal);font-size:15px;font-weight:bold}
+#stop{background:#ffebcd;border-radius:12px;margin-bottom:12px;padding:11px 15px;font-weight:700}
+pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow:auto;padding:20px;background:#102f37;color:#f1f9f8;border-radius:12px}
+summary{cursor:pointer;font-weight:700;color:var(--teal);padding:9px 0}details p{margin:12px 0}details{margin-top:12px}
+.calc{background:#112f39;color:white;border:none}.calc .tag{color:#9fe5cb}.calc p{color:#cde2df;margin:7px 0}.calc label{display:block;margin-top:8px;font-size:15px}.calc input{width:100%;cursor:pointer;accent-color:#fcba78}
+.calc .out{background:#1d4550;border-radius:15px;padding:22px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#figure{font-weight:800;color:#ffc58f;line-height:1.3;font-size:clamp(24px,3vw,34px)}#scale{height:12px;border-radius:7px;background:#3f636a;margin:16px 0 10px;overflow:hidden}#fill{height:100%;background:#9fe5cb;border-radius:7px;transition:width .18s}
+footer{padding:8px 0 44px}#finish{color:var(--teal);font-weight:bold;margin:12px 0 0}.online #local,.online .local-only,.offline #remote{display:none}
+@media(max-width:920px){.stage{grid-template-columns:1fr}.chapters{grid-template-columns:1fr 1fr;padding:13px}.chapters h2{grid-column:1/-1;margin-bottom:0}.chapters button{font-size:14px;padding:6px}.tabs button{flex:auto}.grid{grid-template-columns:1fr}.question{padding:15px 0 0;border-left:none;border-top:1px solid var(--line)}.calc .out{padding:17px}}
+@media(max-width:500px){header{padding:13px 0;gap:6px;margin-bottom:17px}.brand{font-size:18px;gap:6px}.brand span{padding-left:7px;letter-spacing:0;font-size:13px}.index{font-size:12px}.chapters{gap:3px;padding:10px}.chapters button{font-size:13px;padding:6px 3px;letter-spacing:-.3px}.chapters button span{font-size:12px;display:block}.controls{gap:4px}.tabs button{font-size:14px}.actions a{font-size:14px}.jump button{font-size:14px}.tag{letter-spacing:0}.lead{font-size:15px}.row{gap:7px}}
+</style><link rel="stylesheet" href="../../season2/classroom.css">
+<style>
+.online .tabs button{white-space:normal;line-height:1.55;min-width:0}
+.online .screen .poster{flex-direction:column;justify-content:center;background:#142843}
+.online .screen .poster span{position:static;display:block;width:100%;text-align:center;padding:11px;font-size:15px;border-radius:0}
+.online .tabs{align-items:stretch}
+.online .chapters a{min-width:0;overflow-wrap:anywhere}
+#source,#output{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+#explain{white-space:pre-line}
+#extra{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0}
+#extra button{width:100%}
+#extra b{font-family:monospace;margin-right:12px}
+#extra .miss{color:#78300d;background:#ffeddc;border-color:#dd9257}
+#case .out{min-width:0}
+#case input:focus-visible{outline:3px solid #ffb88d;outline-offset:5px}
+.online .setup>div{min-width:0}
+.online .setup p{max-width:52em;margin-top:.3em}
+.online .setup .actions{flex-shrink:0;max-width:100%}
+.online .setup code{overflow-wrap:anywhere}
+.online .guide{font-size:15px}
+#variation>p{margin:12px 0 0}
+#practice h2{line-height:1.5}
+@media(max-width:680px){
+ .online .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .tabs button:last-child{grid-column:1/-1}
+ .online .tabs button{font-size:14px}
+ .online .screen .chapters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .online .grid{grid-template-columns:minmax(0,1fr)}
+ #source,#output{font-size:13px;padding:14px}
+ .online .top{flex-wrap:wrap}
+}
+
+#record pre,#handover pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:23rem;overflow:auto}
+#record details{margin-top:14px}
+#record .field,.field table{min-width:0;max-width:100%;width:100%;overflow-wrap:anywhere}
+#record .field table{table-layout:fixed;border-collapse:collapse;margin:12px 0;color:#213e46}
+#record .field :is(th,td){padding:10px 8px;text-align:left;vertical-align:top;border-bottom:1px solid #d4e2de}
+#record .field th{width:40%;font-size:14px}
+#record .tag{margin:0}
+#record h2{margin:5px 0 9px}
+#record .intro{margin:8px 0}
+#record summary{cursor:pointer;color:#076459}
+</style></head><body class="online"><main>
+<header>
+<div class="top">
+  <a class="brand site-brand" href="../../index.html#season-38" aria-label="AI Infra 课程目录">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006b60"/><path d="M6 22h5v4H6zm7-7h5v11h-5zm7-8h5v19h-5z" fill="#fffef8"/><path d="M6 7h5v5H6z" fill="#ff976d"/></svg>
+    AI INFRA
+  </a>
+  <span class="book">第三十八季 · 第 746 课 · 视频与练习</span>
+  <span id="meter" aria-live="polite"></span>
+  <button class="reset" id="reset" type="button" aria-label="重置本课进度"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg>重置</button>
+</div>
+<div class="lesson-strip" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-38"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../745/index.html">← 第 745 课</a><a href="../747/index.html">第 747 课 →</a></div>
+</div>
+<div class="banner">
+ <div><div class="eyebrow">第三十八季　/　第 746 课　/　用 Nsight Systems 查全局瓶颈</div>
+ <h1>采集一次完整推理时间线</h1><p>用一次有明确起点和终点的请求，练习采集、导出和检查系统时间线。</p></div>
+ <svg class="hero" viewBox="0 0 270 136" fill="none" aria-hidden="true">
+    <defs>
+      <g id="chip" stroke="#123744" stroke-width="2" stroke-linejoin="round">
+        <path d="M0 10 21 0h142l-21 10Z" fill="#e6f2e9"/>
+        <path d="M0 10h142v23H0z" fill="currentColor"/>
+        <path d="M142 10 163 0v23l-21 10Z" fill="#006b60"/>
+        <path d="M12 18v7m7-7v7m7-7v7m7-7v7m7-7v7m7-7v7" stroke-width="2" stroke-linecap="round"/>
+        <path d="M118 22h12" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </defs>
+    <ellipse cx="139" cy="122" rx="109" ry="9" fill="#dae6dc"/>
+    <use href="#chip" x="50" y="89" color="#83c7b6"/>
+    <use href="#chip" x="44" y="65" color="#fffef8"/>
+    <use href="#chip" x="38" y="41" color="#ff986d"/>
+    <g stroke="#123744" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M102 43q4-20 35-20h18q22 0 25 20Z" fill="#ffb180"/>
+      <path d="M155 23q25 3 32 8 12 7 21-1 8-8 0-16-4-5 1-8 7-4 14 6 10 17-5 28-13 10-40 3" fill="#ffb180"/>
+      <path d="M135 23q4 5 4 11m7-11q4 4 4 10m8-9q4 4 4 8M214 23l12-1m-20 10 7 10" />
+      <path d="M67 47q-7-7-3-22l2-19 14 11q11-3 21 0l14-11 1 18q7 16-3 23-21 13-46 0Z" fill="#ffbd8d"/>
+      <path d="M68 52c-3-10 16-10 16 0v4c0 7-16 7-16 0zm34 0c-3-10 16-10 16 0v4c0 7-16 7-16 0z" fill="#fff6e6"/>
+      <path d="m85 17 1 7m6-8v8m7-7-1 7M74 34q4 5 8 0m17 0q4 5 8 0m-19 3h5l-3 2-2-2Zm-4 4q3 4 6-2 3 6 6 2m-26-2-13-2m13 5-12 2m53-5 13-3m-13 6 12 2"/>
+    </g>
+    <path d="M20 48v16m-8-8h16m218-1v10m-5-5h10" stroke="#df5836" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="37" cy="26" r="3" fill="#006b60"/><circle cx="234" cy="94" r="4" fill="#df5836"/>
+  </svg>
+</div>
+</header>
+<div class="screen" id="screen">
+ <a class="poster" data-s38-bili="746" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=6" target="_blank" rel="noopener noreferrer" aria-label="在 B 站观看第 746 课，采集一次完整推理时间线">
+ <img src="./poster.jpg" alt="" width="1440" height="810"><span>▶　在 B 站观看第 746 课 ↗</span></a>
+ <div class="chapters" role="group" aria-label="按章节观看"><h2>视频章节 · 05:13</h2>
+ <a href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=6&amp;t=0" target="_blank" rel="noopener noreferrer"><span>00:00</span>今天的任务</a>
+<a href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=6&amp;t=39" target="_blank" rel="noopener noreferrer"><span>00:39</span>先分清文件和内容</a>
+<a href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=6&amp;t=94" target="_blank" rel="noopener noreferrer"><span>01:34</span>把采集命令拆成三段</a>
+<a href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=6&amp;t=146" target="_blank" rel="noopener noreferrer"><span>02:26</span>圈定一条完整请求</a>
+<a href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=6&amp;t=200" target="_blank" rel="noopener noreferrer"><span>03:20</span>把设备活动按顺序抄出</a>
+<a href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=6&amp;t=248" target="_blank" rel="noopener noreferrer"><span>04:08</span>检查被截断的记录</a></div>
+</div>
+<div class="controlrow">
+ <a href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=6" target="_blank" rel="noopener noreferrer">第 746 课视频 ↗</a>
+ <a href="../../subtitles/AI-Infra-746.srt" download>下载字幕</a>
+ <a id="article-link" href="../../articles/746.md">图文教程</a>
+ <a href="../../season38/实验输出对照.html#lesson-746">实验输出对照</a>
+ <a href="../../season38/index.html">第三十八季目录</a><a href="#record">工程记录</a><a href="#practice" id="doNow">开始练习 ↓</a>
+</div>
+<section class="setup" id="remote">
+ <div><h2>在笔记本练习，再核对实验记录</h2>
+ <p>五格 Python 代码可以各自运行。想核对作者的记录，请按<a id="guide" href="../../season38/lab/README.md">本机实验指南</a>进入 lab 目录，运行 <code>python3 lab.py show 746</code>。更换设备后请重新测量。</p></div>
+ <div class="actions"><a class="btn primary" href="../../labs/AI-Infra-746-Colab.ipynb" download>下载笔记本 ↓</a>
+ <a class="btn" href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-746-Colab.ipynb" target="_blank" rel="noopener noreferrer">打开 Colab ↗</a></div>
+</section>
+<section id="practice">
+<h2>一份分析报告能打开，里面也有内核，可你找不到结果回传。是程序没做，还是录制提前停了？</h2><p class="guide">请打开工程说明中的系统采集一节。有目标机的同学按命令操作，没有显卡就用随附的教学记录走完相同的检查步骤。</p>
+<noscript>随堂题和滑块需要 JavaScript。也可以使用上方的笔记本和图文教程练习。</noscript>
+<nav class="tabs" aria-label="选择练习步骤"></nav>
+<div class="panel"><div class="grid">
+ <article class="scenario"><p class="tag" id="labno"></p><h3 id="topic"></h3>
+ <pre id="source"></pre>
+ <details id="check"><summary>核对本格输出</summary><pre id="output"></pre></details>
+ <details id="detail"><summary>展开讲解</summary><p id="explain"></p></details></article>
+ <article class="question"><p class="tag">随堂题　/　选出一个答案</p>
+ <h3 id="qt"></h3><div id="answers"></div><div id="feedback" class="result" role="status" hidden></div></article>
+</div>
+<div class="jump"><a id="replay" target="_blank" rel="noopener noreferrer">↻ 重看这一节</a><button id="next"></button></div>
+<p hidden id="finish">五题全部答对。再动一动下面的滑块，看看改变输入后会有什么不同。</p></div>
+</section>
+<section class="panel grid calc" id="case">
+<div><p class="tag">动手算一算　/　教学算例</p><h2 id="calcTitle">还有多少窗口长度没有录到？</h2><p id="calcTip">教学请求持续 120 微秒，从请求起点开始采集。</p>
+<div id="sliders"><label for="knob">已录微秒数　<output id="amount" for="knob"></output></label>
+<input type="range" id="knob" min="1" max="120" step="1" value="60"></div></div>
+<div class="out" role="status"><div id="figure"></div><div id="scale"><div id="fill"></div></div><p id="why"></p></div>
+</section>
+<section class="panel" id="variation"><p class="tag">加练　/　换个条件再试一次</p>
+<h2>沿用上面的算例，已录微秒数取 106，还有多少窗口长度没有录到？</h2><div id="extra"></div><div id="response" class="result" role="status" hidden></div>
+<p>先在纸上算，再把滑块拖到题目中的数值，核对结果。小数最多保留四位。</p></section>
+<section id="record" class="panel"><p class="tag">配套工程　/　第 746 课</p>
+<h2>用 Nsight Systems 查全局瓶颈的实验记录</h2>
+<p class="intro">请先核对输入和运行条件。完整实验条件为「需 NVIDIA GPU 或可追溯的实机采样文件」。教学算例、回放和具体设备的测量需分开解读，按本季实验指南核对适用范围。</p>
+<div class="field"><table aria-label="记录摘要"><tbody><tr><th scope="row">课程</th><td>采集一次完整推理时间线</td></tr><tr><th scope="row">证据范围</th><td>第 1 格检查 IISc 系统报告大小。后续时间段均为课堂 T1，不是原报告导出。</td></tr></tbody></table></div><details><summary>展开本课记录</summary><pre id="raw">{
+  &quot;课程&quot;: &quot;采集一次完整推理时间线&quot;,
+  &quot;证据范围&quot;: &quot;第 1 格检查 IISc 系统报告大小。后续时间段均为课堂 T1，不是原报告导出。&quot;,
+  &quot;五步复算&quot;: [
+    {
+      &quot;操作&quot;: &quot;先分清文件和内容&quot;,
+      &quot;输出&quot;: &quot;True\n204.24&quot;,
+      &quot;核对&quot;: &quot;长度相同的文件也可能内容不同，即使摘要吻合，仍要检查原始采集是否覆盖目标范围。&quot;
+    },
+    {
+      &quot;操作&quot;: &quot;把采集命令拆成三段&quot;,
+      &quot;输出&quot;: &quot;nsys profile --trace=cuda,nvtx --sample=none\npython3 target.py trace base&quot;,
+      &quot;核对&quot;: &quot;自定义范围由标记接口提供，采集参数要包含对应的跟踪类型。&quot;
+    },
+    {
+      &quot;操作&quot;: &quot;圈定一条完整请求&quot;,
+      &quot;输出&quot;: &quot;50 170 120&quot;,
+      &quot;核对&quot;: &quot;选区在检查开始时已经结束，报告中要说明校验单独执行，以免和在线检查的方案混比。&quot;
+    },
+    {
+      &quot;操作&quot;: &quot;把设备活动按顺序抄出&quot;,
+      &quot;输出&quot;: &quot;up 16\nup 16\nmul 8\nadd 8\ndown 16&quot;,
+      &quot;核对&quot;: &quot;乘和加是两段计算，另外三行属于不同方向的数据搬运。&quot;
+    },
+    {
+      &quot;操作&quot;: &quot;检查被截断的记录&quot;,
+      &quot;输出&quot;: &quot;90 False\n120 True&quot;,
+      &quot;核对&quot;: &quot;截断本身就可能使完整回传不可见，要先核对采集终点和跟踪范围。&quot;
+    }
+  ]
+}</pre></details>
+<p><a href="../../season38/lab/results.json" download>下载本季记录 ↓</a>　<a href="../../season38/实验输出对照.html#lesson-746">对照五格练习</a></p></section>
+<section class="panel"><h2>把结果带回自己的项目</h2><p>删去教学记录中的回传事件，比较两种检查的结果，写下你还需要向采集人索取的证据。</p>
+<details><summary>延伸阅读与参考资料</summary><p><a href="https://docs.nvidia.com/nsight-systems/UserGuide/index.html" target="_blank" rel="noopener noreferrer">Nsight Systems ↗</a></p><p><a href="https://docs.nvidia.com/nsight-compute/ProfilingGuide/index.html" target="_blank" rel="noopener noreferrer">Nsight Compute ↗</a></p></details></section>
+
+<div class="lesson-strip last-row" role="navigation" aria-label="课程导航">
+  <a class="home-link" href="../../index.html#season-38"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 3h1m4 0h9M2 9h1m4 0h9M2 15h1m4 0h9"/></svg>课程目录</a>
+  <div><a href="../745/index.html">← 第 745 课</a><a href="../747/index.html">第 747 课 →</a></div>
+</div>
+<!-- ai-infra-wechat:start -->
+<details class="ai-infra-wechat" style="margin:16px 0;padding:0 16px;border:1px solid #bfdacf;border-radius:14px;background:#eff8f3;color:#153b38;overflow-wrap:anywhere">
+  <summary style="cursor:pointer;padding:12px 0;margin:0;font-size:16px;line-height:1.55;font-weight:650;color:#006455">微信公众号 · 橘猫AI实验室 <span style="display:inline-block;font-size:13px;font-weight:500;color:#40635a">课程更新与二维码</span></summary>
+  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:16px 24px;padding:6px 0 18px">
+    <div style="flex:1 1 19rem;min-width:0;max-width:38em;font-size:15px;line-height:1.75">
+      <p style="margin:0">为什么吞吐量最高的配置，8 次回答却全错了？橘猫AI实验室用图文复盘 AI Infra 课程实验，带你从数据里找原因。</p>
+      <p style="margin:8px 0">用微信扫一扫，或在微信里搜索公众号「橘猫AI实验室」，查看新课和实验解析。</p>
+      <p style="margin:0;color:#40635a;font-size:14px">无需关注即可使用全部互动课堂和配套实验。</p>
+    </div>
+    <div style="box-sizing:border-box;max-width:100%;margin:auto;padding:0;background:#fff;border-radius:12px;overflow:hidden">
+      <img src="../../assets/wechat-orange-cat.png" alt="橘猫AI实验室微信公众号二维码" width="264" loading="lazy" style="display:block;width:264px;aspect-ratio:1163/1550;max-width:100%;height:auto">
+    </div>
+  </div>
+</details>
+<!-- ai-infra-wechat:end -->
+<footer><div class="row"><span>橘猫AI实验室 · AI Infra 第三十八季　｜　进度仅保存在本浏览器</span></div></footer>
+</main>
+<script>
+'use strict';
+const data={"n": 746, "duration": 312.54, "starts": [0.0, 38.7, 94.232, 146.308, 199.704, 247.796], "pauses": [82.692, 137.247, 187.982, 239.451, 291.788], "chaps": ["今天的任务", "先分清文件和内容", "把采集命令拆成三段", "圈定一条完整请求", "把设备活动按顺序抄出", "检查被截断的记录"], "steps": [{"title": "先分清文件和内容", "name": "先分清文件和内容", "text": "先看一份真实的文件。印度科学研究院公开的矩阵乘法教程里，有一份带阶段标记的系统分析报告。我们下载后核过内容摘要，文件长度是二十万九千一百四十二字节，也能在其中读到显卡型号。第一格只检查扩展名，顺便把字节数除以一千零二十四，便于同本地目录对照。由于这里没有用配套工具完整导出这份报告，接下来练习里的时间点都由我们另行设计，不从文件大小猜耗时。", "code": "name=\"nvtx_gemm.nsys-rep\"\nsize=209142\nprint(name.endswith(\".nsys-rep\"))\nprint(round(size/1024,2))", "quiz": ["扩展名和长度相同能证明内容完全相同吗？", ["还要校验文件内容", "可以确认时间线完整", "一定相同"], 0, "长度相同的文件也可能内容不同，即使摘要吻合，仍要检查原始采集是否覆盖目标范围。"], "note": "长度相同的文件也可能内容不同，即使摘要吻合，仍要检查原始采集是否覆盖目标范围。"}, {"title": "把采集命令拆成三段", "name": "把采集命令拆成三段", "text": "在装有工具的目标机上，先查系统分析器的版本和帮助，再看第二格打印出的命令。第一段进入采集模式，第二段打开计算接口跟踪和范围标记，暂时关闭处理器的周期采样。最后一段才是要运行的程序，这里指定原版，并让它只为一条预热后的请求加标记。请按工程说明补上独立输出名，把三段连到同一条命令里执行。当前练习只打印参数，不会自动启动程序或接触你的设备。", "code": "tool=[\"nsys\",\"profile\"]\nflags=[\"--trace=cuda,nvtx\",\"--sample=none\"]\napp=[\"python3\",\"target.py\",\"trace\",\"base\"]\nprint(\" \".join(tool+flags))\nprint(\" \".join(app))", "quiz": ["要看到自定义的阶段名称应保留哪一项？", ["只写输出名", "nvtx", "只开周期采样"], 1, "自定义范围由标记接口提供，采集参数要包含对应的跟踪类型。"], "note": "自定义范围由标记接口提供，采集参数要包含对应的跟踪类型。"}, {"title": "圈定一条完整请求", "name": "圈定一条完整请求", "text": "接下来用教学记录练习选区。假设程序前五十微秒完成预热，随后才执行请求，最后另做一次正确性检查。第三格挑出名为请求的范围，终点一百七十减去起点五十，得到一百二十微秒。把这个起点当成新的零点，后面的时间表都按相对位置来画。在真实报告中先展开程序对应的线程，找到同名外层标记，确认只有一条目标请求，再展开这次所用设备的流。", "code": "spans=[(\"warm\",0,50),(\"request\",50,170),\n       (\"check\",170,210)]\nfor name,a,b in spans:\n    if name==\"request\": print(a,b,b-a)", "quiz": ["最后的正确性检查算进这段请求了吗？", ["全部计入", "只计一半", "单独记录"], 2, "选区在检查开始时已经结束，报告中要说明校验单独执行，以免和在线检查的方案混比。"], "note": "选区在检查开始时已经结束，报告中要说明校验单独执行，以免和在线检查的方案混比。"}, {"title": "把设备活动按顺序抄出", "name": "把设备活动按顺序抄出", "text": "把报告保留一份原件，再用导出命令生成数据库，方便重复查询。第四格模拟从设备活动表抄出的五行，时间单位是微秒，真实导出表常用纳秒，要先看说明。两条上传都用十六微秒，乘和加各八微秒，最后回传又用了十六微秒。请在时间轴上画出每一条的左右端点，暂时不要把五个长度连成一条。中间的空白会帮助我们找出下一步该回看哪段主机调用。", "code": "rows=[(\"up\",10,26),(\"up\",26,42),\n      (\"mul\",47,55),(\"add\",67,75),\n      (\"down\",80,96)]\nfor k,a,b in rows: print(k,b-a)", "quiz": ["设备表中有几条计算活动？", ["三条", "两条", "五条"], 1, "乘和加是两段计算，另外三行属于不同方向的数据搬运。"], "note": "乘和加是两段计算，另外三行属于不同方向的数据搬运。"}, {"title": "检查被截断的记录", "name": "检查被截断的记录", "text": "现在故意让录制在相对时间九十微秒处停止，最后一次回传要到九十六才结束。第五格只保留已完成的事件，第一次判断为假，窗口拉长到一百二十才变成真。实际采样还要检查外层标记是否闭合、工具有没有报告丢失事件，以及结果是否通过校验。看到缺行时也可能是跟踪类型没开，或者程序故意把结果留在设备端。先对照这次的交付约定再决定重录，别把缺失当成零耗时。", "code": "events=[(\"up\",42),(\"mul\",55),\n        (\"add\",75),(\"down\",96)]\nfor end in [90,120]:\n    done=[k for k,t in events if t\u003c=end]\n    print(end,\"down\" in done)", "quiz": ["九十微秒的记录能否证明这次请求没有回传？", ["证据不足", "能，计算已结束", "能，回传为零"], 0, "截断本身就可能使完整回传不可见，要先核对采集终点和跟踪范围。"], "note": "截断本身就可能使完整回传不可见，要先核对采集终点和跟踪范围。"}], "outputs": ["True\n204.24", "nsys profile --trace=cuda,nvtx --sample=none\npython3 target.py trace base", "50 170 120", "up 16\nup 16\nmul 8\nadd 8\ndown 16", "90 False\n120 True"], "check": ["沿用上面的算例，已录微秒数取 106，还有多少窗口长度没有录到？", ["15微秒", "14微秒", "13微秒"], 1, "完整窗口长度减去录制时长。代入 106，得到 14微秒。"]};
+const compute=x=>{const t={"values": ["119微秒", "118微秒", "117微秒", "116微秒", "115微秒", "114微秒", "113微秒", "112微秒", "111微秒", "110微秒", "109微秒", "108微秒", "107微秒", "106微秒", "105微秒", "104微秒", "103微秒", "102微秒", "101微秒", "100微秒", "99微秒", "98微秒", "97微秒", "96微秒", "95微秒", "94微秒", "93微秒", "92微秒", "91微秒", "90微秒", "89微秒", "88微秒", "87微秒", "86微秒", "85微秒", "84微秒", "83微秒", "82微秒", "81微秒", "80微秒", "79微秒", "78微秒", "77微秒", "76微秒", "75微秒", "74微秒", "73微秒", "72微秒", "71微秒", "70微秒", "69微秒", "68微秒", "67微秒", "66微秒", "65微秒", "64微秒", "63微秒", "62微秒", "61微秒", "60微秒", "59微秒", "58微秒", "57微秒", "56微秒", "55微秒", "54微秒", "53微秒", "52微秒", "51微秒", "50微秒", "49微秒", "48微秒", "47微秒", "46微秒", "45微秒", "44微秒", "43微秒", "42微秒", "41微秒", "40微秒", "39微秒", "38微秒", "37微秒", "36微秒", "35微秒", "34微秒", "33微秒", "32微秒", "31微秒", "30微秒", "29微秒", "28微秒", "27微秒", "26微秒", "25微秒", "24微秒", "23微秒", "22微秒", "21微秒", "20微秒", "19微秒", "18微秒", "17微秒", "16微秒", "15微秒", "14微秒", "13微秒", "12微秒", "11微秒", "10微秒", "9微秒", "8微秒", "7微秒", "6微秒", "5微秒", "4微秒", "3微秒", "2微秒", "1微秒", "0微秒"], "why": "完整窗口长度减去录制时长。"};return [t.values[x-1],t.why,(x-1)/(t.values.length-1)]};
+const $=id=>document.getElementById(id);
+const put=(id,t)=>{$(id).textContent=t};
+const key='aiinfra'+Math.ceil(data.n/20)+'-step-'+data.n;
+const count=data.steps.length;
+const valid=i=>Number.isInteger(i)&&i>=0&&i<count;
+const chapters=document.querySelectorAll('.screen .chapters a');
+const fresh=()=>({right:[],page:0,choice:null});
+let state=fresh();
+try{
+ const old=JSON.parse(localStorage.getItem(key)||'{}');
+ if(valid(old.page))state.page=old.page;
+ if(Array.isArray(old.right))state.right=[...new Set(old.right.filter(valid))];
+ if(old.choice===data.check[2])state.choice=old.choice;
+}catch{}
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
+if(location.hostname==='ymf1234.github.io'){
+ $('article-link').href='https://github.com/ymf1234/ai-infra-labs/blob/main/articles/'+data.n+'.md';
+ $('guide').href='https://github.com/ymf1234/ai-infra-labs/blob/main/season'+Math.ceil(data.n/20)+'/lab/README.md';
+}
+const tabs=data.steps.map((s,i)=>{
+ const b=document.createElement('button');b.textContent=(i+1)+' '+s.name;
+ b.onclick=()=>draw(i);document.querySelector('.tabs').append(b);return b
+});
+function progress(){
+ tabs.forEach((b,i)=>{
+    b.setAttribute('aria-pressed',String(i===state.page));
+    b.classList.toggle('done',state.right.includes(i))
+ });
+ put('meter','已答对 '+state.right.length+' / '+count);
+ $('finish').hidden=state.right.length<count;save()
+}
+function test(parent,feedback,question,previous,action){
+ const [title,options,key,why]=question;
+ const answers=$(parent),out=$(feedback);
+ answers.replaceChildren();out.hidden=true;
+ const buttons=options.map((t,i)=>{
+   const b=document.createElement('button'),a=document.createElement('b');
+   a.textContent=String.fromCharCode(65+i);b.append(a,document.createTextNode(t));
+   b.setAttribute('aria-pressed','false');
+   b.onclick=()=>{
+     const correct=i===key;
+     buttons.forEach((button,j)=>{
+        button.setAttribute('aria-pressed',String(j===i));
+        button.classList.toggle('miss',!correct&&i===j)
+     });
+     const label=document.createElement('strong');
+     label.textContent=correct?'答对了':'再想一想';
+     out.hidden=false;out.classList.toggle('wrong',!correct);out.replaceChildren(label,document.createTextNode(why));
+     if(correct)action(i);
+   };
+   answers.append(b);return b
+ });
+ if(previous)buttons[key].click()
+}
+function draw(i){
+ state.page=i;
+ const s=data.steps[i];
+ put('labno','第 '+(i+1)+' 格　/　可独立运行');put('topic',s.title);
+ put('source',s.code);put('explain',s.text);put('output',data.outputs[i]);put('qt',s.quiz[0]);
+ $('detail').open=false;$('check').open=false;$('replay').href=chapters[i+1].href;
+ put('next',i===count-1?'试试滑块 ↓':'下一步 →');
+ $('next').onclick=()=>{
+   if(i===count-1){$('case').scrollIntoView();return}
+   draw(i+1);$('practice').scrollIntoView()
+ };
+ test('answers','feedback',s.quiz,state.right.includes(i),()=>{
+    if(!state.right.includes(i))state.right.push(i);progress()
+ });
+ progress()
+}
+function calc(){
+ const x=$('knob').valueAsNumber;
+ const [value,why,f]=compute(x);
+ put('amount',x);put('figure',value);put('why',why);
+ $('fill').style.width=Math.min(1,Math.max(0,f))*100+'%';
+}
+function init(){
+ draw(state.page);
+ test('extra','response',data.check,state.choice===data.check[2],i=>{state.choice=i;save()});
+ $('knob').oninput=calc;calc()
+}
+$('reset').onclick=()=>{
+ if(!confirm('清除本课答题记录并恢复滑块初始值？'))return;
+ state=fresh();$('knob').value=$('knob').defaultValue;init()
+};
+init()
+
+</script></body></html>

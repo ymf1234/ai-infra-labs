@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Infra 第三十八季｜GPU 实机性能诊断</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123640;font:16px/1.65 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:auto}header,nav,.start,.buttons,footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px}
+a{color:#006e61;text-underline-offset:4px;font-weight:650}nav,footer{font-size:15px}a:hover{text-decoration:underline}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;padding:clamp(22px,4vw,44px);border-radius:24px;background:#0e1d39;color:#fff;align-items:center;gap:1%}
+.intro>div{z-index:1}.intro img{width:100%;display:block}.intro p{color:#cce3db;max-width:39em}.intro a{color:#fff}.intro .cta{background:#ffc089;padding:10px 16px;color:#0c2932;border-radius:10px;text-decoration:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.5vw,55px);line-height:1.23;margin:14px 0 17px;letter-spacing:-1.5px}h1 span{color:#ffd37e}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.38;margin:7px 0}h3{font-size:19px;line-height:1.5}h3 a{color:#163b43;text-decoration:none}
+.start{margin-top:22px;font-size:15px}section{margin:42px 0;scroll-margin-top:18px}.unit{font-size:14px;color:#057265;font-weight:bold;letter-spacing:1px}.intro .unit{color:#b2e9d7;font-size:14px}
+section>p{margin-bottom:18px;color:#46616a}article{display:grid;grid-template-columns:max-content minmax(0,1fr) 225px;gap:18px;border-top:1px solid #cdd9d5;padding:19px 0;align-items:center}
+.number{white-space:nowrap;min-width:2.2em;font-variant-numeric:tabular-nums;font-size:32px;font-weight:750;color:#006657;text-align:center;line-height:1.25}.number small{display:block;font:13px monospace;color:#44636a;margin-top:6px}
+article p{color:#506970;font-size:15px;margin-top:6px}.buttons{font-size:14px;gap:6px 11px;justify-content:flex-end}.buttons a{padding:3px 0;text-decoration:none}.buttons .enter{background:#d5ede4;border-radius:9px;padding:6px 11px}.buttons a:hover{color:#a03e15;text-decoration:underline}
+.report{padding:24px;background:#fff;border-radius:18px}.report a{display:inline-block;margin-right:19px}footer{border-top:1px solid #c4d5d2;padding:16px 0 36px;justify-content:space-between}
+@media(max-width:780px){article{grid-template-columns:max-content minmax(0,1fr);gap:10px}.buttons{grid-column:2;justify-content:flex-start}h3{font-size:17px}.number{font-size:26px}.intro{grid-template-columns:1fr}.intro img{display:none}nav{font-size:14px}.start{font-size:14px;gap:13px}.intro .unit{font-size:13px}.buttons{gap:6px 12px}.text p{font-size:14px}.number{align-self:start}.unit{font-size:13px}}
+
+.intro .bili-full,.buttons a,.intro .runtime{white-space:nowrap}
+.intro .bili-full{color:#ffd59d}
+.buttons .bili-part{background:#e5f2ed;padding:6px 9px;border-radius:9px}
+.buttons .local-files{display:flex;align-items:center;justify-content:flex-end;gap:6px 11px;flex-wrap:wrap;flex-basis:100%}
+@media(max-width:780px){.buttons .local-files{justify-content:flex-start}.buttons a{padding-top:6px;padding-bottom:6px}}
+@media(max-width:485px){.intro .unit{letter-spacing:0}.intro .runtime{display:inline-block}.intro .start{column-gap:17px}}
+@media(max-width:365px){.buttons{font-size:13px}}
+
+nav[id^="plan"]{margin:24px 0;gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav[id^="plan"] a{background:#e5f2ed;padding:11px;border-radius:10px;text-decoration:none;text-align:center}
+nav[id^="plan"] a:hover{background:#c9e9dc}
+article:target{background:#e7f3eb;outline:2px solid #008174;border-radius:12px;padding-inline:10px}
+article{scroll-margin-top:10px}
+@media(max-width:900px){nav[id^="plan"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:415px){nav[id^="plan"] a{padding:9px 5px;font-size:13px}header nav{gap:10px}}
+@media(max-width:370px){nav[id^="plan"]{grid-template-columns:1fr}}
+.intro img{height:auto;border-radius:14px}
+.intro h1{text-wrap:balance}
+.intro h1 span{display:block;text-wrap:balance}
+.intro>div{min-width:0}
+.report p{margin:8px 0 14px}
+.report .files{display:flex;flex-wrap:wrap;gap:8px 0;font-size:14px;margin-top:12px}
+</style></head><body><main id="top">
+<header><strong>AI Infra　/　GPU 实机性能诊断</strong><nav><a href="../index.html#season-38">← 第三十八季筛选</a><a href="../index.html">课程总目录</a><a href="实验输出对照.html">实验输出对照</a><a href="结课验收台.html">结课验收台</a></nav></header>
+<div class="intro"><div><div class="unit">第三十八季 · 第 741–760 课　/　20 课　/　<span class="runtime">1 小时 46 分 49 秒</span></div>
+<h1>GPU 实机性能诊断<span>交付优化前后的实机报告</span></h1>
+<p>显卡为什么有时在等 CPU，有时又在等显存？用两次相同负载的测量，找出瓶颈并说明哪一处改动值得保留。</p>
+<div class="start" id="plan"><a class="cta" href="../classrooms/741/index.html">从第 741 课开始</a><a class="bili-full" href="https://www.bilibili.com/video/BV1Dx2VzRERH/" target="_blank" rel="noopener noreferrer">B 站全集 ↗</a><a href="#practice">本季工程</a><a href="#results">结课实验</a></div>
+</div><img src="../classrooms/741/poster.jpg" alt="第 741 课封面"></div>
+<section class="report" id="practice">
+<h2>先复算，再运行配套工程</h2>
+<p>每课有五格 Python 练习。在配套工程的 lab 目录运行 <code>python3 lab.py show 741</code> 可查看首课记录，把数字换成当前课号即可。</p>
+<a href="lab/README.md" id="guide">本季实验指南 →</a>
+<a href="https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip">下载系列资料 ↓</a>
+<p>完整实验条件　需 NVIDIA GPU 或可追溯的实机采样文件。滑块使用教学算例，请在指南里核对记录的来源和适用范围。</p>
+</section>
+<script>if(location.hostname==='ymf1234.github.io')document.getElementById('guide').href="https://github.com/ymf1234/ai-infra-labs/blob/main/season38/lab/README.md";</script>
+<nav id="plan38" aria-label="本季单元"><a href="#g1">01 建立实机基线</a><a href="#g2">02 用 Nsight Systems 查全局瓶颈</a><a href="#g3">03 用 Nsight Compute 分析内核</a><a href="#g4">04 验证优化效果</a></nav>
+<section id="g1"><div class="unit">单元 01　 /　 第 741–745 课</div>
+<h2>建立实机基线</h2><p>记录显卡驱动和功耗设置　·　固定模型输入与运行条件　·　预热结束后怎样重复测量　·　区分主机耗时与设备耗时　·　给推理过程加上阶段标记</p>
+<article id="lesson-741">
+<div class="number">741<small>05:16</small></div>
+<div class="text"><h3><a href="../classrooms/741/index.html">记录显卡、驱动和功耗设置</a></h3><p>从公开实机记录里找出能核对的条件，再为自己的显卡准备一份采样表。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/741/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=1" target="_blank" rel="noopener noreferrer">B 站 P1 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/741.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-741-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-741">笔记本输出</a><a href="../labs/AI-Infra-741-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-741.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-742">
+<div class="number">742<small>05:12</small></div>
+<div class="text"><h3><a href="../classrooms/742/index.html">固定模型输入与运行条件</a></h3><p>给一层小模型写出能复现的输入、参数、布局和执行约定。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/742/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=2" target="_blank" rel="noopener noreferrer">B 站 P2 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/742.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-742-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-742">笔记本输出</a><a href="../labs/AI-Infra-742-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-742.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-743">
+<div class="number">743<small>05:15</small></div>
+<div class="text"><h3><a href="../classrooms/743/index.html">预热结束后怎样重复测量</a></h3><p>把冷启动和稳定运行分别留档，学会按预先写下的规则处理慢样本。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/743/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=3" target="_blank" rel="noopener noreferrer">B 站 P3 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/743.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-743-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-743">笔记本输出</a><a href="../labs/AI-Infra-743-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-743.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-744">
+<div class="number">744<small>05:10</small></div>
+<div class="text"><h3><a href="../classrooms/744/index.html">区分主机耗时与设备耗时</a></h3><p>沿一条请求画出提交、设备执行和主机确认三个时间段，分清每把计时器的用处。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/744/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=4" target="_blank" rel="noopener noreferrer">B 站 P4 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/744.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-744-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-744">笔记本输出</a><a href="../labs/AI-Infra-744-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-744.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-745">
+<div class="number">745<small>05:18</small></div>
+<div class="text"><h3><a href="../classrooms/745/index.html">给推理过程加上阶段标记</a></h3><p>用分层的阶段标记把一次请求圈出来，再检查标签能否正确配对。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/745/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=5" target="_blank" rel="noopener noreferrer">B 站 P5 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/745.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-745-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-745">笔记本输出</a><a href="../labs/AI-Infra-745-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-745.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g2"><div class="unit">单元 02　 /　 第 746–750 课</div>
+<h2>用 Nsight Systems 查全局瓶颈</h2><p>采集一次完整推理时间线　·　从时间线找出显卡空闲区间　·　区分数据搬运与计算等待　·　识别频繁启动的小型内核　·　写出第一份系统性能诊断报告</p>
+<article id="lesson-746">
+<div class="number">746<small>05:13</small></div>
+<div class="text"><h3><a href="../classrooms/746/index.html">采集一次完整推理时间线</a></h3><p>用一次有明确起点和终点的请求，练习采集、导出和检查系统时间线。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/746/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=6" target="_blank" rel="noopener noreferrer">B 站 P6 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/746.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-746-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-746">笔记本输出</a><a href="../labs/AI-Infra-746-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-746.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-747">
+<div class="number">747<small>05:06</small></div>
+<div class="text"><h3><a href="../classrooms/747/index.html">从时间线找出显卡空闲区间</a></h3><p>先合并同一设备上可见的计算和搬运区间，再给空白列出需要核实的原因。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/747/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=7" target="_blank" rel="noopener noreferrer">B 站 P7 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/747.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-747-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-747">笔记本输出</a><a href="../labs/AI-Infra-747-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-747.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-748">
+<div class="number">748<small>05:23</small></div>
+<div class="text"><h3><a href="../classrooms/748/index.html">区分数据搬运与计算等待</a></h3><p>从传输方向、有效字节和前后依赖判断，分清能删除的传输和可以尝试重叠的传输。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/748/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=8" target="_blank" rel="noopener noreferrer">B 站 P8 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/748.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-748-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-748">笔记本输出</a><a href="../labs/AI-Infra-748-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-748.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-749">
+<div class="number">749<small>05:18</small></div>
+<div class="text"><h3><a href="../classrooms/749/index.html">识别频繁启动的小型内核</a></h3><p>用次数和总量筛出小内核，再从一份真实的对照实验里分离同步位置与计算图的影响。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/749/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=9" target="_blank" rel="noopener noreferrer">B 站 P9 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/749.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-749-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-749">笔记本输出</a><a href="../labs/AI-Infra-749-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-749.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-750">
+<div class="number">750<small>05:21</small></div>
+<div class="text"><h3><a href="../classrooms/750/index.html">写出第一份系统性能诊断报告</a></h3><p>把一条请求的系统分析整理成可复查的诊断，列出事实、待验证解释和下一次对照。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/750/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=10" target="_blank" rel="noopener noreferrer">B 站 P10 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/750.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-750-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-750">笔记本输出</a><a href="../labs/AI-Infra-750-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-750.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g3"><div class="unit">单元 03　 /　 第 751–755 课</div>
+<h2>用 Nsight Compute 分析内核</h2><p>选出值得优化的热点内核　·　读懂算术强度与性能上限　·　核对实际访存与有效数据量　·　从线程束停顿中寻找原因　·　判断寄存器压力是否值得优化</p>
+<article id="lesson-751">
+<div class="number">751<small>05:18</small></div>
+<div class="text"><h3><a href="../classrooms/751/index.html">选出值得优化的热点内核</a></h3><p>先找影响交付的那段工作，再把目标内核交给计算分析器，核对名字、调用位置和预计收益。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/751/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=11" target="_blank" rel="noopener noreferrer">B 站 P11 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/751.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-751-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-751">笔记本输出</a><a href="../labs/AI-Infra-751-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-751.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-752">
+<div class="number">752<small>05:15</small></div>
+<div class="text"><h3><a href="../classrooms/752/index.html">读懂算术强度与性能上限</a></h3><p>手绘一张屋顶线图，弄清每搬一个字节能做多少运算，哪条上限更低。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/752/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=12" target="_blank" rel="noopener noreferrer">B 站 P12 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/752.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-752-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-752">笔记本输出</a><a href="../labs/AI-Infra-752-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-752.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-753">
+<div class="number">753<small>05:22</small></div>
+<div class="text"><h3><a href="../classrooms/753/index.html">核对实际访存与有效数据量</a></h3><p>把算法有效字节、缓存请求和显存传输分开，学会核对带宽计算的分子与分母。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/753/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=13" target="_blank" rel="noopener noreferrer">B 站 P13 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/753.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-753-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-753">笔记本输出</a><a href="../labs/AI-Infra-753-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-753.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-754">
+<div class="number">754<small>05:28</small></div>
+<div class="text"><h3><a href="../classrooms/754/index.html">从线程束停顿中寻找原因</a></h3><p>从两份公开内核报告中复核线程束停顿，沿着调度器和数据依赖寻找下一项检查。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/754/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=14" target="_blank" rel="noopener noreferrer">B 站 P14 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/754.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-754-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-754">笔记本输出</a><a href="../labs/AI-Infra-754-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-754.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-755">
+<div class="number">755<small>05:36</small></div>
+<div class="text"><h3><a href="../classrooms/755/index.html">判断寄存器压力是否值得优化</a></h3><p>算出一个线程块需要多少寄存器，并检查共享内存、线程束和额外访存会怎样改变判断。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/755/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=15" target="_blank" rel="noopener noreferrer">B 站 P15 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/755.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-755-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-755">笔记本输出</a><a href="../labs/AI-Infra-755-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-755.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g4"><div class="unit">单元 04　 /　 第 756–760 课</div>
+<h2>验证优化效果</h2><p>消除一次重复的数据搬运　·　比较融合前后的内核开销　·　检查优化后的精度与稳定性　·　换一组输入验证优化边界　·　第三十八季综合实战</p>
+<article id="lesson-756">
+<div class="number">756<small>05:24</small></div>
+<div class="text"><h3><a href="../classrooms/756/index.html">消除一次重复的数据搬运</a></h3><p>跟着代码追到真正的读取位置，删除一次无效上传，并用能失败的反例检查复用条件。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/756/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=16" target="_blank" rel="noopener noreferrer">B 站 P16 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/756.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-756-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-756">笔记本输出</a><a href="../labs/AI-Infra-756-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-756.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-757">
+<div class="number">757<small>05:30</small></div>
+<div class="text"><h3><a href="../classrooms/757/index.html">比较融合前后的内核开销</a></h3><p>从一份公开融合实验复算时间，再把自己的校准层改成等价表达，分别验收读写量和启动次数。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/757/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=17" target="_blank" rel="noopener noreferrer">B 站 P17 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/757.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-757-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-757">笔记本输出</a><a href="../labs/AI-Infra-757-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-757.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-758">
+<div class="number">758<small>05:21</small></div>
+<div class="text"><h3><a href="../classrooms/758/index.html">检查优化后的精度与稳定性</a></h3><p>设计一份逐项验收规则，把形状、有限数值、误差和重复运行的稳定性都纳入检查。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/758/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=18" target="_blank" rel="noopener noreferrer">B 站 P18 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/758.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-758-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-758">笔记本输出</a><a href="../labs/AI-Infra-758-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-758.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-759">
+<div class="number">759<small>05:20</small></div>
+<div class="text"><h3><a href="../classrooms/759/index.html">换一组输入验证优化边界</a></h3><p>选择不同长度和边界输入，逐组检查正确性与延迟，限定优化结论能覆盖的范围。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/759/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=19" target="_blank" rel="noopener noreferrer">B 站 P19 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/759.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-759-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-759">笔记本输出</a><a href="../labs/AI-Infra-759-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-759.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-760">
+<div class="number">760<small>05:44</small></div>
+<div class="text"><h3><a href="../classrooms/760/index.html">交付优化前后的实机报告</a></h3><p>完成一次有来源的优化前后复算，同时给自己的校准层留下可以在目标显卡执行的复测方案。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/760/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Dx2VzRERH/?p=20" target="_blank" rel="noopener noreferrer">B 站 P20 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/760.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-760-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-760">笔记本输出</a><a href="../labs/AI-Infra-760-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-760.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="results" class="report"><div id="report38"><div class="unit">第 760 课　 /　综合实战</div>
+<h2>交付优化前后的实机报告</h2><p>完成一次有来源的优化前后复算，同时给自己的校准层留下可以在目标显卡执行的复测方案。</p>
+<a href="../classrooms/760/index.html">进入结课实验 →</a><a href="结课验收台.html">试一试结课验收台 →</a></div></section>
+
+<footer>橘猫AI实验室　·　AI Infra 第三十八季　·　含 AI 辅助制作内容 <a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>
