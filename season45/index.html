@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Infra 第四十五季｜视频生成与媒体处理流水线</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123640;font:16px/1.65 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:auto}header,nav,.start,.buttons,footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px}
+a{color:#006e61;text-underline-offset:4px;font-weight:650}nav,footer{font-size:15px}a:hover{text-decoration:underline}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;padding:clamp(22px,4vw,44px);border-radius:24px;background:#0e1d39;color:#fff;align-items:center;gap:1%}
+.intro>div{z-index:1}.intro img{width:100%;display:block}.intro p{color:#cce3db;max-width:39em}.intro a{color:#fff}.intro .cta{background:#ffc089;padding:10px 16px;color:#0c2932;border-radius:10px;text-decoration:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.5vw,55px);line-height:1.23;margin:14px 0 17px;letter-spacing:-1.5px}h1 span{color:#ffd37e}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.38;margin:7px 0}h3{font-size:19px;line-height:1.5}h3 a{color:#163b43;text-decoration:none}
+.start{margin-top:22px;font-size:15px}section{margin:42px 0;scroll-margin-top:18px}.unit{font-size:14px;color:#057265;font-weight:bold;letter-spacing:1px}.intro .unit{color:#b2e9d7;font-size:14px}
+section>p{margin-bottom:18px;color:#46616a}article{display:grid;grid-template-columns:max-content minmax(0,1fr) 225px;gap:18px;border-top:1px solid #cdd9d5;padding:19px 0;align-items:center}
+.number{white-space:nowrap;min-width:2.2em;font-variant-numeric:tabular-nums;font-size:32px;font-weight:750;color:#006657;text-align:center;line-height:1.25}.number small{display:block;font:13px monospace;color:#44636a;margin-top:6px}
+article p{color:#506970;font-size:15px;margin-top:6px}.buttons{font-size:14px;gap:6px 11px;justify-content:flex-end}.buttons a{padding:3px 0;text-decoration:none}.buttons .enter{background:#d5ede4;border-radius:9px;padding:6px 11px}.buttons a:hover{color:#a03e15;text-decoration:underline}
+.report{padding:24px;background:#fff;border-radius:18px}.report a{display:inline-block;margin-right:19px}footer{border-top:1px solid #c4d5d2;padding:16px 0 36px;justify-content:space-between}
+@media(max-width:780px){article{grid-template-columns:max-content minmax(0,1fr);gap:10px}.buttons{grid-column:2;justify-content:flex-start}h3{font-size:17px}.number{font-size:26px}.intro{grid-template-columns:1fr}.intro img{display:none}nav{font-size:14px}.start{font-size:14px;gap:13px}.intro .unit{font-size:13px}.buttons{gap:6px 12px}.text p{font-size:14px}.number{align-self:start}.unit{font-size:13px}}
+
+.intro .bili-full,.buttons a,.intro .runtime{white-space:nowrap}
+.intro .bili-full{color:#ffd59d}
+.buttons .bili-part{background:#e5f2ed;padding:6px 9px;border-radius:9px}
+.buttons .local-files{display:flex;align-items:center;justify-content:flex-end;gap:6px 11px;flex-wrap:wrap;flex-basis:100%}
+@media(max-width:780px){.buttons .local-files{justify-content:flex-start}.buttons a{padding-top:6px;padding-bottom:6px}}
+@media(max-width:485px){.intro .unit{letter-spacing:0}.intro .runtime{display:inline-block}.intro .start{column-gap:17px}}
+@media(max-width:365px){.buttons{font-size:13px}}
+
+nav[id^="plan"]{margin:24px 0;gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav[id^="plan"] a{background:#e5f2ed;padding:11px;border-radius:10px;text-decoration:none;text-align:center}
+nav[id^="plan"] a:hover{background:#c9e9dc}
+article:target{background:#e7f3eb;outline:2px solid #008174;border-radius:12px;padding-inline:10px}
+article{scroll-margin-top:10px}
+@media(max-width:900px){nav[id^="plan"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:415px){nav[id^="plan"] a{padding:9px 5px;font-size:13px}header nav{gap:10px}}
+@media(max-width:370px){nav[id^="plan"]{grid-template-columns:1fr}}
+.intro img{height:auto;border-radius:14px}
+.intro h1{text-wrap:balance}
+.intro h1 span{display:block;text-wrap:balance}
+.intro>div{min-width:0}
+.report p{margin:8px 0 14px}
+.report .files{display:flex;flex-wrap:wrap;gap:8px 0;font-size:14px;margin-top:12px}
+</style></head><body><main id="top">
+<header><strong>AI Infra　/　视频生成与媒体处理流水线</strong><nav><a href="../index.html#season-45">← 第四十五季筛选</a><a href="../index.html">课程总目录</a><a href="实验输出对照.html">实验输出对照</a><a href="结课验收台.html">结课验收台</a></nav></header>
+<div class="intro"><div><div class="unit">第四十五季 · 第 881–900 课　/　20 课　/　<span class="runtime">1 小时 50 分 1 秒</span></div>
+<h1>视频生成与媒体处理流水线<span>改一段赛程，局部重做短片</span></h1>
+<p>一个镜头里的赛程写错了，能只重做这几秒吗？交付原创活动短片，保留每个镜头的来源、版本和依赖，演练局部重做。</p>
+<div class="start" id="plan"><a class="cta" href="../classrooms/881/index.html">从第 881 课开始</a><a class="bili-full" href="https://www.bilibili.com/video/BV1Y225zcEwd/" target="_blank" rel="noopener noreferrer">B 站全集 ↗</a><a href="#practice">本季工程</a><a href="#results">结课实验</a></div>
+</div><img src="../classrooms/881/poster.jpg" alt="第 881 课封面"></div>
+<section class="report" id="practice">
+<h2>先复算，再运行配套工程</h2>
+<p>每课有五格 Python 练习。在配套工程的 lab 目录运行 <code>python3 lab.py show 881</code> 可查看首课记录，把数字换成当前课号即可。</p>
+<a href="lab/README.md" id="guide">本季实验指南 →</a>
+<a href="https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip">下载系列资料 ↓</a>
+<p>完整实验条件　视频生成需合适算力，媒体处理可在 CPU 演练。滑块使用教学算例，请在指南里核对记录的来源和适用范围。</p>
+</section>
+<script>if(location.hostname==='ymf1234.github.io')document.getElementById('guide').href="https://github.com/ymf1234/ai-infra-labs/blob/main/season45/lab/README.md";</script>
+<nav id="plan45" aria-label="本季单元"><a href="#g1">01 设计一条活动短片</a><a href="#g2">02 保持跨帧一致</a><a href="#g3">03 搭建媒体处理流水线</a><a href="#g4">04 恢复失败与成片验收</a></nav>
+<section id="g1"><div class="unit">单元 01　 /　 第 881–885 课</div>
+<h2>设计一条活动短片</h2><p>把活动需求拆成短片分镜　·　帧率和时长怎样决定生成规模　·　视频模型怎样利用相邻帧信息　·　规划主体运动与镜头运动　·　用首尾关键帧约束镜头变化</p>
+<article id="lesson-881">
+<div class="number">881<small>05:04</small></div>
+<div class="text"><h3><a href="../classrooms/881/index.html">把活动需求拆成短片分镜</a></h3><p>这一季我们从一张活动海报出发，做一条可以逐镜头修改的原创短片。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/881/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=1" target="_blank" rel="noopener noreferrer">B 站 P1 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/881.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-881-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-881">笔记本输出</a><a href="../labs/AI-Infra-881-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-881.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-882">
+<div class="number">882<small>05:09</small></div>
+<div class="text"><h3><a href="../classrooms/882/index.html">帧率和时长怎样决定生成规模</a></h3><p>把时长换成帧号、像素数和存储量，分清交付帧率与模型一次需要生成的画面数。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/882/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=2" target="_blank" rel="noopener noreferrer">B 站 P2 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/882.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-882-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-882">笔记本输出</a><a href="../labs/AI-Infra-882-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-882.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-883">
+<div class="number">883<small>05:25</small></div>
+<div class="text"><h3><a href="../classrooms/883/index.html">视频模型怎样利用相邻帧信息</a></h3><p>从一个可以手算的去噪问题出发，理解视频扩散模型为何要让不同时间的特征互相传递信息。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/883/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=3" target="_blank" rel="noopener noreferrer">B 站 P3 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/883.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-883-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-883">笔记本输出</a><a href="../labs/AI-Infra-883-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-883.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-884">
+<div class="number">884<small>05:28</small></div>
+<div class="text"><h3><a href="../classrooms/884/index.html">规划主体运动与镜头运动</a></h3><p>学会把主体位置、相机位置和屏幕坐标分开记录，给活动短片安排一条能复算的运动路线。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/884/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=4" target="_blank" rel="noopener noreferrer">B 站 P4 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/884.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-884-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-884">笔记本输出</a><a href="../labs/AI-Infra-884-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-884.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-885">
+<div class="number">885<small>05:25</small></div>
+<div class="text"><h3><a href="../classrooms/885/index.html">用首尾关键帧约束镜头变化</a></h3><p>给一个镜头设置首尾位置，再检查中间路径和速度，区分绘图关键帧、生成条件与编码关键帧。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/885/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=5" target="_blank" rel="noopener noreferrer">B 站 P5 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/885.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-885-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-885">笔记本输出</a><a href="../labs/AI-Infra-885-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-885.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g2"><div class="unit">单元 02　 /　 第 886–890 课</div>
+<h2>保持跨帧一致</h2><p>为什么人物和场景会逐帧漂移　·　用参考图保持不同镜头的风格　·　利用运动信息检查相邻帧闪烁　·　长镜头分段生成怎样衔接自然　·　找出画面中突然跳变的主体</p>
+<article id="lesson-886">
+<div class="number">886<small>05:24</small></div>
+<div class="text"><h3><a href="../classrooms/886/index.html">为什么人物和场景会逐帧漂移</a></h3><p>用相邻变化和相对基准的累计变化两份记录，分开判断正常运动、外观漂移与跟踪失误。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/886/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=6" target="_blank" rel="noopener noreferrer">B 站 P6 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/886.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-886-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-886">笔记本输出</a><a href="../labs/AI-Infra-886-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-886.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-887">
+<div class="number">887<small>05:29</small></div>
+<div class="text"><h3><a href="../classrooms/887/index.html">用参考图保持不同镜头的风格</a></h3><p>把参考图转成能重复使用的颜色与构图规则，给不同镜头一份可以逐项复查的风格依据。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/887/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=7" target="_blank" rel="noopener noreferrer">B 站 P7 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/887.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-887-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-887">笔记本输出</a><a href="../labs/AI-Infra-887-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-887.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-888">
+<div class="number">888<small>05:13</small></div>
+<div class="text"><h3><a href="../classrooms/888/index.html">利用运动信息检查相邻帧闪烁</a></h3><p>先用已知位移对齐相邻帧，再计算亮度残差，并且让一处故意制造的闪烁接受相同检查。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/888/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=8" target="_blank" rel="noopener noreferrer">B 站 P8 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/888.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-888-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-888">笔记本输出</a><a href="../labs/AI-Infra-888-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-888.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-889">
+<div class="number">889<small>05:27</small></div>
+<div class="text"><h3><a href="../classrooms/889/index.html">长镜头分段生成怎样衔接自然</a></h3><p>给两段素材留下可核对的重叠区，按原始帧号去重，再检查接缝两侧的位置和速度。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/889/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=9" target="_blank" rel="noopener noreferrer">B 站 P9 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/889.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-889-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-889">笔记本输出</a><a href="../labs/AI-Infra-889-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-889.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-890">
+<div class="number">890<small>05:22</small></div>
+<div class="text"><h3><a href="../classrooms/890/index.html">找出画面中突然跳变的主体</a></h3><p>从真实解码轨迹出发，插入一次可控跳变，学会定位异常前后的帧、区分切镜并合并相邻报警。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/890/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=10" target="_blank" rel="noopener noreferrer">B 站 P10 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/890.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-890-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-890">笔记本输出</a><a href="../labs/AI-Infra-890-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-890.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g3"><div class="unit">单元 03　 /　 第 891–895 课</div>
+<h2>搭建媒体处理流水线</h2><p>解码后怎样保留原始时间戳　·　统一不同镜头的尺寸和色彩　·　让旁白字幕与画面对齐　·　选择编码参数控制清晰度和体积　·　用任务依赖串起生成与转码</p>
+<article id="lesson-891">
+<div class="number">891<small>05:35</small></div>
+<div class="text"><h3><a href="../classrooms/891/index.html">解码后怎样保留原始时间戳</a></h3><p>把整数时间戳和对应的时间基一起保存，遇到变帧率、漏帧和重新封装时还能对上原来的播放位置。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/891/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=11" target="_blank" rel="noopener noreferrer">B 站 P11 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/891.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-891-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-891">笔记本输出</a><a href="../labs/AI-Infra-891-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-891.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-892">
+<div class="number">892<small>05:37</small></div>
+<div class="text"><h3><a href="../classrooms/892/index.html">统一不同镜头的尺寸和色彩</a></h3><p>分别检查几何尺寸、像素采样和色彩范围，让来自不同环节的镜头按同一份交付约定输出。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/892/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=12" target="_blank" rel="noopener noreferrer">B 站 P12 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/892.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-892-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-892">笔记本输出</a><a href="../labs/AI-Infra-892-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-892.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-893">
+<div class="number">893<small>05:34</small></div>
+<div class="text"><h3><a href="../classrooms/893/index.html">让旁白、字幕与画面对齐</a></h3><p>选定同一个可定位的事件，把视频帧、旁白样本和字幕时间都换算到一条线上，并测量误差。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/893/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=13" target="_blank" rel="noopener noreferrer">B 站 P13 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/893.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-893-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-893">笔记本输出</a><a href="../labs/AI-Infra-893-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-893.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-894">
+<div class="number">894<small>05:43</small></div>
+<div class="text"><h3><a href="../classrooms/894/index.html">选择编码参数控制清晰度和体积</a></h3><p>控制输入和编码条件，只改变一个质量参数，比较文件体积与解码后的亮度误差。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/894/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=14" target="_blank" rel="noopener noreferrer">B 站 P14 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/894.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-894-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-894">笔记本输出</a><a href="../labs/AI-Infra-894-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-894.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-895">
+<div class="number">895<small>05:37</small></div>
+<div class="text"><h3><a href="../classrooms/895/index.html">用任务依赖串起生成与转码</a></h3><p>把制作过程写成一张依赖图，明确每个任务何时具备开工条件，遇到失败时哪些步骤必须暂停。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/895/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=15" target="_blank" rel="noopener noreferrer">B 站 P15 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/895.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-895-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-895">笔记本输出</a><a href="../labs/AI-Infra-895-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-895.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g4"><div class="unit">单元 04　 /　 第 896–900 课</div>
+<h2>恢复失败与成片验收</h2><p>保存每个镜头的生成记录　·　替换一个镜头要重做哪些步骤　·　让重复执行的任务只交付一次　·　检查黑帧音画漂移与播放兼容性　·　第四十五季综合实战</p>
+<article id="lesson-896">
+<div class="number">896<small>05:42</small></div>
+<div class="text"><h3><a href="../classrooms/896/index.html">保存每个镜头的生成记录</a></h3><p>为每个镜头保存输入、工具版本、输出和检查结果，学会根据复现目标挑选需要比较的证据。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/896/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=16" target="_blank" rel="noopener noreferrer">B 站 P16 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/896.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-896-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-896">笔记本输出</a><a href="../labs/AI-Infra-896-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-896.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-897">
+<div class="number">897<small>05:37</small></div>
+<div class="text"><h3><a href="../classrooms/897/index.html">替换一个镜头要重做哪些步骤</a></h3><p>把字段变化传播到直接使用它的镜头，再沿依赖图找出下游任务，用实际缓存记录和像素差验证重做范围。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/897/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=17" target="_blank" rel="noopener noreferrer">B 站 P17 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/897.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-897-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-897">笔记本输出</a><a href="../labs/AI-Infra-897-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-897.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-898">
+<div class="number">898<small>05:33</small></div>
+<div class="text"><h3><a href="../classrooms/898/index.html">让重复执行的任务只交付一次</a></h3><p>用稳定的交付编号和唯一约束保护本地登记，再设计同编号不同内容、回执丢失与多次重试的检查。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/898/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=18" target="_blank" rel="noopener noreferrer">B 站 P18 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/898.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-898-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-898">笔记本输出</a><a href="../labs/AI-Infra-898-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-898.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-899">
+<div class="number">899<small>05:48</small></div>
+<div class="text"><h3><a href="../classrooms/899/index.html">检查黑帧、音画漂移与播放兼容性</a></h3><p>逐帧检查画面，用多个事件测量同步，再到目标播放器完整回放，分清每层检查实际能证明什么。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/899/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=19" target="_blank" rel="noopener noreferrer">B 站 P19 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/899.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-899-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-899">笔记本输出</a><a href="../labs/AI-Infra-899-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-899.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-900">
+<div class="number">900<small>05:49</small></div>
+<div class="text"><h3><a href="../classrooms/900/index.html">改一段赛程，局部重做短片</a></h3><p>把分镜、缓存、转码和质检连成一次完整改版，交出可播放的新片和能说明修改范围的证据。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/900/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Y225zcEwd/?p=20" target="_blank" rel="noopener noreferrer">B 站 P20 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/900.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-900-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-900">笔记本输出</a><a href="../labs/AI-Infra-900-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-900.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="results" class="report"><div id="report45"><div class="unit">第 900 课　 /　综合实战</div>
+<h2>改一段赛程，局部重做短片</h2><p>把分镜、缓存、转码和质检连成一次完整改版，交出可播放的新片和能说明修改范围的证据。</p>
+<a href="../classrooms/900/index.html">进入结课实验 →</a><a href="结课验收台.html">试一试结课验收台 →</a></div></section>
+
+<footer>橘猫AI实验室　·　AI Infra 第四十五季　·　含 AI 辅助制作内容 <a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>
