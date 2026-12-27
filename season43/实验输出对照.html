@@ -1,0 +1,584 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第四十三季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第四十三季目录</a>
+<h1>实验输出对照</h1>
+<p>这里对照 20 课的 100 格 Python 算例。先运行对应笔记本，再展开代码。完整实验条件请阅读配套工程指南。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-841">第 841 课　估算训练数据与快照读写需求</option><option value="lesson-842">第 842 课　比较共享文件系统与对象存储</option><option value="lesson-843">第 843 课　测量小文件和大分片读取开销</option><option value="lesson-844">第 844 课　安排多进程读取与本地缓存</option><option value="lesson-845">第 845 课　定位训练等待数据的真实原因</option><option value="lesson-846">第 846 课　盘点恢复训练所需的全部状态</option><option value="lesson-847">第 847 课　用分布式检查点保存模型分片</option><option value="lesson-848">第 848 课　追踪优化器状态与参数的对应</option><option value="lesson-849">第 849 课　验证异步保存期间的快照一致性</option><option value="lesson-850">第 850 课　处理部分写入与损坏的检查点</option><option value="lesson-851">第 851 课　从两进程快照恢复到三进程</option><option value="lesson-852">第 852 课　根据新设备网格重新切分权重</option><option value="lesson-853">第 853 课　恢复优化器状态与学习率进度</option><option value="lesson-854">第 854 课　调整采样位置避免重复和漏读</option><option value="lesson-855">第 855 课　固定全局批次再核对下一步更新</option><option value="lesson-856">第 856 课　模拟单进程退出和存储中断</option><option value="lesson-857">第 857 课　选择最近一份完整可用的快照</option><option value="lesson-858">第 858 课　测量恢复耗时与实际损失步数</option><option value="lesson-859">第 859 课　验证旧快照清理和保留策略</option><option value="lesson-860">第 860 课　第四十三季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-841"><div class="eyebrow">第 841 课　估算训练数据与快照读写需求</div><h2>估算训练数据与快照读写需求</h2><p>这节课把读入样本、写出快照和保留旧版分成三笔账，算出每笔的单位和时间窗口。</p><a href="../classrooms/841/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-841-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从两份训练文件开始</h3><details><summary>查看第 1 格代码</summary><pre class="code">cn,en=1952,1110
+size=cn+en
+print(size,size//2)</pre></details><pre>3062 1531</pre><p><strong>随堂题解析</strong>　编号数保持一千五百三十一个，每个占用的空间翻倍。</p></section>
+<section><h3><b>02</b>把读入量换成速率</h3><details><summary>查看第 2 格代码</summary><pre class="code">sample=512
+batch=6
+steps=20
+print(sample*batch*steps)</pre></details><pre>61440</pre><p><strong>随堂题解析</strong>　一次更新仍需六篇，只有单位时间内完成的更新次数减半。</p></section>
+<section><h3><b>03</b>算一遍优化器的空间</h3><details><summary>查看第 3 格代码</summary><pre class="code">params=37024
+weight=params*4
+moments=2*weight
+print(weight,weight+moments)</pre></details><pre>148096 444288</pre><p><strong>随堂题解析</strong>　两组历史量分别和参数同形同精度，两份的大小相加即可。</p></section>
+<section><h3><b>04</b>区分平均和集中写入</h3><details><summary>查看第 4 格代码</summary><pre class="code">payload=444288
+interval,window=12,3
+print(payload//interval)
+print(payload//window)</pre></details><pre>37024
+148096</pre><p><strong>随堂题解析</strong>　每份的字节数和周期都固定，窗口越短，单位时间里必须完成的工作越多。</p></section>
+<section><h3><b>05</b>留下新旧交接的余量</h3><details><summary>查看第 5 格代码</summary><pre class="code">old=2
+one=577956
+print(old*one,(old+1)*one)</pre></details><pre>1155912 1733868</pre><p><strong>随堂题解析</strong>　旧的两版暂时保留，待验证的新一版也要有地方写。</p></section>
+</article>
+<article id="lesson-842"><div class="eyebrow">第 842 课　比较共享文件系统与对象存储</div><h2>比较共享文件系统与对象存储</h2><p>把本地文件接口和对象存储的操作分别写下来，为一组文件设计明确的可读条件。</p><a href="../classrooms/842/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-842-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先认识两种寻址方式</h3><details><summary>查看第 1 格代码</summary><pre class="code">path=&quot;run7/step3/part0&quot;
+bucket=&quot;course&quot;
+print(path.split(&quot;/&quot;)[-1])
+print(bucket,path)</pre></details><pre>part0
+course run7/step3/part0</pre><p><strong>随堂题解析</strong>　末尾相同的键可以出现在不同前缀甚至不同桶里，完整地址才能区分它们。</p></section>
+<section><h3><b>02</b>给每代安排独立名字</h3><details><summary>查看第 2 格代码</summary><pre class="code">keys=[f&quot;s{v}/p{r}&quot;
+      for v in (2,3) for r in (0,1)]
+print(keys)
+print(len(set(keys)))</pre></details><pre>[&#x27;s2/p0&#x27;, &#x27;s2/p1&#x27;, &#x27;s3/p0&#x27;, &#x27;s3/p1&#x27;]
+4</pre><p><strong>随堂题解析</strong>　两个版本里的同号进程会选中同一个名字，旧内容就可能被覆盖。</p></section>
+<section><h3><b>03</b>确认提交的先后顺序</h3><details><summary>查看第 3 格代码</summary><pre class="code">seen=set()
+for obj in [&quot;甲&quot;,&quot;乙&quot;,&quot;清单&quot;]:
+    seen.add(obj)
+    print(obj,len(seen)==3)</pre></details><pre>甲 False
+乙 False
+清单 True</pre><p><strong>随堂题解析</strong>　写入者还没有完成约定的提交步骤，目录已有内容不能代替提交信号。</p></section>
+<section><h3><b>04</b>处理看似齐全的对象</h3><details><summary>查看第 4 格代码</summary><pre class="code">need={&quot;甲&quot;,&quot;乙&quot;,&quot;清单&quot;}
+seen={&quot;甲&quot;,&quot;丙&quot;,&quot;清单&quot;}
+print(len(seen)==len(need))
+print(sorted(need-seen))</pre></details><pre>True
+[&#x27;乙&#x27;]</pre><p><strong>随堂题解析</strong>　丙占了一个名额，只有对照预期名字才能发现替换。</p></section>
+<section><h3><b>05</b>按恢复任务选接口</h3><details><summary>查看第 5 格代码</summary><pre class="code">need={&quot;路径&quot;,&quot;同盘替换&quot;}
+options={&quot;本机&quot;:{&quot;路径&quot;,&quot;同盘替换&quot;},
+         &quot;示例对象接口&quot;:{&quot;按键读取&quot;}}
+for name,caps in options.items():
+    print(name,need&lt;=caps)</pre></details><pre>本机 True
+示例对象接口 False</pre><p><strong>随堂题解析</strong>　已知清单地址就能直接定位这次提交，清单所引用的数据仍要完整核验。</p></section>
+</article>
+<article id="lesson-843"><div class="eyebrow">第 843 课　测量小文件和大分片读取开销</div><h2>测量小文件和大分片读取开销</h2><p>先验证两条读取路径的内容一致，再用交替重复的实测记录比较整轮扫描开销。</p><a href="../classrooms/843/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-843-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先排好同一份顺序</h3><details><summary>查看第 1 格代码</summary><pre class="code">small=[b&quot;ab&quot;,b&quot;c&quot;,b&quot;de&quot;]
+packed=[b&quot;abc&quot;,b&quot;de&quot;]
+print(b&quot;&quot;.join(small)==b&quot;&quot;.join(packed))
+print([len(small),len(packed)])</pre></details><pre>True
+[3, 2]</pre><p><strong>随堂题解析</strong>　相同长度允许顺序不同，逐字节对照能发现错序。</p></section>
+<section><h3><b>02</b>数清每次扫描的调用</h3><details><summary>查看第 2 格代码</summary><pre class="code">small,packed=128,2
+rounds=10
+print((small-packed)*rounds)
+print(3062*rounds)</pre></details><pre>1260
+30620</pre><p><strong>随堂题解析</strong>　每一轮都要分别读取中文和英文两份文件。</p></section>
+<section><h3><b>03</b>轮流交换先后手</h3><details><summary>查看第 3 格代码</summary><pre class="code">orders=[&quot;小大&quot;,&quot;大小&quot;]*5
+print(orders[:4])
+print(sum(s[0]==&quot;小&quot; for s in orders))</pre></details><pre>[&#x27;小大&#x27;, &#x27;大小&#x27;, &#x27;小大&#x27;, &#x27;大小&#x27;]
+5</pre><p><strong>随堂题解析</strong>　交换顺序只能平衡先后机会，实际缓存命中还取决于系统当时的状态。</p></section>
+<section><h3><b>04</b>复算中位数</h3><details><summary>查看第 4 格代码</summary><pre class="code">small=(9080865+10728477)/2
+packed=(148353+152418)/2
+print(round(small/1e6,3))
+print(round(packed/1e6,3))</pre></details><pre>9.905
+0.15</pre><p><strong>随堂题解析</strong>　排好序后有两个中央位置，它们分别是第五项和第六项。</p></section>
+<section><h3><b>05</b>换一种访问任务</h3><details><summary>查看第 5 格代码</summary><pre class="code">want=30
+whole=1952
+print(whole-want)
+print(round(whole/want,1))</pre></details><pre>1922
+65.1</pre><p><strong>随堂题解析</strong>　完整分片减去实际所需内容，才是这次额外取来的部分。</p></section>
+</article>
+<article id="lesson-844"><div class="eyebrow">第 844 课　安排多进程读取与本地缓存</div><h2>安排多进程读取与本地缓存</h2><p>用编号核对任务分工，再把每个进程私有缓存的命中和占用分别算清。</p><a href="../classrooms/844/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-844-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从位置分派样本</h3><details><summary>查看第 1 格代码</summary><pre class="code">ids=list(range(8))
+for rank in range(2):
+    print(ids[rank::2])</pre></details><pre>[0, 2, 4, 6]
+[1, 3, 5, 7]</pre><p><strong>随堂题解析</strong>　一号从一开始每次增加二，最后一个合法位置就是七。</p></section>
+<section><h3><b>02</b>找出总数里的漏洞</h3><details><summary>查看第 2 格代码</summary><pre class="code">a=[0,2,4,6]
+b=[1,3,5,6]
+print(len(a+b),len(set(a+b)))
+print(sorted(set(range(8))-set(a+b)))</pre></details><pre>8 7
+[7]</pre><p><strong>随堂题解析</strong>　位置六出现了两次，占掉了本该交给位置七的那次机会。</p></section>
+<section><h3><b>03</b>跟踪首次装入</h3><details><summary>查看第 3 格代码</summary><pre class="code">cache={}
+for key in [&quot;中&quot;,&quot;中&quot;,&quot;英&quot;,&quot;中&quot;]:
+    miss=key not in cache
+    if miss: cache[key]=1
+    print(key,miss)</pre></details><pre>中 True
+中 False
+英 True
+中 False</pre><p><strong>随堂题解析</strong>　两个不同分片最初都不在缓存里，之后各自可以重复使用。</p></section>
+<section><h3><b>04</b>对照进程私有副本</h3><details><summary>查看第 4 格代码</summary><pre class="code">fills=[[2,0],[2,0]]
+print([sum(col) for col in zip(*fills)])
+print(2*(1952+1110))</pre></details><pre>[4, 0]
+6124</pre><p><strong>随堂题解析</strong>　进程各自维护字典，某一方取回的内容没有自动填入另一方。</p></section>
+<section><h3><b>05</b>试一次容量不足</h3><details><summary>查看第 5 格代码</summary><pre class="code">cache=[]
+miss=0
+for k in &quot;中英中英&quot;:
+    if k not in cache:
+        cache[:]=[k]
+        miss+=1
+print(miss)</pre></details><pre>4</pre><p><strong>随堂题解析</strong>　连续读同一片时第二次可以复用，换成英文时再装一份。</p></section>
+</article>
+<article id="lesson-845"><div class="eyebrow">第 845 课　定位训练等待数据的真实原因</div><h2>定位训练等待数据的真实原因</h2><p>沿着一次取样的时间线，区分消费者等待、上游停顿和真正的读取解码。</p><a href="../classrooms/845/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-845-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>画出两个计时区间</h3><details><summary>查看第 1 格代码</summary><pre class="code">submit,need=0,2
+read_start,ready=12,13
+print(ready-need)
+print(ready-read_start)</pre></details><pre>11
+1</pre><p><strong>随堂题解析</strong>　开始需要结果的时刻是第二毫秒，交付发生在第十三毫秒。</p></section>
+<section><h3><b>02</b>只改一处上游条件</h3><details><summary>查看第 2 格代码</summary><pre class="code">delay=[0,12]*4
+print(delay)
+print(delay.count(12))</pre></details><pre>[0, 12, 0, 12, 0, 12, 0, 12]
+4</pre><p><strong>随堂题解析</strong>　停顿放在后台任务前段，读取计时器启动时它已经结束。</p></section>
+<section><h3><b>03</b>拆开第二条实测</h3><details><summary>查看第 3 格代码</summary><pre class="code">wait=13426022
+read=955024
+print(round(wait/1e6,3))
+print(round((wait-read)/1e6,3))</pre></details><pre>13.426
+12.471</pre><p><strong>随堂题解析</strong>　差值还受调度和计时起点影响，不能仅凭两个时长完整还原细节。</p></section>
+<section><h3><b>04</b>把四组配对查看</h3><details><summary>查看第 4 格代码</summary><pre class="code">plain=[377175,1025821,245455,182550]
+slow=[13426022,13308209,13389462,15781033]
+print([round((b-a)/1e6,2)
+       for a,b in zip(plain,slow)])</pre></details><pre>[13.05, 12.28, 13.14, 15.6]</pre><p><strong>随堂题解析</strong>　比较的是请求方等待计时，显卡活动和设备吞吐都没有在这里采集。</p></section>
+<section><h3><b>05</b>再看多进程的慢点</h3><details><summary>查看第 5 格代码</summary><pre class="code">ready=[4,13,5]
+barrier=max(ready)
+print(barrier)
+print([barrier-t for t in ready])</pre></details><pre>13
+[9, 0, 8]</pre><p><strong>随堂题解析</strong>　最慢到达的进程决定共同起点，早到的一方可能只是在等它。</p></section>
+</article>
+<article id="lesson-846"><div class="eyebrow">第 846 课　盘点恢复训练所需的全部状态</div><h2>盘点恢复训练所需的全部状态</h2><p>沿着第四步的计算顺序倒查输入，为这个确定的训练程序列一张可以核验的恢复清单。</p><a href="../classrooms/846/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-846-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>钉住保存的时刻</h3><details><summary>查看第 1 格代码</summary><pre class="code">done,batch=3,6
+print(done*batch)
+print(done+1)</pre></details><pre>18
+4</pre><p><strong>随堂题解析</strong>　十八表示已消费的样本数量，更新步数按完整的参数更新计数。</p></section>
+<section><h3><b>02</b>列出张量和标量</h3><details><summary>查看第 2 格代码</summary><pre class="code">params=15
+slots=[&quot;权重&quot;,&quot;一阶矩&quot;,&quot;二阶矩&quot;]
+print(params*len(slots))
+print([3]*3)</pre></details><pre>45
+[3, 3, 3]</pre><p><strong>随堂题解析</strong>　优化器会用各自的更新次数计算校正量，计数不同必须保留差异。</p></section>
+<section><h3><b>03</b>把数据顺序也固定</h3><details><summary>查看第 3 格代码</summary><pre class="code">from random import Random
+a=list(range(6))
+b=a.copy()
+Random(43).shuffle(a)
+Random(43).shuffle(b)
+print(a==b,a[3:])</pre></details><pre>True [1, 2, 0]</pre><p><strong>随堂题解析</strong>　随机生成器决定如何交换位置，交换前位置里的内容也影响结果。</p></section>
+<section><h3><b>04</b>核对下一次更新规则</h3><details><summary>查看第 4 格代码</summary><pre class="code">peak,decay=0.001,0.8
+for done in [2,3]:
+    print(done,round(peak*decay**done,6))</pre></details><pre>2 0.00064
+3 0.000512</pre><p><strong>随堂题解析</strong>　指数表示已完成更新的次数，首步从指数零开始。</p></section>
+<section><h3><b>05</b>按依赖逐项查漏</h3><details><summary>查看第 5 格代码</summary><pre class="code">need={&quot;张量&quot;,&quot;计数&quot;,&quot;顺序&quot;,&quot;配置&quot;,&quot;游标&quot;}
+have={&quot;张量&quot;,&quot;计数&quot;,&quot;配置&quot;,&quot;游标&quot;}
+print(sorted(need-have))</pre></details><pre>[&#x27;顺序&#x27;]</pre><p><strong>随堂题解析</strong>　游标记录位置，顺序决定这个位置上是哪篇，两者缺一不可。</p></section>
+</article>
+<article id="lesson-847"><div class="eyebrow">第 847 课　用分布式检查点保存模型分片</div><h2>用分布式检查点保存模型分片</h2><p>跟着本机分布式检查点程序，从命名、切行、写盘走到提交，核对逻辑分片和实际文件的关系。</p><a href="../classrooms/847/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-847-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>给每组数值一个名字</h3><details><summary>查看第 1 格代码</summary><pre class="code">names=[&quot;embed.weight&quot;,&quot;head.weight&quot;]
+for p in names:
+    print(&quot;weight/&quot;+p)
+    print(&quot;exp_avg/&quot;+p)</pre></details><pre>weight/embed.weight
+exp_avg/embed.weight
+weight/head.weight
+exp_avg/head.weight</pre><p><strong>随堂题解析</strong>　同一个参数还有不同类别的状态，只核对形状无法确认归属。</p></section>
+<section><h3><b>02</b>标出局部块的起点</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows,width=320,32
+for r in range(2):
+    a=rows*r//2
+    b=rows*(r+1)//2
+    print(a,b,(b-a)*width)</pre></details><pre>0 160 5120
+160 320 5120</pre><p><strong>随堂题解析</strong>　上一个区间在一百六十之前结束，这一行归下一块所有。</p></section>
+<section><h3><b>03</b>翻看分片元数据</h3><details><summary>查看第 3 格代码</summary><pre class="code">tensors=15*3
+chunks=[2]*tensors
+print(len(chunks),sum(chunks))
+print(all(n==2 for n in chunks))</pre></details><pre>45 90
+True</pre><p><strong>随堂题解析</strong>　一处缺少和另一处多出可能彼此抵消，逐项才能定位。</p></section>
+<section><h3><b>04</b>把逻辑块对上文件</h3><details><summary>查看第 4 格代码</summary><pre class="code">shards=[275244,275244]
+meta,state=19051,7914
+total=577956
+print(sum(shards))
+print(total-sum(shards)-meta-state)</pre></details><pre>550488
+503</pre><p><strong>随堂题解析</strong>　提交清单本身也占空间，用本次目录长度减去四个已列文件就得到它的大小。</p></section>
+<section><h3><b>05</b>等全体写完再提交</h3><details><summary>查看第 5 格代码</summary><pre class="code">for done in [(True,False),(True,True)]:
+    checked=True
+    print(all(done) and checked)</pre></details><pre>False
+True</pre><p><strong>随堂题解析</strong>　一次快照要覆盖双方的局部块，提前提交会暴露不完整版本。</p></section>
+</article>
+<article id="lesson-848"><div class="eyebrow">第 848 课　追踪优化器状态与参数的对应</div><h2>追踪优化器状态与参数的对应</h2><p>追踪一个参数从全名到优化器状态的对应关系，用一次实际更新识别静默错配。</p><a href="../classrooms/848/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-848-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先看两个相同形状</h3><details><summary>查看第 1 格代码</summary><pre class="code">shapes={&quot;embed&quot;:(320,32),&quot;head&quot;:(320,32)}
+print(shapes[&quot;embed&quot;]==shapes[&quot;head&quot;])
+print(320*32)</pre></details><pre>True
+10240</pre><p><strong>随堂题解析</strong>　这里两份矩阵连形状都一样，职责和历史却不同。</p></section>
+<section><h3><b>02</b>用位置配对的陷阱</h3><details><summary>查看第 2 格代码</summary><pre class="code">old=[&quot;词表&quot;,&quot;输出&quot;]
+new=[&quot;输出&quot;,&quot;词表&quot;]
+slots=[10,20]
+print(dict(zip(old,slots)))
+print(dict(zip(new,slots)))</pre></details><pre>{&#x27;词表&#x27;: 10, &#x27;输出&#x27;: 20}
+{&#x27;输出&#x27;: 10, &#x27;词表&#x27;: 20}</pre><p><strong>随堂题解析</strong>　词表在新列表里排第二，位置配对给它的是旧列表的第二份状态。</p></section>
+<section><h3><b>03</b>按全名查找历史量</h3><details><summary>查看第 3 格代码</summary><pre class="code">saved={&quot;词表&quot;:10,&quot;输出&quot;:20}
+order=[&quot;输出&quot;,&quot;词表&quot;]
+print([saved[k] for k in order])
+print(set(saved)==set(order))</pre></details><pre>[20, 10]
+True</pre><p><strong>随堂题解析</strong>　读取依据是输出这个名字，二十始终跟随它。</p></section>
+<section><h3><b>04</b>算错一次历史方向</h3><details><summary>查看第 4 格代码</summary><pre class="code">g=0.2
+for old in [0.1,-0.1]:
+    m=0.9*old+0.1*g
+    print(round(m,3))</pre></details><pre>0.11
+-0.07</pre><p><strong>随堂题解析</strong>　当前梯度固定为正值，翻转来自带入的历史量。</p></section>
+<section><h3><b>05</b>比较前向和更新</h3><details><summary>查看第 5 格代码</summary><pre class="code">loss=[0.6460496561,0.6460496561]
+errors=[2.98023e-8,8.47913e-4]
+print(loss[0]==loss[1])
+print([e&lt;=2e-6 for e in errors])</pre></details><pre>True
+[True, False]</pre><p><strong>随堂题解析</strong>　历史量到优化器执行更新时才发挥作用，前向损失无法覆盖这个环节。</p></section>
+</article>
+<article id="lesson-849"><div class="eyebrow">第 849 课　验证异步保存期间的快照一致性</div><h2>验证异步保存期间的快照一致性</h2><p>用一个受控的双线程实验区分共享引用和独立快照，找准训练可以继续的时刻。</p><a href="../classrooms/849/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-849-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把引用交给写入者</h3><details><summary>查看第 1 格代码</summary><pre class="code">live=[3,18]
+job=live
+live[:]=[4,24]
+print(job,job is live)</pre></details><pre>[4, 24] True</pre><p><strong>随堂题解析</strong>　原地修改改变的是共享列表的内容，引用该列表的两边都能看到变化。</p></section>
+<section><h3><b>02</b>给小状态做独立副本</h3><details><summary>查看第 2 格代码</summary><pre class="code">live=[3,18]
+job=live.copy()
+live[:]=[4,24]
+print(job,live)
+print(job is live)</pre></details><pre>[3, 18] [4, 24]
+False</pre><p><strong>随堂题解析</strong>　写入者需要一份不再随前台变化的完整内容，排队或开始复制还无法保证这一点。</p></section>
+<section><h3><b>03</b>找到浅复制的漏洞</h3><details><summary>查看第 3 格代码</summary><pre class="code">live={&quot;步&quot;:3,&quot;矩&quot;:[7,8]}
+job=live.copy()
+live[&quot;步&quot;]=4
+live[&quot;矩&quot;][0]=9
+print(job[&quot;步&quot;],job[&quot;矩&quot;])</pre></details><pre>3 [9, 8]</pre><p><strong>随堂题解析</strong>　两个字典里的列表仍指向同一对象，改动内部元素会传到副本。</p></section>
+<section><h3><b>04</b>读回线程写出的两份文件</h3><details><summary>查看第 4 格代码</summary><pre class="code">stage=[3,18]
+disk={&quot;共享&quot;:[4,24],&quot;独立&quot;:[3,18]}
+for name,row in disk.items():
+    print(name,row==stage)</pre></details><pre>共享 False
+独立 True</pre><p><strong>随堂题解析</strong>　先规定前台修改发生在后台读取之前，才有稳定可复现的反例。</p></section>
+<section><h3><b>05</b>分清可以训练和可以恢复</h3><details><summary>查看第 5 格代码</summary><pre class="code">staged,written,checked=True,False,False
+print(&quot;可改源&quot;,staged)
+print(&quot;可提交&quot;,written and checked)</pre></details><pre>可改源 True
+可提交 False</pre><p><strong>随堂题解析</strong>　源数据已经和副本隔离，新版本却还没有完成持久写入和提交。</p></section>
+</article>
+<article id="lesson-850"><div class="eyebrow">第 850 课　处理部分写入与损坏的检查点</div><h2>处理部分写入与损坏的检查点</h2><p>给恢复入口加上提交、完整性和训练语义三层核对，学会在读取模型之前排除坏版本。</p><a href="../classrooms/850/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-850-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先找正式提交标记</h3><details><summary>查看第 1 格代码</summary><pre class="code">folders={4:[&quot;甲&quot;,&quot;乙&quot;,&quot;提交&quot;],
+         5:[&quot;甲&quot;],6:[&quot;甲&quot;]}
+for step,files in folders.items():
+    print(step,&quot;提交&quot; in files)</pre></details><pre>4 True
+5 False
+6 False</pre><p><strong>随堂题解析</strong>　只有第四号存在提交标记，放行到下一项还不意味着它能恢复。</p></section>
+<section><h3><b>02</b>核对缺件和短写</h3><details><summary>查看第 2 格代码</summary><pre class="code">need={&quot;甲&quot;:8,&quot;乙&quot;:8}
+got={&quot;甲&quot;:8,&quot;乙&quot;:3}
+for name,n in need.items():
+    print(name,got.get(name)==n)</pre></details><pre>甲 True
+乙 False</pre><p><strong>随堂题解析</strong>　从应该到达的八个字节中扣去已有的三个字节。</p></section>
+<section><h3><b>03</b>识别同长度损坏</h3><details><summary>查看第 3 格代码</summary><pre class="code">from hashlib import sha256
+a=b&quot;abcd&quot;
+b=b&quot;abce&quot;
+print(len(a)==len(b))
+old=sha256(a).digest()
+print(old==sha256(b).digest())</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　改写保留了长度和文件数量，内容摘要发生了变化。</p></section>
+<section><h3><b>04</b>检查字段之间的约束</h3><details><summary>查看第 4 格代码</summary><pre class="code">step,batch,cursor=3,6,19
+print(step*batch,cursor)
+print(cursor==step*batch)</pre></details><pre>18 19
+False</pre><p><strong>随堂题解析</strong>　第三步结束只完成了十八篇，十九会让下一批跳过一个位置。</p></section>
+<section><h3><b>05</b>把拒绝原因留给下一班</h3><details><summary>查看第 5 格代码</summary><pre class="code">reasons={6:&quot;未提交&quot;,5:&quot;未提交&quot;,4:&quot;摘要异常&quot;}
+for n in sorted(reasons,reverse=True):
+    print(n,reasons[n])</pre></details><pre>6 未提交
+5 未提交
+4 摘要异常</pre><p><strong>随堂题解析</strong>　没有可验证的状态就无法承诺训练连续，必须让调用者得知失败。</p></section>
+</article>
+<article id="lesson-851"><div class="eyebrow">第 851 课　从两进程快照恢复到三进程</div><h2>从两进程快照恢复到三进程</h2><p>沿着一次真实的两进程到三进程恢复，分别确认读入布局、完整状态和训练副本。</p><a href="../classrooms/851/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-851-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>让旧进程真正退场</h3><details><summary>查看第 1 格代码</summary><pre class="code">events=[&quot;两进程训练&quot;,&quot;保存&quot;,&quot;退出&quot;,
+        &quot;三进程启动&quot;,&quot;恢复&quot;]
+print(events.index(&quot;退出&quot;)&lt;
+      events.index(&quot;三进程启动&quot;))</pre></details><pre>True</pre><p><strong>随堂题解析</strong>　两组在不同的进程生命周期里，恢复依赖保存下来的状态。</p></section>
+<section><h3><b>02</b>确定从哪一版读</h3><details><summary>查看第 2 格代码</summary><pre class="code">eligible=[3,2,1]
+step=max(eligible)
+print(step,step*6)</pre></details><pre>3 18</pre><p><strong>随堂题解析</strong>　最后完成的训练步和最后一份完整可用的快照可能不相同。</p></section>
+<section><h3><b>03</b>先建好三人的目标位置</h3><details><summary>查看第 3 格代码</summary><pre class="code">n=12
+for rank in range(3):
+    print(n*rank//3,n*(rank+1)//3)</pre></details><pre>0 4
+4 8
+8 12</pre><p><strong>随堂题解析</strong>　跨规模读取要根据目标区域和已保存区域的交集确定数据来源。</p></section>
+<section><h3><b>04</b>清点实际取回的元素</h3><details><summary>查看第 4 格代码</summary><pre class="code">parts=[36438,37221,37413]
+print(sum(parts))
+print(sum(parts)==37024*3)</pre></details><pre>111072
+True</pre><p><strong>随堂题解析</strong>　改变读取进程数只会改变分工，状态种类仍是权重和两份历史量。</p></section>
+<section><h3><b>05</b>从分片回到训练副本</h3><details><summary>查看第 5 格代码</summary><pre class="code">verified=[45,45,45]
+print(all(v==45 for v in verified))
+print(sum(verified))</pre></details><pre>True
+135</pre><p><strong>随堂题解析</strong>　加载阶段按行分工，随后训练需要各进程都能访问整套模型与优化器历史。</p></section>
+</article>
+<article id="lesson-852"><div class="eyebrow">第 852 课　根据新设备网格重新切分权重</div><h2>根据新设备网格重新切分权重</h2><p>用一维进程网格计算新旧区间的交集，检查不能整除时的余数和通信补齐。</p><a href="../classrooms/852/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-852-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>画出两个旧区间</h3><details><summary>查看第 1 格代码</summary><pre class="code">n=320
+cuts=[n*r//2 for r in range(3)]
+print(cuts)
+print([b-a for a,b in zip(cuts,cuts[1:])])</pre></details><pre>[0, 160, 320]
+[160, 160]</pre><p><strong>随堂题解析</strong>　零号区间在这个位置之前结束，一号从这个位置起步。</p></section>
+<section><h3><b>02</b>重画三份目标范围</h3><details><summary>查看第 2 格代码</summary><pre class="code">n=320
+cuts=[n*r//3 for r in range(4)]
+print(cuts)
+print([b-a for a,b in zip(cuts,cuts[1:])])</pre></details><pre>[0, 106, 213, 320]
+[106, 107, 107]</pre><p><strong>随堂题解析</strong>　一百零六乘三只有三百一十八，余下的两行还没有分给任何人。</p></section>
+<section><h3><b>03</b>算中间块的两个来源</h3><details><summary>查看第 3 格代码</summary><pre class="code">old=[(0,160),(160,320)]
+a,b=106,213
+for left,right in old:
+    lo=max(a,left)
+    hi=min(b,right)
+    print(lo,hi,max(0,hi-lo))</pre></details><pre>106 160 54
+160 213 53</pre><p><strong>随堂题解析</strong>　旧零号的右端是一百六十，减去新一号起点一百零六就是五十四。</p></section>
+<section><h3><b>04</b>从行数转成元素数</h3><details><summary>查看第 4 格代码</summary><pre class="code">rows=[54,53]
+width=32
+print([r*width for r in rows])
+print(sum(rows)*width*4)</pre></details><pre>[1728, 1696]
+13696</pre><p><strong>随堂题解析</strong>　一百零七表示行数，再乘每行三十二个元素才是数值总量。</p></section>
+<section><h3><b>05</b>通信补齐后再裁回</h3><details><summary>查看第 5 格代码</summary><pre class="code">rows=[106,107,107]
+padded=max(rows)*len(rows)
+print(padded,sum(rows))
+print((padded-sum(rows))*32)</pre></details><pre>321 320
+32</pre><p><strong>随堂题解析</strong>　零号实际只有一百零六行，需要额外补一行才能和其余两份等长。</p></section>
+</article>
+<article id="lesson-853"><div class="eyebrow">第 853 课　恢复优化器状态与学习率进度</div><h2>恢复优化器状态与学习率进度</h2><p>把优化器计数、两组历史量和学习率进度分开恢复，用两次单独改动的实测定位偏差。</p><a href="../classrooms/853/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-853-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>分开过去和下一步</h3><details><summary>查看第 1 格代码</summary><pre class="code">peak=0.001
+for finished in (0,1,2,3):
+    lr=peak*0.8**finished
+    print(finished+1,round(lr,6))</pre></details><pre>1 0.001
+2 0.0008
+3 0.00064
+4 0.000512</pre><p><strong>随堂题解析</strong>　第一步之前还没完成任何更新，学习率从初值起步。</p></section>
+<section><h3><b>02</b>检查每个参数的计数</h3><details><summary>查看第 2 格代码</summary><pre class="code">steps=[3]*15
+print(min(steps),max(steps))
+steps[4]=2
+print(all(v==3 for v in steps))</pre></details><pre>3 3
+False</pre><p><strong>随堂题解析</strong>　个别参数少更新一次时，最大计数仍由其余参数决定。</p></section>
+<section><h3><b>03</b>用一维数值看校正</h3><details><summary>查看第 3 格代码</summary><pre class="code">m=0.1
+beta=0.9
+for step in [1,4]:
+    print(round(m/(1-beta**step),4))</pre></details><pre>1.0
+0.2908</pre><p><strong>随堂题解析</strong>　原始值和系数固定，分母里的指数决定了这次差异。</p></section>
+<section><h3><b>04</b>只重置学习率</h3><details><summary>查看第 4 格代码</summary><pre class="code">right=0.000512
+reset=0.001
+print(round(reset/right,4))
+print(4.89168e-4&lt;=2e-6)</pre></details><pre>1.9531
+False</pre><p><strong>随堂题解析</strong>　本例在计算完损失和梯度之后才用学习率决定如何修改参数。</p></section>
+<section><h3><b>05</b>只清空两组矩</h3><details><summary>查看第 5 格代码</summary><pre class="code">limit=2e-6
+errors={&quot;正常&quot;:2.98023e-8,
+        &quot;重设学习率&quot;:4.89168e-4,
+        &quot;清空矩&quot;:7.02266e-4}
+for case,e in errors.items():
+    print(case,e&lt;=limit)</pre></details><pre>正常 True
+重设学习率 False
+清空矩 False</pre><p><strong>随堂题解析</strong>　两种故障的误差都明显超过百万分之二，只有正常恢复组满足条件。</p></section>
+</article>
+<article id="lesson-854"><div class="eyebrow">第 854 课　调整采样位置避免重复和漏读</div><h2>调整采样位置避免重复和漏读</h2><p>从最后一次完整更新推回全局样本位置，换规模后重新分派并核对有序名单。</p><a href="../classrooms/854/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-854-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把个人计数还原到全局</h3><details><summary>查看第 1 格代码</summary><pre class="code">local=9
+print(local*2)
+print(local*3)
+print(local*3-local*2)</pre></details><pre>18
+27
+9</pre><p><strong>随堂题解析</strong>　新规模按每人九篇计算得到二十七篇，超过实际完成的十八篇。</p></section>
+<section><h3><b>02</b>先切出下一批位置</h3><details><summary>查看第 2 格代码</summary><pre class="code">cursor,batch=18,6
+ids=list(range(128))
+print(ids[cursor:cursor+batch])
+print(ids[cursor-1])</pre></details><pre>[18, 19, 20, 21, 22, 23]
+17</pre><p><strong>随堂题解析</strong>　位置从零起算，前十八个位置止于十七。</p></section>
+<section><h3><b>03</b>重排工作量保留顺序</h3><details><summary>查看第 3 格代码</summary><pre class="code">ids=[&quot;enE10&quot;,&quot;cnH09&quot;,&quot;cnD08&quot;,
+     &quot;enD14&quot;,&quot;cnE08&quot;,&quot;enE17&quot;]
+for size in [3,2]:
+    rows=[ids[i:i+size]
+          for i in range(0,6,size)]
+    print(&quot;/&quot;.join(&quot; &quot;.join(r) for r in rows))</pre></details><pre>enE10 cnH09 cnD08/enD14 cnE08 enE17
+enE10 cnH09/cnD08 enD14/cnE08 enE17</pre><p><strong>随堂题解析</strong>　每人连续拿两篇，第三和第四个编号分给从零开始计数的一号。</p></section>
+<section><h3><b>04</b>把预取和完成分开</h3><details><summary>查看第 4 格代码</summary><pre class="code">committed=18
+requested=24
+print(list(range(committed,requested)))
+print(requested-committed)</pre></details><pre>[18, 19, 20, 21, 22, 23]
+6</pre><p><strong>随堂题解析</strong>　恢复应对应已经进入模型更新的那部分样本，预取完成不等于训练完成。</p></section>
+<section><h3><b>05</b>识别更低的错误损失</h3><details><summary>查看第 5 格代码</summary><pre class="code">normal,shift=0.64604966,0.59617160
+print(shift&lt;normal)
+print(6.36715e-4&lt;=2e-6)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　错误游标改变了题目，较低的损失无法证明恢复符合原训练顺序。</p></section>
+</article>
+<article id="lesson-855"><div class="eyebrow">第 855 课　固定全局批次再核对下一步更新</div><h2>固定全局批次再核对下一步更新</h2><p>固定全局批次和有效标签总数，用一次真实的前向、反向和参数更新验收跨规模恢复。</p><a href="../classrooms/855/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-855-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先固定一次更新的样本量</h3><details><summary>查看第 1 格代码</summary><pre class="code">batch=6
+for world in [2,3]:
+    print(world,batch//world,batch%world)
+print(3*3)</pre></details><pre>2 3 0
+3 2 0
+9</pre><p><strong>随堂题解析</strong>　先固定的是全局更新中的样本数，六除以三就是每人的数量。</p></section>
+<section><h3><b>02</b>把填充位置拿掉</h3><details><summary>查看第 2 格代码</summary><pre class="code">before=[37,30]
+after=[22,23,22]
+print(sum(before),sum(after))
+print(6*32-sum(after))</pre></details><pre>67 67
+125</pre><p><strong>随堂题解析</strong>　填充位置被排除，参与交叉熵的数量等于各进程有效标签数之和。</p></section>
+<section><h3><b>03</b>避免平均值再平均</h3><details><summary>查看第 3 格代码</summary><pre class="code">counts=[37,30]
+sums=[37,60]
+local=[s/n for s,n in zip(sums,counts)]
+print(sum(local)/2)
+print(round(sum(sums)/sum(counts),4))</pre></details><pre>1.5
+1.4478</pre><p><strong>随堂题解析</strong>　两个进程的有效数量不同，用各自总和汇总才能保留正确权重。</p></section>
+<section><h3><b>04</b>直接比较参数改变量</h3><details><summary>查看第 4 格代码</summary><pre class="code">old=[1.0,2.0]
+ref=[0.9,2.1]
+test=[0.9,2.09]
+def delta(v):
+    return [b-a for a,b in zip(old,v)]
+d=zip(delta(ref),delta(test))
+print(round(max(abs(x-y) for x,y in d),4))</pre></details><pre>0.01</pre><p><strong>随堂题解析</strong>　第二项参考增加零点一，待验增加零点零九，两者相差零点零一。</p></section>
+<section><h3><b>05</b>按预定容差判读</h3><details><summary>查看第 5 格代码</summary><pre class="code">errors=[1.4234e-8,1.4902e-8,2.9803e-8,
+        2.9803e-8,1.8627e-9,1.1642e-10]
+print(max(errors))
+print(all(e&lt;=2e-6 for e in errors))</pre></details><pre>2.9803e-08
+True</pre><p><strong>随堂题解析</strong>　实验只对照了给定输入和设备上的一步计算，容差通过也允许非零差异。</p></section>
+</article>
+<article id="lesson-856"><div class="eyebrow">第 856 课　模拟单进程退出和存储中断</div><h2>模拟单进程退出和存储中断</h2><p>先把故障限制在新建实验目录，再用退出状态、写入记录和正式提交标记还原经过。</p><a href="../classrooms/856/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-856-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先划出故障范围</h3><details><summary>查看第 1 格代码</summary><pre class="code">trained=list(range(1,5))
+fixtures=[5,6]
+print(max(trained))
+print(set(trained).isdisjoint(fixtures))</pre></details><pre>4
+True</pre><p><strong>随堂题解析</strong>　后两个目录只用于容纳故障样本，没有执行对应编号的训练。</p></section>
+<section><h3><b>02</b>让专用子进程提前退出</h3><details><summary>查看第 2 格代码</summary><pre class="code">status=17
+components=[&quot;局部文件&quot;]
+print(status==0)
+print(&quot;正式提交&quot; in components)</pre></details><pre>False
+False</pre><p><strong>随堂题解析</strong>　退出码是本次子进程交给外层的状态，目录外观无法唯一说明退出原因。</p></section>
+<section><h3><b>03</b>在写入中途抛出错误</h3><details><summary>查看第 3 格代码</summary><pre class="code">import errno
+try:
+    written=17
+    raise OSError(errno.ENOSPC,&quot;测试&quot;)
+except OSError as e:
+    print(written,e.errno==errno.ENOSPC)</pre></details><pre>17 True</pre><p><strong>随堂题解析</strong>　程序主动抛出指定错误，测试的是处理分支，未改变整机可用空间上限。</p></section>
+<section><h3><b>04</b>保留提交后的损坏现场</h3><details><summary>查看第 4 格代码</summary><pre class="code">before=bytes([80,81,82])
+after=bytes([before[0]^1])+before[1:]
+print(list(after))
+print(len(before)==len(after))</pre></details><pre>[81, 81, 82]
+True</pre><p><strong>随堂题解析</strong>　恢复方需要和先前认可的内容比较，不能让受损文件自己给自己作证。</p></section>
+<section><h3><b>05</b>核对外层如何收场</h3><details><summary>查看第 5 格代码</summary><pre class="code">events=[(&quot;退出&quot;,False),(&quot;写错&quot;,False),
+        (&quot;改坏&quot;,True)]
+for kind,marker in events:
+    print(kind,&quot;查摘要&quot; if marker else &quot;跳过&quot;)</pre></details><pre>退出 跳过
+写错 跳过
+改坏 查摘要</pre><p><strong>随堂题解析</strong>　多种原因都能留下未完成的目录，外层记录才保留不同的触发条件。</p></section>
+</article>
+<article id="lesson-857"><div class="eyebrow">第 857 课　选择最近一份完整可用的快照</div><h2>选择最近一份完整可用的快照</h2><p>按训练进度排列候选，逐步排除未提交、内容不符和配置不兼容的版本，留下选择依据。</p><a href="../classrooms/857/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-857-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先按数字排队</h3><details><summary>查看第 1 格代码</summary><pre class="code">names=[&quot;step-9&quot;,&quot;step-10&quot;,&quot;step-2&quot;]
+print(max(names))
+print(max(names,key=lambda s:
+          int(s.split(&quot;-&quot;)[-1])))</pre></details><pre>step-9
+step-10</pre><p><strong>随堂题解析</strong>　共同前缀之后先比较首个字符，九的字符顺序排在一和二之后。</p></section>
+<section><h3><b>02</b>过滤未完成的尝试</h3><details><summary>查看第 2 格代码</summary><pre class="code">marker={6:False,5:False,4:True,
+        3:True,2:True,1:True}
+order=sorted(marker,reverse=True)
+print([n for n in order if marker[n]])</pre></details><pre>[4, 3, 2, 1]</pre><p><strong>随堂题解析</strong>　此时只检查是否正式提交，第四步的内容异常要在下一轮发现。</p></section>
+<section><h3><b>03</b>比对文件与训练约定</h3><details><summary>查看第 3 格代码</summary><pre class="code">checks={4:(False,True),3:(True,True),
+        2:(True,True),1:(True,True)}
+ok=[n for n,pair in checks.items()
+    if all(pair)]
+print(sorted(ok,reverse=True))</pre></details><pre>[3, 2, 1]</pre><p><strong>随堂题解析</strong>　进度记录无法弥补分片内容损坏，两项约束必须同时成立。</p></section>
+<section><h3><b>04</b>记录选中版本和失效指针</h3><details><summary>查看第 4 格代码</summary><pre class="code">hint=4
+valid=[3,2,1]
+chosen=max(valid) if valid else None
+print(chosen)
+print(hint in valid)</pre></details><pre>3
+False</pre><p><strong>随堂题解析</strong>　第三步是当前核验通过的最大步号，快捷指针只是一条查找线索。</p></section>
+<section><h3><b>05</b>没有可用版本就停下</h3><details><summary>查看第 5 格代码</summary><pre class="code">for valid in [[3,2,1],[]]:
+    if not valid:
+        print(&quot;停止&quot;)
+    else:
+        print(&quot;恢复&quot;,max(valid))</pre></details><pre>恢复 3
+停止</pre><p><strong>随堂题解析</strong>　没有一份快照满足约定，继续训练将无法证明状态连续。</p></section>
+</article>
+<article id="lesson-858"><div class="eyebrow">第 858 课　测量恢复耗时与实际损失步数</div><h2>测量恢复耗时与实际损失步数</h2><p>对齐开始和结束事件，分别计算载入耗时、完成首次更新的耗时，以及需要重新训练的步数。</p><a href="../classrooms/858/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-858-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先定第一只秒表的起点</h3><details><summary>查看第 1 格代码</summary><pre class="code">marks=[&quot;进程组建好&quot;,&quot;选版&quot;,&quot;读盘&quot;,
+       &quot;还原&quot;,&quot;同步&quot;,&quot;更新&quot;]
+print(marks[1:5])</pre></details><pre>[&#x27;选版&#x27;, &#x27;读盘&#x27;, &#x27;还原&#x27;, &#x27;同步&#x27;]</pre><p><strong>随堂题解析</strong>　计时器在进程组创建成功以后才启动，此前发生的事件不在测量范围内。</p></section>
+<section><h3><b>02</b>看三个参与者的读数</h3><details><summary>查看第 2 格代码</summary><pre class="code">times=[405876201,405136597,405136246]
+print(round(max(times)/1e6,3))
+print(round((max(times)-min(times))/1e6,3))</pre></details><pre>405.876
+0.74</pre><p><strong>随堂题解析</strong>　各进程同时工作，求和会对重叠的时间重复计数。</p></section>
+<section><h3><b>03</b>读第二只秒表</h3><details><summary>查看第 3 格代码</summary><pre class="code">loaded=[405876201,405136597,405136246]
+done=[495338342,494764487,494762189]
+print([round((b-a)/1e6,3)
+       for a,b in zip(loaded,done)])</pre></details><pre>[89.462, 89.628, 89.626]</pre><p><strong>随堂题解析</strong>　两次计时共用起点并来自同一进程，相减才对应新增的区间。</p></section>
+<section><h3><b>04</b>换算真正损失的工作</h3><details><summary>查看第 4 格代码</summary><pre class="code">last,selected=4,3
+steps=last-selected
+print(steps,steps*6)
+print(67*steps)</pre></details><pre>1 6
+67</pre><p><strong>随堂题解析</strong>　从第三步追到第四步只差一次完整更新，每次全局批次为六篇。</p></section>
+<section><h3><b>05</b>把波动写回报告</h3><details><summary>查看第 5 格代码</summary><pre class="code">runs=[405876201,650363115]
+print([round(t/1e6,2) for t in runs])
+print(round(max(runs)/min(runs),2))</pre></details><pre>[405.88, 650.36]
+1.6</pre><p><strong>随堂题解析</strong>　两轮局部实验只能描述本次采样，缺少代表长期运行的样本和外层时间。</p></section>
+</article>
+<article id="lesson-859"><div class="eyebrow">第 859 课　验证旧快照清理和保留策略</div><h2>验证旧快照清理和保留策略</h2><p>从完整可用的版本中制订保留计划，在临时目录验证清理后仍能找到新的恢复点和受保护的旧版。</p><a href="../classrooms/859/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-859-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先找出可以恢复的集合</h3><details><summary>查看第 1 格代码</summary><pre class="code">ids=[6,5,4,3,2,1]
+valid=[3,2,1]
+print(ids[:2])
+print([n for n in ids[:2] if n in valid])</pre></details><pre>[6, 5]
+[]</pre><p><strong>随堂题解析</strong>　两个目录都是未提交的故障样本，不能提供完整恢复状态。</p></section>
+<section><h3><b>02</b>把保护条件合在一起</h3><details><summary>查看第 2 格代码</summary><pre class="code">valid=[3,2,1]
+recent=set(valid[:1])
+protected={1}
+keep=recent.union(protected)
+print(sorted(keep))
+print(sorted(set(valid)-keep))</pre></details><pre>[1, 3]
+[2]</pre><p><strong>随堂题解析</strong>　第一步由基准保护，第三步由最近版本规则保护，两项都不应移除。</p></section>
+<section><h3><b>03</b>找出需要暂停的情况</h3><details><summary>查看第 3 格代码</summary><pre class="code">valid={1,2,3}
+for protected in [{1},{4}]:
+    missing=protected-valid
+    print(sorted(missing),not missing)</pre></details><pre>[] True
+[4] False</pre><p><strong>随堂题解析</strong>　保护前提不成立时，没有依据判断剩余的版本能否满足保留要求。</p></section>
+<section><h3><b>04</b>用替身验证清理结果</h3><details><summary>查看第 4 格代码</summary><pre class="code">before={1,2,3}
+remove={2}
+after=before-remove
+print(sorted(after))
+print(max(after),1 in after)</pre></details><pre>[1, 3]
+3 True</pre><p><strong>随堂题解析</strong>　临时文件能验证目录和规则行为，不能代替真实模型的计算验证。</p></section>
+<section><h3><b>05</b>让重复执行得到空计划</h3><details><summary>查看第 5 格代码</summary><pre class="code">valid={1,3}
+keep={max(valid),1}
+print(sorted(valid-keep))
+print(len(valid)==len(keep))</pre></details><pre>[]
+True</pre><p><strong>随堂题解析</strong>　上一次已经移走唯一候选，剩余两步分别满足保护规则。</p></section>
+</article>
+<article id="lesson-860"><div class="eyebrow">第 860 课　第四十三季综合实战</div><h2>交付可跨规模恢复的训练工程</h2><p>从全新目录重做保存、故障、回退和下一步更新，把成功条件和仍未验证的条件分别写清。</p><a href="../classrooms/860/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-860-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>核对起跑条件</h3><details><summary>查看第 1 格代码</summary><pre class="code">expected={&quot;参数&quot;:37024,&quot;样本&quot;:128,&quot;批次&quot;:6}
+actual={&quot;参数&quot;:37024,&quot;样本&quot;:128,&quot;批次&quot;:6}
+print([k for k in expected
+       if actual.get(k)!=expected[k]])</pre></details><pre>[]</pre><p><strong>随堂题解析</strong>　不同内容也可能拥有相同规模，核对摘要有助于识别输入版本变化。</p></section>
+<section><h3><b>02</b>给出能回退的依据</h3><details><summary>查看第 2 格代码</summary><pre class="code">trained=4
+passed=[3,2,1]
+rejected=[6,5,4]
+chosen=max(passed)
+print(chosen,trained-chosen)
+print(chosen not in rejected)</pre></details><pre>3 1
+True</pre><p><strong>随堂题解析</strong>　故障样本的目录编号不能算入训练进度，最后真正完成的是第四步。</p></section>
+<section><h3><b>03</b>让样本和更新一起过关</h3><details><summary>查看第 3 格代码</summary><pre class="code">ids_ok=True
+labels=[37+30,22+23+22]
+errors=[1.424e-8,1.491e-8,2.981e-8,
+        2.981e-8,1.863e-9,1.165e-10]
+ok=ids_ok and labels==[67,67]
+print(ok and max(errors)&lt;=2e-6)</pre></details><pre>True</pre><p><strong>随堂题解析</strong>　数值接近不能证明使用了相同的训练输入，顺序也属于验收条件。</p></section>
+<section><h3><b>04</b>确认错误确实能被抓住</h3><details><summary>查看第 4 格代码</summary><pre class="code">bad={&quot;交换矩&quot;:8.479e-4,&quot;清空矩&quot;:7.023e-4,
+     &quot;重置学习率&quot;:4.892e-4,&quot;移动游标&quot;:6.367e-4}
+miss=[k for k,v in bad.items() if v&lt;=2e-6]
+print(len(bad),miss)</pre></details><pre>4 []</pre><p><strong>随堂题解析</strong>　四项误差都小于千分之一，这样的宽限已经无法区分本轮的正常和错误路径。</p></section>
+<section><h3><b>05</b>把结论限定到实测范围</h3><details><summary>查看第 5 格代码</summary><pre class="code">scope={&quot;本机多进程&quot;:True,&quot;跨机&quot;:False,
+       &quot;对象存储&quot;:False,&quot;加速卡&quot;:False}
+print([k for k in scope if not scope[k]])</pre></details><pre>[&#x27;跨机&#x27;, &#x27;对象存储&#x27;, &#x27;加速卡&#x27;]</pre><p><strong>随堂题解析</strong>　本季复测使用本机文件和处理器进程，其他设备与存储服务没有参与。</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>
