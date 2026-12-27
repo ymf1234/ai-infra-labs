@@ -1,0 +1,602 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第四十四季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第四十四季目录</a>
+<h1>实验输出对照</h1>
+<p>这里对照 20 课的 100 格 Python 算例。先运行对应笔记本，再展开代码。完整实验条件请阅读配套工程指南。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-861">第 861 课　一张活动海报是怎样生成的</option><option value="lesson-862">第 862 课　给原图逐步加噪会留下什么</option><option value="lesson-863">第 863 课　模型如何学习预测噪声</option><option value="lesson-864">第 864 课　为什么要在潜空间里生成图片</option><option value="lesson-865">第 865 课　沿着去噪步骤还原海报底图</option><option value="lesson-866">第 866 课　把活动需求写成可控的提示词</option><option value="lesson-867">第 867 课　引导强度怎样改变画面细节</option><option value="lesson-868">第 868 课　固定随机种子能复现哪些结果</option><option value="lesson-869">第 869 课　用轮廓和深度控制主体位置</option><option value="lesson-870">第 870 课　局部重绘怎样保留原有构图</option><option value="lesson-871">第 871 课　选择采样器和合适的去噪步数</option><option value="lesson-872">第 872 课　分辨率提高会多占多少显存</option><option value="lesson-873">第 873 课　多张海报怎样合批生成更划算</option><option value="lesson-874">第 874 课　用任务队列承接集中到来的订单</option><option value="lesson-875">第 875 课　生成中途取消怎样释放显存</option><option value="lesson-876">第 876 课　把活动标题准确排进生成底图</option><option value="lesson-877">第 877 课　同一套视觉怎样适配不同尺寸</option><option value="lesson-878">第 878 课　检查主体缺陷与文字可读性</option><option value="lesson-879">第 879 课　记录素材来源和生成参数</option><option value="lesson-880">第 880 课　第四十四季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-861"><div class="eyebrow">第 861 课　一张活动海报是怎样生成的</div><h2>一张活动海报是怎样生成的</h2><p>拆开底图、生成图案和文字三层，亲手检查每一层的输入与输出。</p><a href="../classrooms/861/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-861-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先读活动单</h3><details><summary>查看第 1 格代码</summary><pre class="code">title,place=&quot;湖畔夜跑&quot;,&quot;星湾公园东门&quot;
+date,time=&quot;10 月 18 日&quot;,&quot;19:30&quot;
+print(title,date,time)
+print(place,&quot;5 km&quot;)</pre></details><pre>湖畔夜跑 10 月 18 日 19:30
+星湾公园东门 5 km</pre><p><strong>随堂题解析</strong>　活动单明确写出了东门，单凭湖面和跑道无法推断入口。</p></section>
+<section><h3><b>02</b>检查无字底图</h3><details><summary>查看第 2 格代码</summary><pre class="code">width,height=1536,1024
+print(width*height)
+print(width/height)</pre></details><pre>1572864
+1.5</pre><p><strong>随堂题解析</strong>　同样的宽高可以配上完全不同的构图，主体位置决定了文字区是否可用。</p></section>
+<section><h3><b>03</b>找出真正运行的小模型</h3><details><summary>查看第 3 格代码</summary><pre class="code">side,steps=8,8
+print(side**2,steps)
+print(steps*2)</pre></details><pre>64 8
+16</pre><p><strong>随堂题解析</strong>　六十四是每幅小图的格数，两路预测各走八步才得到调用次数。</p></section>
+<section><h3><b>04</b>让时间单独变化</h3><details><summary>查看第 4 格代码</summary><pre class="code">h,m=19,30
+total=60*h+m+30
+hour,minute=divmod(total,60)
+print(f&quot;{hour:02}:{minute:02}&quot;)</pre></details><pre>20:00</pre><p><strong>随堂题解析</strong>　时间是活动单里的文字字段，底图没有时间信息。</p></section>
+<section><h3><b>05</b>列出交付清单</h3><details><summary>查看第 5 格代码</summary><pre class="code">sizes=[(1536,1024),(1080,1440)]
+for w,h in sizes:
+    print(w,h,w&gt;h)
+print(len(sizes)*2)</pre></details><pre>1536 1024 True
+1080 1440 False
+4</pre><p><strong>随堂题解析</strong>　每个时间对应一横一竖，两次改版一共覆盖四种组合。</p></section>
+</article>
+<article id="lesson-862"><div class="eyebrow">第 862 课　给原图逐步加噪会留下什么</div><h2>给原图逐步加噪会留下什么</h2><p>从一个方格开始，算出前向加噪的两项系数，再区分单步变化与累计效果。</p><a href="../classrooms/862/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-862-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先把亮暗变成数</h3><details><summary>查看第 1 格代码</summary><pre class="code">pixels=[0,127.5,255]
+for p in pixels:
+    print(2*p/255-1)</pre></details><pre>-1.0
+0.0
+1.0</pre><p><strong>随堂题解析</strong>　先除以二百五十五再乘二减一，最亮的输入落到正一。</p></section>
+<section><h3><b>02</b>给两项分别开方</h3><details><summary>查看第 2 格代码</summary><pre class="code">from math import sqrt
+keep=0.64
+a,b=sqrt(keep),sqrt(1-keep)
+print(round(a,2),round(b,2))
+print(round(a*a+b*b,2))</pre></details><pre>0.8 0.6
+1.0</pre><p><strong>随堂题解析</strong>　保留量是原值系数的平方，开方后才得到幅度系数。</p></section>
+<section><h3><b>03</b>同一亮格也会翻转</h3><details><summary>查看第 3 格代码</summary><pre class="code">x=1
+for eps in [-2,-1,0,1]:
+    print(eps,round(.8*x+.6*eps,2))</pre></details><pre>-2 -0.4
+-1 0.2
+0 0.8
+1 1.4</pre><p><strong>随堂题解析</strong>　负二乘零点六等于负一点二，已经超过原值保留下来的零点八。</p></section>
+<section><h3><b>04</b>连走两步怎么算</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import sqrt
+a1,a2=.8,.8
+keep=a1*a2
+print(round(keep,2))
+print(round(sqrt(keep),2))</pre></details><pre>0.64
+0.8</pre><p><strong>随堂题解析</strong>　第二步还要对第一步保留下来的部分再缩放一次，所以累计量是乘积。</p></section>
+<section><h3><b>05</b>查看工程的时间表</h3><details><summary>查看第 5 格代码</summary><pre class="code">from math import cos
+for t in [0,8,16,24,32]:
+    keep=cos(1.52*t/32)**2
+    print(t,round(keep,4))</pre></details><pre>0 1.0
+8 0.8624
+16 0.5254
+24 0.1744
+32 0.0026</pre><p><strong>随堂题解析</strong>　重复使用相同噪声可以减少随机样本不同带来的干扰，便于检查时间表的作用。</p></section>
+</article>
+<article id="lesson-863"><div class="eyebrow">第 863 课　模型如何学习预测噪声</div><h2>模型如何学习预测噪声</h2><p>沿着造样本、加噪、预测和更新四个环节，读懂一次真实的小模型训练。</p><a href="../classrooms/863/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-863-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从坐标造干净样本</h3><details><summary>查看第 1 格代码</summary><pre class="code">for x in range(8):
+    inside=(x-3.5)**2+.25&lt;2.5**2
+    print(x,int(inside))</pre></details><pre>0 0
+1 0
+2 1
+3 1
+4 1
+5 1
+6 0
+7 0</pre><p><strong>随堂题解析</strong>　横向距离已经超过半径，即使不算纵向距离也能排除它。</p></section>
+<section><h3><b>02</b>保存加进去的答案</h3><details><summary>查看第 2 格代码</summary><pre class="code">clean,eps=1,-.5
+noisy=.8*clean+.6*eps
+print(noisy,eps)</pre></details><pre>0.5 -0.5</pre><p><strong>随堂题解析</strong>　我们选择噪声预测作为训练目标，程序保存了参与混合的那一个随机样本。</p></section>
+<section><h3><b>03</b>算一次均方误差</h3><details><summary>查看第 3 格代码</summary><pre class="code">truth=[-.5,0,.5]
+guess=[0,0,0]
+sq=[(x-y)**2 for x,y in zip(truth,guess)]
+print(sq,round(sum(sq)/len(sq),4))</pre></details><pre>[0.25, 0, 0.25] 0.1667</pre><p><strong>随堂题解析</strong>　差值平方后都不小于零，方向相反的错误仍会贡献损失。</p></section>
+<section><h3><b>04</b>走一小步再比较</h3><details><summary>查看第 4 格代码</summary><pre class="code">x,y,w=.5,-.5,0
+loss=lambda a:(a*x-y)**2
+g=2*(w*x-y)*x
+print(g,loss(w),loss(w-.2*g))</pre></details><pre>0.5 0.25 0.2025</pre><p><strong>随堂题解析</strong>　对这个局部斜率而言，减去一个足够小的正数能让损失下降。</p></section>
+<section><h3><b>05</b>核对训练日志</h3><details><summary>查看第 5 格代码</summary><pre class="code">before,after=.775364,.184825
+print(4000*128)
+print(round(100*(1-after/before),1))</pre></details><pre>512000
+76.2</pre><p><strong>随堂题解析</strong>　固定输入和正确答案后，模型变化对误差的影响更容易分辨。</p></section>
+</article>
+<article id="lesson-864"><div class="eyebrow">第 864 课　为什么要在潜空间里生成图片</div><h2>为什么要在潜空间里生成图片</h2><p>算清潜空间减少了多少数值，亲手找出压缩过程中丢失的细节。</p><a href="../classrooms/864/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-864-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从三个通道开始</h3><details><summary>查看第 1 格代码</summary><pre class="code">h,w,c=512,512,3
+print(h*w,h*w*c)
+print(h*w*c*4)</pre></details><pre>262144 786432
+3145728</pre><p><strong>随堂题解析</strong>　练习明确只用红绿蓝三个通道，没有额外的透明度通道。</p></section>
+<section><h3><b>02</b>计算潜变量的形状</h3><details><summary>查看第 2 格代码</summary><pre class="code">w,h=512,512
+latent=(w//8)*(h//8)*4
+print(latent,w*h*3//latent)</pre></details><pre>16384 48</pre><p><strong>随堂题解析</strong>　空间位置缩到六十四分之一，再乘四除以三才得到新旧元素总数之比。</p></section>
+<section><h3><b>03</b>试一次有损编码</h3><details><summary>查看第 3 格代码</summary><pre class="code">left=[1,0,1,0]
+right=[0,1,0,1]
+for block in [left,right]:
+    print(sum(block)/4)</pre></details><pre>0.5
+0.5</pre><p><strong>随堂题解析</strong>　两种不同输入得到同一个均值，反推时已经缺少方向信息。</p></section>
+<section><h3><b>04</b>给重建误差记分</h3><details><summary>查看第 4 格代码</summary><pre class="code">original=[1,0,1,0]
+restored=[.5]*4
+sq=[(x-y)**2 for x,y in zip(
+    original,restored)]
+print(sum(sq)/4)</pre></details><pre>0.25</pre><p><strong>随堂题解析</strong>　只有原始格子都等于平均值，复制均值才能逐格一致。</p></section>
+<section><h3><b>05</b>分开计算固定开销</h3><details><summary>查看第 5 格代码</summary><pre class="code">encode,decode=3,5
+for steps in [1,4,8]:
+    direct=6*steps
+    small=encode+2*steps+decode
+    print(steps,direct,small)</pre></details><pre>1 6 10
+4 24 16
+8 48 24</pre><p><strong>随堂题解析</strong>　四步各两份，再加编码三份和解码五份，合计十六份。</p></section>
+</article>
+<article id="lesson-865"><div class="eyebrow">第 865 课　沿着去噪步骤还原海报底图</div><h2>沿着去噪步骤还原海报底图</h2><p>用一个格子走通确定性去噪更新，再对照本季网络生成圆月图案的九个状态。</p><a href="../classrooms/865/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-865-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>沿时间表往回走</h3><details><summary>查看第 1 格代码</summary><pre class="code">times=list(range(32,-1,-4))
+print(times)
+print(len(times)-1)</pre></details><pre>[32, 28, 24, 20, 16, 12, 8, 4, 0]
+8</pre><p><strong>随堂题解析</strong>　每条相邻状态之间的箭头代表一次更新，起点不消耗一次更新。</p></section>
+<section><h3><b>02</b>先求干净图的估计</h3><details><summary>查看第 2 格代码</summary><pre class="code">noisy=.5
+signal,noise=.8,.6
+pred=-.5
+clean=(noisy-noise*pred)/signal
+print(clean)</pre></details><pre>1.0</pre><p><strong>随堂题解析</strong>　前向混合时原信号也被缩放了，反推时要除以同一个系数。</p></section>
+<section><h3><b>03</b>重组下一档状态</h3><details><summary>查看第 3 格代码</summary><pre class="code">from math import sqrt
+x0,eps=1,-.5
+for p in [.64,.81,1]:
+    z=sqrt(p)*x0+sqrt(1-p)*eps
+    print(p,round(z,4))</pre></details><pre>0.64 0.5
+0.81 0.6821
+1 1.0</pre><p><strong>随堂题解析</strong>　下一次输入的状态和时间都变了，网络需要据此更新估计。</p></section>
+<section><h3><b>04</b>试着放大一次偏差</h3><details><summary>查看第 4 格代码</summary><pre class="code">from math import sqrt
+for a in [.8,.2,.05]:
+    error=.1*sqrt(1-a*a)/a
+    print(a,round(error,3))</pre></details><pre>0.8 0.075
+0.2 0.49
+0.05 1.997</pre><p><strong>随堂题解析</strong>　信号幅度越小，分母越小，同时噪声系数越大。</p></section>
+<section><h3><b>05</b>核对九幅小图</h3><details><summary>查看第 5 格代码</summary><pre class="code">bright=[36,33,29,26,26,22,23,20,20]
+for i in range(1,len(bright)):
+    if bright[i]&gt;bright[i-1]:
+        print(32-4*i,bright[i])</pre></details><pre>8 23</pre><p><strong>随堂题解析</strong>　亮格总数没有描述位置，数量波动也可能伴随着主体逐渐清晰。</p></section>
+</article>
+<article id="lesson-866"><div class="eyebrow">第 866 课　把活动需求写成可控的提示词</div><h2>把活动需求写成可控的提示词</h2><p>把一句抽象需求拆成可以观察的画面条件，用相同起点试验只换一个类别的影响。</p><a href="../classrooms/866/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-866-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把感受写成构图</h3><details><summary>查看第 1 格代码</summary><pre class="code">brief=[&quot;速度感&quot;,&quot;一条红色弯道&quot;,&quot;左上留白&quot;]
+for line in brief:
+    print(line,&quot;左上&quot; in line)</pre></details><pre>速度感 False
+一条红色弯道 False
+左上留白 True</pre><p><strong>随堂题解析</strong>　只有左上留白同时说出了位置和希望保留的空间。</p></section>
+<section><h3><b>02</b>分出必须准确的字段</h3><details><summary>查看第 2 格代码</summary><pre class="code">fields={&quot;月色&quot;:&quot;橘色&quot;,&quot;时间&quot;:&quot;19:30&quot;,
+        &quot;地点&quot;:&quot;星湾公园东门&quot;}
+for k,v in fields.items():
+    print(k,&quot;画面&quot; if k==&quot;月色&quot; else &quot;文字&quot;)</pre></details><pre>月色 画面
+时间 文字
+地点 文字</pre><p><strong>随堂题解析</strong>　距离来自活动单，需要逐字核对，还可能跟着赛程变化。</p></section>
+<section><h3><b>03</b>给小网络翻译类别</h3><details><summary>查看第 3 格代码</summary><pre class="code">labels={&quot;圆月&quot;:[1,0],&quot;弯道&quot;:[0,1],&quot;&quot;: [0,0]}
+for word in [&quot;圆月&quot;,&quot;弯道&quot;,&quot;星空&quot;]:
+    print(word,labels.get(word,&quot;不支持&quot;))</pre></details><pre>圆月 [1, 0]
+弯道 [0, 1]
+星空 不支持</pre><p><strong>随堂题解析</strong>　空条件有专门的编码，遇到未知类别需要单独处理。</p></section>
+<section><h3><b>04</b>固定同一份起始噪声</h3><details><summary>查看第 4 格代码</summary><pre class="code">from random import Random
+def start(seed):
+    r=Random(seed)
+    return [r.gauss(0,1) for _ in range(64)]
+print(start(44)==start(44))
+print(start(44)==start(45))</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　固定起点能控制一项随机差异，生成后的亮格则是需要观察的结果。</p></section>
+<section><h3><b>05</b>数出图案改变的位置</h3><details><summary>查看第 5 格代码</summary><pre class="code">moon=&quot;..#####.&quot;
+lane=&quot;..##....&quot;
+diff=[i for i in range(8)
+      if moon[i]!=lane[i]]
+print(diff)</pre></details><pre>[4, 5, 6]</pre><p><strong>随堂题解析</strong>　前两个亮格相同，后面有三个亮格只在圆月那一行出现。</p></section>
+</article>
+<article id="lesson-867"><div class="eyebrow">第 867 课　引导强度怎样改变画面细节</div><h2>引导强度怎样改变画面细节</h2><p>从两次噪声预测推导引导结果，再用一组真实采样检查强度和形状的关系。</p><a href="../classrooms/867/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-867-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先算两路差值</h3><details><summary>查看第 1 格代码</summary><pre class="code">empty=.2
+moon=.5
+print(round(moon-empty,2))</pre></details><pre>0.3</pre><p><strong>随堂题解析</strong>　两次预测使用相同输入状态和时刻，只改变是否提供类别。</p></section>
+<section><h3><b>02</b>把差值乘上强度</h3><details><summary>查看第 2 格代码</summary><pre class="code">u,c=.2,.5
+for scale in [0,1,1.5,3,5]:
+    print(scale,round(u+scale*(c-u),2))</pre></details><pre>0 0.2
+1 0.5
+1.5 0.65
+3 1.1
+5 1.7</pre><p><strong>随堂题解析</strong>　用空条件加上完整差值，空条件项抵消，留下有条件预测。</p></section>
+<section><h3><b>03</b>观察负方向</h3><details><summary>查看第 3 格代码</summary><pre class="code">u,c=.4,.1
+for scale in [1,2,4]:
+    pred=u+scale*(c-u)
+    clean=(.5-.6*pred)/.8
+    print(scale,round(pred,2),round(clean,2))</pre></details><pre>1 0.1 0.55
+2 -0.2 0.77
+4 -0.8 1.23</pre><p><strong>随堂题解析</strong>　有条件预测小于空条件预测，所以被放大的差值是负数。</p></section>
+<section><h3><b>04</b>给轮廓打一个简单分数</h3><details><summary>查看第 4 格代码</summary><pre class="code">ref={1,2,3,4}
+out={2,3,4,5,6}
+both=len(ref.intersection(out))
+any_on=len(ref.union(out))
+print(both,any_on,both/any_on)</pre></details><pre>3 6 0.5</pre><p><strong>随堂题解析</strong>　交集有三格，并集有六格，分母不能只数其中一幅图。</p></section>
+<section><h3><b>05</b>比较实测的五档强度</h3><details><summary>查看第 5 格代码</summary><pre class="code">scores={0:.32,1:.6818,1.5:.7143,
+        3:.6522,5:.5417}
+print(max(scores,key=scores.get))
+print(round(scores[5]-scores[1.5],4))</pre></details><pre>1.5
+-0.1726</pre><p><strong>随堂题解析</strong>　分数受起点、参考形状和采样设置影响，一组实验只支持本组比较。</p></section>
+</article>
+<article id="lesson-868"><div class="eyebrow">第 868 课　固定随机种子能复现哪些结果</div><h2>固定随机种子能复现哪些结果</h2><p>分别检查随机数的起点、使用次序和采样配置，给复现失败找出具体原因。</p><a href="../classrooms/868/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-868-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>看懂随机数的起点</h3><details><summary>查看第 1 格代码</summary><pre class="code">from random import Random
+a=Random(44)
+b=Random(44)
+print(a.random()==b.random())
+print(a.random()==b.random())</pre></details><pre>True
+True</pre><p><strong>随堂题解析</strong>　额外调用推进左边的内部状态，右边仍停在原来的位置。</p></section>
+<section><h3><b>02</b>把请求顺序调换</h3><details><summary>查看第 2 格代码</summary><pre class="code">from random import Random
+def run(order):
+    r=Random(44)
+    return {k:r.random() for k in order}
+print(run(&quot;AB&quot;)[&quot;A&quot;]==run(&quot;BA&quot;)[&quot;A&quot;])</pre></details><pre>False</pre><p><strong>随堂题解析</strong>　两轮使用相同种子，甲分别取了第一和第二个随机数。</p></section>
+<section><h3><b>03</b>把种子绑到订单</h3><details><summary>查看第 3 格代码</summary><pre class="code">from random import Random
+seeds={&quot;A&quot;:44,&quot;B&quot;:45}
+def run(order):
+    return {k:Random(seeds[k]).random()
+            for k in order}
+print(run(&quot;AB&quot;)==run(&quot;BA&quot;))</pre></details><pre>True</pre><p><strong>随堂题解析</strong>　反复初始化让每个格子都取到同一条序列的第一项，破坏了起始噪声的空间变化。</p></section>
+<section><h3><b>04</b>找出隐藏的配置变化</h3><details><summary>查看第 4 格代码</summary><pre class="code">a={&quot;seed&quot;:44,&quot;steps&quot;:8,&quot;eta&quot;:0}
+b=dict(a,steps=16)
+print([k for k in a if a[k]!=b[k]])</pre></details><pre>[&#x27;steps&#x27;]</pre><p><strong>随堂题解析</strong>　示例字典里只有步数不同，先把它对齐才能继续隔离其他原因。</p></section>
+<section><h3><b>05</b>区分数值与外观</h3><details><summary>查看第 5 格代码</summary><pre class="code">a=[.51,-.2,.1]
+b=[.52,-.2,.1]
+mask=lambda z:[x&gt;0 for x in z]
+print(a==b,mask(a)==mask(b))</pre></details><pre>False True</pre><p><strong>随堂题解析</strong>　不同的正数都映射成亮格，外观比较会忽略一部分数值差别。</p></section>
+</article>
+<article id="lesson-869"><div class="eyebrow">第 869 课　用轮廓和深度控制主体位置</div><h2>用轮廓和深度控制主体位置</h2><p>把主体位置画成轮廓，把遮挡关系排成深度顺序，再检查它们是否与文字区冲突。</p><a href="../classrooms/869/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-869-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>标出主体边界</h3><details><summary>查看第 1 格代码</summary><pre class="code">left,top,right,bottom=974,256,1239,520
+print(right-left,bottom-top)
+print((left+right)/2,(top+bottom)/2)</pre></details><pre>265 264
+1106.5 388.0</pre><p><strong>随堂题解析</strong>　左右坐标的差值表示宽度，单独一个坐标只说明相对原点的位置。</p></section>
+<section><h3><b>02</b>查标题有没有撞上去</h3><details><summary>查看第 2 格代码</summary><pre class="code">def width(a,b,c,d):
+    return max(0,min(b,d)-max(a,c))
+for left in [974,674]:
+    print(width(60,800,left,left+265))</pre></details><pre>0
+126</pre><p><strong>随堂题解析</strong>　重叠区从六百七十四到八百，差值为一百二十六。</p></section>
+<section><h3><b>03</b>从明暗变化找轮廓</h3><details><summary>查看第 3 格代码</summary><pre class="code">line=[0,0,1,1,1,0,0]
+edges=[i for i in range(1,len(line))
+       if line[i]!=line[i-1]]
+print(edges)</pre></details><pre>[2, 5]</pre><p><strong>随堂题解析</strong>　暗格把连续的亮带分成两段，进入和离开这处缺口各产生一条边。</p></section>
+<section><h3><b>04</b>排出远近关系</h3><details><summary>查看第 4 格代码</summary><pre class="code">depth={&quot;月&quot;:.95,&quot;山&quot;:.6,&quot;跑道&quot;:.2}
+print(sorted(depth,key=depth.get))
+print(min([&quot;月&quot;,&quot;山&quot;],key=depth.get))</pre></details><pre>[&#x27;跑道&#x27;, &#x27;山&#x27;, &#x27;月&#x27;]
+山</pre><p><strong>随堂题解析</strong>　山的教学深度更小，按事先约定的规则它更接近观察者。</p></section>
+<section><h3><b>05</b>把控制图与结果对齐</h3><details><summary>查看第 5 格代码</summary><pre class="code">x,y=1106,388
+sx,sy=768/1536,512/1024
+print(x*sx,y*sy)
+print(sx==sy)</pre></details><pre>553.0 194.0
+True</pre><p><strong>随堂题解析</strong>　左边补出的空间把原始内容整体向右推移，位置标记要跟着移动。</p></section>
+</article>
+<article id="lesson-870"><div class="eyebrow">第 870 课　局部重绘怎样保留原有构图</div><h2>局部重绘怎样保留原有构图</h2><p>用遮罩指定修改区域，分别核对保护区是否变化和接缝是否自然。</p><a href="../classrooms/870/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-870-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先约定遮罩的方向</h3><details><summary>查看第 1 格代码</summary><pre class="code">mask=[0,1,1,0]
+for i,m in enumerate(mask):
+    print(i,&quot;替换&quot; if m else &quot;保留&quot;)</pre></details><pre>0 保留
+1 替换
+2 替换
+3 保留</pre><p><strong>随堂题解析</strong>　本例把黑色编码为零，代表该位置属于保护区。</p></section>
+<section><h3><b>02</b>把两个数组合起来</h3><details><summary>查看第 2 格代码</summary><pre class="code">old=[2,4,6,8]
+new=[9,9,9,9]
+mask=[0,1,1,0]
+out=[b if m else a
+     for a,b,m in zip(old,new,mask)]
+print(out)</pre></details><pre>[2, 9, 9, 8]</pre><p><strong>随堂题解析</strong>　最后一位遮罩为零，程序从原始数组取出末尾的八。</p></section>
+<section><h3><b>03</b>数一数允许变化的格子</h3><details><summary>查看第 3 格代码</summary><pre class="code">inside=[i for i in range(64)
+        if 2&lt;=i%8&lt;6 and 2&lt;=i//8&lt;6]
+print(len(inside),64-len(inside))
+print(inside[:4])</pre></details><pre>16 48
+[18, 19, 20, 21]</pre><p><strong>随堂题解析</strong>　遮罩规定能动的范围，候选值与原值相同时实际变化数会更少。</p></section>
+<section><h3><b>04</b>给保护区做一次故障注入</h3><details><summary>查看第 4 格代码</summary><pre class="code">a=[2,4,6,8]
+b=[2,9,9,7]
+m=[0,1,1,0]
+bad=[i for i in range(4)
+     if not m[i] and a[i]!=b[i]]
+print(bad)</pre></details><pre>[3]</pre><p><strong>随堂题解析</strong>　保护区测试专门检查不该变化的地方，允许修改的内容另做质量验收。</p></section>
+<section><h3><b>05</b>沿接缝再走一遍</h3><details><summary>查看第 5 格代码</summary><pre class="code">a,b=2,10
+for m in [0,.25,.5,.75,1]:
+    print(m,(1-m)*a+m*b)</pre></details><pre>0 2
+0.25 4.0
+0.5 6.0
+0.75 8.0
+1 10</pre><p><strong>随堂题解析</strong>　权重为零时只保留原值，其他权重都会让候选结果参与混合。</p></section>
+</article>
+<article id="lesson-871"><div class="eyebrow">第 871 课　选择采样器和合适的去噪步数</div><h2>选择采样器和合适的去噪步数</h2><p>比较确定性和带随机项的采样路径，同时检查平均分、最差样本和网络计算次数。</p><a href="../classrooms/871/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-871-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先读随机项的开关</h3><details><summary>查看第 1 格代码</summary><pre class="code">from math import sqrt
+a,p=.5,.8
+for eta in [0,1]:
+    s=eta*sqrt((1-p)/(1-a)*(1-a/p))
+    print(eta,round(s,4))</pre></details><pre>0 0.0
+1 0.3873</pre><p><strong>随堂题解析</strong>　确定性更新只关闭额外的随机项，初始噪声仍来自随机数生成器。</p></section>
+<section><h3><b>02</b>把计算次数算在前面</h3><details><summary>查看第 2 格代码</summary><pre class="code">for steps in [2,4,8,16]:
+    calls=2*steps
+    print(steps,calls,calls*8)</pre></details><pre>2 4 32
+4 8 64
+8 16 128
+16 32 256</pre><p><strong>随堂题解析</strong>　每一步调用两次，题目只问一张图，所以不用再乘种子数。</p></section>
+<section><h3><b>03</b>复算一组平均分</h3><details><summary>查看第 3 格代码</summary><pre class="code">scores=[.7143,.7059,.7273,.8,
+        .8421,.75,.6818,.7619]
+print(round(sum(scores)/len(scores),4))
+print(min(scores))</pre></details><pre>0.7479
+0.6818</pre><p><strong>随堂题解析</strong>　最低分低于零点七，平均分超过门槛也不能补偿这张图。</p></section>
+<section><h3><b>04</b>并排读两条曲线</h3><details><summary>查看第 4 格代码</summary><pre class="code">plain=[.6156,.6772,.69,.6963]
+extra=[.6464,.7479,.713,.7196]
+for n,a,b in zip([2,4,8,16],plain,extra):
+    print(n,round(b-a,4))</pre></details><pre>2 0.0308
+4 0.0707
+8 0.023
+16 0.0233</pre><p><strong>随堂题解析</strong>　四步的均值约为零点七四八，超过同组另三档。</p></section>
+<section><h3><b>05</b>按约束做决定</h3><details><summary>查看第 5 格代码</summary><pre class="code">runs=[(2,.6464),(4,.7479),
+      (8,.713),(16,.7196)]
+ok=[n for n,s in runs if s&gt;=.7]
+print(ok,min(ok) if ok else None)</pre></details><pre>[4, 8, 16] 4</pre><p><strong>随堂题解析</strong>　四组平均值都低于新门槛，不能为选出一个方案而忽略原来的条件。</p></section>
+</article>
+<article id="lesson-872"><div class="eyebrow">第 872 课　分辨率提高会多占多少显存</div><h2>分辨率提高会多占多少显存</h2><p>按形状逐项估计单个张量的大小，再把估算和真实设备的峰值测量分开。</p><a href="../classrooms/872/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-872-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>宽高要分别计算</h3><details><summary>查看第 1 格代码</summary><pre class="code">for n in [512,768,1024]:
+    pixels=n*n
+    print(n,pixels,pixels/512**2)</pre></details><pre>512 262144 1.0
+768 589824 2.25
+1024 1048576 4.0</pre><p><strong>随堂题解析</strong>　宽和高各贡献一个二倍因子，位置总数是两项的乘积。</p></section>
+<section><h3><b>02</b>估一份潜变量</h3><details><summary>查看第 2 格代码</summary><pre class="code">for n in [512,768,1024]:
+    side=n//8
+    size=1*4*side*side*2
+    print(n,size,size//1024)</pre></details><pre>512 32768 32
+768 73728 72
+1024 131072 128</pre><p><strong>随堂题解析</strong>　公式只包含一张图的四通道特征表，其他中间结果都还没有列入。</p></section>
+<section><h3><b>03</b>找出同时存活的数组</h3><details><summary>查看第 3 格代码</summary><pre class="code">parts={&quot;输入&quot;:32,&quot;预测&quot;:32,&quot;临时&quot;:80}
+print(sum(parts.values()))
+parts.pop(&quot;临时&quot;)
+print(sum(parts.values()))</pre></details><pre>144
+64</pre><p><strong>随堂题解析</strong>　工作区在计算过程中曾经占用空间，结束时的瞬时读数看不到那一段。</p></section>
+<section><h3><b>04</b>注意力矩阵的反例</h3><details><summary>查看第 4 格代码</summary><pre class="code">for side in [32,64]:
+    tokens=side**2
+    print(tokens,tokens**2*2//1024**2)</pre></details><pre>1024 2
+4096 32</pre><p><strong>随堂题解析</strong>　位置数变为四倍，每个位置都和所有位置比较，矩阵元素总数变为十六倍。</p></section>
+<section><h3><b>05</b>分清读数和预算</h3><details><summary>查看第 5 格代码</summary><pre class="code">base,peak,reserved=900,1400,1700
+print(peak-base)
+print(reserved-peak)</pre></details><pre>500
+300</pre><p><strong>随堂题解析</strong>　从一千四百减去九百，得到本次示例相对基线的增量。</p></section>
+</article>
+<article id="lesson-873"><div class="eyebrow">第 873 课　多张海报怎样合批生成更划算</div><h2>多张海报怎样合批生成更划算</h2><p>把可以共用计算的请求分组，比较批次开销、空位和凑批等待的代价。</p><a href="../classrooms/873/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-873-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先找真正重复的工作</h3><details><summary>查看第 1 格代码</summary><pre class="code">orders=[(&quot;月&quot;,&quot;横&quot;),(&quot;月&quot;,&quot;竖&quot;),
+        (&quot;路&quot;,&quot;横&quot;),(&quot;月&quot;,&quot;横&quot;)]
+print(len(orders))
+print(len({a for a,b in orders}))</pre></details><pre>4
+2</pre><p><strong>随堂题解析</strong>　题设保证同类图案的所有生成参数相同，版式差异可以在后续排版处理。</p></section>
+<section><h3><b>02</b>按兼容条件分组</h3><details><summary>查看第 2 格代码</summary><pre class="code">from collections import Counter
+jobs=&quot;横竖横横竖横横&quot;
+for kind,n in Counter(jobs).items():
+    print(kind,n,(n+2)//3)</pre></details><pre>横 5 2
+竖 2 1</pre><p><strong>随堂题解析</strong>　横版需要两批，竖版需要一批，各组分别取整后相加。</p></section>
+<section><h3><b>03</b>算空位和固定开销</h3><details><summary>查看第 3 格代码</summary><pre class="code">jobs,batches,cap=7,3,3
+print(batches*cap-jobs)
+print(7*(4+2),4*batches+2*jobs)</pre></details><pre>2
+42 26</pre><p><strong>随堂题解析</strong>　三次启动共十二份，加九个位置各两份，得到三十份。</p></section>
+<section><h3><b>04</b>给第一张加个期限</h3><details><summary>查看第 4 格代码</summary><pre class="code">arrivals=[0,3,9]
+finish=max(arrivals)+6
+for t in arrivals:
+    print(finish-t,finish-t&lt;=12)</pre></details><pre>15 False
+12 True
+6 True</pre><p><strong>随堂题解析</strong>　起点不同使三张订单的总等待不同，第一张从零秒一直等到第十五秒。</p></section>
+<section><h3><b>05</b>设置最长等待时间</h3><details><summary>查看第 5 格代码</summary><pre class="code">arrivals=[0,3,9]
+start=min(arrivals[-1],arrivals[0]+5)
+ready=[t for t in arrivals if t&lt;=start]
+print(start,ready,start+6)</pre></details><pre>5 [0, 3] 11</pre><p><strong>随堂题解析</strong>　零秒和第三秒的订单已经就绪，第九秒到达的订单还不能加入。</p></section>
+</article>
+<article id="lesson-874"><div class="eyebrow">第 874 课　用任务队列承接集中到来的订单</div><h2>用任务队列承接集中到来的订单</h2><p>搭一条有容量限制的队列，检查接单、查询、重复请求和满载后的重试行为。</p><a href="../classrooms/874/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-874-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>说清容量怎么数</h3><details><summary>查看第 1 格代码</summary><pre class="code">limit=3
+for waiting,running in [(2,0),(2,1)]:
+    used=waiting+running
+    print(used,used&lt;limit)</pre></details><pre>2 True
+3 False</pre><p><strong>随堂题解析</strong>　正在执行的订单也占容量，三张加起来刚好达到上限。</p></section>
+<section><h3><b>02</b>给重复提交一个编号</h3><details><summary>查看第 2 格代码</summary><pre class="code">jobs={&quot;A&quot;:(&quot;圆月&quot;,44)}
+for label in [&quot;圆月&quot;,&quot;弯道&quot;]:
+    old=jobs[&quot;A&quot;]
+    print(old==(label,44),len(jobs))</pre></details><pre>True 1
+False 1</pre><p><strong>随堂题解析</strong>　同一个编号应指向一份明确的请求，不同输入不能假装成同一次重试。</p></section>
+<section><h3><b>03</b>让第四张得到明确回执</h3><details><summary>查看第 3 格代码</summary><pre class="code">accepted=[]
+for key in &quot;ABCD&quot;:
+    if len(accepted)&lt;3:
+        accepted.append(key)
+    else:
+        print(key,429)
+print(accepted)</pre></details><pre>D 429
+[&#x27;A&#x27;, &#x27;B&#x27;, &#x27;C&#x27;]</pre><p><strong>随堂题解析</strong>　本例明确拒绝新增条目，客户端应等待合适时机再提交。</p></section>
+<section><h3><b>04</b>让工人一次走一步</h3><details><summary>查看第 4 格代码</summary><pre class="code">from collections import deque
+waiting=deque(&quot;ABC&quot;)
+active=waiting.popleft()
+done=0
+for _ in range(2):
+    done+=1
+print(active,done,list(waiting))</pre></details><pre>A 2 [&#x27;B&#x27;, &#x27;C&#x27;]</pre><p><strong>随堂题解析</strong>　查询只读取进度，实际计算由单独的推进操作触发。</p></section>
+<section><h3><b>05</b>核对重试后的去向</h3><details><summary>查看第 5 格代码</summary><pre class="code">states={&quot;A&quot;:&quot;取消&quot;,&quot;B&quot;:&quot;完成&quot;,
+        &quot;C&quot;:&quot;完成&quot;,&quot;D&quot;:&quot;完成&quot;}
+for value in [&quot;完成&quot;,&quot;取消&quot;]:
+    print(value,list(states.values()).count(value))</pre></details><pre>完成 3
+取消 1</pre><p><strong>随堂题解析</strong>　最终成功描述结果，首次拒绝描述接单过程，两条信息都影响服务体验。</p></section>
+</article>
+<article id="lesson-875"><div class="eyebrow">第 875 课　生成中途取消怎样释放显存</div><h2>生成中途取消怎样释放显存</h2><p>区分请求取消、停止计算、释放资源和设备缓存四件事，给失败路径加上检查。</p><a href="../classrooms/875/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-875-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先取消等待中的订单</h3><details><summary>查看第 1 格代码</summary><pre class="code">waiting=[&quot;A&quot;,&quot;B&quot;,&quot;C&quot;]
+waiting.remove(&quot;B&quot;)
+print(waiting,3-len(waiting))</pre></details><pre>[&#x27;A&#x27;, &#x27;C&#x27;] 1</pre><p><strong>随堂题解析</strong>　乙还没有开始计算，直接从等待区退出，剩下甲和丙。</p></section>
+<section><h3><b>02</b>先记录停止意图</h3><details><summary>查看第 2 格代码</summary><pre class="code">state=&quot;运行中&quot;
+done,steps=2,8
+if state==&quot;运行中&quot;:
+    state=&quot;取消中&quot;
+print(state,steps-done)</pre></details><pre>取消中 6</pre><p><strong>随堂题解析</strong>　取消中只记录意图，原来的工作对象仍然存在，释放后才能计为空位。</p></section>
+<section><h3><b>03</b>检查下一次推进</h3><details><summary>查看第 3 格代码</summary><pre class="code">done=2
+cancel=True
+if cancel:
+    state=&quot;已取消&quot;
+else:
+    done+=1
+print(state if cancel else &quot;运行中&quot;,done)</pre></details><pre>已取消 2</pre><p><strong>随堂题解析</strong>　程序在下一次预测之前处理取消，没有把尚未执行的步骤算成已完成。</p></section>
+<section><h3><b>04</b>让异常也能归还位置</h3><details><summary>查看第 4 格代码</summary><pre class="code">busy=True
+try:
+    raise RuntimeError(&quot;预测中断&quot;)
+except RuntimeError:
+    print(&quot;失败&quot;)
+finally:
+    busy=False; print(busy)</pre></details><pre>失败
+False</pre><p><strong>随堂题解析</strong>　失败可能提前退出正常流程，统一清理才能让后续订单继续运行。</p></section>
+<section><h3><b>05</b>分开看两类显存读数</h3><details><summary>查看第 5 格代码</summary><pre class="code">for active,pool in [(900,1200),(400,1200)]:
+    print(active,pool,pool-active)</pre></details><pre>900 1200 300
+400 1200 800</pre><p><strong>随堂题解析</strong>　缓存可能保留已释放的空间，需要结合张量引用和后续请求的变化判断。</p></section>
+</article>
+<article id="lesson-876"><div class="eyebrow">第 876 课　把活动标题准确排进生成底图</div><h2>把活动标题准确排进生成底图</h2><p>把标题、时间和地点放进独立文字层，用字段比对和页面检查共同验收。</p><a href="../classrooms/876/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-876-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先用原文做验收依据</h3><details><summary>查看第 1 格代码</summary><pre class="code">expected=&quot;星湾公园东门&quot;
+for name in [&quot;星湾公园&quot;,&quot;星湾公园西门&quot;,
+             &quot;星湾公园东门&quot;]:
+    print(len(name)==len(expected),name==expected)</pre></details><pre>False False
+True False
+True True</pre><p><strong>随堂题解析</strong>　东西两字长度相同，单看字符数量无法判断方向。</p></section>
+<section><h3><b>02</b>让时钟先通过检查</h3><details><summary>查看第 2 格代码</summary><pre class="code">from datetime import datetime
+for t in [&quot;19:30&quot;,&quot;19:60&quot;,&quot;20:00&quot;]:
+    try:
+        v=datetime.strptime(t,&quot;%H:%M&quot;)
+        print(v.strftime(&quot;%H:%M&quot;)==t)
+    except ValueError:
+        print(False)</pre></details><pre>True
+False
+True</pre><p><strong>随堂题解析</strong>　有效分钟只能从零到五十九，单有正确的字符结构还不够。</p></section>
+<section><h3><b>03</b>给文字留一个位置</h3><details><summary>查看第 3 格代码</summary><pre class="code">from string import Template
+from html import escape
+tpl=Template(&quot;&lt;h1&gt;$title&lt;/h1&gt;&quot;)
+for name in [&quot;湖畔夜跑&quot;,&quot;A&amp;B&quot;]:
+    print(tpl.substitute(title=escape(name)))</pre></details><pre>&lt;h1&gt;湖畔夜跑&lt;/h1&gt;
+&lt;h1&gt;A&amp;amp;B&lt;/h1&gt;</pre><p><strong>随堂题解析</strong>　转义后的源码可能更长，浏览器解释后的文本才是观众读到的内容。</p></section>
+<section><h3><b>04</b>让改稿只影响时间</h3><details><summary>查看第 4 格代码</summary><pre class="code">old={&quot;标题&quot;:&quot;湖畔夜跑&quot;,&quot;时间&quot;:&quot;19:30&quot;,
+     &quot;地点&quot;:&quot;星湾公园东门&quot;}
+new=dict(old,时间=&quot;20:00&quot;)
+print([k for k in old if old[k]!=new[k]])
+print(old[&quot;时间&quot;],new[&quot;时间&quot;])</pre></details><pre>[&#x27;时间&#x27;]
+19:30 20:00</pre><p><strong>随堂题解析</strong>　两个独立的顶层字典可以分别保存修改前后的时间字段。</p></section>
+<section><h3><b>05</b>再看文字能否放下</h3><details><summary>查看第 5 格代码</summary><pre class="code">left,right=60,800
+for width in [605,750]:
+    print(width,right-left-width)
+print(430-408)</pre></details><pre>605 135
+750 -10
+22</pre><p><strong>随堂题解析</strong>　预留宽度是七百四十，标题比可用空间多占了十个像素。</p></section>
+</article>
+<article id="lesson-877"><div class="eyebrow">第 877 课　同一套视觉怎样适配不同尺寸</div><h2>同一套视觉怎样适配不同尺寸</h2><p>比较拉伸、等比铺满和完整保留三种版式，算清主体和标题分别还能占多大空间。</p><a href="../classrooms/877/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-877-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先检查是否会变形</h3><details><summary>查看第 1 格代码</summary><pre class="code">sw,sh=1536,1024
+tw,th=1080,1440
+sx,sy=tw/sw,th/sh
+print(sx,sy,sy/sx)</pre></details><pre>0.703125 1.40625 2.0</pre><p><strong>随堂题解析</strong>　纵向缩放比例是横向的两倍，圆形的高度相对宽度增加。</p></section>
+<section><h3><b>02</b>试算居中裁切</h3><details><summary>查看第 2 格代码</summary><pre class="code">scale=max(1080/1536,1440/1024)
+shown=1080/scale
+left=(1536-shown)/2
+print(shown,left,left+shown)
+print(1239-(left+shown))</pre></details><pre>768.0 384.0 1152.0
+87.0</pre><p><strong>随堂题解析</strong>　比较前已把目标窗口换回原始图片的坐标系，所以差值也属于原图。</p></section>
+<section><h3><b>03</b>为整张图保留空间</h3><details><summary>查看第 3 格代码</summary><pre class="code">scale=min(1080/1536,1440/1024)
+art_h=round(1024*scale)
+print(art_h,1440-art_h)</pre></details><pre>720 720</pre><p><strong>随堂题解析</strong>　按宽度等比缩小原图后，高度是目标宽度的三分之二。</p></section>
+<section><h3><b>04</b>把坐标带到新画布</h3><details><summary>查看第 4 格代码</summary><pre class="code">s=1080/1536
+x,y=1106,388
+print(round(x*s),round(720+y*s))
+print(round(265*s))</pre></details><pre>778 993
+186</pre><p><strong>随堂题解析</strong>　原图在水平方向铺满，垂直方向从文字区下方开始显示。</p></section>
+<section><h3><b>05</b>验收两种阅读距离</h3><details><summary>查看第 5 格代码</summary><pre class="code">for width in [1080,390]:
+    title=.198*width
+    details=.04*width
+    print(round(title,1),round(details,1))</pre></details><pre>213.8 43.2
+77.2 15.6</pre><p><strong>随堂题解析</strong>　地点字号取容器宽度的百分之四，三百九十乘零点零四得到十五点六。</p></section>
+</article>
+<article id="lesson-878"><div class="eyebrow">第 878 课　检查主体缺陷与文字可读性</div><h2>检查主体缺陷与文字可读性</h2><p>建立主体、文字、对比度和阅读尺寸四项检查，找出单个分数掩盖的问题。</p><a href="../classrooms/878/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-878-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>沿着跑道逐段看</h3><details><summary>查看第 1 格代码</summary><pre class="code">checks={&quot;入口连续&quot;:True,&quot;弯道连续&quot;:False,
+        &quot;月亮完整入框&quot;:True}
+print([k for k,v in checks.items() if not v])</pre></details><pre>[&#x27;弯道连续&#x27;]</pre><p><strong>随堂题解析</strong>　只有弯道一项被设为未通过，程序会把它的名称单独列出。</p></section>
+<section><h3><b>02</b>模拟一次读错时间</h3><details><summary>查看第 2 格代码</summary><pre class="code">target={&quot;时间&quot;:&quot;19:30&quot;,&quot;地点&quot;:&quot;星湾公园东门&quot;}
+read=dict(target,时间=&quot;19:03&quot;)
+print([(k,read[k],v) for k,v in target.items()
+       if read[k]!=v])</pre></details><pre>[(&#x27;时间&#x27;, &#x27;19:03&#x27;, &#x27;19:30&#x27;)]</pre><p><strong>随堂题解析</strong>　三和零交换位置后，字符数量相同，表达的时间已经变化。</p></section>
+<section><h3><b>03</b>把颜色换成相对亮度</h3><details><summary>查看第 3 格代码</summary><pre class="code">def linear(v):
+    x=v/255
+    return x/12.92 if x&lt;=.04045 else (
+        (x+.055)/1.055)**2.4
+print(round(linear(128),4))
+print(round(linear(255),4))</pre></details><pre>0.2159
+1.0</pre><p><strong>随堂题解析</strong>　颜色通道经过非线性编码，计算相对亮度前要先做分段转换。</p></section>
+<section><h3><b>04</b>分别检查标题与时间</h3><details><summary>查看第 4 格代码</summary><pre class="code">for light,dark in [(.91,.01),(.55,.01)]:
+    ratio=(light+.05)/(dark+.05)
+    print(round(ratio,2),ratio&gt;=4.5)</pre></details><pre>16.0 True
+10.0 True</pre><p><strong>随堂题解析</strong>　横版文字下面的图像并非单一颜色，不同位置的实际反差可能变化。</p></section>
+<section><h3><b>05</b>把硬条件分别验收</h3><details><summary>查看第 5 格代码</summary><pre class="code">scores=[True,True,True,False]
+print(sum(scores)/len(scores))
+print(all(scores))</pre></details><pre>0.75
+False</pre><p><strong>随堂题解析</strong>　必须条件逐项成立才能通过，其他项目的成功不能抵消读不清的问题。</p></section>
+</article>
+<article id="lesson-879"><div class="eyebrow">第 879 课　记录素材来源和生成参数</div><h2>记录素材来源和生成参数</h2><p>建立来源和生成记录，分开保存原图、参数、活动单与交付版本。</p><a href="../classrooms/879/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-879-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>给两种素材分别建档</h3><details><summary>查看第 1 格代码</summary><pre class="code">items=[(&quot;湖景&quot;,&quot;内置图像生成&quot;,None),
+       (&quot;小图案&quot;,&quot;本地扩散网络&quot;,44)]
+for name,source,seed in items:
+    print(name,source,seed is not None)</pre></details><pre>湖景 内置图像生成 False
+小图案 本地扩散网络 True</pre><p><strong>随堂题解析</strong>　只有微型模型的采样由本地程序控制，原始湖景的生成参数没有全部返回。</p></section>
+<section><h3><b>02</b>留足一次采样的参数</h3><details><summary>查看第 2 格代码</summary><pre class="code">spec=dict(seed=44,label=&quot;圆月&quot;,steps=8,
+          guide=1.5,eta=0)
+required=[&quot;seed&quot;,&quot;label&quot;,&quot;steps&quot;,&quot;guide&quot;,&quot;eta&quot;]
+print([k for k in required if k not in spec])</pre></details><pre>[]</pre><p><strong>随堂题解析</strong>　代码只检查键是否存在，数值范围和文件内容还需要另外验证。</p></section>
+<section><h3><b>03</b>核对文件是否相同</h3><details><summary>查看第 3 格代码</summary><pre class="code">from hashlib import sha256
+def tag(t):
+    return sha256(t.encode()).hexdigest()
+print(tag(&quot;19:30&quot;)==tag(&quot;19:30&quot;))
+print(tag(&quot;19:30&quot;)==tag(&quot;20:00&quot;))</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　比较摘要可以发现字节内容不同，定位变更和确认来源还需要其他记录。</p></section>
+<section><h3><b>04</b>追踪一次改稿的影响</h3><details><summary>查看第 4 格代码</summary><pre class="code">deps={&quot;湖景&quot;:[&quot;提示词&quot;],&quot;图案&quot;:[&quot;种子&quot;],
+      &quot;横版&quot;:[&quot;湖景&quot;,&quot;图案&quot;,&quot;时间&quot;],
+      &quot;竖版&quot;:[&quot;湖景&quot;,&quot;图案&quot;,&quot;时间&quot;]}
+dirty={&quot;时间&quot;}
+for name,needs in deps.items():
+    if dirty.intersection(needs): dirty.add(name)
+print(sorted(dirty))</pre></details><pre>[&#x27;时间&#x27;, &#x27;横版&#x27;, &#x27;竖版&#x27;]</pre><p><strong>随堂题解析</strong>　时间没有写进底图，两种成品都含旧时间，需要重新排版导出。</p></section>
+<section><h3><b>05</b>给短片准备交接材料</h3><details><summary>查看第 5 格代码</summary><pre class="code">needed=[&quot;lake.png&quot;,&quot;event.json&quot;,&quot;prompt.txt&quot;]
+sent=[&quot;wide.png&quot;,&quot;event.json&quot;]
+print([f for f in needed if f not in sent])</pre></details><pre>[&#x27;lake.png&#x27;, &#x27;prompt.txt&#x27;]</pre><p><strong>随堂题解析</strong>　成品里的文字会限制后续构图，保留无字底图和活动单才能独立安排新的文字层。</p></section>
+</article>
+<article id="lesson-880"><div class="eyebrow">第 880 课　第四十四季综合实战</div><h2>验收赛事海报生成服务</h2><p>从真实的小模型采样一直检查到横竖版交付，留下拒绝、取消、重试和改稿的完整证据。</p><a href="../classrooms/880/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-880-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先确定成功条件</h3><details><summary>查看第 1 格代码</summary><pre class="code">orders={&quot;A&quot;:&quot;取消&quot;,&quot;B&quot;:&quot;完成&quot;,
+        &quot;C&quot;:&quot;完成&quot;,&quot;D&quot;:&quot;完成&quot;}
+ready=[k for k,v in orders.items()
+       if v==&quot;完成&quot;]
+print(ready,len(ready)*2)</pre></details><pre>[&#x27;B&#x27;, &#x27;C&#x27;, &#x27;D&#x27;] 6</pre><p><strong>随堂题解析</strong>　三张成功订单各有两种版式，取消的订单不能提供正式结果。</p></section>
+<section><h3><b>02</b>重放第一次接单</h3><details><summary>查看第 2 格代码</summary><pre class="code">codes=[200,200,200,429]
+print(codes.count(200),codes.count(429))
+print(round(100*codes.count(429)/len(codes)))</pre></details><pre>3 1
+25</pre><p><strong>随堂题解析</strong>　提交操作只把请求加入队列，完成采样和生成页面还需要后面的步骤。</p></section>
+<section><h3><b>03</b>把取消和重试连起来</h3><details><summary>查看第 3 格代码</summary><pre class="code">events=[&quot;甲走一步&quot;,&quot;甲再走一步&quot;,&quot;申请取消&quot;,
+        &quot;归还位置&quot;,&quot;重试丁&quot;]
+released=events.index(&quot;归还位置&quot;)
+retry=events.index(&quot;重试丁&quot;)
+print(released&lt;retry)</pre></details><pre>True</pre><p><strong>随堂题解析</strong>　服务先检查取消标志，停止后直接释放工作位置，不再调用预测网络。</p></section>
+<section><h3><b>04</b>验收两个时间版本</h3><details><summary>查看第 4 格代码</summary><pre class="code">times={&quot;B&quot;:&quot;19:30&quot;,&quot;C&quot;:&quot;19:30&quot;,&quot;D&quot;:&quot;20:00&quot;}
+for key,t in times.items():
+    for shape in [&quot;横&quot;,&quot;竖&quot;]:
+        print(key,shape,t)</pre></details><pre>B 横 19:30
+B 竖 19:30
+C 横 19:30
+C 竖 19:30
+D 横 20:00
+D 竖 20:00</pre><p><strong>随堂题解析</strong>　丁提交的是变更后的赛程，乙和丙都应保持十九点半。</p></section>
+<section><h3><b>05</b>写出有边界的结论</h3><details><summary>查看第 5 格代码</summary><pre class="code">checks={&quot;队列&quot;:True,&quot;采样&quot;:True,
+        &quot;改稿&quot;:True,&quot;显卡峰值&quot;:None}
+print([k for k,v in checks.items() if v is None])
+print(all(v is True for v in checks.values()))</pre></details><pre>[&#x27;显卡峰值&#x27;]
+False</pre><p><strong>随堂题解析</strong>　本季运行的是处理器上的微型实验和页面排版，显卡容量与峰值尚无真机记录。</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Infra 第四十四季｜扩散模型与图像生成服务</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#123640;font:16px/1.65 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere}
+main{width:min(1080px,93%);margin:auto}header,nav,.start,.buttons,footer{display:flex;align-items:center;gap:15px;flex-wrap:wrap}header{padding:22px 0;justify-content:space-between}strong{font-size:22px}
+a{color:#006e61;text-underline-offset:4px;font-weight:650}nav,footer{font-size:15px}a:hover{text-decoration:underline}
+.intro{display:grid;grid-template-columns:1.5fr 1fr;padding:clamp(22px,4vw,44px);border-radius:24px;background:#0e1d39;color:#fff;align-items:center;gap:1%}
+.intro>div{z-index:1}.intro img{width:100%;display:block}.intro p{color:#cce3db;max-width:39em}.intro a{color:#fff}.intro .cta{background:#ffc089;padding:10px 16px;color:#0c2932;border-radius:10px;text-decoration:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(32px,4.5vw,55px);line-height:1.23;margin:14px 0 17px;letter-spacing:-1.5px}h1 span{color:#ffd37e}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.38;margin:7px 0}h3{font-size:19px;line-height:1.5}h3 a{color:#163b43;text-decoration:none}
+.start{margin-top:22px;font-size:15px}section{margin:42px 0;scroll-margin-top:18px}.unit{font-size:14px;color:#057265;font-weight:bold;letter-spacing:1px}.intro .unit{color:#b2e9d7;font-size:14px}
+section>p{margin-bottom:18px;color:#46616a}article{display:grid;grid-template-columns:max-content minmax(0,1fr) 225px;gap:18px;border-top:1px solid #cdd9d5;padding:19px 0;align-items:center}
+.number{white-space:nowrap;min-width:2.2em;font-variant-numeric:tabular-nums;font-size:32px;font-weight:750;color:#006657;text-align:center;line-height:1.25}.number small{display:block;font:13px monospace;color:#44636a;margin-top:6px}
+article p{color:#506970;font-size:15px;margin-top:6px}.buttons{font-size:14px;gap:6px 11px;justify-content:flex-end}.buttons a{padding:3px 0;text-decoration:none}.buttons .enter{background:#d5ede4;border-radius:9px;padding:6px 11px}.buttons a:hover{color:#a03e15;text-decoration:underline}
+.report{padding:24px;background:#fff;border-radius:18px}.report a{display:inline-block;margin-right:19px}footer{border-top:1px solid #c4d5d2;padding:16px 0 36px;justify-content:space-between}
+@media(max-width:780px){article{grid-template-columns:max-content minmax(0,1fr);gap:10px}.buttons{grid-column:2;justify-content:flex-start}h3{font-size:17px}.number{font-size:26px}.intro{grid-template-columns:1fr}.intro img{display:none}nav{font-size:14px}.start{font-size:14px;gap:13px}.intro .unit{font-size:13px}.buttons{gap:6px 12px}.text p{font-size:14px}.number{align-self:start}.unit{font-size:13px}}
+
+.intro .bili-full,.buttons a,.intro .runtime{white-space:nowrap}
+.intro .bili-full{color:#ffd59d}
+.buttons .bili-part{background:#e5f2ed;padding:6px 9px;border-radius:9px}
+.buttons .local-files{display:flex;align-items:center;justify-content:flex-end;gap:6px 11px;flex-wrap:wrap;flex-basis:100%}
+@media(max-width:780px){.buttons .local-files{justify-content:flex-start}.buttons a{padding-top:6px;padding-bottom:6px}}
+@media(max-width:485px){.intro .unit{letter-spacing:0}.intro .runtime{display:inline-block}.intro .start{column-gap:17px}}
+@media(max-width:365px){.buttons{font-size:13px}}
+
+nav[id^="plan"]{margin:24px 0;gap:9px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav[id^="plan"] a{background:#e5f2ed;padding:11px;border-radius:10px;text-decoration:none;text-align:center}
+nav[id^="plan"] a:hover{background:#c9e9dc}
+article:target{background:#e7f3eb;outline:2px solid #008174;border-radius:12px;padding-inline:10px}
+article{scroll-margin-top:10px}
+@media(max-width:900px){nav[id^="plan"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:415px){nav[id^="plan"] a{padding:9px 5px;font-size:13px}header nav{gap:10px}}
+@media(max-width:370px){nav[id^="plan"]{grid-template-columns:1fr}}
+.intro img{height:auto;border-radius:14px}
+.intro h1{text-wrap:balance}
+.intro h1 span{display:block;text-wrap:balance}
+.intro>div{min-width:0}
+.report p{margin:8px 0 14px}
+.report .files{display:flex;flex-wrap:wrap;gap:8px 0;font-size:14px;margin-top:12px}
+</style></head><body><main id="top">
+<header><strong>AI Infra　/　扩散模型与图像生成服务</strong><nav><a href="../index.html#season-44">← 第四十四季筛选</a><a href="../index.html">课程总目录</a><a href="实验输出对照.html">实验输出对照</a><a href="结课验收台.html">结课验收台</a></nav></header>
+<div class="intro"><div><div class="unit">第四十四季 · 第 861–880 课　/　20 课　/　<span class="runtime">1 小时 44 分 13 秒</span></div>
+<h1>扩散模型与图像生成服务<span>验收赛事海报生成服务</span></h1>
+<p>几十张赛事海报一起下单，怎样按时出图又保留修改能力？生成原创底图，分层排版活动信息，交付多个尺寸的海报和一套生图服务。</p>
+<div class="start" id="plan"><a class="cta" href="../classrooms/861/index.html">从第 861 课开始</a><a class="bili-full" href="https://www.bilibili.com/video/BV1Da2LzbEkR/" target="_blank" rel="noopener noreferrer">B 站全集 ↗</a><a href="#practice">本季工程</a><a href="#results">结课实验</a></div>
+</div><img src="../classrooms/861/poster.jpg" alt="第 861 课封面"></div>
+<section class="report" id="practice">
+<h2>先复算，再运行配套工程</h2>
+<p>每课有五格 Python 练习。在配套工程的 lab 目录运行 <code>python3 lab.py show 861</code> 可查看首课记录，把数字换成当前课号即可。</p>
+<a href="lab/README.md" id="guide">本季实验指南 →</a>
+<a href="https://github.com/ymf1234/ai-infra-labs/archive/refs/heads/main.zip">下载系列资料 ↓</a>
+<p>完整实验条件　完整生图建议用兼容 GPU。滑块使用教学算例，请在指南里核对记录的来源和适用范围。</p>
+</section>
+<script>if(location.hostname==='ymf1234.github.io')document.getElementById('guide').href="https://github.com/ymf1234/ai-infra-labs/blob/main/season44/lab/README.md";</script>
+<nav id="plan44" aria-label="本季单元"><a href="#g1">01 从噪声到图像</a><a href="#g2">02 控制画面内容</a><a href="#g3">03 搭建生图服务</a><a href="#g4">04 交付原创海报</a></nav>
+<section id="g1"><div class="unit">单元 01　 /　 第 861–865 课</div>
+<h2>从噪声到图像</h2><p>一张活动海报是怎样生成的　·　给原图逐步加噪会留下什么　·　模型如何学习预测噪声　·　为什么要在潜空间里生成图片　·　沿着去噪步骤还原海报底图</p>
+<article id="lesson-861">
+<div class="number">861<small>05:13</small></div>
+<div class="text"><h3><a href="../classrooms/861/index.html">一张活动海报是怎样生成的</a></h3><p>拆开底图、生成图案和文字三层，亲手检查每一层的输入与输出。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/861/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=1" target="_blank" rel="noopener noreferrer">B 站 P1 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/861.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-861-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-861">笔记本输出</a><a href="../labs/AI-Infra-861-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-861.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-862">
+<div class="number">862<small>05:07</small></div>
+<div class="text"><h3><a href="../classrooms/862/index.html">给原图逐步加噪会留下什么</a></h3><p>从一个方格开始，算出前向加噪的两项系数，再区分单步变化与累计效果。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/862/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=2" target="_blank" rel="noopener noreferrer">B 站 P2 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/862.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-862-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-862">笔记本输出</a><a href="../labs/AI-Infra-862-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-862.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-863">
+<div class="number">863<small>05:10</small></div>
+<div class="text"><h3><a href="../classrooms/863/index.html">模型如何学习预测噪声</a></h3><p>沿着造样本、加噪、预测和更新四个环节，读懂一次真实的小模型训练。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/863/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=3" target="_blank" rel="noopener noreferrer">B 站 P3 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/863.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-863-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-863">笔记本输出</a><a href="../labs/AI-Infra-863-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-863.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-864">
+<div class="number">864<small>05:12</small></div>
+<div class="text"><h3><a href="../classrooms/864/index.html">为什么要在潜空间里生成图片</a></h3><p>算清潜空间减少了多少数值，亲手找出压缩过程中丢失的细节。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/864/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=4" target="_blank" rel="noopener noreferrer">B 站 P4 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/864.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-864-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-864">笔记本输出</a><a href="../labs/AI-Infra-864-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-864.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-865">
+<div class="number">865<small>05:06</small></div>
+<div class="text"><h3><a href="../classrooms/865/index.html">沿着去噪步骤还原海报底图</a></h3><p>用一个格子走通确定性去噪更新，再对照本季网络生成圆月图案的九个状态。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/865/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=5" target="_blank" rel="noopener noreferrer">B 站 P5 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/865.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-865-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-865">笔记本输出</a><a href="../labs/AI-Infra-865-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-865.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g2"><div class="unit">单元 02　 /　 第 866–870 课</div>
+<h2>控制画面内容</h2><p>把活动需求写成可控的提示词　·　引导强度怎样改变画面细节　·　固定随机种子能复现哪些结果　·　用轮廓和深度控制主体位置　·　局部重绘怎样保留原有构图</p>
+<article id="lesson-866">
+<div class="number">866<small>05:07</small></div>
+<div class="text"><h3><a href="../classrooms/866/index.html">把活动需求写成可控的提示词</a></h3><p>把一句抽象需求拆成可以观察的画面条件，用相同起点试验只换一个类别的影响。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/866/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=6" target="_blank" rel="noopener noreferrer">B 站 P6 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/866.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-866-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-866">笔记本输出</a><a href="../labs/AI-Infra-866-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-866.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-867">
+<div class="number">867<small>04:55</small></div>
+<div class="text"><h3><a href="../classrooms/867/index.html">引导强度怎样改变画面细节</a></h3><p>从两次噪声预测推导引导结果，再用一组真实采样检查强度和形状的关系。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/867/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=7" target="_blank" rel="noopener noreferrer">B 站 P7 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/867.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-867-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-867">笔记本输出</a><a href="../labs/AI-Infra-867-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-867.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-868">
+<div class="number">868<small>05:07</small></div>
+<div class="text"><h3><a href="../classrooms/868/index.html">固定随机种子能复现哪些结果</a></h3><p>分别检查随机数的起点、使用次序和采样配置，给复现失败找出具体原因。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/868/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=8" target="_blank" rel="noopener noreferrer">B 站 P8 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/868.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-868-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-868">笔记本输出</a><a href="../labs/AI-Infra-868-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-868.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-869">
+<div class="number">869<small>05:09</small></div>
+<div class="text"><h3><a href="../classrooms/869/index.html">用轮廓和深度控制主体位置</a></h3><p>把主体位置画成轮廓，把遮挡关系排成深度顺序，再检查它们是否与文字区冲突。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/869/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=9" target="_blank" rel="noopener noreferrer">B 站 P9 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/869.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-869-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-869">笔记本输出</a><a href="../labs/AI-Infra-869-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-869.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-870">
+<div class="number">870<small>05:13</small></div>
+<div class="text"><h3><a href="../classrooms/870/index.html">局部重绘怎样保留原有构图</a></h3><p>用遮罩指定修改区域，分别核对保护区是否变化和接缝是否自然。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/870/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=10" target="_blank" rel="noopener noreferrer">B 站 P10 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/870.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-870-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-870">笔记本输出</a><a href="../labs/AI-Infra-870-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-870.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g3"><div class="unit">单元 03　 /　 第 871–875 课</div>
+<h2>搭建生图服务</h2><p>选择采样器和合适的去噪步数　·　分辨率提高会多占多少显存　·　多张海报怎样合批生成更划算　·　用任务队列承接集中到来的订单　·　生成中途取消怎样释放显存</p>
+<article id="lesson-871">
+<div class="number">871<small>05:11</small></div>
+<div class="text"><h3><a href="../classrooms/871/index.html">选择采样器和合适的去噪步数</a></h3><p>比较确定性和带随机项的采样路径，同时检查平均分、最差样本和网络计算次数。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/871/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=11" target="_blank" rel="noopener noreferrer">B 站 P11 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/871.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-871-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-871">笔记本输出</a><a href="../labs/AI-Infra-871-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-871.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-872">
+<div class="number">872<small>05:18</small></div>
+<div class="text"><h3><a href="../classrooms/872/index.html">分辨率提高会多占多少显存</a></h3><p>按形状逐项估计单个张量的大小，再把估算和真实设备的峰值测量分开。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/872/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=12" target="_blank" rel="noopener noreferrer">B 站 P12 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/872.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-872-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-872">笔记本输出</a><a href="../labs/AI-Infra-872-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-872.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-873">
+<div class="number">873<small>05:09</small></div>
+<div class="text"><h3><a href="../classrooms/873/index.html">多张海报怎样合批生成更划算</a></h3><p>把可以共用计算的请求分组，比较批次开销、空位和凑批等待的代价。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/873/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=13" target="_blank" rel="noopener noreferrer">B 站 P13 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/873.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-873-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-873">笔记本输出</a><a href="../labs/AI-Infra-873-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-873.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-874">
+<div class="number">874<small>05:17</small></div>
+<div class="text"><h3><a href="../classrooms/874/index.html">用任务队列承接集中到来的订单</a></h3><p>搭一条有容量限制的队列，检查接单、查询、重复请求和满载后的重试行为。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/874/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=14" target="_blank" rel="noopener noreferrer">B 站 P14 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/874.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-874-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-874">笔记本输出</a><a href="../labs/AI-Infra-874-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-874.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-875">
+<div class="number">875<small>05:26</small></div>
+<div class="text"><h3><a href="../classrooms/875/index.html">生成中途取消怎样释放显存</a></h3><p>区分请求取消、停止计算、释放资源和设备缓存四件事，给失败路径加上检查。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/875/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=15" target="_blank" rel="noopener noreferrer">B 站 P15 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/875.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-875-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-875">笔记本输出</a><a href="../labs/AI-Infra-875-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-875.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="g4"><div class="unit">单元 04　 /　 第 876–880 课</div>
+<h2>交付原创海报</h2><p>把活动标题准确排进生成底图　·　同一套视觉怎样适配不同尺寸　·　检查主体缺陷与文字可读性　·　记录素材来源和生成参数　·　第四十四季综合实战</p>
+<article id="lesson-876">
+<div class="number">876<small>05:11</small></div>
+<div class="text"><h3><a href="../classrooms/876/index.html">把活动标题准确排进生成底图</a></h3><p>把标题、时间和地点放进独立文字层，用字段比对和页面检查共同验收。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/876/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=16" target="_blank" rel="noopener noreferrer">B 站 P16 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/876.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-876-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-876">笔记本输出</a><a href="../labs/AI-Infra-876-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-876.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-877">
+<div class="number">877<small>05:13</small></div>
+<div class="text"><h3><a href="../classrooms/877/index.html">同一套视觉怎样适配不同尺寸</a></h3><p>比较拉伸、等比铺满和完整保留三种版式，算清主体和标题分别还能占多大空间。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/877/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=17" target="_blank" rel="noopener noreferrer">B 站 P17 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/877.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-877-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-877">笔记本输出</a><a href="../labs/AI-Infra-877-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-877.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-878">
+<div class="number">878<small>05:18</small></div>
+<div class="text"><h3><a href="../classrooms/878/index.html">检查主体缺陷与文字可读性</a></h3><p>建立主体、文字、对比度和阅读尺寸四项检查，找出单个分数掩盖的问题。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/878/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=18" target="_blank" rel="noopener noreferrer">B 站 P18 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/878.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-878-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-878">笔记本输出</a><a href="../labs/AI-Infra-878-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-878.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-879">
+<div class="number">879<small>05:22</small></div>
+<div class="text"><h3><a href="../classrooms/879/index.html">记录素材来源和生成参数</a></h3><p>建立来源和生成记录，分开保存原图、参数、活动单与交付版本。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/879/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=19" target="_blank" rel="noopener noreferrer">B 站 P19 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/879.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-879-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-879">笔记本输出</a><a href="../labs/AI-Infra-879-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-879.srt" download>字幕</a></span></div>
+</article>
+<article id="lesson-880">
+<div class="number">880<small>05:26</small></div>
+<div class="text"><h3><a href="../classrooms/880/index.html">验收赛事海报生成服务</a></h3><p>从真实的小模型采样一直检查到横竖版交付，留下拒绝、取消、重试和改稿的完整证据。</p></div>
+<div class="buttons"><a class="enter" href="../classrooms/880/index.html">进入课堂 →</a><a class="bili-part" href="https://www.bilibili.com/video/BV1Da2LzbEkR/?p=20" target="_blank" rel="noopener noreferrer">B 站 P20 ↗</a>
+<span class="local-files"><a href="https://github.com/ymf1234/ai-infra-labs/blob/main/articles/880.md" target="_blank" rel="noopener noreferrer">图文 ↗</a><a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-880-Colab.ipynb" target="_blank" rel="noopener noreferrer">Colab ↗</a><a href="实验输出对照.html#lesson-880">笔记本输出</a><a href="../labs/AI-Infra-880-Colab.ipynb" download>笔记本</a><a href="../subtitles/AI-Infra-880.srt" download>字幕</a></span></div>
+</article>
+</section>
+<section id="results" class="report"><div id="report44"><div class="unit">第 880 课　 /　综合实战</div>
+<h2>验收赛事海报生成服务</h2><p>从真实的小模型采样一直检查到横竖版交付，留下拒绝、取消、重试和改稿的完整证据。</p>
+<a href="../classrooms/880/index.html">进入结课实验 →</a><a href="结课验收台.html">试一试结课验收台 →</a></div></section>
+
+<footer>橘猫AI实验室　·　AI Infra 第四十四季　·　含 AI 辅助制作内容 <a href="#top">回到顶部 ↑</a></footer>
+</main></body></html>
