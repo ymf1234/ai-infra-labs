@@ -1,0 +1,612 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验输出对照 · AI Infra 第四十九季</title>
+<style>
+*{box-sizing:border-box}body{overflow-wrap:anywhere;font:16px/1.68 system-ui,"PingFang SC",sans-serif;color:#122d37;background:#f6f5ee;margin:0}
+main,nav{width:min(880px,92%);margin:auto}main{padding:27px 0 44px}a{color:#006454;font-weight:650;text-underline-offset:4px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,4vw,38px);margin:20px 0 6px;line-height:1.27}h2{font-size:28px;line-height:1.35;margin:6px 0 10px}h3{font-size:19px;line-height:1.6;display:flex;gap:13px;align-items:baseline}
+nav{width:100%;display:flex;gap:10px;position:sticky;top:0;background:#f6f5ee;padding:16px 0 14px;flex-wrap:wrap;border-bottom:1px solid #c7d6d0}
+button,select{font:inherit;font-weight:620;background:white;color:#073e38;border:1px solid #b1ccc3;border-radius:10px;padding:8px 14px;cursor:pointer}
+select{flex:1;min-width:0}button:enabled:hover,button:last-child:enabled{color:#fff;background:#00675c}button:disabled{opacity:.45;cursor:default}
+article{padding:21px 0;scroll-margin:130px}.eyebrow,strong,summary{color:#006b61;font-weight:670}.eyebrow{font-size:14px}
+section{margin:20px 0;background:#fff;padding:clamp(13px,3vw,26px);border:1px solid #dce5df;border-radius:18px}
+b{font:700 17px ui-monospace,monospace;background:#d5f2e8;color:#00665c;border-radius:8px;padding:5px 9px}
+pre{background:#122843;color:#d4fff2;padding:18px;font:15px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;white-space:pre-wrap;border-radius:10px}
+.code{color:#1a4141;background:#eff5f2}summary{cursor:pointer;margin-top:12px;font-size:15px}
+p{color:#425b61}footer{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:620px){select{flex-basis:100%}button{flex:1;padding:6px 10px}pre{font-size:13px;padding:12px}h2{font-size:23px}h3{font-size:17px}nav{padding:8px 0}}
+</style></head><body><main>
+<a href="index.html">← 第四十九季目录</a>
+<h1>实验输出对照</h1>
+<p>这里对照 20 课的 100 格 Python 算例。先运行对应笔记本，再展开代码。完整实验条件请阅读配套工程指南。</p>
+<nav aria-label="选择课程"><select id="pick" aria-label="课号"><option value="lesson-961">第 961 课　给赛程查询器写一张缺陷单</option><option value="lesson-962">第 962 课　把模糊需求改成可验收条件</option><option value="lesson-963">第 963 课　锁定代码版本与测试依赖</option><option value="lesson-964">第 964 课　复现一次跨日赛程排序错误</option><option value="lesson-965">第 965 课　先写出能稳定失败的测试</option><option value="lesson-966">第 966 课　用Gitworktree隔离每张</option><option value="lesson-967">第 967 课　只提供修复所需的代码上下文</option><option value="lesson-968">第 968 课　为测试任务划定时间与资源上限</option><option value="lesson-969">第 969 课　记录一次工具执行的输入和输出</option><option value="lesson-970">第 970 课　任务中断后从干净副本恢复</option><option value="lesson-971">第 971 课　让编程助手给出两份修复方案</option><option value="lesson-972">第 972 课　对比两份补丁改动了哪些文件</option><option value="lesson-973">第 973 课　用独立测试避免遗漏原有错误</option><option value="lesson-974">第 974 课　用保留样例检查边界情况</option><option value="lesson-975">第 975 课　一份补丁能否同时通过新旧测试</option><option value="lesson-976">第 976 课　按成功率和成本比较两种修法</option><option value="lesson-977">第 977 课　识别偶发失败的测试用例</option><option value="lesson-978">第 978 课　把可复现步骤写进评审说明</option><option value="lesson-979">第 979 课　在临时分支演练撤销与重试</option><option value="lesson-980">第 980 课　第四十九季综合实战</option></select><button id="prev">← 上一课</button><button id="next">下一课 →</button></nav>
+<article id="lesson-961"><div class="eyebrow">第 961 课　给赛程查询器写一张缺陷单</div><h2>给赛程查询器写一张缺陷单</h2><p>把一次看起来不对劲的查询写成别人拿到手就能复现的缺陷单。</p><a href="../classrooms/961/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-961-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>给两场比赛贴标签</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows=[(&quot;R&quot;,&quot;2028-06-08&quot;,&quot;23:50&quot;),
+      (&quot;B&quot;,&quot;2028-06-09&quot;,&quot;00:10&quot;)]
+for name,day,clock in rows:
+    print(name,day,clock)</pre></details><pre>R 2028-06-08 23:50
+B 2028-06-09 00:10</pre><p><strong>随堂题解析</strong>　只看钟面无法分辨零点十分发生在今晚之前还是之后。</p></section>
+<section><h3><b>02</b>手算谁应该在前</h3><details><summary>查看第 2 格代码</summary><pre class="code">red=23*60+50
+blue=24*60+10
+print(red,blue)
+print(blue-red)</pre></details><pre>1430 1450
+20</pre><p><strong>随堂题解析</strong>　到午夜还差十分钟，过了午夜再等十分钟，合起来二十分钟。</p></section>
+<section><h3><b>03</b>复述查询动作</h3><details><summary>查看第 3 格代码</summary><pre class="code">events=[(&quot;R&quot;,&quot;23:50&quot;),(&quot;B&quot;,&quot;00:10&quot;)]
+out=sorted(events,key=lambda e:e[1])
+print([e[0] for e in out])</pre></details><pre>[&#x27;B&#x27;, &#x27;R&#x27;]</pre><p><strong>随堂题解析</strong>　旧函数只拿时分进行比较，零点十分的钟面读数更小。</p></section>
+<section><h3><b>04</b>圈出首个分歧</h3><details><summary>查看第 4 格代码</summary><pre class="code">want=[&quot;R&quot;,&quot;B&quot;]
+got=[&quot;B&quot;,&quot;R&quot;]
+for i,pair in enumerate(zip(want,got),1):
+    if pair[0]!=pair[1]:
+        print(i,*pair)
+        break</pre></details><pre>1 R B</pre><p><strong>随堂题解析</strong>　配对到第一行就结束，缺掉的第二行没有进入循环。</p></section>
+<section><h3><b>05</b>交出可复查的单子</h3><details><summary>查看第 5 格代码</summary><pre class="code">ticket={&quot;case&quot;:&quot;night&quot;,&quot;input&quot;:&quot;RB&quot;,
+        &quot;want&quot;:&quot;RB&quot;,&quot;got&quot;:&quot;BR&quot;}
+keys=[&quot;case&quot;,&quot;input&quot;,&quot;want&quot;,&quot;got&quot;]
+missing=[k for k in keys if not ticket.get(k)]
+print(missing)
+if not missing:
+    print(ticket[&quot;want&quot;]!=ticket[&quot;got&quot;])</pre></details><pre>[]
+True</pre><p><strong>随堂题解析</strong>　代号指向样例表里的完整记录，同伴可以从相同输入开始重跑。</p></section>
+</article>
+<article id="lesson-962"><div class="eyebrow">第 962 课　把模糊需求改成可验收条件</div><h2>把模糊需求改成可验收条件</h2><p>把按时间排好这句话拆成几条可以逐项判定的要求。</p><a href="../classrooms/962/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-962-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>给时间规定写法</h3><details><summary>查看第 1 格代码</summary><pre class="code">clocks=[&quot;9:00&quot;,&quot;12:00&quot;]
+print(sorted(clocks))
+print(sorted(t.zfill(5) for t in clocks))</pre></details><pre>[&#x27;12:00&#x27;, &#x27;9:00&#x27;]
+[&#x27;09:00&#x27;, &#x27;12:00&#x27;]</pre><p><strong>随堂题解析</strong>　统一宽度之后才可以在约定的有效输入上直接比较时分文本。</p></section>
+<section><h3><b>02</b>先比日期再比钟点</h3><details><summary>查看第 2 格代码</summary><pre class="code">times=[(&quot;06-09&quot;,&quot;00:10&quot;),
+       (&quot;06-08&quot;,&quot;23:50&quot;),
+       (&quot;06-08&quot;,&quot;21:00&quot;)]
+for day,t in sorted(times):
+    print(day,t)</pre></details><pre>06-08 21:00
+06-08 23:50
+06-09 00:10</pre><p><strong>随堂题解析</strong>　先选出八日的两场，再按时分排列，较晚的那场占第二位。</p></section>
+<section><h3><b>03</b>给并列安排座次</h3><details><summary>查看第 3 格代码</summary><pre class="code">rows=[(&quot;Z&quot;,&quot;19:30&quot;),(&quot;A&quot;,&quot;19:30&quot;)]
+out=sorted(rows,key=lambda r:r[1])
+print([r[0] for r in out])
+print([r[0] for r in sorted(rows)])</pre></details><pre>[&#x27;Z&#x27;, &#x27;A&#x27;]
+[&#x27;A&#x27;, &#x27;Z&#x27;]</pre><p><strong>随堂题解析</strong>　比较依据相同的时候，稳定排序保留本次输入中的相对次序。</p></section>
+<section><h3><b>04</b>检查有没有换掉一场</h3><details><summary>查看第 4 格代码</summary><pre class="code">from collections import Counter
+src=[&quot;R&quot;,&quot;B&quot;,&quot;G&quot;]
+out=[&quot;R&quot;,&quot;B&quot;,&quot;B&quot;]
+print(len(src)==len(out))
+print(Counter(src)==Counter(out))</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　输入和输出都是三场且开头相同，各场出现次数已经发生变化。</p></section>
+<section><h3><b>05</b>保护调用者的名单</h3><details><summary>查看第 5 格代码</summary><pre class="code">src=[2,1]
+before=src.copy()
+out=sorted(src)
+print(src==before,out is src)
+print(out)</pre></details><pre>True False
+[1, 2]</pre><p><strong>随堂题解析</strong>　空表没有顺序问题，仍然要检查返回容器是否和输入分开。</p></section>
+</article>
+<article id="lesson-963"><div class="eyebrow">第 963 课　锁定代码版本与测试依赖</div><h2>锁定代码版本与测试依赖</h2><p>给一次失败留下可以重新取回的代码、题单和运行环境记录。</p><a href="../classrooms/963/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-963-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>分清路标和落点</h3><details><summary>查看第 1 格代码</summary><pre class="code">history=[&quot;c1&quot;,&quot;c2&quot;]
+main=history[-1]
+locked=main
+main=&quot;c3&quot;
+print(main,locked)</pre></details><pre>c3 c2</pre><p><strong>随堂题解析</strong>　抄写时夹子停在第二版，后面的提交不会改写已留存的代号。</p></section>
+<section><h3><b>02</b>再看未提交的改动</h3><details><summary>查看第 2 格代码</summary><pre class="code">base=&quot;c2&quot;
+for pending in [[],[&quot;schedule.py&quot;]]:
+    print(base,len(pending),not pending)</pre></details><pre>c2 0 True
+c2 1 False</pre><p><strong>随堂题解析</strong>　未提交的代码也能被解释器读到，只比较提交号可能漏掉它。</p></section>
+<section><h3><b>03</b>列出仓库之外的材料</h3><details><summary>查看第 3 格代码</summary><pre class="code">tracked={&quot;schedule.py&quot;}
+required={&quot;schedule.py&quot;,&quot;judge.py&quot;,
+          &quot;cases.json&quot;}
+print(sorted(required-tracked))</pre></details><pre>[&#x27;cases.json&#x27;, &#x27;judge.py&#x27;]</pre><p><strong>随堂题解析</strong>　查询程序随版本保存，样例表和判题程序由外部实验工程另行提供。</p></section>
+<section><h3><b>04</b>验证看起来相同的文本</h3><details><summary>查看第 4 格代码</summary><pre class="code">from hashlib import sha256
+a=b&quot;night&quot;
+b=a+bytes([10])
+print(len(a),len(b))
+print(sha256(a).digest()==sha256(b).digest())</pre></details><pre>5 6
+False</pre><p><strong>随堂题解析</strong>　新增换行已经改变字节序列，它是否影响判题还需检查读入规则。</p></section>
+<section><h3><b>05</b>记下实际运行的工具</h3><details><summary>查看第 5 格代码</summary><pre class="code">ref=&quot;3.12.11&quot;
+other=&quot;3.12.8&quot;
+print(ref[:4]==other[:4],ref==other)
+third_party=[]
+print(len(third_party))</pre></details><pre>True False
+0</pre><p><strong>随堂题解析</strong>　实验会建立临时仓库并生成工作树，执行这些动作依赖本地版本工具。</p></section>
+</article>
+<article id="lesson-964"><div class="eyebrow">第 964 课　复现一次跨日赛程排序错误</div><h2>复现一次跨日赛程排序错误</h2><p>固定查询函数，依次交换录入顺序、日期和比较字段，找出能解释现象的最小差异。</p><a href="../classrooms/964/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-964-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从白天的对照开始</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows=[(&quot;N&quot;,&quot;06-08&quot;,&quot;17:00&quot;),
+      (&quot;M&quot;,&quot;06-08&quot;,&quot;09:00&quot;)]
+out=sorted(rows,key=lambda r:r[2])
+print([r[0] for r in out])</pre></details><pre>[&#x27;M&#x27;, &#x27;N&#x27;]</pre><p><strong>随堂题解析</strong>　两行的日期相同，比较日期这一步即使消失也不会改变预期顺序。</p></section>
+<section><h3><b>02</b>将两只钟拨到午夜附近</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows=[(&quot;R&quot;,8,&quot;23:50&quot;),(&quot;B&quot;,9,&quot;00:10&quot;)]
+got=sorted(rows,key=lambda r:r[2])
+print([r[0] for r in got])
+print([r[0] for r in got]==[&quot;R&quot;,&quot;B&quot;])</pre></details><pre>[&#x27;B&#x27;, &#x27;R&#x27;]
+False</pre><p><strong>随堂题解析</strong>　两个钟面读数比较后，零点十分排在二十三点五十分之前。</p></section>
+<section><h3><b>03</b>把录入次序调过来</h3><details><summary>查看第 3 格代码</summary><pre class="code">rows=[(&quot;R&quot;,8,&quot;23:50&quot;),(&quot;B&quot;,9,&quot;00:10&quot;)]
+for items in (rows,rows[::-1]):
+    out=sorted(items,key=lambda x:x[2])
+    print(items[0][0],out[0][0])</pre></details><pre>R B
+B B</pre><p><strong>随堂题解析</strong>　修改录入顺序没有修改任一场的开赛时间，两场也没有并列。</p></section>
+<section><h3><b>04</b>只改蓝队的日历</h3><details><summary>查看第 4 格代码</summary><pre class="code">for day in [8,9]:
+    red=(8,&quot;23:50&quot;)
+    blue=(day,&quot;00:10&quot;)
+    print(day,blue&lt;red,blue[1]&lt;red[1])</pre></details><pre>8 True True
+9 False True</pre><p><strong>随堂题解析</strong>　日历上的先后发生变化，蓝队的钟面读数依旧是零点十分。</p></section>
+<section><h3><b>05</b>在纸上试一个修正</h3><details><summary>查看第 5 格代码</summary><pre class="code">rows=[(&quot;R&quot;,8,&quot;23:50&quot;),(&quot;B&quot;,9,&quot;00:10&quot;)]
+for key in [lambda x:x[2],
+            lambda x:(x[1],x[2])]:
+    ids=[r[0] for r in sorted(rows,key=key)]
+    print(ids,ids==[&quot;R&quot;,&quot;B&quot;])</pre></details><pre>[&#x27;B&#x27;, &#x27;R&#x27;] False
+[&#x27;R&#x27;, &#x27;B&#x27;] True</pre><p><strong>随堂题解析</strong>　两条输入都在六月，日号与完整日期恰好给出相同的顺序。</p></section>
+</article>
+<article id="lesson-965"><div class="eyebrow">第 965 课　先写出能稳定失败的测试</div><h2>先写出能稳定失败的测试</h2><p>在基线上建立能稳定失败的检查，并区分答案错误、程序异常和根本没跑到测试。</p><a href="../classrooms/965/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-965-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>别让考生写答案</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows=[(&quot;R&quot;,8,&quot;23:50&quot;),(&quot;B&quot;,9,&quot;00:10&quot;)]
+def old(xs):
+    return [r[0] for r in
+            sorted(xs,key=lambda x:x[2])]
+got=old(rows)
+print(got==old(rows),got==[&quot;R&quot;,&quot;B&quot;])</pre></details><pre>True False</pre><p><strong>随堂题解析</strong>　确定性的错误也能重复出现，两次答得相同不能说明顺序正确。</p></section>
+<section><h3><b>02</b>要求一条有用的失败</h3><details><summary>查看第 2 格代码</summary><pre class="code">want=[&quot;R&quot;,&quot;B&quot;]
+got=[&quot;B&quot;,&quot;R&quot;]
+if got!=want:
+    print(&quot;night&quot;,got,want)
+print(int(got!=want))</pre></details><pre>night [&#x27;B&#x27;, &#x27;R&#x27;] [&#x27;R&#x27;, &#x27;B&#x27;]
+1</pre><p><strong>随堂题解析</strong>　比较结果为真说明存在差异，本例用整数一表示这一类失败。</p></section>
+<section><h3><b>03</b>识别没跑成的检查</h3><details><summary>查看第 3 格代码</summary><pre class="code">runs=[(1,&quot;rows&quot;),(1,&quot;crash&quot;),(0,&quot;ok&quot;)]
+for code,reason in runs:
+    print(code,code==1 and reason==&quot;rows&quot;)</pre></details><pre>1 True
+1 False
+0 False</pre><p><strong>随堂题解析</strong>　启动异常也可能返回一，它通常给不出所需的结构化用例结果。</p></section>
+<section><h3><b>04</b>用新进程重复三次</h3><details><summary>查看第 4 格代码</summary><pre class="code">codes=[1,1,1]
+first=[&quot;B&quot;,&quot;B&quot;,&quot;B&quot;]
+print(len(codes),all(n==1 for n in codes))
+print(first==[&quot;B&quot;]*3)</pre></details><pre>3 True
+True</pre><p><strong>随堂题解析</strong>　每次都读取同样的两行数据，重复次数衡量复现的一致程度。</p></section>
+<section><h3><b>05</b>同时留一盏绿灯</h3><details><summary>查看第 5 格代码</summary><pre class="code">baseline={&quot;day&quot;:0,&quot;night&quot;:1}
+expected={&quot;day&quot;:0,&quot;night&quot;:1}
+print(baseline==expected)
+baseline[&quot;day&quot;]=1
+print(baseline==expected)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　修复前的特定失败用于证明测试有效，修复后两类用例都要成功。</p></section>
+</article>
+<article id="lesson-966"><div class="eyebrow">第 966 课　用Gitworktree隔离每张</div><h2>用 Git worktree 隔离每张工单</h2><p>从同一份基线建立独立工作树，让每份修改和它的测试记录对得上。</p><a href="../classrooms/966/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-966-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>看清共用文件的后果</h3><details><summary>查看第 1 格代码</summary><pre class="code">desk={&quot;schedule.py&quot;:&quot;old&quot;}
+a=b=desk
+a[&quot;schedule.py&quot;]=&quot;A&quot;
+print(b[&quot;schedule.py&quot;])
+print(a is b)</pre></details><pre>A
+True</pre><p><strong>随堂题解析</strong>　甲乙操作的都是同一个字典，写入一次就会影响两个名字看到的值。</p></section>
+<section><h3><b>02</b>从同一提交分出两条路</h3><details><summary>查看第 2 格代码</summary><pre class="code">trees={&quot;try-a&quot;:&quot;c2&quot;,&quot;try-b&quot;:&quot;c2&quot;}
+cmd=[&quot;git&quot;,&quot;worktree&quot;,&quot;add&quot;,&quot;-b&quot;]
+for name,base in trees.items():
+    args=[*cmd,name,&quot;../&quot;+name,base]
+    print(args[-2],args[-1])
+print(len(trees),len(set(trees.values())))</pre></details><pre>../try-a c2
+../try-b c2
+2 1</pre><p><strong>随堂题解析</strong>　目录和分支可以分开，明确指定同一提交才容易比较两次改动。</p></section>
+<section><h3><b>03</b>读懂开工前的状态</h3><details><summary>查看第 3 格代码</summary><pre class="code">states={&quot;start&quot;:[],&quot;interrupted&quot;:[&quot; M&quot;],
+        &quot;try-a&quot;:[],&quot;try-b&quot;:[]}
+for name,files in states.items():
+    if files:
+        print(name,len(files))</pre></details><pre>interrupted 1</pre><p><strong>随堂题解析</strong>　只有中断样本里故意留下了一份改到一半的文件。</p></section>
+<section><h3><b>04</b>按目录核对写入</h3><details><summary>查看第 4 格代码</summary><pre class="code">after={&quot;start&quot;:0,&quot;try-a&quot;:1,&quot;try-b&quot;:1}
+print(after[&quot;start&quot;]==0)
+print(sum(after.values()))
+print([k for k,v in after.items() if v])</pre></details><pre>True
+2
+[&#x27;try-a&#x27;, &#x27;try-b&#x27;]</pre><p><strong>随堂题解析</strong>　工作树不同，同名文件也可能具有完全不同的内容。</p></section>
+<section><h3><b>05</b>查找仍然共用的资源</h3><details><summary>查看第 5 格代码</summary><pre class="code">a={&quot;repo&quot;,&quot;cache-a&quot;,&quot;db&quot;}
+b={&quot;repo&quot;,&quot;cache-b&quot;,&quot;db&quot;}
+print(sorted(a &amp; b))</pre></details><pre>[&#x27;db&#x27;, &#x27;repo&#x27;]</pre><p><strong>随堂题解析</strong>　文件分开后，共用数据库中的修改仍可能被另一份测试读到。</p></section>
+</article>
+<article id="lesson-967"><div class="eyebrow">第 967 课　只提供修复所需的代码上下文</div><h2>只提供修复所需的代码上下文</h2><p>把输入格式、失败证据、可改文件和完成条件整理成一份小任务。</p><a href="../classrooms/967/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-967-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先找程序入口</h3><details><summary>查看第 1 格代码</summary><pre class="code">row=(&quot;R&quot;,&quot;2028-06-08&quot;,&quot;23:50&quot;)
+for pos,label in enumerate([&quot;id&quot;,&quot;day&quot;,&quot;time&quot;]):
+    print(pos,label,row[pos])</pre></details><pre>0 id R
+1 day 2028-06-08
+2 time 23:50</pre><p><strong>随堂题解析</strong>　记录按场次代号、日期和钟点排列，从零计数时日期正好位于下标一。</p></section>
+<section><h3><b>02</b>缩成一个能重跑的例子</h3><details><summary>查看第 2 格代码</summary><pre class="code">events={&quot;R&quot;:&quot;08 23:50&quot;,&quot;B&quot;:&quot;09 00:10&quot;}
+for order in [&quot;RB&quot;,&quot;BR&quot;]:
+    print(order,[events[s] for s in order])</pre></details><pre>RB [&#x27;08 23:50&#x27;, &#x27;09 00:10&#x27;]
+BR [&#x27;09 00:10&#x27;, &#x27;08 23:50&#x27;]</pre><p><strong>随堂题解析</strong>　反向输入本来就与正确顺序相反，直接照抄一定过不了这题。</p></section>
+<section><h3><b>03</b>写清输出约束</h3><details><summary>查看第 3 格代码</summary><pre class="code">need={&quot;order&quot;,&quot;stable&quot;,&quot;new&quot;,&quot;intact&quot;}
+brief={&quot;order&quot;,&quot;new&quot;,&quot;intact&quot;}
+print(sorted(need-brief))</pre></details><pre>[&#x27;stable&#x27;]</pre><p><strong>随堂题解析</strong>　现有三个标签覆盖了时间、新列表和原数据保护，缺少稳定性要求。</p></section>
+<section><h3><b>04</b>区分可看与可改</h3><details><summary>查看第 4 格代码</summary><pre class="code">allowed={&quot;schedule.py&quot;}
+proposed={&quot;schedule.py&quot;,&quot;cases.json&quot;}
+print(sorted(proposed-allowed))
+print(proposed&lt;=allowed)</pre></details><pre>[&#x27;cases.json&#x27;]
+False</pre><p><strong>随堂题解析</strong>　题单由评审方维护，改变预期会使原本错误的查询看起来正确。</p></section>
+<section><h3><b>05</b>核验交回的材料</h3><details><summary>查看第 5 格代码</summary><pre class="code">expected=[&quot;reason&quot;,&quot;patch&quot;,&quot;tests&quot;,&quot;limits&quot;]
+report={&quot;patch&quot;:1,&quot;reason&quot;:1,&quot;tests&quot;:1}
+print([k for k in expected if not report.get(k)])</pre></details><pre>[&#x27;limits&#x27;]</pre><p><strong>随堂题解析</strong>　知道哪些输入尚未验证，才能判断能否把这份修改用到别的场景。</p></section>
+</article>
+<article id="lesson-968"><div class="eyebrow">第 968 课　为测试任务划定时间与资源上限</div><h2>为测试任务划定时间与资源上限</h2><p>用行数、并发和等待时间限制实验规模，再故意触碰边界，确认限制能够生效。</p><a href="../classrooms/968/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-968-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先给输入划线</h3><details><summary>查看第 1 格代码</summary><pre class="code">cap=16
+for n in [15,16,17]:
+    print(n,n&lt;=cap)</pre></details><pre>15 True
+16 True
+17 False</pre><p><strong>随堂题解析</strong>　上限包含十六，删除末行会偷偷改变原来的测试内容。</p></section>
+<section><h3><b>02</b>估算同时启动多少任务</h3><details><summary>查看第 2 格代码</summary><pre class="code">from math import ceil
+jobs=5
+for workers in [1,2,3]:
+    print(workers,ceil(jobs/workers))</pre></details><pre>1 5
+2 3
+3 2</pre><p><strong>随堂题解析</strong>　前两轮最多完成四份，第五份要等下一轮才能开始。</p></section>
+<section><h3><b>03</b>拆开单次与整批预算</h3><details><summary>查看第 3 格代码</summary><pre class="code">per_call=5
+attempts=3
+print(per_call*attempts)
+print(per_call*attempts+2)</pre></details><pre>15
+17</pre><p><strong>随堂题解析</strong>　三次依次执行，假设的两秒准备工作没有算在等待预算里。</p></section>
+<section><h3><b>04</b>故意让子进程超时</h3><details><summary>查看第 4 格代码</summary><pre class="code">sleep_ms=2000
+limit_ms=200
+print(sleep_ms&gt;limit_ms)
+print(sleep_ms//limit_ms)</pre></details><pre>True
+10</pre><p><strong>随堂题解析</strong>　两千和两百都是预先设置的毫秒数，无法代替计时器的实测读数。</p></section>
+<section><h3><b>05</b>先分类再决定重跑</h3><details><summary>查看第 5 格代码</summary><pre class="code">actions={&quot;size&quot;:&quot;trim case&quot;,
+         &quot;timeout&quot;:&quot;inspect&quot;,
+         &quot;wrong&quot;:&quot;fix&quot;}
+for status in [&quot;size&quot;,&quot;timeout&quot;,&quot;wrong&quot;]:
+    print(status,actions[status])</pre></details><pre>size trim case
+timeout inspect
+wrong fix</pre><p><strong>随堂题解析</strong>　结果尚未返回，不能用缺失的名单判断排序是否正确。</p></section>
+</article>
+<article id="lesson-969"><div class="eyebrow">第 969 课　记录一次工具执行的输入和输出</div><h2>记录一次工具执行的输入和输出</h2><p>把一次实际调用拆成输入参数、运行位置、退出状态和两路输出，整理成可核对的记录。</p><a href="../classrooms/969/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-969-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>按顺序读参数</h3><details><summary>查看第 1 格代码</summary><pre class="code">args=[&quot;python3&quot;,&quot;-BI&quot;,&quot;../judge.py&quot;,&quot;night&quot;]
+print(len(args))
+print(args[2],args[3])</pre></details><pre>4
+../judge.py night</pre><p><strong>随堂题解析</strong>　判题脚本读取传来的题名进行筛选，解释器选项不会替它选择测试。</p></section>
+<section><h3><b>02</b>跟着相对路径走</h3><details><summary>查看第 2 格代码</summary><pre class="code">import posixpath as path
+for cwd in [&quot;start&quot;,&quot;try-b&quot;]:
+    script=path.normpath(cwd+&quot;/../judge.py&quot;)
+    print(script,path.join(cwd,&quot;schedule.py&quot;))</pre></details><pre>judge.py start/schedule.py
+judge.py try-b/schedule.py</pre><p><strong>随堂题解析</strong>　判题脚本在共同的上一级，查询程序从各自的工作树载入。</p></section>
+<section><h3><b>03</b>区分两路输出</h3><details><summary>查看第 3 格代码</summary><pre class="code">out={&quot;case&quot;:&quot;night&quot;,&quot;got&quot;:[&quot;B&quot;,&quot;R&quot;]}
+err=&quot;&quot;
+print(out[&quot;case&quot;],out[&quot;got&quot;][0])
+print(len(err))</pre></details><pre>night B
+0</pre><p><strong>随堂题解析</strong>　这次程序正常发出了结构化失败记录，错误流没有额外诊断文字。</p></section>
+<section><h3><b>04</b>核对状态和内容</h3><details><summary>查看第 4 格代码</summary><pre class="code">for code,count,bad in [(1,1,1),(0,0,0),(0,1,1)]:
+    complete=count==1
+    consistent=code==int(bad&gt;0)
+    print(complete,consistent)</pre></details><pre>True True
+False True
+True False</pre><p><strong>随堂题解析</strong>　第三张报告一题失败，按当前约定应该退出一，实际却是零。</p></section>
+<section><h3><b>05</b>保存最少的复测信息</h3><details><summary>查看第 5 格代码</summary><pre class="code">raw={&quot;cwd&quot;:&quot;start&quot;,&quot;exit&quot;:1,
+     &quot;case&quot;:&quot;night&quot;,&quot;extra&quot;:&quot;local note&quot;}
+keep=[&quot;cwd&quot;,&quot;case&quot;,&quot;exit&quot;]
+print([raw[k] for k in keep])</pre></details><pre>[&#x27;start&#x27;, &#x27;night&#x27;, 1]</pre><p><strong>随堂题解析</strong>　便签不参与这次调用，版本与实际输出却是重建现场和核验结果的依据。</p></section>
+</article>
+<article id="lesson-970"><div class="eyebrow">第 970 课　任务中断后从干净副本恢复</div><h2>任务中断后从干净副本恢复</h2><p>保留半成品，另取干净副本，重新得到原始失败之后再继续修复。</p><a href="../classrooms/970/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-970-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>辨认执行前的失败</h3><details><summary>查看第 1 格代码</summary><pre class="code">source=&quot;def query(&quot;
+try:
+    compile(source,&quot;schedule.py&quot;,&quot;exec&quot;)
+except SyntaxError as err:
+    print(type(err).__name__,err.lineno)</pre></details><pre>SyntaxError 1</pre><p><strong>随堂题解析</strong>　程序还无法通过语法检查，查询函数没有机会接收输入。</p></section>
+<section><h3><b>02</b>把未完成的内容留在原处</h3><details><summary>查看第 2 格代码</summary><pre class="code">work={&quot;interrupted&quot;:[&quot; M schedule.py&quot;],
+      &quot;try-a&quot;:[]}
+for name,paths in work.items():
+    print(name,len(paths))</pre></details><pre>interrupted 1
+try-a 0</pre><p><strong>随堂题解析</strong>　保留原状可以继续检查和提取已有成果，新目录用于建立可信起点。</p></section>
+<section><h3><b>03</b>按明确版本重建</h3><details><summary>查看第 3 格代码</summary><pre class="code">base=&quot;c2&quot;
+pending={&quot;head&quot;:&quot;c2&quot;,&quot;body&quot;:&quot;partial&quot;}
+fresh={&quot;head&quot;:base,&quot;body&quot;:&quot;old&quot;}
+print(pending[&quot;head&quot;]==fresh[&quot;head&quot;])
+print(pending[&quot;body&quot;]==fresh[&quot;body&quot;])</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　文件在工作树里可以先于提交发生变化，当前提交仍指向原版。</p></section>
+<section><h3><b>04</b>核对恢复后的文件</h3><details><summary>查看第 4 格代码</summary><pre class="code">from hashlib import sha256
+baseline=b&quot;query-old&quot;
+for content in [b&quot;query-old&quot;,b&quot;query-half&quot;]:
+    expected=sha256(baseline).digest()
+    print(sha256(content).digest()==expected)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　实验的标准答案和判定逻辑保存在工作树外，查询文件的摘要没有包含它们。</p></section>
+<section><h3><b>05</b>找回原来的错误</h3><details><summary>查看第 5 格代码</summary><pre class="code">before=(&quot;night&quot;,1,&quot;BR&quot;)
+for run in [(&quot;night&quot;,1,&quot;BR&quot;),
+            (&quot;night&quot;,1,&quot;crash&quot;),
+            (&quot;night&quot;,0,&quot;RB&quot;)]:
+    print(run==before)</pre></details><pre>True
+False
+False</pre><p><strong>随堂题解析</strong>　只有第一张同时匹配题名、失败状态和实际场次顺序。</p></section>
+</article>
+<article id="lesson-971"><div class="eyebrow">第 971 课　让编程助手给出两份修复方案</div><h2>让编程助手给出两份修复方案</h2><p>要求编程助手给出能被反例检验的修复依据，亲手比较两种取值方法。</p><a href="../classrooms/971/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-971-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>约定两份同题作答</h3><details><summary>查看第 1 格代码</summary><pre class="code">request={&quot;file&quot;:&quot;schedule.py&quot;,
+         &quot;function&quot;:&quot;query&quot;,
+         &quot;cases&quot;:[&quot;night&quot;,&quot;reverse&quot;]}
+for label in [&quot;A&quot;,&quot;B&quot;]:
+    print(label,request[&quot;function&quot;],
+          len(request[&quot;cases&quot;]))</pre></details><pre>A query 2
+B query 2</pre><p><strong>随堂题解析</strong>　只有起始条件一致，结果差异才更容易追溯到各自的修改。</p></section>
+<section><h3><b>02</b>读懂甲取出的两位数</h3><details><summary>查看第 2 格代码</summary><pre class="code">row=(&quot;R&quot;,&quot;2028-06-08&quot;,&quot;23:50&quot;)
+day=row[1][-2:]
+key=(day,row[2])
+print(*key)</pre></details><pre>08 23:50</pre><p><strong>随堂题解析</strong>　日期末尾两个字符只表示这个月中的第几天，之前的年和月都被丢弃了。</p></section>
+<section><h3><b>03</b>检查乙保留的字段</h3><details><summary>查看第 3 格代码</summary><pre class="code">row=(&quot;R&quot;,&quot;2028-06-08&quot;,&quot;23:50&quot;)
+key=(row[1],row[2])
+print(*key)
+print(&quot;R&quot; in key)</pre></details><pre>2028-06-08 23:50
+False</pre><p><strong>随堂题解析</strong>　固定宽度使第一个不同的数字恰好对应决定先后的日历位置。</p></section>
+<section><h3><b>04</b>同跑一次夜场题</h3><details><summary>查看第 4 格代码</summary><pre class="code">rows=[(&quot;R&quot;,&quot;2028-06-08&quot;,&quot;23:50&quot;),
+      (&quot;B&quot;,&quot;2028-06-09&quot;,&quot;00:10&quot;)]
+for key in [lambda r:(r[1][-2:],r[2]),
+            lambda r:(r[1],r[2])]:
+    out=sorted(rows[::-1],key=key)
+    print([r[0] for r in out])</pre></details><pre>[&#x27;R&#x27;, &#x27;B&#x27;]
+[&#x27;R&#x27;, &#x27;B&#x27;]</pre><p><strong>随堂题解析</strong>　现有两次录入涉及同一对日期，不能揭露省略月份和年份的代价。</p></section>
+<section><h3><b>05</b>让助手说明何时失效</h3><details><summary>查看第 5 格代码</summary><pre class="code">days=[&quot;2028-08-31&quot;,&quot;2028-09-01&quot;]
+for day in days:
+    print(day,day[-2:])
+print(days[0][-2:]&lt;days[1][-2:])</pre></details><pre>2028-08-31 31
+2028-09-01 01
+False</pre><p><strong>随堂题解析</strong>　八月在九月之前，单独比较月内的日号会把顺序颠倒。</p></section>
+</article>
+<article id="lesson-972"><div class="eyebrow">第 972 课　对比两份补丁改动了哪些文件</div><h2>对比两份补丁改动了哪些文件</h2><p>沿着文件路径、变动行和上下文读一次真实补丁，检查改动有没有超出缺陷单。</p><a href="../classrooms/972/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-972-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先审文件范围</h3><details><summary>查看第 1 格代码</summary><pre class="code">allowed={&quot;schedule.py&quot;}
+changes={&quot;A&quot;:[&quot;schedule.py&quot;],
+         &quot;B&quot;:[&quot;schedule.py&quot;]}
+for name,files in changes.items():
+    print(name,sorted(set(files)-allowed))</pre></details><pre>A []
+B []</pre><p><strong>随堂题解析</strong>　集合相减只检查变更路径有没有超出允许名单，没有比较功能。</p></section>
+<section><h3><b>02</b>看懂一加一减</h3><details><summary>查看第 2 格代码</summary><pre class="code">row=&quot;1\t1\tschedule.py&quot;
+add,remove,name=row.split(&quot;\t&quot;)
+print(name)
+print(int(add)+int(remove))</pre></details><pre>schedule.py
+2</pre><p><strong>随堂题解析</strong>　新增一行减去删除一行等于零，差异中仍有两条变动行。</p></section>
+<section><h3><b>03</b>别把文件头算进去</h3><details><summary>查看第 3 格代码</summary><pre class="code">lines=[&quot;--- a/schedule.py&quot;,&quot;+++ b/schedule.py&quot;,
+       &quot;-    return old&quot;,&quot;+    return new&quot;]
+for line in lines:
+    if line.startswith((&quot;- &quot;,&quot;+ &quot;)):
+        print(line)</pre></details><pre>-    return old
++    return new</pre><p><strong>随堂题解析</strong>　它属于差异文件头，正文的新增标志只占一个字符。</p></section>
+<section><h3><b>04</b>找到唯一的算法差别</h3><details><summary>查看第 4 格代码</summary><pre class="code">from difflib import ndiff
+a=[&quot;row[1]&quot;,&quot;[-2:]&quot;,&quot;row[2]&quot;]
+b=[&quot;row[1]&quot;,&quot;row[2]&quot;]
+for line in ndiff(a,b):
+    if line.startswith((&quot;- &quot;,&quot;+ &quot;)):
+        print(line)</pre></details><pre>- [-2:]</pre><p><strong>随堂题解析</strong>　去掉切片后直接使用完整日期，钟点仍在第二个比较位置。</p></section>
+<section><h3><b>05</b>把补丁和工作树对上</h3><details><summary>查看第 5 格代码</summary><pre class="code">status=[&quot; M schedule.py&quot;,&quot;?? note.txt&quot;]
+wanted=[&quot; M schedule.py&quot;]
+print(status==wanted)
+print(status[:1]==wanted)</pre></details><pre>False
+True</pre><p><strong>随堂题解析</strong>　未跟踪文件可能影响本地运行，需再看包含未跟踪项的状态清单。</p></section>
+</article>
+<article id="lesson-973"><div class="eyebrow">第 973 课　用独立测试避免遗漏原有错误</div><h2>用独立测试避免遗漏原有错误</h2><p>用三个故意写错的函数反过来检验判题程序，看它能否识别内容、并列和输入被改动的问题。</p><a href="../classrooms/973/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-973-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>从题表取回标准整行</h3><details><summary>查看第 1 格代码</summary><pre class="code">rows=[[&quot;N&quot;,&quot;17:00&quot;],[&quot;M&quot;,&quot;09:00&quot;]]
+want=[&quot;M&quot;,&quot;N&quot;]
+source={r[0]:r for r in rows}
+target=[source[k] for k in want]
+print(target[0])
+print(target[1])</pre></details><pre>[&#x27;M&#x27;, &#x27;09:00&#x27;]
+[&#x27;N&#x27;, &#x27;17:00&#x27;]</pre><p><strong>随堂题解析</strong>　字典中一个键只能对应一个当前值，重复代号会让标准答案失去依据。</p></section>
+<section><h3><b>02</b>故意原地修改</h3><details><summary>查看第 2 格代码</summary><pre class="code">src=[17,9]
+before=src.copy()
+src.sort()
+out=src
+print(out==[9,17])
+print(src==before,out is src)</pre></details><pre>True
+False True</pre><p><strong>随堂题解析</strong>　既动了输入的排列，又没有交回新的列表，两个检查都应当报错。</p></section>
+<section><h3><b>03</b>故意给并列加上代号</h3><details><summary>查看第 3 格代码</summary><pre class="code">rows=[(&quot;Z&quot;,&quot;19:30&quot;),(&quot;A&quot;,&quot;19:30&quot;)]
+out=sorted(rows,key=lambda x:(x[1],x[0]))
+print([r[0] for r in out])
+print(out==rows)</pre></details><pre>[&#x27;A&#x27;, &#x27;Z&#x27;]
+False</pre><p><strong>随堂题解析</strong>　录入顺序恰好和字母顺序一致时，错误规则也会给出相同结果。</p></section>
+<section><h3><b>04</b>故意把开赛时间归零</h3><details><summary>查看第 4 格代码</summary><pre class="code">want=[[&quot;Q&quot;,&quot;08:40&quot;]]
+got=[[&quot;Q&quot;,&quot;00:00&quot;]]
+print(got[0][0]==want[0][0])
+print(got==want)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　整行核验会比较开球时间，仅保留代号正确无法满足完整记录的要求。</p></section>
+<section><h3><b>05</b>避免快照跟着改变</h3><details><summary>查看第 5 格代码</summary><pre class="code">from copy import deepcopy
+src=[[&quot;Q&quot;,&quot;08:40&quot;]]
+shallow=src.copy()
+before=deepcopy(src)
+src[0][1]=&quot;00:00&quot;
+print(shallow==src,before==src)</pre></details><pre>True False</pre><p><strong>随堂题解析</strong>　本例的深复制保留了修改前的内层文字，仍能作为独立的对照。</p></section>
+</article>
+<article id="lesson-974"><div class="eyebrow">第 974 课　用保留样例检查边界情况</div><h2>用保留样例检查边界情况</h2><p>拿四组保留样例，逐一判断月末、年末、闰日和相同钟点究竟考了哪条规则。</p><a href="../classrooms/974/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-974-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先把题目分开放</h3><details><summary>查看第 1 格代码</summary><pre class="code">known={&quot;night&quot;,&quot;reverse&quot;}
+hold={&quot;month&quot;,&quot;year&quot;,&quot;leap&quot;,&quot;same_clock&quot;}
+print(len(hold))
+print(sorted(known &amp; hold))</pre></details><pre>4
+[]</pre><p><strong>随堂题解析</strong>　两个名字可以指向完全相同的输入，覆盖范围要根据具体条件判断。</p></section>
+<section><h3><b>02</b>在月末只走二十分钟</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows=[(&quot;C&quot;,&quot;2028-07-01&quot;,&quot;00:10&quot;),
+      (&quot;D&quot;,&quot;2028-06-30&quot;,&quot;23:50&quot;)]
+for key in [lambda r:r[1][-2:],
+            lambda r:r[1]]:
+    print([r[0] for r in sorted(rows,key=key)])</pre></details><pre>[&#x27;C&#x27;, &#x27;D&#x27;]
+[&#x27;D&#x27;, &#x27;C&#x27;]</pre><p><strong>随堂题解析</strong>　日号在跨月时回到一，失去月份就解释不了三十号之后为何是一号。</p></section>
+<section><h3><b>03</b>再越过年份的边界</h3><details><summary>查看第 3 格代码</summary><pre class="code">days=[&quot;2028-12-31&quot;,&quot;2029-01-01&quot;]
+print(days[0][5:]&lt;days[1][5:])
+print(days[0]&lt;days[1])</pre></details><pre>False
+True</pre><p><strong>随堂题解析</strong>　日历进入新年时月份从一重新开始，先比较年份才能排对。</p></section>
+<section><h3><b>04</b>给闰日留一张座位</h3><details><summary>查看第 4 格代码</summary><pre class="code">from datetime import date,timedelta
+start=date(2028,2,28)
+for offset in range(3):
+    print(start+timedelta(days=offset))</pre></details><pre>2028-02-28
+2028-02-29
+2028-03-01</pre><p><strong>随堂题解析</strong>　第一步先走到闰日，第二步才进入三月。</p></section>
+<section><h3><b>05</b>让钟点完全相同</h3><details><summary>查看第 5 格代码</summary><pre class="code">rows=[(&quot;T&quot;,9,&quot;13:00&quot;),(&quot;S&quot;,8,&quot;13:00&quot;)]
+for key in [lambda r:r[2],lambda r:r[1:]]:
+    out=sorted(rows,key=key)
+    print([r[0] for r in out])</pre></details><pre>[&#x27;T&#x27;, &#x27;S&#x27;]
+[&#x27;S&#x27;, &#x27;T&#x27;]</pre><p><strong>随堂题解析</strong>　同一个钟点可以落在不同日期，只有日期和时分都相同才算本季的并列。</p></section>
+</article>
+<article id="lesson-975"><div class="eyebrow">第 975 课　一份补丁能否同时通过新旧测试</div><h2>一份补丁能否同时通过新旧测试</h2><p>把原有题、新增题和保留题排成一张对照表，在同一份候选上逐组判定。</p><a href="../classrooms/975/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-975-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先规定三组分母</h3><details><summary>查看第 1 格代码</summary><pre class="code">groups={&quot;old&quot;:4,&quot;new&quot;:2,&quot;hold&quot;:4}
+print(sum(groups.values()))
+print(groups[&quot;old&quot;]+groups[&quot;new&quot;])</pre></details><pre>10
+6</pre><p><strong>随堂题解析</strong>　原有四题加新增两题，保留组的四题还需要独立记录。</p></section>
+<section><h3><b>02</b>读出原版的失败分布</h3><details><summary>查看第 2 格代码</summary><pre class="code">base=[4,0,0]
+sizes=[4,2,4]
+for ok,total in zip(base,sizes):
+    print(ok,total,total-ok)</pre></details><pre>4 4 0
+0 2 2
+0 4 4</pre><p><strong>随堂题解析</strong>　新增组失败两道，保留组失败四道，原有组没有失败。</p></section>
+<section><h3><b>03</b>在同一行检查三组</h3><details><summary>查看第 3 格代码</summary><pre class="code">sizes=[4,2,4]
+scores={&quot;A&quot;:[4,2,1],&quot;B&quot;:[4,2,4]}
+for name,passed in scores.items():
+    print(name,sum(passed),passed==sizes)</pre></details><pre>A 7 False
+B 10 True</pre><p><strong>随堂题解析</strong>　甲的保留组只通过一题，乙在三个分组都没有留下失败。</p></section>
+<section><h3><b>04</b>拦住重复题顶替漏题</h3><details><summary>查看第 4 格代码</summary><pre class="code">need=[&quot;empty&quot;,&quot;one&quot;,&quot;day&quot;,&quot;tie&quot;]
+got=[&quot;empty&quot;,&quot;one&quot;,&quot;day&quot;,&quot;day&quot;]
+print(len(need)==len(got))
+print(sorted(set(need)-set(got)))
+print(len(got)-len(set(got)))</pre></details><pre>True
+[&#x27;tie&#x27;]
+1</pre><p><strong>随堂题解析</strong>　白天题出现两次，另有空表和单场题，并列题完全缺失。</p></section>
+<section><h3><b>05</b>给退步单独留一栏</h3><details><summary>查看第 5 格代码</summary><pre class="code">old={&quot;empty&quot;,&quot;one&quot;,&quot;day&quot;,&quot;tie&quot;}
+now={&quot;empty&quot;,&quot;one&quot;,&quot;day&quot;,&quot;night&quot;,&quot;reverse&quot;}
+print(sorted(old-now))
+print(sorted(now-old))</pre></details><pre>[&#x27;tie&#x27;]
+[&#x27;night&#x27;, &#x27;reverse&#x27;]</pre><p><strong>随堂题解析</strong>　原本正确的并列功能变坏了，新增用例通过不能替代原有保证。</p></section>
+</article>
+<article id="lesson-976"><div class="eyebrow">第 976 课　按成功率和成本比较两种修法</div><h2>按成功率和成本比较两种修法</h2><p>分开比较用例通过率、补丁大小和一种具体操作的次数，给出证据能够支持的结论。</p><a href="../classrooms/976/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-976-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>把通过率算清楚</h3><details><summary>查看第 1 格代码</summary><pre class="code">for name,ok in [(&quot;A&quot;,7),(&quot;B&quot;,10)]:
+    print(name,ok*100//10)
+print((10-7)*100//10)</pre></details><pre>A 70
+B 100
+30</pre><p><strong>随堂题解析</strong>　同一套十道题相差三题，折合三十个百分点。</p></section>
+<section><h3><b>02</b>别让题量替你决定</h3><details><summary>查看第 2 格代码</summary><pre class="code">a=[4/4,2/2,1/4]
+print(sum(a)/len(a))
+print(7/10)</pre></details><pre>0.75
+0.7</pre><p><strong>随堂题解析</strong>　三个分组的通过率之和是二点二五，再除以三得到零点七五。</p></section>
+<section><h3><b>03</b>比较改动规模</h3><details><summary>查看第 3 格代码</summary><pre class="code">edits={&quot;A&quot;:(1,1,1),&quot;B&quot;:(1,1,1)}
+for name,(files,add,drop) in edits.items():
+    print(name,files,add+drop)</pre></details><pre>A 1 2
+B 1 2</pre><p><strong>随堂题解析</strong>　统计表只记录改了多少文件和行，其他成本没有出现在数据里。</p></section>
+<section><h3><b>04</b>数清取日号的次数</h3><details><summary>查看第 4 格代码</summary><pre class="code">sizes=[0,1,2,2,2,2,2,2,3,2]
+rows=sum(sizes)
+print(rows)
+for slices in [18,0]:
+    print(slices/rows)</pre></details><pre>18
+1.0
+0.0</pre><p><strong>随堂题解析</strong>　计数器只观察日期切片，乙仍会读入完整日期并比较排序依据。</p></section>
+<section><h3><b>05</b>先过要求再谈成本</h3><details><summary>查看第 5 格代码</summary><pre class="code">runs={&quot;A&quot;:(7,18),&quot;B&quot;:(10,0)}
+eligible=[k for k,(n,c) in runs.items()
+          if n==10]
+print(eligible)
+print(len(eligible)==2)</pre></details><pre>[&#x27;B&#x27;]
+False</pre><p><strong>随堂题解析</strong>　功能记录完整支持这个判断，实验没有测量两边的时延差异或人工成本。</p></section>
+</article>
+<article id="lesson-977"><div class="eyebrow">第 977 课　识别偶发失败的测试用例</div><h2>识别偶发失败的测试用例</h2><p>制造一次可控的先后顺序干扰，查出两道检查为什么会共用一份被改过的输入。</p><a href="../classrooms/977/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-977-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先把每次结果留下</h3><details><summary>查看第 1 格代码</summary><pre class="code">runs=[True,False,True,False]
+print(sum(runs),len(runs))
+print(any(runs),all(runs))</pre></details><pre>2 4
+True False</pre><p><strong>随堂题解析</strong>　四份记录里有两次为假，取任意一次成功无法展现其余执行情况。</p></section>
+<section><h3><b>02</b>看看前一题留下什么</h3><details><summary>查看第 2 格代码</summary><pre class="code">rows=[&quot;Q&quot;]
+fixture=rows
+rows.append(&quot;P&quot;)
+print(fixture)
+print(len(fixture)==1)</pre></details><pre>[&#x27;Q&#x27;, &#x27;P&#x27;]
+False</pre><p><strong>随堂题解析</strong>　测试共享同一份列表，前置操作改变了后续测试接收到的输入。</p></section>
+<section><h3><b>03</b>按前置动作分组</h3><details><summary>查看第 3 格代码</summary><pre class="code">touch=[False,True,False,True]
+ok=[True,False,True,False]
+for flag in [False,True]:
+    group=[b for a,b in zip(touch,ok) if a==flag]
+    print(flag,len(group),group.count(False))</pre></details><pre>False 2 0
+True 2 2</pre><p><strong>随堂题解析</strong>　在这次控制实验中，两个受干扰的回合都拿到了多余的一场。</p></section>
+<section><h3><b>04</b>给每题新建输入</h3><details><summary>查看第 4 格代码</summary><pre class="code">def make_rows():
+    return [&quot;Q&quot;]
+first=make_rows()
+first.append(&quot;P&quot;)
+second=make_rows()
+print(len(first),len(second))
+print(first is second)</pre></details><pre>2 1
+False</pre><p><strong>随堂题解析</strong>　第二次构造不复用前一次的容器，所以添加操作只影响第一份名单。</p></section>
+<section><h3><b>05</b>比较修复前后的每一轮</h3><details><summary>查看第 5 格代码</summary><pre class="code">shared=[1,0,1,0]
+fresh=[1,1,1,1]
+for i,(a,b) in enumerate(zip(shared,fresh),1):
+    if a!=b:
+        print(i,a,b)</pre></details><pre>2 0 1
+4 0 1</pre><p><strong>随堂题解析</strong>　两轮对照只改变了获取名单的方式，其他偶发原因没有在这里逐项验证。</p></section>
+</article>
+<article id="lesson-978"><div class="eyebrow">第 978 课　把可复现步骤写进评审说明</div><h2>把可复现步骤写进评审说明</h2><p>把缺陷、基线、复现命令、修复证据和未覆盖范围写进一份可以照做的评审说明。</p><a href="../classrooms/978/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-978-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>一句话交代影响</h3><details><summary>查看第 1 格代码</summary><pre class="code">issue={&quot;id&quot;:&quot;N1&quot;,&quot;before&quot;:&quot;BR&quot;,&quot;after&quot;:&quot;RB&quot;}
+print(issue[&quot;id&quot;])
+print(issue[&quot;before&quot;][0],issue[&quot;after&quot;][0])</pre></details><pre>N1
+B R</pre><p><strong>随堂题解析</strong>　读者可以根据时间手算出先后，并直接拿它对照程序显示的顺序。</p></section>
+<section><h3><b>02</b>指出要拿哪一份补丁</h3><details><summary>查看第 2 格代码</summary><pre class="code">draft={&quot;base&quot;:&quot;c2&quot;,&quot;file&quot;:&quot;B.patch&quot;}
+need=[&quot;base&quot;,&quot;file&quot;,&quot;sha256&quot;]
+print([k for k in need if k not in draft])</pre></details><pre>[&#x27;sha256&#x27;]</pre><p><strong>随堂题解析</strong>　摘要按文件的实际字节计算，名称保持不变时也能发现本例中的内容变化。</p></section>
+<section><h3><b>03</b>给出可执行的复现步骤</h3><details><summary>查看第 3 格代码</summary><pre class="code">commands=[[&quot;python3&quot;,&quot;-BI&quot;,&quot;judge.py&quot;,&quot;night&quot;],
+          [&quot;python3&quot;,&quot;lab.py&quot;,&quot;check&quot;]]
+for cmd in commands:
+    print(&quot; &quot;.join(cmd))</pre></details><pre>python3 -BI judge.py night
+python3 lab.py check</pre><p><strong>随堂题解析</strong>　前一条用于证明旧错误仍可复现，后一条检查完整演练是否与参考记录一致。</p></section>
+<section><h3><b>04</b>把数字连到证据</h3><details><summary>查看第 4 格代码</summary><pre class="code">evidence={&quot;base&quot;:4,&quot;A&quot;:7,&quot;B&quot;:10}
+for version,count in evidence.items():
+    print(version,count,10-count)</pre></details><pre>base 4 6
+A 7 3
+B 10 0</pre><p><strong>随堂题解析</strong>　逐题回执能显示输入条件和错误顺序，把汇总数字还原成具体问题。</p></section>
+<section><h3><b>05</b>把边界交给下一位</h3><details><summary>查看第 5 格代码</summary><pre class="code">tested={&quot;local&quot;,&quot;fixed-width&quot;,&quot;ties&quot;}
+requested={&quot;local&quot;,&quot;ties&quot;,&quot;zones&quot;}
+print(sorted(requested-tested))</pre></details><pre>[&#x27;zones&#x27;]</pre><p><strong>随堂题解析</strong>　本次只核对同一地方的时间，跨地区输入缺少统一时刻的转换和测试。</p></section>
+</article>
+<article id="lesson-979"><div class="eyebrow">第 979 课　在临时分支演练撤销与重试</div><h2>在临时分支演练撤销与重试</h2><p>在临时分支完成一次修复、撤销和重试，分别比较提交历史、文件内容和十道测试的行为。</p><a href="../classrooms/979/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-979-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>为演练另开分支</h3><details><summary>查看第 1 格代码</summary><pre class="code">state={&quot;branch&quot;:&quot;review&quot;,&quot;changes&quot;:[]}
+allowed=state[&quot;branch&quot;]==&quot;review&quot;
+print(allowed,not state[&quot;changes&quot;])
+state[&quot;changes&quot;].append(&quot;note&quot;)
+print(allowed,not state[&quot;changes&quot;])</pre></details><pre>True True
+True False</pre><p><strong>随堂题解析</strong>　待处理文件可能属于其他工作，先把本次演练和原有改动分开。</p></section>
+<section><h3><b>02</b>记录第一次修复</h3><details><summary>查看第 2 格代码</summary><pre class="code">history=[(&quot;c0&quot;,&quot;old&quot;),(&quot;c1&quot;,&quot;fixed&quot;)]
+fixed=history[-1][0]
+print(fixed,history[-1][1])
+print([&quot;git&quot;,&quot;revert&quot;,&quot;--no-edit&quot;,fixed][-1])</pre></details><pre>c1 fixed
+c1</pre><p><strong>随堂题解析</strong>　撤销操作需要知道要反向应用哪条变更，目标是引入修复的那次提交。</p></section>
+<section><h3><b>03</b>让历史保留这次撤销</h3><details><summary>查看第 3 格代码</summary><pre class="code">history=[(&quot;c0&quot;,&quot;old&quot;),(&quot;c1&quot;,&quot;fixed&quot;)]
+history.append((&quot;c2&quot;,&quot;old&quot;))
+print(len(history))
+print(history[0][0]==history[-1][0])
+print(history[0][1]==history[-1][1])</pre></details><pre>3
+False
+True</pre><p><strong>随堂题解析</strong>　反向修改形成一个新提交，本例中它的文件树恰好恢复到起点。</p></section>
+<section><h3><b>04</b>重放原来的变更</h3><details><summary>查看第 4 格代码</summary><pre class="code">fix=&quot;c1&quot;
+undo=&quot;c2&quot;
+cmd=[&quot;git&quot;,&quot;cherry-pick&quot;,fix]
+print(cmd[-1],cmd[-1]==undo)
+print([10,4,10][-1])</pre></details><pre>c1 False
+10</pre><p><strong>随堂题解析</strong>　原修复的差异才会重新引入完整日期比较，撤销的改动方向相反。</p></section>
+<section><h3><b>05</b>分别验收三件事</h3><details><summary>查看第 5 格代码</summary><pre class="code">commits=[&quot;c1&quot;,&quot;c2&quot;,&quot;c3&quot;]
+trees=[&quot;fixed&quot;,&quot;old&quot;,&quot;fixed&quot;]
+scores=[10,4,10]
+print(len(set(commits)))
+print(trees[0]==trees[2])
+print(scores==[10,4,10])</pre></details><pre>3
+True
+True</pre><p><strong>随堂题解析</strong>　实验只操作本地临时仓库，另外两项没有在本轮执行和验证。</p></section>
+</article>
+<article id="lesson-980"><div class="eyebrow">第 980 课　第四十九季综合实战</div><h2>提交一份可复验的修复补丁</h2><p>从一份干净副本复验交付材料，独立给出能否送交人工合并评审的结论。</p><a href="../classrooms/980/index.html">回到课堂</a>　<a href="https://colab.research.google.com/github/ymf1234/ai-infra-labs/blob/main/labs/AI-Infra-980-Colab.ipynb">在 Colab 运行</a>
+<section><h3><b>01</b>先重现再相信成绩表</h3><details><summary>查看第 1 格代码</summary><pre class="code">before={&quot;case&quot;:&quot;night&quot;,&quot;got&quot;:&quot;BR&quot;,&quot;exit&quot;:1}
+print(before[&quot;case&quot;],before[&quot;got&quot;])
+print(before[&quot;exit&quot;]==1 and before[&quot;got&quot;]==&quot;BR&quot;)</pre></details><pre>night BR
+True</pre><p><strong>随堂题解析</strong>　先有能够重复出现的特定失败，才好判断修改前后究竟发生了什么变化。</p></section>
+<section><h3><b>02</b>从干净副本应用一次</h3><details><summary>查看第 2 格代码</summary><pre class="code">checks=[(&quot;clean&quot;,0),(&quot;again&quot;,1)]
+for stage,status in checks:
+    print(stage,status==0)</pre></details><pre>clean True
+again False</pre><p><strong>随堂题解析</strong>　第二次面对的已经是修复后的文件，补丁需要的原始上下文已经发生变化。</p></section>
+<section><h3><b>03</b>用四场新比赛抽查</h3><details><summary>查看第 3 格代码</summary><pre class="code">rows=[(&quot;Z&quot;,1,10),(&quot;A&quot;,1,10),
+      (&quot;C&quot;,0,1435),(&quot;B&quot;,1,0)]
+out=sorted(rows,key=lambda r:r[1:])
+print([r[0] for r in out])</pre></details><pre>[&#x27;C&#x27;, &#x27;B&#x27;, &#x27;Z&#x27;, &#x27;A&#x27;]</pre><p><strong>随堂题解析</strong>　两场开球时间完全相同，调整输入后应保留新的录入先后。</p></section>
+<section><h3><b>04</b>核查失败也能复验</h3><details><summary>查看第 4 格代码</summary><pre class="code">expected=[4,10,4,10]
+actual=[4,10,4,10]
+print(actual==expected)
+actual[2]=10
+print(actual==expected)</pre></details><pre>True
+False</pre><p><strong>随堂题解析</strong>　撤销的目标是找回旧版状态，这个示例里旧版会稳定地答错六题。</p></section>
+<section><h3><b>05</b>留下明确的评审结论</h3><details><summary>查看第 5 格代码</summary><pre class="code">evidence={&quot;scope&quot;:True,&quot;replay&quot;:True,
+          &quot;tests&quot;:True,&quot;undo&quot;:True}
+review=all(evidence.values())
+merged=False
+print(review,merged)</pre></details><pre>True False</pre><p><strong>随堂题解析</strong>　这次验证止于本地示例和评审材料，合并与发布需要另外的决定和执行记录。</p></section>
+</article>
+<footer><a href="index.html">返回目录</a><a href="#" id="topLink">回到顶部 ↑</a></footer>
+</main>
+<script>
+const pick=document.querySelector('#pick'),prev=document.querySelector('#prev'),next=document.querySelector('#next'),arr=[...document.querySelectorAll('article')];
+function show(move){
+ const i=Math.max(0,arr.findIndex(x=>'#'+x.id===location.hash));
+ arr.forEach((x,j)=>x.hidden=i!==j);
+ pick.selectedIndex=i;prev.disabled=i===0;next.disabled=i===arr.length-1;
+ document.title=pick.options[i].text+' · 实验输出对照';
+ if(move)scrollTo(0,0);
+}
+const go=i=>{location.hash=arr[i].id};
+pick.onchange=()=>go(pick.selectedIndex);
+prev.onclick=()=>go(pick.selectedIndex-1);
+next.onclick=()=>go(pick.selectedIndex+1);
+window.addEventListener('hashchange',()=>show(true));
+document.getElementById('topLink').onclick=e=>{e.preventDefault();scrollTo(0,0)};
+show(false);
+</script></body></html>
